@@ -6,6 +6,12 @@
 privado/
 datos-reales/
 
+# Ficheros inventados de los tests: si se versionan
+!tests/**/Fixtures/**
+
+# Datos locales de desarrollo
+.data/
+
 # Secretos
 .env
 *.env

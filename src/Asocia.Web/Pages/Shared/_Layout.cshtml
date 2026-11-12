@@ -1,0 +1,42 @@
+@using System.Globalization
+@using Microsoft.AspNetCore.Localization
+@using Microsoft.Extensions.Localization
+@using Asocia.Web.Resources.Shared
+@inject IStringLocalizer<SharedText> L
+@{
+    var currentLanguage = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<!DOCTYPE html>
+<html lang="@currentLanguage">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - @L["App_Name"]</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+    <script src="~/lib/htmx/htmx.min.js" defer></script>
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" asp-page="/Index">@L["App_Name"]</a>
+        <nav>
+            <a asp-page="/Index">@L["Nav_Home"]</a>
+        </nav>
+        <form asp-page="/SetCulture" method="post" class="language-switcher">
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <span id="language-label">@L["Language_Label"]</span>
+            <span role="group" aria-labelledby="language-label">
+                <button type="submit" name="culture" value="es" disabled="@(currentLanguage == "es")">@L["Language_Spanish"]</button>
+                <button type="submit" name="culture" value="ca" disabled="@(currentLanguage == "ca")">@L["Language_Catalan"]</button>
+            </span>
+        </form>
+    </header>
+    <main class="content">
+        @RenderBody()
+    </main>
+    <footer class="site-footer">
+        <p>@L["Footer_Text"]</p>
+    </footer>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

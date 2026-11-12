@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/Asocia.Core/Asocia.Core.csproj" />
+  <Project Path="src/Asocia.Infrastructure/Asocia.Infrastructure.csproj" />
+  <Project Path="src/Asocia.Web/Asocia.Web.csproj" />
+  <Project Path="tests/Asocia.Tests/Asocia.Tests.csproj" />
+  <Project Path="tests/Asocia.E2E/Asocia.E2E.csproj" />
+</Solution>
