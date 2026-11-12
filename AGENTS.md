@@ -46,7 +46,7 @@ Los plazos, mayorías y cargos **cambian según los estatutos** de cada asociaci
 | Backups | Litestream → almacenamiento compatible con S3 (OVH Object Storage, Cloudflare R2 o Backblaze B2) |
 | CI/CD | GitHub Actions: compilar → tests → imagen a ghcr.io. Cada asociación despliega en su servidor con su propio workflow o a mano |
 | Hosting de referencia | VPS pequeño (por ejemplo OVHcloud VPS-1). Lo documentamos como opción recomendada, pero no es obligatorio |
-| Dependencias aprobadas | `Microsoft.EntityFrameworkCore.Sqlite`, `Microsoft.EntityFrameworkCore.Design`, `MailKit`, `ExcelDataReader` (+ `System.Text.Encoding.CodePages` para el `.xls`), `xunit`, `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.Playwright` y htmx (fichero JS servido desde `wwwroot/lib/`, nunca desde un CDN). Cualquier otra dependencia hay que consultarla |
+| Dependencias aprobadas | `Microsoft.EntityFrameworkCore.Sqlite`, `Microsoft.EntityFrameworkCore.Design`, `MailKit`, `ExcelDataReader` (+ `System.Text.Encoding.CodePages` para el `.xls`), `xunit` (+ `xunit.runner.visualstudio` y `Microsoft.NET.Test.Sdk`, necesarios para ejecutarlo), `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.Playwright` y htmx (fichero JS servido desde `wwwroot/lib/`, nunca desde un CDN). Cualquier otra dependencia hay que consultarla |
 
 ## 3. Por decidir
 - **Módulos adicionales** todavía sin valorar.
