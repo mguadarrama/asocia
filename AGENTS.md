@@ -46,9 +46,9 @@ Los plazos, mayorías y cargos **cambian según los estatutos** de cada asociaci
 | Backups | Litestream → almacenamiento compatible con S3 (OVH Object Storage, Cloudflare R2 o Backblaze B2) |
 | CI/CD | GitHub Actions: compilar → tests → imagen a ghcr.io. Cada asociación despliega en su servidor con su propio workflow o a mano |
 | Hosting de referencia | VPS pequeño (por ejemplo OVHcloud VPS-1). Lo documentamos como opción recomendada, pero no es obligatorio |
+| Dependencias aprobadas | `Microsoft.EntityFrameworkCore.Sqlite`, `Microsoft.EntityFrameworkCore.Design`, `MailKit`, `ExcelDataReader` (+ `System.Text.Encoding.CodePages` para el `.xls`), `xunit`, `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.Playwright` y htmx (fichero JS servido desde `wwwroot/lib/`, nunca desde un CDN). Cualquier otra dependencia hay que consultarla |
 
 ## 3. Por decidir
-- **Orden de construcción** de los módulos de la primera versión (ver sección 3a).
 - **Módulos adicionales** todavía sin valorar.
 
 ## 3a. Módulos de la primera versión (decididos)
@@ -60,6 +60,50 @@ Los plazos, mayorías y cargos **cambian según los estatutos** de cada asociaci
 
 **Fuera de la primera versión:** solicitud de alta online, reservas de parcelas o instalaciones, voto telemático.
 - **Voto telemático:** fuera de la primera versión. Se valorará en una fase posterior (solo si los estatutos de la asociación lo permiten).
+
+### Orden de construcción (decidido)
+
+La primera versión se construye en cinco fases. Cada fase se apoya en las anteriores. Las tareas de cada fase están en `docs/tasks/`.
+
+**Fase 1: la base**
+- Esqueleto del proyecto y contratos compartidos: entidades, interfaces, estructura de carpetas y `DbContext`.
+- Infraestructura común: traducciones ca/es, configuración de la asociación (nombre, logo, idioma por defecto…), tests de Playwright y CI.
+- Cola de emails (outbox) con envío SMTP, prioridad para los enlaces mágicos y límite diario. El login la necesita, y las fases 4 y 5 la reutilizan.
+- Registro de socios.
+- **Roles mínimos** por socio (socio, tesorero, secretario, presidente, administrador), para saber quién puede ver y hacer qué desde el primer día (RGPD). En la fase 3 se completa con la Junta, los cargos y los mandatos.
+- Login con enlace mágico.
+- Cuotas y deudas.
+- Importación del extracto de CaixaBank y emparejamiento de cada pago con su socio y su cuota. Los movimientos que no son cuotas se quedan como «sin clasificar» hasta la fase 2.
+
+*Por qué primero:* es lo que más tiempo le ahorra al tesorero desde el primer día, y todo lo demás depende de los socios y las cuotas.
+
+**Fase 2: la tesorería completa**
+- Libro de caja, con ingresos y gastos por categoría (incluye clasificar los movimientos importados que no son cuotas).
+- Facturas y justificantes, con el PDF adjunto y la aprobación del presidente.
+- Informes anuales: balance, liquidación y presupuesto para la asamblea.
+
+*Por qué ahora:* aprovecha los movimientos que ya se importan en la fase 1 y prepara las cuentas para la asamblea anual.
+
+**Fase 3: el área del socio**
+- Que cada socio vea sus datos y sus cuotas pagadas y pendientes (y pueda exportar sus datos, RGPD).
+- La Junta y sus cargos, con mandatos y fechas.
+- Los documentos (estatutos, reglamento), con control de quién ve qué.
+
+*Por qué ahora:* con los datos de las fases 1 y 2 ya hay algo útil que enseñar a los socios.
+
+**Fase 4: el gobierno**
+- Convocatorias de asamblea: orden del día y envío por email con el plazo que toque.
+- Actas: redactarlas, publicarlas y aprobarlas.
+- Asistencia y delegaciones, con el cálculo de mayorías.
+- Reuniones de Junta y su libro de actas.
+
+*Por qué aquí:* necesita que ya existan los socios, el envío de emails y la Junta.
+
+**Fase 5: la cara pública**
+- Web pública: portada, quiénes somos, noticias y contacto.
+- Avisos por email a los socios, que también quedan guardados en la web.
+
+*Por qué al final:* es lo menos urgente para el día a día, y mientras tanto la asociación puede seguir con lo que tenga.
 
 ## 3b. Módulo central decidido: importación de extractos bancarios
 
@@ -104,7 +148,27 @@ Como la app guarda datos personales, aplica el **RGPD**: guardar solo los datos 
   - La documentación (README, este fichero, guías) va en **castellano**.
   - El código (nombres de clases, métodos, variables) va en **inglés**, como es habitual en .NET. Los términos del dominio que no tienen buena traducción se pueden dejar en castellano o catalán si así se entienden mejor (por ejemplo, `Acta`).
   - Mensajes de commit en **castellano**, cortos y en presente ("Añade importador de CaixaBank").
-- **Estructura:** *Por decidir* (la define el orquestador antes de lanzar tareas en paralelo, ver sección 6b). Las páginas de cada módulo van en su propia carpeta: `Pages/<Modulo>/`.
+- **Estructura** (la define el orquestador, ver sección 6b):
+  ```
+  Asocia.slnx
+  src/
+    Asocia.Core/             dominio y lógica, sin EF Core ni ASP.NET
+      <Modulo>/              entidades, interfaces y servicios del módulo
+    Asocia.Infrastructure/   EF Core, SMTP, parsers de bancos
+      Persistence/           AsociaDbContext, configuraciones y Migrations/
+      <Modulo>/              implementaciones del módulo
+    Asocia.Web/              Razor Pages, Program.cs
+      Pages/<Modulo>/        páginas del módulo
+      Modules/<Modulo>Module.cs   AddXxx() / MapXxx() del módulo
+      Resources/<Modulo>/    <Modulo>Text.resx (castellano) y <Modulo>Text.ca.resx (catalán)
+  tests/
+    Asocia.Tests/<Modulo>/   xUnit: unitarios e integración
+    Asocia.E2E/<Modulo>/     Playwright
+  ```
+  Nombres de módulo (en inglés): `Settings`, `Email`, `Members`, `Auth`, `Fees`, `Banking`. Las fases siguientes añadirán `Ledger`, `Invoices`, `Reports`, `Board`, `Documents`, `Assemblies`, `PublicSite`…
+- **Dinero:** `decimal` en el dominio. En la base de datos se guarda como céntimos (`INTEGER`) con un conversor global, porque SQLite no suma ni ordena bien los `decimal`.
+- **Fechas:** `DateOnly` para fechas sin hora. Los instantes se guardan como `DateTime` en UTC, con sufijo `Utc` en el nombre (`CreatedAtUtc`). La hora actual se obtiene siempre de `TimeProvider`, nunca de `DateTime.Now`, para poder controlarla en los tests.
+- **Genérico:** el código vale para cualquier asociación. Ningún nombre, importe, texto, IBAN ni regla de una asociación concreta va en el código ni en los tests. Los datos de prueba son inventados.
 - **Migraciones EF Core:** se aplican al arrancar (`Database.Migrate()`). **Nunca se edita una migración que ya se ha publicado**: se crea una nueva.
 - **SQLite:** la base de datos vive en un volumen (`/data`), nunca dentro de la imagen.
 - **Configuración por asociación** (nombre, logo, plazos de convocatoria, mayorías, cuotas…): en la base de datos o en `appsettings`/variables de entorno, nunca en el código.
