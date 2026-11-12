@@ -1,20 +1,25 @@
+using Asocia.Core.Settings;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Tests.Support;
 using Asocia.Tests.TestMigrations;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Asocia.Tests.Persistence;
 
 public sealed class DatabaseInitializerTests : IDisposable
 {
-    private readonly IsolatedDataPath _data = new();
-    private readonly DatabaseInitializer _initializer = new(TimeProvider.System);
+    private readonly TempDataPath _data = new();
 
     public void Dispose()
     {
         _data.Dispose();
     }
+
+    private DatabaseInitializer CreateInitializer() => new(
+        Options.Create(new AsociaOptions { DataPath = _data.Path }),
+        TimeProvider.System);
 
     private TestDbContext CreateDb() => new(
         new DbContextOptionsBuilder<TestDbContext>()
@@ -47,7 +52,7 @@ public sealed class DatabaseInitializerTests : IDisposable
     {
         using var db = CreateDb();
 
-        await _initializer.InitializeAsync(db, _data.Path, "1.2.3-test");
+        await CreateInitializer().InitializeAsync(db);
 
         var dbFile = Path.Combine(_data.Path, "app.db");
         Assert.True(File.Exists(dbFile), "se crea la base de datos");
@@ -63,7 +68,7 @@ public sealed class DatabaseInitializerTests : IDisposable
         await File.WriteAllBytesAsync(dbFile, []);
         using var db = CreateDb();
 
-        await _initializer.InitializeAsync(db, _data.Path, "1.2.3-test");
+        await CreateInitializer().InitializeAsync(db);
 
         var backups = Directory.GetFiles(Path.Combine(_data.Path, "backups"));
         var backup = Assert.Single(backups);
@@ -82,12 +87,12 @@ public sealed class DatabaseInitializerTests : IDisposable
     {
         using (var db = CreateDb())
         {
-            await _initializer.InitializeAsync(db, _data.Path, "1.2.3-test");
+            await CreateInitializer().InitializeAsync(db);
         }
 
         using (var db = CreateDb())
         {
-            await _initializer.InitializeAsync(db, _data.Path, "1.2.3-test");
+            await CreateInitializer().InitializeAsync(db);
         }
 
         Assert.Empty(Directory.GetFiles(Path.Combine(_data.Path, "backups")));

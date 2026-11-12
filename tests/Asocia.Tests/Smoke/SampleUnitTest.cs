@@ -1,4 +1,4 @@
-using Asocia.Web.Configuration;
+using Asocia.Core.Settings;
 
 namespace Asocia.Tests.Smoke;
 

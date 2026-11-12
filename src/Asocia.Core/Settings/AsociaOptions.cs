@@ -1,4 +1,4 @@
-namespace Asocia.Web.Configuration;
+namespace Asocia.Core.Settings;
 
 // Opciones de la seccion "Asocia" de la configuracion.
 // La tarea 010 las movera a la base de datos cuando toque.

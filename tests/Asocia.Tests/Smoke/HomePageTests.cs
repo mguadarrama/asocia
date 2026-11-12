@@ -1,24 +1,22 @@
 using Asocia.Tests.Support;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 
 namespace Asocia.Tests.Smoke;
 
 public sealed class HomePageTests : IDisposable
 {
-    private readonly IsolatedDataPath _data = new();
-    private readonly WebApplicationFactory<Program> _factory = new();
+    private readonly TempDataPath _data = new();
 
     public void Dispose()
     {
-        _factory.Dispose();
         _data.Dispose();
     }
 
     [Fact]
     public async Task Get_ReturnsSuccess_WithSpanishByDefault()
     {
-        var client = _factory.CreateClient();
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient();
 
         var response = await client.GetAsync("/");
 
@@ -31,7 +29,8 @@ public sealed class HomePageTests : IDisposable
     [Fact]
     public async Task Get_WithCatalanCookie_ReturnsCatalan()
     {
-        var client = _factory.CreateClient();
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient();
         var request = new HttpRequestMessage(HttpMethod.Get, "/");
         request.Headers.Add("Cookie", ".AspNetCore.Culture=c=ca|uic=ca");
 
@@ -45,7 +44,8 @@ public sealed class HomePageTests : IDisposable
     [Fact]
     public async Task Startup_CreatesDatabaseInWalMode_AndKeysFolder()
     {
-        var client = _factory.CreateClient();
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient();
         var response = await client.GetAsync("/");
         response.EnsureSuccessStatusCode();
 

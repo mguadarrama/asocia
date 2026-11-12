@@ -1,23 +1,25 @@
 using System.Globalization;
+using System.Reflection;
+using Asocia.Core.Settings;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Asocia.Infrastructure.Persistence;
 
 // Aplica las migraciones pendientes al arrancar. Antes de migrar una base de
 // datos que ya existe, guarda una copia con VACUUM INTO (seguro con WAL).
 // Usa ADO.NET directamente porque VACUUM INTO no acepta parametros.
-public sealed class DatabaseInitializer(TimeProvider timeProvider)
+public sealed class DatabaseInitializer(IOptions<AsociaOptions> options, TimeProvider timeProvider)
 {
-    public async Task InitializeAsync(
-        DbContext db,
-        string dataPath,
-        string appVersion,
-        CancellationToken cancellationToken = default)
+    public async Task InitializeAsync(DbContext db, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(db);
-        ArgumentException.ThrowIfNullOrWhiteSpace(dataPath);
-        ArgumentException.ThrowIfNullOrWhiteSpace(appVersion);
+
+        var dataPath = options.Value.DataPath;
+        var appVersion = Assembly
+            .GetEntryAssembly()
+            ?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0";
 
         Directory.CreateDirectory(dataPath);
         var backupsDir = Path.Combine(dataPath, "backups");

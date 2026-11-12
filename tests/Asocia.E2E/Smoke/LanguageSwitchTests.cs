@@ -6,7 +6,6 @@ namespace Asocia.E2E.Smoke;
 
 public sealed class LanguageSwitchTests(ITestOutputHelper output) : IAsyncLifetime
 {
-    private readonly IsolatedDataPath _data = new();
     private KestrelFactory? _factory;
     private IPlaywright? _playwright;
     private IBrowser? _browser;
@@ -34,8 +33,15 @@ public sealed class LanguageSwitchTests(ITestOutputHelper output) : IAsyncLifeti
         }
 
         _playwright?.Dispose();
+
+        var dataPath = _factory?.DataPath;
         _factory?.Dispose();
-        _data.Dispose();
+
+        if (dataPath is not null)
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            Directory.Delete(dataPath, recursive: true);
+        }
     }
 
     [Fact]
