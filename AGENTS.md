@@ -1,4 +1,4 @@
-# AGENTS.md
+# AGENTS.md — Asocia
 
 Guía del proyecto para **agentes de IA** (Claude Code, OpenCode, Codex/ChatGPT, Gemini CLI…) y para **personas que colaboran**. Es la única fuente de verdad: no crees `CLAUDE.md` ni `GEMINI.md` aparte. Si existiera un `CLAUDE.md`, Claude Code lo leería en lugar de este fichero.
 
@@ -8,7 +8,7 @@ Guía del proyecto para **agentes de IA** (Claude Code, OpenCode, Codex/ChatGPT,
 
 ## 1. Qué es este proyecto
 
-Una **aplicación web open source y gratuita para asociaciones sin ánimo de lucro**, pensada primero para asociaciones de España (en particular de Cataluña, reguladas por la Llei 7/1997 d'associacions y el Codi civil de Catalunya).
+**Asocia** es una **aplicación web open source y gratuita para asociaciones sin ánimo de lucro**, pensada primero para asociaciones de España (en particular de Cataluña, reguladas por la Llei 7/1997 d'associacions y el Codi civil de Catalunya).
 
 - **Cada asociación instala su propia copia**: su servidor, su base de datos y sus datos. No hay una plataforma central ni es multi-tenant.
 - **Primera asociación piloto:** Badia d'Àger, Club Multiesportiu de Natura (un antiguo camping gestionado como asociación). Sirve de caso real para validar el diseño, pero el código tiene que valer para cualquier asociación: nada de nombres, importes ni reglas de Badia d'Àger escritos a mano en el código. Todo eso va en configuración o en la base de datos.
@@ -28,6 +28,7 @@ Los plazos, mayorías y cargos **cambian según los estatutos** de cada asociaci
 
 | Tema | Decisión |
 |---|---|
+| Nombre | **Asocia** (repositorio `asocia`, imagen `ghcr.io/<usuario>/asocia`) |
 | Modelo | Una instalación por asociación |
 | Licencia | **AGPL-3.0**: cualquiera puede usarla gratis, y quien la modifique y la ofrezca como servicio tiene que publicar sus cambios |
 | Backend | ASP.NET Core sobre **.NET 10 (LTS)** |
@@ -79,7 +80,6 @@ Es la pieza central de la aplicación.
 - En `Moviment` va el tipo (`TRANSF AL SEU FAVOR`, `TRASPAS`, `TRANSFER IMMEDIATA`…) **o directamente el nombre del ordenante**. En `Més dades` va el concepto o el nombre. El emparejamiento tiene que mirar las dos columnas.
 
 **Diseño:** una interfaz del tipo `IBankStatementParser`, con una implementación para CaixaBank. Otros bancos se añaden como nuevas implementaciones, sin tocar la lógica de emparejamiento. Los tests usan un `.xls` **inventado** que imita ese formato (ver sección 4).
-- **Nombre del proyecto y del repositorio.**
 
 ---
 
