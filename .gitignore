@@ -1,0 +1,23 @@
+# Datos reales de asociaciones: NUNCA al repo (ver AGENTS.md, sección 4)
+*.xls
+*.xlsx
+*.docx
+*.pdf
+privado/
+datos-reales/
+
+# Secretos
+.env
+*.env
+!.env.example
+
+# SQLite
+*.db
+*.db-wal
+*.db-shm
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
