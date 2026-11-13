@@ -427,6 +427,9 @@
   <data name="Reconcile_Error_AlreadyReviewed" xml:space="preserve">
     <value>El movimiento ya está revisado.</value>
   </data>
+  <data name="Reconcile_Error_AlreadyCategorized" xml:space="preserve">
+    <value>Este movimiento ya está clasificado. Quita la categoría en Contabilidad antes de deshacerlo.</value>
+  </data>
   <data name="Reconcile_Error_NotIncome" xml:space="preserve">
     <value>El movimiento no es un ingreso y no se puede emparejar.</value>
   </data>
