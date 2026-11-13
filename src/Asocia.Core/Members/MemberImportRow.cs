@@ -12,4 +12,6 @@ public sealed record MemberImportRow(
     DateOnly? BirthDate,
     string? Address,
     DateOnly JoinedOn,
-    string? CoHolderName = null);
+    string? CoHolderName = null,
+    string? Alias = null,
+    string? Notes = null);

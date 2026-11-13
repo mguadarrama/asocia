@@ -278,7 +278,7 @@
     <value>Formato del CSV</value>
   </data>
   <data name="Import_FormatBody" xml:space="preserve">
-    <value>Columnas: MemberNumber;FirstName;LastName;Email;Phone;NationalId;BirthDate;Address;JoinedOn. CoHolderName es una columna opcional. Las fechas van en dd/MM/yyyy o yyyy-MM-dd, la codificación en UTF-8 o Windows-1252 y el separador puede ser ; o ,. Primero se muestra una vista previa con los errores de cada fila y no se importa nada hasta confirmar.</value>
+    <value>Columnas: MemberNumber;FirstName;LastName;Email;Phone;NationalId;BirthDate;Address;JoinedOn. Alias, CoHolderName y Notes son columnas opcionales. Las fechas van en dd/MM/yyyy o yyyy-MM-dd, la codificación en UTF-8 o Windows-1252 y el separador puede ser ; o ,. Primero se muestra una vista previa con los errores de cada fila y no se importa nada hasta confirmar.</value>
   </data>
   <data name="Import_PreviewTitle" xml:space="preserve">
     <value>Vista previa</value>

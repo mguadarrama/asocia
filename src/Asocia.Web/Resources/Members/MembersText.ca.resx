@@ -278,7 +278,7 @@
     <value>Format del CSV</value>
   </data>
   <data name="Import_FormatBody" xml:space="preserve">
-    <value>Columnes: MemberNumber;FirstName;LastName;Email;Phone;NationalId;BirthDate;Address;JoinedOn. CoHolderName és una columna opcional. Les dates van en dd/MM/aaaa o aaaa-MM-dd, la codificació en UTF-8 o Windows-1252 i el separador pot ser ; o ,. Primer es mostra una vista prèvia amb els errors de cada fila i no s'importa res fins a confirmar.</value>
+    <value>Columnes: MemberNumber;FirstName;LastName;Email;Phone;NationalId;BirthDate;Address;JoinedOn. Alias, CoHolderName i Notes són columnes opcionals. Les dates van en dd/MM/aaaa o aaaa-MM-dd, la codificació en UTF-8 o Windows-1252 i el separador pot ser ; o ,. Primer es mostra una vista prèvia amb els errors de cada fila i no s'importa res fins a confirmar.</value>
   </data>
   <data name="Import_PreviewTitle" xml:space="preserve">
     <value>Vista prèvia</value>
