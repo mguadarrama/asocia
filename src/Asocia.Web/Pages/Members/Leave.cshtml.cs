@@ -14,6 +14,7 @@ namespace Asocia.Web.Pages.Members;
 public sealed class LeaveModel(
     AsociaDbContext db,
     TimeProvider timeProvider,
+    IMemberRegistryService registry,
     IStringLocalizer<MembersText> text) : PageModel
 {
     [BindProperty]
@@ -40,7 +41,7 @@ public sealed class LeaveModel(
 
     public async Task<IActionResult> OnPostAsync(int id, CancellationToken ct)
     {
-        var member = await db.Members.FirstOrDefaultAsync(m => m.Id == id, ct);
+        var member = await db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, ct);
         if (member is null)
         {
             return NotFound();
@@ -72,22 +73,20 @@ public sealed class LeaveModel(
             return Page();
         }
 
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        member.LeftOn = LeftOn!.Value;
-        member.LeaveReason = LeaveReason!.Value;
-        // La baja invalida la sesion del socio.
-        member.SecurityStamp = Guid.NewGuid().ToString("N");
-        member.UpdatedAtUtc = now;
-
-        db.MemberHistoryEntries.Add(new MemberHistoryEntry
+        try
         {
-            MemberId = member.Id,
-            OccurredAtUtc = now,
-            Kind = MemberHistoryKind.Left,
-            Details = LeaveReason!.Value.ToString(),
-        });
-        await db.SaveChangesAsync(ct);
+            await registry.LeaveAsync(id, LeftOn!.Value, LeaveReason!.Value, ct);
+        }
+        catch (MemberValidationException ex)
+        {
+            MemberFormValidator.AddServiceErrors(ex, "", text, ModelState);
+            return Page();
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
 
-        return RedirectToPage("Details", new { id = member.Id });
+        return RedirectToPage("Details", new { id });
     }
 }

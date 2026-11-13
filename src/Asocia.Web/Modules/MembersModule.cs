@@ -1,3 +1,5 @@
+using Asocia.Core.Members;
+using Asocia.Infrastructure.Members;
 using Asocia.Web.Auth;
 using Asocia.Web.Navigation;
 using Asocia.Web.Resources.Members;
@@ -10,6 +12,7 @@ public static class MembersModule
     public static IServiceCollection AddMembers(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddMemoryCache();
+        services.AddScoped<IMemberRegistryService, MemberRegistryService>();
         services.AddSingleton(
             new NavigationItem("/Members", typeof(MembersText), "Nav_Members", Policies.Board, 10));
         return services;

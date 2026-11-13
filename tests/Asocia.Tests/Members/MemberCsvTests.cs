@@ -59,6 +59,40 @@ public sealed class MemberCsvTests
         Assert.Equal("Júlia", MemberCsvParser.Decode(bytes));
     }
 
+    [Theory]
+    // Valores que Excel interpretaria como formulas: se neutralizan con
+    // un apostrofo inicial (OWASP), que Excel no muestra.
+    [InlineData("=HYPERLINK(\"http://mal.example\";\"clic\")", "\"'=HYPERLINK(")]
+    [InlineData("+cmd|' /C calc'!A0", "'+cmd|")]
+    [InlineData("-1+1", "'-1+1")]
+    [InlineData("@SUM(1+1)", "'@SUM(1+1)")]
+    [InlineData("\t238917", "'\t238917")]
+    public void Export_PrefixesFormulaLikeValues_WithApostrophe(string value, string expectedFragment)
+    {
+        var text = Encoding.UTF8.GetString(MemberCsvExporter.Export([SampleMember(firstName: value)]));
+
+        Assert.Contains(expectedFragment, text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Export_PrefixesPhoneStartingWithPlus_WithApostrophe()
+    {
+        var member = SampleMember();
+        member.Phone = "+34 600111222";
+        var text = Encoding.UTF8.GetString(MemberCsvExporter.Export([member]));
+
+        Assert.Contains("'+34 600111222", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Export_LeavesNormalValues_Untouched()
+    {
+        var text = Encoding.UTF8.GetString(MemberCsvExporter.Export([SampleMember()]));
+
+        Assert.Contains(";Núria;", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(";'Núria", text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Parser_HandlesQuotes_Commas_AndMultilineRecords()
     {

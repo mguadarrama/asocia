@@ -331,6 +331,12 @@
   <data name="Val_LeaveReasonRequired" xml:space="preserve">
     <value>Elige el motivo de la baja.</value>
   </data>
+  <data name="Val_AlreadyLeft" xml:space="preserve">
+    <value>El socio ya está de baja.</value>
+  </data>
+  <data name="Val_AlreadyActive" xml:space="preserve">
+    <value>El socio ya está de alta.</value>
+  </data>
   <data name="Val_SaveConflict" xml:space="preserve">
     <value>Otro registro con los mismos datos ya existe; revisa el correo y el número.</value>
   </data>

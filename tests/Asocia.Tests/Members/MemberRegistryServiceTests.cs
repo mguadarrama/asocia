@@ -1,0 +1,295 @@
+using Asocia.Core.Members;
+using Asocia.Infrastructure.Persistence;
+using Asocia.Tests.Support;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Asocia.Tests.Members;
+
+// Reglas del registro probadas sin interfaz, contra IMemberRegistryService.
+public sealed class MemberRegistryServiceTests : IDisposable
+{
+    private readonly TempDataPath _data = new();
+
+    public void Dispose() => _data.Dispose();
+
+    private AsociaWebFactory Boot(out IServiceScope scope, out IMemberRegistryService registry)
+    {
+        var factory = new AsociaWebFactory(_data.Path);
+        factory.CreateClient();
+        scope = factory.Services.CreateScope();
+        registry = scope.ServiceProvider.GetRequiredService<IMemberRegistryService>();
+        return factory;
+    }
+
+    private static Member NewMember(
+        int number = 7, string email = "socia7@example.org", DateOnly? joinedOn = null) =>
+        new()
+        {
+            MemberNumber = number,
+            FirstName = "Júlia",
+            LastName = "Ferrer Casals",
+            Email = email,
+            JoinedOn = joinedOn ?? new DateOnly(2027, 1, 10),
+        };
+
+    [Fact]
+    public async Task CreateAsync_Valid_PersistsMemberWithJoinedHistory()
+    {
+        using var factory = Boot(out var scope, out var registry);
+        using (scope)
+        {
+            var member = await registry.CreateAsync(NewMember());
+
+            Assert.True(member.Id > 0);
+            Assert.False(string.IsNullOrEmpty(member.SecurityStamp));
+
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            Assert.True(await db.MemberHistoryEntries.AnyAsync(
+                h => h.MemberId == member.Id && h.Kind == MemberHistoryKind.Joined));
+        }
+    }
+
+    [Fact]
+    public async Task CreateAsync_DuplicateEmail_ThrowsWithEmailTaken()
+    {
+        using var factory = Boot(out var scope, out var registry);
+        using (scope)
+        {
+            await registry.CreateAsync(NewMember());
+
+            var ex = await Assert.ThrowsAsync<MemberValidationException>(
+                () => registry.CreateAsync(NewMember(number: 8, email: "  SOCIA7@Example.org ")));
+
+            Assert.Contains(
+                ex.Violations,
+                v => v.Field == nameof(Member.Email) && v.Code == MemberRuleCode.EmailTaken);
+        }
+    }
+
+    [Fact]
+    public async Task CreateAsync_DuplicateNumber_ThrowsWithNumberTaken()
+    {
+        using var factory = Boot(out var scope, out var registry);
+        using (scope)
+        {
+            await registry.CreateAsync(NewMember());
+
+            var ex = await Assert.ThrowsAsync<MemberValidationException>(
+                () => registry.CreateAsync(NewMember(email: "otra@example.org")));
+
+            Assert.Contains(
+                ex.Violations,
+                v => v.Field == nameof(Member.MemberNumber) && v.Code == MemberRuleCode.NumberTaken);
+        }
+    }
+
+    [Fact]
+    public async Task CreateAsync_FutureJoinedOn_ThrowsWithJoinedInFuture()
+    {
+        using var factory = Boot(out var scope, out var registry);
+        using (scope)
+        {
+            var today = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
+
+            var ex = await Assert.ThrowsAsync<MemberValidationException>(
+                () => registry.CreateAsync(NewMember(joinedOn: today.AddDays(1))));
+
+            Assert.Contains(ex.Violations, v => v.Code == MemberRuleCode.JoinedInFuture);
+        }
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ChangesFields_ReturnsNamesAndRecordsHistoryWithoutValues()
+    {
+        using var factory = Boot(out var scope, out var registry);
+        using (scope)
+        {
+            var created = await registry.CreateAsync(NewMember());
+            var values = NewMember();
+            values.FirstName = "Jordina";
+            values.Email = "nueva@example.org";
+
+            var changed = await registry.UpdateAsync(created.Id, values);
+
+            Assert.Contains(nameof(Member.FirstName), changed);
+            Assert.Contains(nameof(Member.Email), changed);
+
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var entry = await db.MemberHistoryEntries.SingleAsync(
+                h => h.MemberId == created.Id && h.Kind == MemberHistoryKind.DataChanged);
+            Assert.Contains("FirstName", entry.Details, StringComparison.Ordinal);
+            Assert.DoesNotContain("Jordina", entry.Details ?? "", StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task UpdateAsync_DuplicateEmail_ThrowsWithEmailTaken()
+    {
+        using var factory = Boot(out var scope, out var registry);
+        using (scope)
+        {
+            await registry.CreateAsync(NewMember(number: 7, email: "socia7@example.org"));
+            var other = await registry.CreateAsync(NewMember(number: 8, email: "otra@example.org"));
+
+            var values = NewMember(number: 8, email: "SOCIA7@example.org");
+            var ex = await Assert.ThrowsAsync<MemberValidationException>(
+                () => registry.UpdateAsync(other.Id, values));
+
+            Assert.Contains(ex.Violations, v => v.Code == MemberRuleCode.EmailTaken);
+        }
+    }
+
+    [Fact]
+    public async Task LeaveAsync_SetsLeftOn_ChangesStamp_AndAddsHistory()
+    {
+        using var factory = Boot(out var scope, out var registry);
+        using (scope)
+        {
+            var created = await registry.CreateAsync(NewMember());
+            var stampBefore = created.SecurityStamp;
+            var today = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
+
+            await registry.LeaveAsync(created.Id, today, LeaveReason.UnpaidFees);
+
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            db.ChangeTracker.Clear();
+            var member = (await db.Members.FindAsync(created.Id))!;
+            Assert.Equal(today, member.LeftOn);
+            Assert.Equal(LeaveReason.UnpaidFees, member.LeaveReason);
+            Assert.NotEqual(stampBefore, member.SecurityStamp);
+            Assert.True(await db.MemberHistoryEntries.AnyAsync(
+                h => h.MemberId == created.Id && h.Kind == MemberHistoryKind.Left));
+        }
+    }
+
+    [Fact]
+    public async Task LeaveAsync_Twice_ThrowsAlreadyLeft()
+    {
+        using var factory = Boot(out var scope, out var registry);
+        using (scope)
+        {
+            var created = await registry.CreateAsync(NewMember());
+            var today = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
+            await registry.LeaveAsync(created.Id, today, LeaveReason.Voluntary);
+
+            var ex = await Assert.ThrowsAsync<MemberValidationException>(
+                () => registry.LeaveAsync(created.Id, today, LeaveReason.Voluntary));
+
+            Assert.Contains(ex.Violations, v => v.Code == MemberRuleCode.AlreadyLeft);
+        }
+    }
+
+    [Fact]
+    public async Task RejoinAsync_KeepsNumber_AndAddsHistory()
+    {
+        using var factory = Boot(out var scope, out var registry);
+        using (scope)
+        {
+            var created = await registry.CreateAsync(NewMember(number: 32));
+            var today = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
+            await registry.LeaveAsync(created.Id, today.AddDays(-10), LeaveReason.Voluntary);
+
+            await registry.RejoinAsync(created.Id, today);
+
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            db.ChangeTracker.Clear();
+            var member = (await db.Members.FindAsync(created.Id))!;
+            Assert.Null(member.LeftOn);
+            Assert.Equal(32, member.MemberNumber);
+            Assert.True(await db.MemberHistoryEntries.AnyAsync(
+                h => h.MemberId == created.Id && h.Kind == MemberHistoryKind.Rejoined));
+        }
+    }
+
+    [Fact]
+    public async Task RejoinAsync_WhenActive_ThrowsAlreadyActive()
+    {
+        using var factory = Boot(out var scope, out var registry);
+        using (scope)
+        {
+            var created = await registry.CreateAsync(NewMember());
+            var today = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
+
+            var ex = await Assert.ThrowsAsync<MemberValidationException>(
+                () => registry.RejoinAsync(created.Id, today));
+
+            Assert.Contains(ex.Violations, v => v.Code == MemberRuleCode.AlreadyActive);
+        }
+    }
+
+    [Fact]
+    public async Task PreviewImportAsync_MixedFile_ReturnsFiveValidWithCodes()
+    {
+        using var factory = Boot(out var scope, out var registry);
+        using (scope)
+        {
+            var content = File.ReadAllText(MembersTestHelper.FixturePath("import-mixto.csv"));
+
+            var preview = await registry.PreviewImportAsync(content);
+
+            Assert.Equal(5, preview.ValidRows.Count);
+            Assert.Equal(2, preview.ErrorRows.Count);
+            Assert.All(preview.ErrorRows, e => Assert.NotEmpty(e.Violations));
+            Assert.Contains(
+                preview.ErrorRows.SelectMany(e => e.Violations),
+                v => v.Code == MemberRuleCode.DuplicateInFile);
+        }
+    }
+
+    [Fact]
+    public async Task PreviewImportAsync_DatabaseDuplicates_ReturnsTakenCodes()
+    {
+        using var factory = Boot(out var scope, out var registry);
+        using (scope)
+        {
+            await registry.CreateAsync(NewMember(number: 101, email: "socia101@example.org"));
+            var content = File.ReadAllText(MembersTestHelper.FixturePath("import-mixto.csv"));
+
+            var preview = await registry.PreviewImportAsync(content);
+            var codes = preview.ErrorRows.SelectMany(e => e.Violations).Select(v => v.Code);
+
+            Assert.Contains(MemberRuleCode.NumberTaken, codes);
+            Assert.Contains(MemberRuleCode.EmailTaken, codes);
+        }
+    }
+
+    [Fact]
+    public async Task CommitImportAsync_InsertsAllValid_WithJoinedHistory()
+    {
+        using var factory = Boot(out var scope, out var registry);
+        using (scope)
+        {
+            var content = File.ReadAllText(MembersTestHelper.FixturePath("import-mixto.csv"));
+            var preview = await registry.PreviewImportAsync(content);
+
+            var imported = await registry.CommitImportAsync(preview);
+
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            Assert.Equal(5, imported);
+            Assert.Equal(5, await db.Members.CountAsync());
+            Assert.Equal(5, await db.MemberHistoryEntries.CountAsync(h => h.Kind == MemberHistoryKind.Joined));
+        }
+    }
+
+    [Fact]
+    public async Task CommitImportAsync_WithConflict_ThrowsAndInsertsNothing()
+    {
+        using var factory = Boot(out var scope, out var registry);
+        using (scope)
+        {
+            var content = File.ReadAllText(MembersTestHelper.FixturePath("import-mixto.csv"));
+            var preview = await registry.PreviewImportAsync(content);
+
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            db.Members.Add(NewMember(number: preview.ValidRows[0].MemberNumber, email: "conflicto@example.org"));
+            await db.SaveChangesAsync();
+
+            await Assert.ThrowsAsync<MemberValidationException>(() => registry.CommitImportAsync(preview));
+
+            db.ChangeTracker.Clear();
+            Assert.Equal(1, await db.Members.CountAsync());
+            Assert.Equal(0, await db.MemberHistoryEntries.CountAsync());
+        }
+    }
+}

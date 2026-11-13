@@ -14,6 +14,7 @@ namespace Asocia.Web.Pages.Members;
 public sealed class RejoinModel(
     AsociaDbContext db,
     TimeProvider timeProvider,
+    IMemberRegistryService registry,
     IStringLocalizer<MembersText> text) : PageModel
 {
     [BindProperty]
@@ -37,7 +38,7 @@ public sealed class RejoinModel(
 
     public async Task<IActionResult> OnPostAsync(int id, CancellationToken ct)
     {
-        var member = await db.Members.FirstOrDefaultAsync(m => m.Id == id, ct);
+        var member = await db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, ct);
         if (member is null)
         {
             return NotFound();
@@ -60,22 +61,29 @@ public sealed class RejoinModel(
             return Page();
         }
 
-        // El numero de socio se conserva; solo se renueva la fecha de alta.
-        member.JoinedOn = NewJoinedOn!.Value;
-        member.LeftOn = null;
-        member.LeaveReason = null;
-        member.UpdatedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
-
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        db.MemberHistoryEntries.Add(new MemberHistoryEntry
+        try
         {
-            MemberId = member.Id,
-            OccurredAtUtc = now,
-            Kind = MemberHistoryKind.Rejoined,
-            Details = NewJoinedOn!.Value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-        });
-        await db.SaveChangesAsync(ct);
+            await registry.RejoinAsync(id, NewJoinedOn!.Value, ct);
+        }
+        catch (MemberValidationException ex)
+        {
+            // El unico campo del formulario es la fecha: todos los errores
+            // de campo van a el; AlreadyActive es global.
+            foreach (var violation in ex.Violations)
+            {
+                var key = violation.Code == MemberRuleCode.AlreadyActive
+                    ? string.Empty
+                    : nameof(NewJoinedOn);
+                ModelState.AddModelError(key, MemberViolationText.ForForm(violation, text));
+            }
 
-        return RedirectToPage("Details", new { id = member.Id });
+            return Page();
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+
+        return RedirectToPage("Details", new { id });
     }
 }

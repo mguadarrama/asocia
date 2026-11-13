@@ -37,6 +37,15 @@ public static class MemberCsvExporter
 
     private static string Escape(string value)
     {
+        // OWASP (CSV Injection): Excel interpreta como formula toda celda
+        // que empiece por =, +, -, @, tabulador o retorno de carro. El
+        // apostrofo inicial la convierte en texto (Excel no lo muestra).
+        // Un telefono como "+34 ..." tambien lo lleva, y esta bien.
+        if (value.Length > 0 && IsFormulaStart(value[0]))
+        {
+            value = "'" + value;
+        }
+
         if (value.Length == 0
             || (value.IndexOfAny([';', ',', '"', '\r', '\n']) < 0
                 && !char.IsWhiteSpace(value[0])
@@ -47,4 +56,7 @@ public static class MemberCsvExporter
 
         return "\"" + value.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
     }
+
+    private static bool IsFormulaStart(char c) =>
+        c is '=' or '+' or '-' or '@' or '\t' or '\r' or '\n';
 }

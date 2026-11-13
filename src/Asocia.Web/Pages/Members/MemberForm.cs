@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Asocia.Core.Members;
 using Asocia.Web.Resources.Members;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -26,15 +25,26 @@ public sealed class MemberFormInput
     public string? Address { get; set; }
 
     public DateOnly JoinedOn { get; set; }
+
+    public Member ToMember() => new()
+    {
+        MemberNumber = MemberNumber,
+        FirstName = FirstName?.Trim() ?? "",
+        LastName = LastName?.Trim() ?? "",
+        Email = Email,
+        Phone = Phone,
+        NationalId = NationalId,
+        BirthDate = BirthDate,
+        Address = Address,
+        JoinedOn = JoinedOn,
+    };
 }
 
-// Validacion manual (en lugar de DataAnnotations con mensajes fijos) para
-// que todos los mensajes salgan de los .resx en los dos idiomas.
-// Las claves llevan el prefijo de la propiedad [BindProperty] ("Input"),
-// no el nombre del tipo, para que asp-validation-for las encuentre.
+// La validacion del formulario usa las mismas reglas del servicio
+// (MemberRules) y traduce los codigos con los .resx. La unicidad la
+// comprueba el servicio y llega como MemberValidationException.
 public static class MemberFormValidator
 {
-    private const string Prefix = "Input";
     public static void Validate(
         MemberFormInput input,
         DateOnly today,
@@ -44,79 +54,88 @@ public static class MemberFormValidator
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(modelState);
 
-        if (input.MemberNumber <= 0)
-        {
-            modelState.AddModelError($"{Prefix}.{nameof(MemberFormInput.MemberNumber)}", text["Val_NumberRange"]);
-        }
-
-        CheckRequired(input.FirstName, nameof(MemberFormInput.FirstName), 100, text, modelState);
-        CheckRequired(input.LastName, nameof(MemberFormInput.LastName), 150, text, modelState);
-        CheckOptional(input.Phone, nameof(MemberFormInput.Phone), 30, text, modelState);
-        CheckOptional(input.NationalId, nameof(MemberFormInput.NationalId), 20, text, modelState);
-        CheckOptional(input.Address, nameof(MemberFormInput.Address), 300, text, modelState);
-
-        var email = MemberCsvParser.NormalizeEmail(input.Email);
-        if (email is not null)
-        {
-            if (email.Length > 254)
-            {
-                modelState.AddModelError(
-                    $"{Prefix}.{nameof(MemberFormInput.Email)}",
-                    string.Format(text["Val_Length"], 254));
-            }
-            else if (!new EmailAddressAttribute().IsValid(email))
-            {
-                modelState.AddModelError(
-                    $"{Prefix}.{nameof(MemberFormInput.Email)}",
-                    text["Val_EmailInvalid"]);
-            }
-        }
-
-        if (input.JoinedOn > today)
+        foreach (var violation in MemberRules.ValidateMember(input.ToMember(), today))
         {
             modelState.AddModelError(
-                $"{Prefix}.{nameof(MemberFormInput.JoinedOn)}",
-                text["Val_JoinedFuture"]);
-        }
-
-        if (input.BirthDate.HasValue && input.BirthDate.Value >= today)
-        {
-            modelState.AddModelError(
-                $"{Prefix}.{nameof(MemberFormInput.BirthDate)}",
-                text["Val_BirthFuture"]);
+                $"Input.{violation.Field}",
+                MemberViolationText.ForForm(violation, text));
         }
     }
 
-    private static void CheckRequired(
-        string value,
-        string property,
-        int maxLength,
+    public static void AddServiceErrors(
+        MemberValidationException exception,
+        string prefix,
         IStringLocalizer<MembersText> text,
         ModelStateDictionary modelState)
     {
-        var key = $"{Prefix}.{property}";
-        if (string.IsNullOrWhiteSpace(value))
+        ArgumentNullException.ThrowIfNull(exception);
+        ArgumentNullException.ThrowIfNull(modelState);
+
+        foreach (var violation in exception.Violations)
         {
-            modelState.AddModelError(key, text["Val_Required"]);
+            var key = violation.Field == ""
+                || violation.Code is MemberRuleCode.AlreadyLeft or MemberRuleCode.AlreadyActive
+                ? string.Empty
+                : prefix + violation.Field;
+            modelState.AddModelError(key, MemberViolationText.ForForm(violation, text));
         }
-        else if (value.Trim().Length > maxLength)
+    }
+}
+
+// Traduce los codigos de regla del servicio con los .resx: en el
+// formulario los duplicados dicen "ya registrado", en la importacion
+// dicen "ya existe en el registro".
+public static class MemberViolationText
+{
+    public static string ForForm(MemberRuleViolation violation, IStringLocalizer<MembersText> text)
+    {
+        var message = violation.Code switch
         {
-            modelState.AddModelError(key, string.Format(text["Val_Length"], maxLength));
-        }
+            MemberRuleCode.Required => text["Val_Required"],
+            MemberRuleCode.TooLong => string.Format(text["Val_Length"], MaxLength(violation.Field)),
+            MemberRuleCode.InvalidEmail => text["Val_EmailInvalid"],
+            MemberRuleCode.EmailTaken => text["Val_EmailTaken"],
+            MemberRuleCode.NumberTaken => text["Val_NumberTaken"],
+            MemberRuleCode.NumberOutOfRange => text["Val_NumberRange"],
+            MemberRuleCode.JoinedInFuture => text["Val_JoinedFuture"],
+            MemberRuleCode.BirthNotInPast => text["Val_BirthFuture"],
+            MemberRuleCode.LeftInFuture => text["Val_LeftFuture"],
+            MemberRuleCode.LeftBeforeJoined => text["Val_LeftBeforeJoined"],
+            MemberRuleCode.LeaveReasonRequired => text["Val_LeaveReasonRequired"],
+            MemberRuleCode.AlreadyLeft => text["Val_AlreadyLeft"],
+            MemberRuleCode.AlreadyActive => text["Val_AlreadyActive"],
+            _ => text["Val_SaveConflict"],
+        };
+        return message;
     }
 
-    private static void CheckOptional(
-        string? value,
-        string property,
-        int maxLength,
-        IStringLocalizer<MembersText> text,
-        ModelStateDictionary modelState)
+    public static string ForImportRow(MemberRuleViolation violation, IStringLocalizer<MembersText> text)
     {
-        if (!string.IsNullOrWhiteSpace(value) && value.Trim().Length > maxLength)
+        var message = violation.Code switch
         {
-            modelState.AddModelError(
-                $"{Prefix}.{property}",
-                string.Format(text["Val_Length"], maxLength));
-        }
+            MemberRuleCode.Required => text["Val_Required"],
+            MemberRuleCode.TooLong => string.Format(text["Val_Length"], MaxLength(violation.Field)),
+            MemberRuleCode.InvalidEmail => text["Val_EmailInvalid"],
+            MemberRuleCode.EmailTaken or MemberRuleCode.NumberTaken or MemberRuleCode.AlreadyExists
+                => text["Val_AlreadyExists"],
+            MemberRuleCode.InvalidNumber => text["Val_BadNumber"],
+            MemberRuleCode.InvalidDate => text["Val_BadDate"],
+            MemberRuleCode.DuplicateInFile => text["Val_DuplicateInFile"],
+            MemberRuleCode.JoinedInFuture => text["Val_JoinedFuture"],
+            MemberRuleCode.BirthNotInPast => text["Val_BirthFuture"],
+            _ => text["Val_SaveConflict"],
+        };
+        return message;
     }
+
+    private static int MaxLength(string field) => field switch
+    {
+        nameof(Member.FirstName) => 100,
+        nameof(Member.LastName) => 150,
+        nameof(Member.Email) => 254,
+        nameof(Member.Phone) => 30,
+        nameof(Member.NationalId) => 20,
+        nameof(Member.Address) => 300,
+        _ => 0,
+    };
 }

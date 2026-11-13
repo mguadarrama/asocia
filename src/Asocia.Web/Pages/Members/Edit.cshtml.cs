@@ -14,6 +14,7 @@ namespace Asocia.Web.Pages.Members;
 public sealed class EditModel(
     AsociaDbContext db,
     TimeProvider timeProvider,
+    IMemberRegistryService registry,
     IStringLocalizer<MembersText> text) : PageModel
 {
     [BindProperty]
@@ -49,7 +50,7 @@ public sealed class EditModel(
 
     public async Task<IActionResult> OnPostAsync(int id, CancellationToken ct)
     {
-        var member = await db.Members.FirstOrDefaultAsync(m => m.Id == id, ct);
+        var member = await db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, ct);
         if (member is null)
         {
             return NotFound();
@@ -58,75 +59,25 @@ public sealed class EditModel(
         MemberName = member.FullName;
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         MemberFormValidator.Validate(Input, today, text, ModelState);
-
-        var email = MemberCsvParser.NormalizeEmail(Input.Email);
-        if (email is not null && await db.Members.AnyAsync(m => m.Id != id && m.Email == email, ct))
-        {
-            ModelState.AddModelError($"Input.{nameof(MemberFormInput.Email)}", text["Val_EmailTaken"]);
-        }
-
-        if (await db.Members.AnyAsync(m => m.Id != id && m.MemberNumber == Input.MemberNumber, ct))
-        {
-            ModelState.AddModelError($"Input.{nameof(MemberFormInput.MemberNumber)}", text["Val_NumberTaken"]);
-        }
-
         if (!ModelState.IsValid)
         {
             return Page();
         }
 
-        var before = new Member
-        {
-            MemberNumber = member.MemberNumber,
-            FirstName = member.FirstName,
-            LastName = member.LastName,
-            Email = member.Email,
-            Phone = member.Phone,
-            NationalId = member.NationalId,
-            BirthDate = member.BirthDate,
-            Address = member.Address,
-            JoinedOn = member.JoinedOn,
-        };
-
-        member.MemberNumber = Input.MemberNumber;
-        member.FirstName = Input.FirstName.Trim();
-        member.LastName = Input.LastName.Trim();
-        member.Email = email;
-        member.Phone = BlankToNull(Input.Phone);
-        member.NationalId = BlankToNull(Input.NationalId);
-        member.BirthDate = Input.BirthDate;
-        member.Address = BlankToNull(Input.Address);
-        member.JoinedOn = Input.JoinedOn;
-        member.UpdatedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
-
-        var changed = MemberChanges.Detect(before, member);
-
         try
         {
-            await db.SaveChangesAsync(ct);
+            await registry.UpdateAsync(id, Input.ToMember(), ct);
         }
-        catch (DbUpdateException)
+        catch (MemberValidationException ex)
         {
-            ModelState.AddModelError(string.Empty, text["Val_SaveConflict"]);
+            MemberFormValidator.AddServiceErrors(ex, "Input.", text, ModelState);
             return Page();
         }
-
-        if (changed.Count > 0)
+        catch (KeyNotFoundException)
         {
-            db.MemberHistoryEntries.Add(new MemberHistoryEntry
-            {
-                MemberId = member.Id,
-                OccurredAtUtc = member.UpdatedAtUtc,
-                Kind = MemberHistoryKind.DataChanged,
-                // Solo los nombres de los campos, nunca los valores (RGPD).
-                Details = string.Join(", ", changed),
-            });
-            await db.SaveChangesAsync(ct);
+            return NotFound();
         }
 
-        return RedirectToPage("Details", new { id = member.Id });
+        return RedirectToPage("Details", new { id });
     }
-
-    private static string? BlankToNull(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
