@@ -1,5 +1,6 @@
 @page
 @using Asocia.Core.Fees
+@using Asocia.Web.Pages.Fees
 @using Asocia.Web.Pages.Fees.Charges
 @model Asocia.Web.Pages.Fees.Charges.IndexModel
 @{
@@ -77,7 +78,7 @@ else
             {
                 <tr>
                     <td>@(row.Charge.Member?.FullName) (@(row.Charge.Member?.MemberNumber))</td>
-                    <td>@row.Charge.Concept</td>
+                    <td>@MonthlyFeeLabel.ForCharge(row.Charge.Concept, System.Globalization.CultureInfo.CurrentCulture)</td>
                     <td class="num">@ChargePresentation.Money(row.Charge.Amount)</td>
                     <td class="num">@ChargePresentation.Money(row.Paid)</td>
                     <td class="num">@ChargePresentation.Money(row.Pending)</td>

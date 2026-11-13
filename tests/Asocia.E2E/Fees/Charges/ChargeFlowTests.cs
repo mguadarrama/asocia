@@ -8,7 +8,7 @@ using Xunit.Abstractions;
 
 namespace Asocia.E2E.Fees.Charges;
 
-// Criterio 6: el tesorero genera la cuota anual, ve las 3 deudas
+// Criterio 6: el tesorero genera la cuota anual, ve las 3 cuotas
 // pendientes, registra un pago en efectivo y el total pendiente baja.
 public sealed class ChargeFlowTests(ITestOutputHelper output) : IAsyncLifetime
 {
@@ -69,26 +69,26 @@ public sealed class ChargeFlowTests(ITestOutputHelper output) : IAsyncLifetime
         await page.GetByLabel("Importe").FillAsync("60,00");
         await page.GetByLabel("Concepto").FillAsync("Cuota anual 2027");
         await page.GetByLabel("Vencimiento").FillAsync("2027-03-31");
-        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Generar deudas" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Generar cuotas" }).ClickAsync();
 
-        // 2. Ve las 3 deudas pendientes.
-        await page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Deudas", Exact = true }).WaitForAsync();
+        // 2. Ve las 3 cuotas pendientes.
+        await page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Quién debe qué", Exact = true }).WaitForAsync();
         var index = await page.ContentAsync();
         Assert.Contains("Pagadora Exemple 1", index, StringComparison.Ordinal);
         Assert.Contains("Pagadora Exemple 2", index, StringComparison.Ordinal);
-        Assert.Contains("3 deudas", index, StringComparison.Ordinal);
+        Assert.Contains("3 cuotas", index, StringComparison.Ordinal);
         Assert.Contains("180,00", index, StringComparison.Ordinal);
 
         // 3. Registra un pago en efectivo en la primera deuda.
         await page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Ver" }).First.ClickAsync();
-        await page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Deuda", Exact = true }).WaitForAsync();
+        await page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Cuota", Exact = true }).WaitForAsync();
         await page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Registrar pago" }).ClickAsync();
         await page.GetByLabel("Importe").FillAsync("60,00");
         await page.GetByLabel("Fecha de pago").FillAsync("2027-02-15");
         await page.GetByLabel("Método").SelectOptionAsync(PaymentMethod.Cash.ToString());
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Guardar" }).ClickAsync();
 
-        await page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Deuda", Exact = true }).WaitForAsync();
+        await page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Cuota", Exact = true }).WaitForAsync();
         Assert.Contains("Pagada", await page.ContentAsync(), StringComparison.Ordinal);
 
         // 4. El total pendiente baja.

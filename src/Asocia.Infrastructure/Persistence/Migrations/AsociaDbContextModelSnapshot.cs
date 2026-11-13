@@ -364,6 +364,12 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("DueDay")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("EarlyPaymentDays")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
 
@@ -457,6 +463,12 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                         .HasMaxLength(5)
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("RecurringFeeAmount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("RecurringFeeTypeId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("SecurityStamp")
                         .IsRequired()
                         .HasMaxLength(36)
@@ -472,6 +484,8 @@ namespace Asocia.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("MemberNumber")
                         .IsUnique();
+
+                    b.HasIndex("RecurringFeeTypeId");
 
                     b.ToTable("Members");
                 });
@@ -677,6 +691,16 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("FeeCharge");
+                });
+
+            modelBuilder.Entity("Asocia.Core.Members.Member", b =>
+                {
+                    b.HasOne("Asocia.Core.Fees.FeeType", "RecurringFeeType")
+                        .WithMany()
+                        .HasForeignKey("RecurringFeeTypeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("RecurringFeeType");
                 });
 
             modelBuilder.Entity("Asocia.Core.Members.MemberHistoryEntry", b =>

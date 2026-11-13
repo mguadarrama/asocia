@@ -59,11 +59,17 @@ public sealed class MigrationChainTests : IDisposable
                 .SqlQueryRaw<int>("SELECT Id AS Value FROM Members WHERE MemberNumber = {0}", member.MemberNumber)
                 .SingleAsync();
 
+            // Initial no tiene las columnas de la cuota mensual (DueDay y
+            // EarlyPaymentDays): el tipo se inserta con SQL crudo, como el
+            // socio, y al migrar coge los valores por defecto (10 y 5).
             var feeType = TestData.FeeType();
-            db.FeeTypes.Add(feeType);
-            await db.SaveChangesAsync();
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO FeeTypes (Name, Kind, Period, DefaultAmount, IsActive, Description) VALUES ({feeType.Name}, {feeType.Kind.ToString()}, {feeType.Period.ToString()}, {(long)(feeType.DefaultAmount * 100)}, {feeType.IsActive}, {feeType.Description})");
+            var feeTypeId = await db.Database
+                .SqlQueryRaw<int>("SELECT Id AS Value FROM FeeTypes WHERE Name = {0}", feeType.Name)
+                .SingleAsync();
 
-            var charge = TestData.FeeCharge(memberId, feeType.Id);
+            var charge = TestData.FeeCharge(memberId, feeTypeId);
             db.FeeCharges.Add(charge);
             await db.SaveChangesAsync();
 
@@ -93,6 +99,10 @@ public sealed class MigrationChainTests : IDisposable
             var payment = await db.FeePayments.SingleAsync();
             Assert.Equal(60, payment.Amount);
             Assert.Null(payment.BankTransactionId);
+            var migratedType = await db.FeeTypes.SingleAsync();
+            Assert.Equal(10, migratedType.DueDay);
+            Assert.Equal(5, migratedType.EarlyPaymentDays);
+            Assert.Null(member.RecurringFeeTypeId);
         }
     }
 }

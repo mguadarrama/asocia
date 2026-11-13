@@ -22,8 +22,8 @@
 }
 else
 {
-    <p role="status"><strong>@string.Format(Model.L["Reconcile_PendingCount"], Model.Rows.Count)</strong>
-        <span class="muted">@Model.Accounts.FirstOrDefault(a => a.Id == Model.AccountId)?.DisplayName</span></p>
+    <p class="muted">@Model.Accounts.FirstOrDefault(a => a.Id == Model.AccountId)?.DisplayName</p>
+    <p role="status"><strong>@string.Format(Model.L["Reconcile_PendingCount"], Model.Rows.Count)</strong></p>
 
     <div class="card">
         <form method="get">
@@ -36,10 +36,6 @@ else
                     }
                 </select>
             </div>
-            <div>
-                <label for="minScore">@Model.L["Reconcile_MinScore"]</label>
-                <input id="minScore" name="minScore" type="text" inputmode="decimal" value="@Model.MinScore.ToString("0.0", CultureInfo.InvariantCulture)" />
-            </div>
             <button type="submit">@Model.L["Action_Filter"]</button>
         </form>
     </div>
@@ -51,9 +47,8 @@ else
                   onsubmit="return confirm('@string.Format(Model.L["Reconcile_ConfirmAll_Confirm"], Model.ConfirmableCount)')">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="accountId" value="@Model.AccountId" />
-                <input type="hidden" name="minScore" value="@Model.MinScore.ToString("0.0", CultureInfo.InvariantCulture)" />
                 <p>@string.Format(Model.L["Reconcile_ConfirmAll_Count"], Model.ConfirmableCount)</p>
-                <button type="submit">@string.Format(Model.L["Reconcile_Action_ConfirmAll"], Model.MinScore.ToString("0.0", CultureInfo.InvariantCulture))</button>
+                <button type="submit">@string.Format(Model.L["Reconcile_Action_ConfirmAll"], Model.ConfirmableCount)</button>
             </form>
         </div>
 

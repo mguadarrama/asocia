@@ -30,5 +30,10 @@ public sealed class MemberConfiguration : IEntityTypeConfiguration<Member>
         builder.HasMany(e => e.PayerAliases)
             .WithOne(e => e.Member)
             .HasForeignKey(e => e.MemberId);
+
+        builder.HasOne(e => e.RecurringFeeType)
+            .WithMany()
+            .HasForeignKey(e => e.RecurringFeeTypeId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -4,7 +4,7 @@ namespace Asocia.Web.Pages.Fees;
 
 // Lectura y escritura de importes en formularios. El importe viaja como
 // texto para aceptar tanto la coma como el punto ("12,50" y "12.50").
-// Viene de FeeTypeInput: se mueve aqui para reutilizarlo en las deudas.
+// Viene de FeeTypeInput: se mueve aqui para reutilizarlo en las cuotas.
 public static class MoneyText
 {
     // Acepta "12,50" y "12.50". Si el texto trae coma, los puntos se leen

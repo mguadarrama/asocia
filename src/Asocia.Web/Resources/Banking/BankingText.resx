@@ -350,10 +350,10 @@
     <value>Asignar a mano</value>
   </data>
   <data name="Reconcile_Action_ConfirmAll" xml:space="preserve">
-    <value>Confirmar todas con puntuación igual o mayor que {0}</value>
+    <value>Confirmar todos los muy probables ({0})</value>
   </data>
   <data name="Reconcile_ConfirmAll_Count" xml:space="preserve">
-    <value>{0} sugerencias llegan a esa puntuación.</value>
+    <value>{0} ingresos muy probables por confirmar.</value>
   </data>
   <data name="Reconcile_ConfirmAll_Confirm" xml:space="preserve">
     <value>Se van a confirmar {0} ingresos. ¿Seguir?</value>
@@ -398,13 +398,13 @@
     <value>Número de socio</value>
   </data>
   <data name="Reason_AmountMatchesCharge" xml:space="preserve">
-    <value>Importe igual a la deuda</value>
+    <value>Importe igual a la cuota</value>
   </data>
   <data name="Reason_AmountMatchesSumOfCharges" xml:space="preserve">
-    <value>Importe igual a la suma</value>
+    <value>Importe igual a la suma de cuotas</value>
   </data>
   <data name="Reconcile_AllowOverpayment" xml:space="preserve">
-    <value>Aceptar el pago de más en la última deuda</value>
+    <value>Aceptar el pago de más en la última cuota</value>
   </data>
   <data name="Reconcile_Error_AlreadyReviewed" xml:space="preserve">
     <value>El movimiento ya está revisado.</value>
@@ -412,23 +412,38 @@
   <data name="Reconcile_Error_NotIncome" xml:space="preserve">
     <value>El movimiento no es un ingreso y no se puede emparejar.</value>
   </data>
-  <data name="Reconcile_Error_NotMemberDebt" xml:space="preserve">
-    <value>Una de las deudas no es de este socio.</value>
+  <data name="Reconcile_Error_NotMemberCharge" xml:space="preserve">
+    <value>Una de las cuotas no es de este socio.</value>
   </data>
-  <data name="Reconcile_Error_CancelledDebt" xml:space="preserve">
-    <value>Una de las deudas está anulada.</value>
+  <data name="Reconcile_Error_CancelledCharge" xml:space="preserve">
+    <value>Una de las cuotas está anulada.</value>
   </data>
-  <data name="Reconcile_Error_PaidDebt" xml:space="preserve">
-    <value>Una de las deudas ya está pagada.</value>
+  <data name="Reconcile_Error_PaidCharge" xml:space="preserve">
+    <value>Una de las cuotas ya está pagada.</value>
   </data>
-  <data name="Reconcile_Error_TooManyDebts" xml:space="preserve">
-    <value>El importe no da para tantas deudas: sobran deudas en la lista.</value>
+  <data name="Reconcile_Error_TooManyCharges" xml:space="preserve">
+    <value>El importe no da para tantas cuotas: sobran cuotas en la lista.</value>
   </data>
   <data name="Reconcile_Error_NotFound" xml:space="preserve">
-    <value>No existe el movimiento, el socio o la deuda.</value>
+    <value>No existe el movimiento, el socio o la cuota.</value>
   </data>
   <data name="Reconcile_Error_NoDebts" xml:space="preserve">
-    <value>Hay que indicar al menos una deuda para asignar el ingreso.</value>
+    <value>Hay que elegir al menos una cuota para asignar el ingreso.</value>
+  </data>
+  <data name="Reconcile_Error_NoMonthlyFee" xml:space="preserve">
+    <value>Este socio no tiene cuota mensual asignada.</value>
+  </data>
+  <data name="Reconcile_EditMember" xml:space="preserve">
+    <value>Editar socio</value>
+  </data>
+  <data name="Reconcile_Month" xml:space="preserve">
+    <value>Mes</value>
+  </data>
+  <data name="Reconcile_CoversMonths" xml:space="preserve">
+    <value>Cubre {0}</value>
+  </data>
+  <data name="Reconcile_ExtraCharges" xml:space="preserve">
+    <value>Cargos puntuales</value>
   </data>
   <data name="Reconcile_Error_Unexpected" xml:space="preserve">
     <value>No se ha podido revisar el movimiento.</value>
@@ -440,7 +455,7 @@
     <value>No se ha podido confirmar: {0}</value>
   </data>
   <data name="Error_Overpayment_Remaining" xml:space="preserve">
-    <value>sobran {0} sin deuda a la que asignarlos</value>
+    <value>sobran {0} sin cuota a la que asignarlos</value>
   </data>
   <data name="Reconcile_PendingCount" xml:space="preserve">
     <value>{0} movimientos pendientes.</value>

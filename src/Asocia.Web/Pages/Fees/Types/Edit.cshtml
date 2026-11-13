@@ -44,8 +44,37 @@
         <textarea asp-for="Input.Description"></textarea>
         <span asp-validation-for="Input.Description"></span>
     </div>
+    <div id="monthlyFields">
+        <div>
+            <label asp-for="Input.DueDay">@Model.L["Field_DueDay"]</label>
+            <input asp-for="Input.DueDay" type="number" min="1" max="28" />
+            <span>@Model.L["Help_DueDay"]</span>
+            <span asp-validation-for="Input.DueDay"></span>
+        </div>
+        <div>
+            <label asp-for="Input.EarlyPaymentDays">@Model.L["Field_EarlyPaymentDays"]</label>
+            <input asp-for="Input.EarlyPaymentDays" type="number" min="0" max="15" />
+            <span>@Model.L["Help_EarlyPaymentDays"]</span>
+            <span asp-validation-for="Input.EarlyPaymentDays"></span>
+        </div>
+    </div>
     <button type="submit">@Model.L["Action_Save"]</button>
 </form>
+
+<script>
+    (function () {
+        var kind = document.getElementById("Input_Kind");
+        var period = document.getElementById("Input_Period");
+        var monthly = document.getElementById("monthlyFields");
+        function toggle() {
+            monthly.style.display =
+                kind.value === "Periodic" && period.value === "Monthly" ? "" : "none";
+        }
+        kind.addEventListener("change", toggle);
+        period.addEventListener("change", toggle);
+        toggle();
+    })();
+</script>
 
 <p>
     <a asp-page="/Fees/Types/Index">@Model.L["Action_Back"]</a>

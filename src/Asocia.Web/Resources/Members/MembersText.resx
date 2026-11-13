@@ -442,4 +442,28 @@
   <data name="Invite_Footer" xml:space="preserve">
     <value>Recibes este correo porque eres socio de {0}.</value>
   </data>
+  <data name="Field_RecurringFeeType" xml:space="preserve">
+    <value>Cuota mensual</value>
+  </data>
+  <data name="Field_RecurringFeeAmount" xml:space="preserve">
+    <value>Importe propio</value>
+  </data>
+  <data name="Help_RecurringFeeAmount" xml:space="preserve">
+    <value>Si está vacío, se usa el importe del tipo.</value>
+  </data>
+  <data name="RecurringFee_None" xml:space="preserve">
+    <value>Sin cuota</value>
+  </data>
+  <data name="Val_RecurringFeeTypeInvalid" xml:space="preserve">
+    <value>Elige una cuota mensual de la lista.</value>
+  </data>
+  <data name="Val_RecurringFeeAmountInvalid" xml:space="preserve">
+    <value>Escribe un importe válido, por ejemplo 12,50.</value>
+  </data>
+  <data name="Val_RecurringFeeAmountPositive" xml:space="preserve">
+    <value>El importe tiene que ser mayor que cero.</value>
+  </data>
+  <data name="Val_RecurringFeeAmountDecimals" xml:space="preserve">
+    <value>El importe puede tener como máximo 2 decimales.</value>
+  </data>
 </root>

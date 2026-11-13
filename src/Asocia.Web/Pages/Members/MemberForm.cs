@@ -30,6 +30,17 @@ public sealed class MemberFormInput
 
     public DateOnly JoinedOn { get; set; }
 
+    // Cuota mensual del socio: null = «Sin cuota». Solo admite tipos
+    // activos con Period Monthly (lo comprueba la página).
+    public int? RecurringFeeTypeId { get; set; }
+
+    // Importe propio del socio como texto (acepta coma y punto). Vacío =
+    // se usa el importe por defecto del tipo.
+    public string? RecurringFeeAmountText { get; set; }
+
+    // Importe validado que usa ToMember. Lo rellena el validador.
+    public decimal? RecurringFeeAmount { get; set; }
+
     // Casilla «enviar invitación»: en el alta invita al socio nuevo; en la
     // edición solo invita si el email ha cambiado.
     public bool SendInvitation { get; set; } = true;
@@ -47,6 +58,8 @@ public sealed class MemberFormInput
         Alias = Alias,
         CoHolderName = CoHolderName,
         JoinedOn = JoinedOn,
+        RecurringFeeTypeId = RecurringFeeTypeId,
+        RecurringFeeAmount = RecurringFeeAmount,
     };
 }
 
@@ -70,6 +83,57 @@ public static class MemberFormValidator
                 $"Input.{violation.Field}",
                 MemberViolationText.ForForm(violation, text));
         }
+    }
+
+    // Valida la cuota mensual: el tipo tiene que ser uno de los mensuales
+    // activos y el importe propio, si se escribe, un importe válido. Deja
+    // el importe ya parseado en input.RecurringFeeAmount.
+    public static void ValidateRecurringFee(
+        MemberFormInput input,
+        IReadOnlyList<int> monthlyFeeTypeIds,
+        IStringLocalizer<MembersText> text,
+        ModelStateDictionary modelState)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(modelState);
+
+        if (input.RecurringFeeTypeId.HasValue
+            && !monthlyFeeTypeIds.Contains(input.RecurringFeeTypeId.Value))
+        {
+            modelState.AddModelError(
+                "Input.RecurringFeeTypeId", text["Val_RecurringFeeTypeInvalid"]);
+            input.RecurringFeeTypeId = null;
+        }
+
+        var raw = (input.RecurringFeeAmountText ?? "").Trim();
+        if (raw.Length == 0)
+        {
+            input.RecurringFeeAmount = null;
+            return;
+        }
+
+        if (!Pages.Fees.MoneyText.TryParse(raw, out var amount))
+        {
+            modelState.AddModelError(
+                "Input.RecurringFeeAmountText", text["Val_RecurringFeeAmountInvalid"]);
+            return;
+        }
+
+        if (amount <= 0)
+        {
+            modelState.AddModelError(
+                "Input.RecurringFeeAmountText", text["Val_RecurringFeeAmountPositive"]);
+            return;
+        }
+
+        if (Pages.Fees.MoneyText.DecimalPlaces(amount) > 2)
+        {
+            modelState.AddModelError(
+                "Input.RecurringFeeAmountText", text["Val_RecurringFeeAmountDecimals"]);
+            return;
+        }
+
+        input.RecurringFeeAmount = amount;
     }
 
     public static void AddServiceErrors(

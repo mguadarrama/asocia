@@ -17,6 +17,7 @@ public sealed class PaymentReconciliationService(
     IFeeChargeService charges,
     IPaymentMatcher matcher,
     MatchingWeights weights,
+    IRecurringFeeService recurring,
     TimeProvider time) : IPaymentReconciliationService
 {
     public Task ConfirmAsync(
@@ -65,6 +66,8 @@ public sealed class PaymentReconciliationService(
         TransactAsync(async token =>
         {
             var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+            await recurring.EnsureChargesAsync(today, token);
+
             var candidates = await ReconciliationCandidates.LoadAsync(db, today, token);
             var transactions = await db.BankTransactions
                 .Where(t => t.BankAccountId == bankAccountId
@@ -95,10 +98,20 @@ public sealed class PaymentReconciliationService(
                     continue;
                 }
 
+                // Con cuota mensual, el lote confirma el mes que propone
+                // SuggestMonth (con el reparto entre meses si el importe da
+                // para varios), no las deudas que traiga el emparejador.
+                var chargeIds = best.FeeChargeIds;
+                if (await TryMonthlyAllocationAsync(
+                    best.MemberId, transaction.BookingDate, transaction.Amount, token) is { Count: > 0 } monthly)
+                {
+                    chargeIds = monthly;
+                }
+
                 ConfirmPlan plan;
                 try
                 {
-                    plan = await PlanAsync(transaction.Id, best.MemberId, best.FeeChargeIds, false, token);
+                    plan = await PlanAsync(transaction.Id, best.MemberId, chargeIds, false, token);
                 }
                 catch (Exception ex) when (ex is ReconciliationException
                     || ex is FeeOverpaymentException
@@ -187,6 +200,24 @@ public sealed class PaymentReconciliationService(
             return true;
         }, ct);
 
+    // Con cuota mensual, propone el mes de SuggestMonth con su reparto;
+    // sin cuota mensual (o si algo falla), devuelve null y se usan las
+    // deudas del emparejador.
+    private async Task<IReadOnlyList<int>?> TryMonthlyAllocationAsync(
+        int memberId, DateOnly bookingDate, decimal amount, CancellationToken ct)
+    {
+        try
+        {
+            var suggested = await recurring.SuggestMonthAsync(memberId, bookingDate, ct);
+            return await recurring.OrderChargesForAmountAsync(memberId, suggested.PeriodStart, amount, ct);
+        }
+        catch (Exception ex) when (ex is KeyNotFoundException
+            || ex is InvalidOperationException
+            || ex is ArgumentException)
+        {
+            return null;
+        }
+    }
     // Comprueba todo antes de escribir nada: el movimiento está sin revisar
     // y es un ingreso, las deudas existen, son del socio, no están anuladas
     // y tienen pendiente. Reparte el importe en el orden dado (como mucho

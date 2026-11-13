@@ -6,6 +6,11 @@
 }
 <h1>@Model.L["Types_Title"]</h1>
 
+@if (Model.StatusMessage is not null)
+{
+    <p role="status">@Model.StatusMessage</p>
+}
+
 <p>
     <a asp-page="/Fees/Types/Create">@Model.L["Action_Create"]</a>
 </p>
@@ -45,6 +50,12 @@ else
                     <td>@(feeType.IsActive ? Model.L["Status_Active"] : Model.L["Status_Inactive"])</td>
                     <td>
                         <a asp-page="/Fees/Types/Edit" asp-route-id="@feeType.Id">@Model.L["Action_Edit"]</a>
+                        @if (feeType is { Kind: FeeKind.Periodic, Period: FeePeriod.Monthly, IsActive: true })
+                        {
+                            <form method="post" asp-page-handler="Assign" asp-route-id="@feeType.Id" asp-route-show="@(Model.ShowAll ? "all" : null)" onsubmit="return confirm('@string.Format(Model.L["Types_Assign_Confirm"], Model.ActiveMembersWithoutFee)')">
+                                <button type="submit" class="secondary">@Model.L["Action_AssignMonthly"]</button>
+                            </form>
+                        }
                         <form method="post" asp-page-handler="ToggleActive" asp-route-id="@feeType.Id" asp-route-show="@(Model.ShowAll ? "all" : null)">
                             <button type="submit" class="secondary">@(feeType.IsActive ? Model.L["Action_Deactivate"] : Model.L["Action_Activate"])</button>
                         </form>

@@ -10,7 +10,7 @@ using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Pages.Fees.Charges;
 
-// Deudas y pagos de un socio. La ficha de socios (tarea 012) no se toca;
+// Cuotas y pagos de un socio. La ficha de socios (tarea 012) no se toca;
 // esta pagina la reutilizara la fase 3 para el area del socio.
 [Authorize(Policy = Policies.Treasury)]
 public sealed class ByMemberModel(

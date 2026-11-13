@@ -29,6 +29,19 @@ public sealed class DetailsModel(
     public string LeaveReasonText =>
         Member?.LeaveReason is null ? "" : text[$"LeaveReason_{Member.LeaveReason}"].Value;
 
+    // Cuota mensual del socio, si tiene: nombre del tipo o «Sin cuota».
+    public string RecurringFeeText =>
+        Member?.RecurringFeeType is null
+            ? text["RecurringFee_None"].Value
+            : Member.RecurringFeeType.Name;
+
+    // Importe efectivo: el propio o, si no hay, el del tipo.
+    public string? RecurringFeeAmountText =>
+        Member?.RecurringFeeType is null
+            ? null
+            : (Member.RecurringFeeAmount ?? Member.RecurringFeeType.DefaultAmount)
+                .ToString("N2") + " €";
+
     // Estado de acceso: último acceso, invitación pendiente o nunca.
     public string AccessStatusText
     {
@@ -55,7 +68,9 @@ public sealed class DetailsModel(
 
     public async Task<IActionResult> OnGetAsync(int id, CancellationToken ct)
     {
-        Member = await db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, ct);
+        Member = await db.Members.AsNoTracking()
+            .Include(m => m.RecurringFeeType)
+            .FirstOrDefaultAsync(m => m.Id == id, ct);
         if (Member is null)
         {
             return NotFound();

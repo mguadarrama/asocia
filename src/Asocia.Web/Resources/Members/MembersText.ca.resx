@@ -442,4 +442,28 @@
   <data name="Invite_Footer" xml:space="preserve">
     <value>Reps aquest correu perquè ets soci de {0}.</value>
   </data>
+  <data name="Field_RecurringFeeType" xml:space="preserve">
+    <value>Quota mensual</value>
+  </data>
+  <data name="Field_RecurringFeeAmount" xml:space="preserve">
+    <value>Import propi</value>
+  </data>
+  <data name="Help_RecurringFeeAmount" xml:space="preserve">
+    <value>Si és buit, s'utilitza l'import del tipus.</value>
+  </data>
+  <data name="RecurringFee_None" xml:space="preserve">
+    <value>Sense quota</value>
+  </data>
+  <data name="Val_RecurringFeeTypeInvalid" xml:space="preserve">
+    <value>Tria una quota mensual de la llista.</value>
+  </data>
+  <data name="Val_RecurringFeeAmountInvalid" xml:space="preserve">
+    <value>Escriu un import vàlid, per exemple 12,50.</value>
+  </data>
+  <data name="Val_RecurringFeeAmountPositive" xml:space="preserve">
+    <value>L'import ha de ser més gran que zero.</value>
+  </data>
+  <data name="Val_RecurringFeeAmountDecimals" xml:space="preserve">
+    <value>L'import pot tenir com a màxim 2 decimals.</value>
+  </data>
 </root>
