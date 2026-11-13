@@ -1,4 +1,5 @@
 using Asocia.Core.Banking;
+using Asocia.Core.Members;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -17,5 +18,9 @@ public sealed class BankStatementImportConfiguration : IEntityTypeConfiguration<
         builder.HasMany(e => e.Transactions)
             .WithOne(e => e.Import)
             .HasForeignKey(e => e.ImportId);
+        builder.HasOne<Member>()
+            .WithMany()
+            .HasForeignKey(e => e.ImportedByMemberId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

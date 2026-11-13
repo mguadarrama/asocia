@@ -1,4 +1,5 @@
 using Asocia.Core.Banking;
+using Asocia.Core.Members;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -19,5 +20,9 @@ public sealed class BankTransactionConfiguration : IEntityTypeConfiguration<Bank
         builder.HasOne(e => e.BankAccount)
             .WithMany(e => e.Transactions)
             .HasForeignKey(e => e.BankAccountId);
+        builder.HasOne<Member>()
+            .WithMany()
+            .HasForeignKey(e => e.ReviewedByMemberId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -126,6 +126,8 @@ namespace Asocia.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BankAccountId");
 
+                    b.HasIndex("ImportedByMemberId");
+
                     b.ToTable("BankStatementImports");
                 });
 
@@ -181,6 +183,8 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ImportId");
+
+                    b.HasIndex("ReviewedByMemberId");
 
                     b.HasIndex("BankAccountId", "Fingerprint")
                         .IsUnique();
@@ -335,7 +339,11 @@ namespace Asocia.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BankTransactionId");
+
                     b.HasIndex("FeeChargeId");
+
+                    b.HasIndex("RecordedByMemberId");
 
                     b.ToTable("FeePayments", t =>
                         {
@@ -479,6 +487,8 @@ namespace Asocia.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ByMemberId");
+
                     b.HasIndex("MemberId");
 
                     b.ToTable("MemberHistoryEntries");
@@ -583,6 +593,11 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Asocia.Core.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("ImportedByMemberId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("BankAccount");
                 });
 
@@ -599,6 +614,11 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ImportId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Asocia.Core.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewedByMemberId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("BankAccount");
 
@@ -626,17 +646,32 @@ namespace Asocia.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Asocia.Core.Fees.FeePayment", b =>
                 {
+                    b.HasOne("Asocia.Core.Banking.BankTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("BankTransactionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Asocia.Core.Fees.FeeCharge", "FeeCharge")
                         .WithMany("Payments")
                         .HasForeignKey("FeeChargeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Asocia.Core.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("RecordedByMemberId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("FeeCharge");
                 });
 
             modelBuilder.Entity("Asocia.Core.Members.MemberHistoryEntry", b =>
                 {
+                    b.HasOne("Asocia.Core.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("ByMemberId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Asocia.Core.Members.Member", "Member")
                         .WithMany()
                         .HasForeignKey("MemberId")

@@ -9,13 +9,17 @@ namespace Asocia.Tests.Support;
 
 // Fabrica de la app para los tests: cada test usa su propia carpeta temporal
 // como DataPath, que llega a AsociaOptions via UseSetting. Ademas registra
-// un FakeTimeProvider propio, un FakeEmailTransport en memoria y el esquema
-// de autenticacion de test (cabecera X-Test-Member).
+// un FakeTimeProvider propio, un FakeEmailTransport en memoria y, salvo que
+// UseRealAuthentication sea true, el esquema de autenticacion de test
+// (cabecera X-Test-Member). Con autenticacion real la app usa su cookie,
+// lo que permite probar redirecciones al login.
 public sealed class AsociaWebFactory(string dataPath) : WebApplicationFactory<Program>
 {
     public FakeTimeProvider Time { get; } = new();
 
     public FakeEmailTransport Emails { get; } = new();
+
+    public bool UseRealAuthentication { get; set; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -25,12 +29,15 @@ public sealed class AsociaWebFactory(string dataPath) : WebApplicationFactory<Pr
         {
             services.AddSingleton<TimeProvider>(Time);
             services.AddSingleton<IEmailTransport>(Emails);
-            services.AddAuthentication(options =>
+            if (!UseRealAuthentication)
             {
-                options.DefaultAuthenticateScheme = TestAuth.Scheme;
-                options.DefaultChallengeScheme = TestAuth.Scheme;
-                options.DefaultForbidScheme = TestAuth.Scheme;
-            }).AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(TestAuth.Scheme, _ => { });
+                services.AddAuthentication(options =>
+                {
+                    options.DefaultAuthenticateScheme = TestAuth.Scheme;
+                    options.DefaultChallengeScheme = TestAuth.Scheme;
+                    options.DefaultForbidScheme = TestAuth.Scheme;
+                }).AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(TestAuth.Scheme, _ => { });
+            }
         });
     }
 }
