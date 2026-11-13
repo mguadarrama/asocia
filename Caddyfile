@@ -1,0 +1,9 @@
+# Caddy pide y renueva el certificado de Let's Encrypt para el dominio del
+# .env (variable DOMAIN) y reenvia todo a la app por la red interna de Docker.
+# La app confia en las cabeceras X-Forwarded-* porque compose pone
+# Asocia__BehindProxy=true.
+
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:8080
+}
