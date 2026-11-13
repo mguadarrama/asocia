@@ -53,7 +53,10 @@ else
                         <tr>
                             <td>@row.LineNumber</td>
                             <td>@row.MemberNumber</td>
-                            <td>@row.FirstName @row.LastName</td>
+                            <td>@row.FirstName @row.LastName@if (!string.IsNullOrWhiteSpace(row.Alias))
+                                {
+                                    <text> (@row.Alias)</text>
+                                }</td>
                             <td>@row.Email</td>
                         </tr>
                     }

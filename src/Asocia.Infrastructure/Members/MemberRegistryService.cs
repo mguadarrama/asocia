@@ -350,7 +350,9 @@ public sealed class MemberRegistryService(
                 BirthDate = row.BirthDate,
                 Address = row.Address,
                 JoinedOn = row.JoinedOn,
+                Alias = row.Alias,
                 CoHolderName = row.CoHolderName,
+                Notes = row.Notes,
                 SecurityStamp = Guid.NewGuid().ToString("N"),
                 CreatedAtUtc = now,
                 UpdatedAtUtc = now,
@@ -388,6 +390,7 @@ public sealed class MemberRegistryService(
         member.Address = BlankToNull(member.Address);
         member.Alias = BlankToNull(member.Alias);
         member.CoHolderName = BlankToNull(member.CoHolderName);
+        member.Notes = BlankToNull(member.Notes);
     }
 
     private static string? BlankToNull(string? value) =>
@@ -429,7 +432,9 @@ public sealed class MemberRegistryService(
         var nationalId = BlankToNull(Field(record.Fields, columns, "NationalId"));
         var birthText = Field(record.Fields, columns, "BirthDate");
         var address = BlankToNull(Field(record.Fields, columns, "Address"));
+        var alias = BlankToNull(Field(record.Fields, columns, "Alias"));
         var coHolderName = BlankToNull(Field(record.Fields, columns, "CoHolderName"));
+        var notes = BlankToNull(Field(record.Fields, columns, "Notes"));
         var joinedText = Field(record.Fields, columns, "JoinedOn");
 
         if (!int.TryParse(numberText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) || number <= 0)
@@ -493,12 +498,14 @@ public sealed class MemberRegistryService(
         CheckOptional(violations, phone, nameof(Member.Phone), 30);
         CheckOptional(violations, nationalId, nameof(Member.NationalId), 20);
         CheckOptional(violations, address, nameof(Member.Address), 300);
+        CheckOptional(violations, alias, nameof(Member.Alias), 100);
         CheckOptional(violations, coHolderName, nameof(Member.CoHolderName), 200);
+        CheckOptional(violations, notes, nameof(Member.Notes), 2000);
 
         return (new MemberImportRow(
             record.LineNumber, number,
             firstName.Trim(), lastName.Trim(), email, phone, nationalId,
-            birthDate, address, joinedOn, coHolderName), violations);
+            birthDate, address, joinedOn, coHolderName, alias, notes), violations);
     }
 
     private static void CheckRequired(

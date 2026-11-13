@@ -88,7 +88,7 @@ public sealed class ImportModel(
 
         HasPreview = true;
         ValidRows = preview.ValidRows
-            .Select(v => new PreviewValidRow(v.LineNumber, v.MemberNumber, v.FirstName, v.LastName, v.Email))
+            .Select(v => new PreviewValidRow(v.LineNumber, v.MemberNumber, v.FirstName, v.LastName, v.Email, v.Alias))
             .ToList();
         ErrorRows = preview.ErrorRows
             .Select(e => new PreviewErrorRow(
@@ -143,7 +143,7 @@ public sealed class ImportModel(
         };
     }
 
-    public sealed record PreviewValidRow(int LineNumber, int MemberNumber, string FirstName, string LastName, string? Email);
+    public sealed record PreviewValidRow(int LineNumber, int MemberNumber, string FirstName, string LastName, string? Email, string? Alias);
 
     public sealed record PreviewErrorRow(int LineNumber, string[] Values, List<string> Errors);
 }
