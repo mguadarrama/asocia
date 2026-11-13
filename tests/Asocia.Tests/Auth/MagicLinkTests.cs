@@ -2,6 +2,7 @@ using System.Net;
 using Asocia.Core.Auth;
 using Asocia.Core.Email;
 using Asocia.Core.Members;
+using Asocia.Infrastructure.Email;
 using Asocia.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -168,6 +169,7 @@ public sealed class MagicLinkTests
         var html = WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync());
         Assert.Contains("Si este email está en el registro", html, StringComparison.Ordinal);
 
+        await AuthFixture.WaitForQueueDrainedAsync(fixture.Services);
         Assert.Equal(0, await CountOutboxAsync(fixture.Services));
     }
 
@@ -211,7 +213,8 @@ public sealed class MagicLinkTests
             StringComparison.Ordinal);
     }
 
-    // Criterio 4: un GET a /Auth/Verify no consume el token.
+    // Criterio 4: el GET con token redirige sin mostrar nada y no consume.
+    // La pagina limpia muestra el boton; el POST posterior si funciona.
     [Fact]
     public async Task GetVerify_DoesNotConsume()
     {
@@ -220,9 +223,12 @@ public sealed class MagicLinkTests
 
         var raw = await RequestLinkAsync(fixture, member.Email!);
         var get = await fixture.Client.GetAsync("/Auth/Verify?token=" + Uri.EscapeDataString(raw));
-        Assert.Equal(HttpStatusCode.OK, get.StatusCode);
-        Assert.Contains("Entrar", await get.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Redirect, get.StatusCode);
+        Assert.DoesNotContain("token=", get.Headers.Location?.ToString() ?? "", StringComparison.Ordinal);
 
+        var page = await fixture.Client.GetAsync(get.Headers.Location);
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("Entrar", await page.Content.ReadAsStringAsync(), StringComparison.Ordinal);
         Assert.Null(await UsedAtAsync(fixture.Services, member.Id));
 
         var post = await ConsumeAsync(fixture, raw);
@@ -288,6 +294,9 @@ public sealed class MagicLinkTests
             Assert.Equal(HttpStatusCode.Redirect, post.StatusCode);
         }
 
+        // La emision es asincrona: el consumidor deja como mucho 3.
+        await AuthFixture.WaitForOutboxAsync(fixture.Services, member.Email!, 3);
+        await AuthFixture.WaitForQueueDrainedAsync(fixture.Services);
         Assert.Equal(3, await CountOutboxAsync(fixture.Services));
     }
 
@@ -342,8 +351,13 @@ public sealed class MagicLinkTests
         Assert.Equal(EmailPriority.High, row.Priority);
         Assert.Equal("magic-link", row.Category);
         Assert.Contains("enllaç", row.Subject, StringComparison.Ordinal);
-        Assert.Contains("minuts", row.HtmlBody, StringComparison.Ordinal);
-        Assert.DoesNotContain("minutos", row.HtmlBody, StringComparison.Ordinal);
+
+        // El cuerpo viaja cifrado: ni el token ni el texto en claro estan
+        // en la base de datos.
+        Assert.DoesNotContain("minuts", row.HtmlBody, StringComparison.Ordinal);
+        var html = AuthFixture.DecryptBody(fixture.Services, row.HtmlBody);
+        Assert.Contains("minuts", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("minutos", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -402,6 +416,246 @@ public sealed class MagicLinkTests
         }
     }
 
+    // Punto 1: el token en claro no esta en ninguna columna de texto de la
+    // base de datos, y el transporte recibe el enlace correcto al enviar.
+    [Fact]
+    public async Task IssuedLink_IsEncryptedInDatabase_AndArrivesDecrypted()
+    {
+        var settings = AuthFixture.Settings();
+        settings["Email:Smtp:Host"] = "smtp.example.org";
+        settings["Email:FromAddress"] = "no-reply@example.org";
+        using var fixture = new AuthFixture(settings);
+        var member = await AuthFixture.AddMemberAsync(fixture.Services, "xifrat@example.org");
+
+        var raw = await RequestLinkAsync(fixture, member.Email!);
+        await AssertNoTextColumnContainsAsync(fixture.Services, raw);
+
+        int sent;
+        using (var scope = fixture.Services.CreateScope())
+        {
+            sent = await scope.ServiceProvider.GetRequiredService<OutboxProcessor>().ProcessOnceAsync();
+        }
+
+        Assert.Equal(1, sent);
+        EmailMessage delivered;
+        using (var scope = fixture.Services.CreateScope())
+        {
+            var transport = (Asocia.Tests.Support.FakeEmailTransport)scope.ServiceProvider
+                .GetRequiredService<IEmailTransport>();
+            delivered = Assert.Single(transport.Sent);
+        }
+
+        Assert.Contains(raw, delivered.TextBody, StringComparison.Ordinal);
+        Assert.Contains(raw, delivered.HtmlBody, StringComparison.Ordinal);
+        await AssertNoTextColumnContainsAsync(fixture.Services, raw);
+    }
+
+    // Puntos 2 y 3: desconocido, activo y con formato invalido devuelven
+    // la misma respuesta inmediata; solo el activo recibe email despues.
+    [Fact]
+    public async Task LoginPost_ReturnsSameResponse_ForUnknownActiveAndMalformed()
+    {
+        using var fixture = new AuthFixture(AuthFixture.Settings());
+        var member = await AuthFixture.AddMemberAsync(fixture.Services, "mateixa@example.org");
+        var token = await AuthFixture.AntiforgeryTokenAsync(fixture.Client, "/Auth/Login");
+
+        var emails = new[] { "desconegut@example.org", member.Email!, "no-es-un-email" };
+        var responses = new List<HttpResponseMessage>();
+        foreach (var email in emails)
+        {
+            responses.Add(
+                await AuthFixture.PostFormAsync(
+                    fixture.Client,
+                    "/Auth/Login",
+                    new Dictionary<string, string> { ["Email"] = email },
+                    token));
+        }
+
+        Assert.All(
+            responses,
+            response =>
+            {
+                Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+                Assert.Equal("/Auth/Login?sent=1", response.Headers.Location?.ToString());
+            });
+
+        await AuthFixture.WaitForOutboxAsync(fixture.Services, member.Email!, 1);
+        await AuthFixture.WaitForQueueDrainedAsync(fixture.Services);
+        Assert.Equal(1, await CountOutboxAsync(fixture.Services));
+    }
+
+    // Puntos 2 y 3: 10 peticiones concurrentes del mismo email crean como
+    // mucho MaxLinksPerEmail tokens, porque el consumidor serializa.
+    [Fact]
+    public async Task ConcurrentRequests_ForSameEmail_CreateThreeTokensAtMost()
+    {
+        using var fixture = new AuthFixture(AuthFixture.Settings());
+        var member = await AuthFixture.AddMemberAsync(fixture.Services, "concurrent@example.org");
+        var token = await AuthFixture.AntiforgeryTokenAsync(fixture.Client, "/Auth/Login");
+
+        var posts = Enumerable.Range(0, 10).Select(_ => AuthFixture.PostFormAsync(
+            fixture.Client,
+            "/Auth/Login",
+            new Dictionary<string, string> { ["Email"] = member.Email! },
+            token));
+        var responses = await Task.WhenAll(posts);
+        Assert.All(responses, response => Assert.Equal(HttpStatusCode.Redirect, response.StatusCode));
+
+        await AuthFixture.WaitForOutboxAsync(fixture.Services, member.Email!, 3);
+        await AuthFixture.WaitForQueueDrainedAsync(fixture.Services);
+
+        using var scope = fixture.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        Assert.Equal(3, await db.MagicLinkTokens.CountAsync(t => t.MemberId == member.Id));
+        Assert.Equal(3, await db.OutboxMessages.CountAsync(m => m.ToAddress == member.Email));
+    }
+
+    // Punto 4: con un enlace pendiente y sesion abierta, cambiar el email
+    // revoca el enlace y la sesion cae en la siguiente validacion.
+    [Fact]
+    public async Task EmailChange_RevokesPendingLink_AndDropsSession()
+    {
+        using var fixture = new AuthFixture(AuthFixture.Settings());
+        var member = await AuthFixture.AddMemberAsync(fixture.Services, "abans@example.org");
+
+        var raw = await RequestLinkAsync(fixture, member.Email!);
+        var login = await ConsumeAsync(fixture, raw);
+        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+
+        string oldStamp;
+        using (var scope = fixture.Services.CreateScope())
+        {
+            var registry = scope.ServiceProvider.GetRequiredService<IMemberRegistryService>();
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var current = await db.Members.SingleAsync(m => m.Id == member.Id);
+            oldStamp = current.SecurityStamp;
+            await registry.UpdateAsync(
+                member.Id,
+                new Member
+                {
+                    MemberNumber = current.MemberNumber,
+                    FirstName = current.FirstName,
+                    LastName = current.LastName,
+                    Email = "despres@example.org",
+                    Phone = current.Phone,
+                    NationalId = current.NationalId,
+                    BirthDate = current.BirthDate,
+                    Address = current.Address,
+                    JoinedOn = current.JoinedOn,
+                });
+            Assert.NotEqual(oldStamp, current.SecurityStamp);
+        }
+
+        var reuse = await ConsumeAsync(fixture, raw);
+        Assert.Equal(HttpStatusCode.OK, reuse.StatusCode);
+        Assert.Contains(
+            "Este enlace ya no vale",
+            await reuse.Content.ReadAsStringAsync(),
+            StringComparison.Ordinal);
+
+        fixture.Time.Advance(TimeSpan.FromMinutes(6));
+        var home = await fixture.Client.GetAsync("/");
+        var html = await home.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("Abans", html, StringComparison.Ordinal);
+        Assert.Contains("Entrar", html, StringComparison.Ordinal);
+    }
+
+    // Punto 5: el GET con token redirige a una URL sin token.
+    [Fact]
+    public async Task VerifyGet_WithToken_RedirectsToCleanUrl()
+    {
+        using var fixture = new AuthFixture(AuthFixture.Settings());
+
+        var get = await fixture.Client.GetAsync("/Auth/Verify?token=cualquier-token");
+
+        Assert.Equal(HttpStatusCode.Redirect, get.StatusCode);
+        var location = get.Headers.Location?.ToString() ?? "";
+        Assert.StartsWith("/Auth/Verify", location, StringComparison.Ordinal);
+        Assert.DoesNotContain("token=", location, StringComparison.Ordinal);
+        Assert.DoesNotContain("cualquier-token", location, StringComparison.Ordinal);
+    }
+
+    // Punto 5: Verify sirve Referrer-Policy: no-referrer y
+    // Cache-Control: no-store.
+    [Fact]
+    public async Task Verify_SetsSecurityHeaders()
+    {
+        using var fixture = new AuthFixture(AuthFixture.Settings());
+        var member = await AuthFixture.AddMemberAsync(fixture.Services, "capcalera@example.org");
+
+        var raw = await RequestLinkAsync(fixture, member.Email!);
+        var redirect = await fixture.Client.GetAsync("/Auth/Verify?token=" + Uri.EscapeDataString(raw));
+        Assert.Equal(
+            "no-referrer",
+            redirect.Headers.GetValues("Referrer-Policy").Single());
+        Assert.True(redirect.Headers.CacheControl?.NoStore);
+
+        var page = await fixture.Client.GetAsync(redirect.Headers.Location);
+        Assert.Equal(
+            "no-referrer",
+            page.Headers.GetValues("Referrer-Policy").Single());
+        Assert.True(page.Headers.CacheControl?.NoStore);
+    }
+
+    private static async Task AssertNoTextColumnContainsAsync(IServiceProvider services, string value)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        await db.Database.OpenConnectionAsync();
+        try
+        {
+            var connection = db.Database.GetDbConnection();
+            var tables = new List<string>();
+            using (var list = connection.CreateCommand())
+            {
+                list.CommandText =
+                    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'";
+                using var reader = await list.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    tables.Add(reader.GetString(0));
+                }
+            }
+
+            foreach (var table in tables)
+            {
+                var columns = new List<string>();
+                using (var pragma = connection.CreateCommand())
+                {
+                    pragma.CommandText = $"PRAGMA table_info(\"{table}\")";
+                    using var reader = await pragma.ExecuteReaderAsync();
+                    while (await reader.ReadAsync())
+                    {
+                        var type = reader.IsDBNull(3) ? "" : reader.GetString(3);
+                        if (type.Length == 0
+                            || type.Contains("TEXT", StringComparison.OrdinalIgnoreCase)
+                            || type.Contains("CHAR", StringComparison.OrdinalIgnoreCase)
+                            || type.Contains("CLOB", StringComparison.OrdinalIgnoreCase))
+                        {
+                            columns.Add(reader.GetString(1));
+                        }
+                    }
+                }
+
+                foreach (var column in columns)
+                {
+                    using var count = connection.CreateCommand();
+                    count.CommandText =
+                        $"SELECT COUNT(*) FROM \"{table}\" WHERE \"{column}\" LIKE '%' || @value || '%'";
+                    var parameter = count.CreateParameter();
+                    parameter.ParameterName = "@value";
+                    parameter.Value = value;
+                    count.Parameters.Add(parameter);
+                    Assert.Equal(0, Convert.ToInt32(await count.ExecuteScalarAsync()));
+                }
+            }
+        }
+        finally
+        {
+            await db.Database.CloseConnectionAsync();
+        }
+    }
+
     private static async Task<string> RequestLinkAsync(AuthFixture fixture, string email, string? formToken = null)
     {
         formToken ??= await AuthFixture.AntiforgeryTokenAsync(fixture.Client, "/Auth/Login");
@@ -412,13 +666,18 @@ public sealed class MagicLinkTests
             formToken);
         Assert.Equal(HttpStatusCode.Redirect, post.StatusCode);
 
+        // La emision es asincrona: el consumidor procesa la cola en
+        // segundo plano.
+        await AuthFixture.WaitForOutboxAsync(fixture.Services, email, 1);
+
         using var scope = fixture.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
         var row = await db.OutboxMessages
             .Where(m => m.ToAddress == email)
             .OrderByDescending(m => m.Id)
             .FirstAsync();
-        return AuthFixture.ExtractTokenFromOutbox(row.HtmlBody);
+        var html = AuthFixture.DecryptBody(fixture.Services, row.HtmlBody);
+        return AuthFixture.ExtractTokenFromOutbox(html);
     }
 
     private static async Task<HttpResponseMessage> ConsumeAsync(
@@ -426,14 +685,22 @@ public sealed class MagicLinkTests
     {
         var url = "/Auth/Verify?token=" + Uri.EscapeDataString(raw)
             + (returnUrl is null ? "" : "&returnUrl=" + Uri.EscapeDataString(returnUrl));
-        var token = await AuthFixture.AntiforgeryTokenAsync(fixture.Client, url);
-        var form = new Dictionary<string, string> { ["Token"] = raw };
+
+        // El GET con token no muestra nada: lo guarda en TempData y
+        // redirige a una URL sin token.
+        var get = await fixture.Client.GetAsync(url);
+        Assert.Equal(HttpStatusCode.Redirect, get.StatusCode);
+        var location = get.Headers.Location?.ToString() ?? "";
+        Assert.DoesNotContain("token=", location, StringComparison.Ordinal);
+
+        var token = await AuthFixture.AntiforgeryTokenAsync(fixture.Client, location);
+        var form = new Dictionary<string, string>();
         if (returnUrl is not null)
         {
             form["ReturnUrl"] = returnUrl;
         }
 
-        return await AuthFixture.PostFormAsync(fixture.Client, url, form, token);
+        return await AuthFixture.PostFormAsync(fixture.Client, location, form, token);
     }
 
     private static async Task<int> CountOutboxAsync(IServiceProvider services)

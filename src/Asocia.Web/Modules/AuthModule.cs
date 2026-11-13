@@ -24,8 +24,10 @@ public static class AuthModule
 
         services.AddScoped<IMagicLinkService, MagicLinkService>();
         services.AddScoped<AuthSessionValidator>();
+        services.AddSingleton<LoginRequestQueue>();
         services.AddHostedService<BootstrapAdminInitializer>();
         services.AddHostedService<ExpiredTokenCleanupService>();
+        services.AddHostedService<LoginRequestConsumer>();
 
         // La cookie Asocia.Auth se declara en PlatformModule (no se toca):
         // aqui solo se anade lo que necesita este modulo. En produccion

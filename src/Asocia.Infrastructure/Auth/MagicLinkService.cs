@@ -23,10 +23,10 @@ public sealed class MagicLinkService(
     // Los tokens caducados hace mas de 7 dias se borran.
     public static readonly TimeSpan PurgeAfter = TimeSpan.FromDays(7);
 
-    public async Task<MagicLinkRequestResult> RequestAsync(string email, CancellationToken ct = default)
+    public async Task<MagicLinkRequestResult> IssueAsync(string normalizedEmail, CancellationToken ct = default)
     {
         var now = time.GetUtcNow().UtcDateTime;
-        var normalized = (email ?? "").Trim().ToLowerInvariant();
+        var normalized = (normalizedEmail ?? "").Trim().ToLowerInvariant();
         if (normalized.Length == 0)
         {
             return new MagicLinkRequestResult(MagicLinkRequestOutcome.Unknown, null, null);

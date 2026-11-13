@@ -3,6 +3,7 @@ using Asocia.Core.Email;
 using Asocia.Infrastructure.Email;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Tests.Support;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -244,6 +245,9 @@ public sealed class OutboxProcessorTests : IDisposable
         {
             using var scope = holder!.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var protector = scope.ServiceProvider
+                .GetRequiredService<IDataProtectionProvider>()
+                .CreateProtector(EmailBodyProtection.Purpose);
             var now = ((FakeTimeProvider)holder.Services.GetRequiredService<TimeProvider>())
                 .GetUtcNow().UtcDateTime;
             db.OutboxMessages.Add(
@@ -251,8 +255,8 @@ public sealed class OutboxProcessorTests : IDisposable
                 {
                     ToAddress = "urgente@example.org",
                     Subject = "Enlace urgente",
-                    HtmlBody = "<p>Hola</p>",
-                    TextBody = "Hola",
+                    HtmlBody = protector.Protect("<p>Hola</p>"),
+                    TextBody = protector.Protect("Hola"),
                     Priority = EmailPriority.High,
                     Status = OutboxStatus.Pending,
                     NotBeforeUtc = now,

@@ -1,8 +1,10 @@
 using System.Text.RegularExpressions;
 using Asocia.Core.Members;
+using Asocia.Infrastructure.Auth;
 using Asocia.Infrastructure.Email;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Tests.Support;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -128,6 +130,66 @@ internal sealed class AuthFixture : IDisposable
         var match = Regex.Match(body, @"token=([A-Za-z0-9\-_]+)");
         Assert.True(match.Success, "El email no trae enlace con token.");
         return match.Groups[1].Value;
+    }
+
+    // La emision es asincrona (cola + consumidor): espera hasta que el
+    // email llegue a la outbox o agota el tiempo.
+    internal static async Task WaitForOutboxAsync(
+        IServiceProvider services,
+        string toAddress,
+        int expectedCount,
+        TimeSpan? timeout = null)
+    {
+        var deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(10));
+        while (DateTime.UtcNow < deadline)
+        {
+            using var scope = services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            if (await db.OutboxMessages.CountAsync(m => m.ToAddress == toAddress) >= expectedCount)
+            {
+                return;
+            }
+
+            await Task.Delay(100);
+        }
+
+        throw new TimeoutException(
+            $"La outbox no ha recibido {expectedCount} emails para {toAddress} a tiempo.");
+    }
+
+    // Espera a que el consumidor vacie la cola de login.
+    internal static async Task WaitForQueueDrainedAsync(
+        IServiceProvider services,
+        TimeSpan? timeout = null)
+    {
+        var deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(10));
+        var queue = services.GetRequiredService<LoginRequestQueue>();
+        while (DateTime.UtcNow < deadline)
+        {
+            if (queue.Reader.Count == 0)
+            {
+                // La lectura ya ha salido de la cola; da un margen para que
+                // el guardado termine antes de afirmar sobre la base de datos.
+                await Task.Delay(250);
+                if (queue.Reader.Count == 0)
+                {
+                    return;
+                }
+            }
+
+            await Task.Delay(100);
+        }
+
+        throw new TimeoutException("La cola de login no se ha vaciado a tiempo.");
+    }
+
+    internal static string DecryptBody(IServiceProvider services, string ciphertext)
+    {
+        using var scope = services.CreateScope();
+        var protector = scope.ServiceProvider
+            .GetRequiredService<IDataProtectionProvider>()
+            .CreateProtector(EmailBodyProtection.Purpose);
+        return protector.Unprotect(ciphertext);
     }
 
     private static string GetUrl(string url)
