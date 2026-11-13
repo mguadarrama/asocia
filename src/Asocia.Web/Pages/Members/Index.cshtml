@@ -17,12 +17,27 @@
     <input type="search" id="q" name="Q" value="@Model.Q" placeholder="@L["Search_Placeholder"]" />
     <label for="status">@L["Filter_Label"]</label>
     <select id="status" name="Status" onchange="this.form.submit()">
-        <option value="active" selected="@(Model.Status != "left" && Model.Status != "all")">@L["Filter_Active"]</option>
+        <option value="active" selected="@(Model.Status != "left" && Model.Status != "all" && Model.Status != "never" && Model.Status != "noemail")">@L["Filter_Active"]</option>
         <option value="left" selected="@(Model.Status == "left")">@L["Filter_Left"]</option>
         <option value="all" selected="@(Model.Status == "all")">@L["Filter_All"]</option>
+        <option value="never" selected="@(Model.Status == "never")">@L["Filter_Never"]</option>
+        <option value="noemail" selected="@(Model.Status == "noemail")">@L["Filter_NoEmail"]</option>
     </select>
     <button type="submit">@L["Search_Button"]</button>
 </form>
+
+@if (Model.InviteResultMessage is not null)
+{
+    <p role="status">@Model.InviteResultMessage</p>
+}
+
+@if (canManage && Model.Status == "never")
+{
+    <form method="post" asp-page-handler="InviteAll" asp-route-Q="@Model.Q" asp-route-Status="@Model.Status"
+          onsubmit="return confirm('@string.Format(L["InviteAll_Confirm"], Model.TotalCount)');">
+        <button type="submit">@L["InviteAll"]</button>
+    </form>
+}
 
 <p>
     @if (canManage)

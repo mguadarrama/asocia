@@ -12,25 +12,39 @@ namespace Asocia.Web.Pages.Auth;
 // inmediatamente, exista o no el email, para no revelar quien es socio ni
 // cuanto tarda la emision: valida el formato, aplica el limitador por IP
 // y mete el email normalizado en la cola, que un consumidor procesa en
-// segundo plano.
+// segundo plano. Con ?email= (enlace de una invitación), el email se guarda
+// en TempData y se redirige sin parámetros, como hace Verify con el token,
+// para que no quede en la URL; el formulario aparece ya relleno.
 [AllowAnonymous]
 [EnableRateLimiting(AuthModule.MagicLinkPolicy)]
 public sealed class LoginModel(
     LoginRequestQueue loginRequests,
     ILogger<LoginModel> logger) : PageModel
 {
+    private const string EmailKey = "LoginEmail";
+
     [BindProperty]
     public string Email { get; set; } = "";
 
     public bool Sent { get; private set; }
 
-    public IActionResult OnGet(string? sent = null)
+    public IActionResult OnGet(string? email = null, string? sent = null)
     {
         if (User.Identity?.IsAuthenticated == true)
         {
             return RedirectToPage("/Index");
         }
 
+        // La invitación trae el email en la URL: se guarda en TempData y se
+        // redirige a /Auth/Login sin parámetros para que no quede en la URL
+        // (ni en el historial ni en el selector de idioma).
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            TempData[EmailKey] = email.Trim();
+            return RedirectToPage(new { sent });
+        }
+
+        Email = TempData[EmailKey] as string ?? "";
         Sent = sent == "1";
         return Page();
     }

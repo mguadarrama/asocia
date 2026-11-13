@@ -102,6 +102,7 @@ public sealed class MemberRegistryService(
         member.BirthDate = values.BirthDate;
         member.Address = values.Address;
         member.Alias = values.Alias;
+        member.CoHolderName = values.CoHolderName;
         member.JoinedOn = values.JoinedOn;
         var now = time.GetUtcNow().UtcDateTime;
         member.UpdatedAtUtc = now;
@@ -193,6 +194,12 @@ public sealed class MemberRegistryService(
         if (member.IsActive)
         {
             throw new MemberValidationException([new(nameof(Member.JoinedOn), MemberRuleCode.AlreadyActive)]);
+        }
+
+        // Sin email no hay login: un socio readmitido tiene que poder entrar.
+        if (member.Email is null)
+        {
+            throw new MemberValidationException([new(nameof(Member.Email), MemberRuleCode.EmailRequired)]);
         }
 
         var violations = MemberRules.ValidateRejoin(joinedOn, Today());
@@ -343,6 +350,7 @@ public sealed class MemberRegistryService(
                 BirthDate = row.BirthDate,
                 Address = row.Address,
                 JoinedOn = row.JoinedOn,
+                CoHolderName = row.CoHolderName,
                 SecurityStamp = Guid.NewGuid().ToString("N"),
                 CreatedAtUtc = now,
                 UpdatedAtUtc = now,
@@ -379,6 +387,7 @@ public sealed class MemberRegistryService(
         member.NationalId = BlankToNull(member.NationalId);
         member.Address = BlankToNull(member.Address);
         member.Alias = BlankToNull(member.Alias);
+        member.CoHolderName = BlankToNull(member.CoHolderName);
     }
 
     private static string? BlankToNull(string? value) =>
@@ -420,6 +429,7 @@ public sealed class MemberRegistryService(
         var nationalId = BlankToNull(Field(record.Fields, columns, "NationalId"));
         var birthText = Field(record.Fields, columns, "BirthDate");
         var address = BlankToNull(Field(record.Fields, columns, "Address"));
+        var coHolderName = BlankToNull(Field(record.Fields, columns, "CoHolderName"));
         var joinedText = Field(record.Fields, columns, "JoinedOn");
 
         if (!int.TryParse(numberText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) || number <= 0)
@@ -431,16 +441,19 @@ public sealed class MemberRegistryService(
         CheckRequired(violations, firstName, nameof(Member.FirstName), 100);
         CheckRequired(violations, lastName, nameof(Member.LastName), 150);
 
-        if (email is not null)
+        if (email is null)
         {
-            if (email.Length > 254)
-            {
-                violations.Add(new(nameof(Member.Email), MemberRuleCode.TooLong));
-            }
-            else if (!new EmailAddressAttribute().IsValid(email))
-            {
-                violations.Add(new(nameof(Member.Email), MemberRuleCode.InvalidEmail));
-            }
+            // Sin email no hay login: las filas sin email salen como error
+            // en la vista previa y no se importan.
+            violations.Add(new(nameof(Member.Email), MemberRuleCode.EmailRequired));
+        }
+        else if (email.Length > 254)
+        {
+            violations.Add(new(nameof(Member.Email), MemberRuleCode.TooLong));
+        }
+        else if (!new EmailAddressAttribute().IsValid(email))
+        {
+            violations.Add(new(nameof(Member.Email), MemberRuleCode.InvalidEmail));
         }
 
         DateOnly? birthDate = null;
@@ -480,11 +493,12 @@ public sealed class MemberRegistryService(
         CheckOptional(violations, phone, nameof(Member.Phone), 30);
         CheckOptional(violations, nationalId, nameof(Member.NationalId), 20);
         CheckOptional(violations, address, nameof(Member.Address), 300);
+        CheckOptional(violations, coHolderName, nameof(Member.CoHolderName), 200);
 
         return (new MemberImportRow(
             record.LineNumber, number,
             firstName.Trim(), lastName.Trim(), email, phone, nationalId,
-            birthDate, address, joinedOn), violations);
+            birthDate, address, joinedOn, coHolderName), violations);
     }
 
     private static void CheckRequired(

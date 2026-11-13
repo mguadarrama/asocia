@@ -40,6 +40,8 @@ else
         <dd>@Model.Member.Address</dd>
         <dt>@L["Field_Alias"]</dt>
         <dd>@Model.Member.Alias</dd>
+        <dt>@L["Field_CoHolder"]</dt>
+        <dd>@Model.Member.CoHolderName</dd>
         <dt>@L["Column_Status"]</dt>
         <dd>
             @if (Model.Member.IsActive)
@@ -53,12 +55,21 @@ else
         </dd>
         <dt>@L["Field_JoinedOn"]</dt>
         <dd>@Model.Member.JoinedOn.ToString("d")</dd>
+        <dt>@L["Field_Access"]</dt>
+        <dd>@Model.AccessStatusText</dd>
     </dl>
 
     <p>
         @if (canManage)
         {
             <a asp-page="Edit" asp-route-id="@Model.Member.Id">@L["Action_Edit"]</a>
+            @if (Model.Member.IsActive && Model.Member.Email is not null)
+            {
+                <text> · </text>
+                <form method="post" asp-page-handler="Invite" asp-route-id="@Model.Member.Id" style="display:inline">
+                    <button type="submit">@(Model.Member.InvitedAtUtc is null ? L["Invite_Send"] : L["Invite_Resend"])</button>
+                </form>
+            }
             @if (Model.Member.IsActive)
             {
                 <text> · </text>

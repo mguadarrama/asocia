@@ -15,14 +15,20 @@ public sealed class IndexModel(
     AsociaDbContext db,
     TimeProvider timeProvider,
     IAuthorizationService authorization,
+    IMemberInvitationService invitations,
     IStringLocalizer<MembersText> text) : PageModel
 {
     public const int PageSize = 50;
 
+    public const string StatusNever = "never";
+
+    public const string StatusNoEmail = "noemail";
+
     [BindProperty(SupportsGet = true)]
     public string? Q { get; set; }
 
-    // active (por defecto), left o all.
+    // active (por defecto), left, all, never (activos que no han entrado
+    // nunca) o noemail (activos sin email).
     [BindProperty(SupportsGet = true)]
     public string Status { get; set; } = "active";
 
@@ -34,6 +40,8 @@ public sealed class IndexModel(
     public int TotalCount { get; private set; }
 
     public int TotalPages { get; private set; }
+
+    public string? InviteResultMessage { get; private set; }
 
     public IStringLocalizer<MembersText> Text => text;
 
@@ -57,6 +65,27 @@ public sealed class IndexModel(
             .Skip((PageNumber - 1) * PageSize)
             .Take(PageSize)
             .ToListAsync(ct);
+    }
+
+    // Invitar a todos los del filtro «No han entrado nunca». Pide el mismo
+    // permiso que editar (Secretary) y solo actúa con ese filtro.
+    public async Task<IActionResult> OnPostInviteAllAsync(CancellationToken ct)
+    {
+        if (!(await authorization.AuthorizeAsync(User, Policies.Secretary)).Succeeded)
+        {
+            return Forbid();
+        }
+
+        if (NormalizedStatus() != StatusNever)
+        {
+            return RedirectToPage(new { Q, Status });
+        }
+
+        var sent = await invitations.InviteNeverLoggedInAsync(ct);
+
+        await OnGetAsync(ct);
+        InviteResultMessage = string.Format(text["InviteAll_Result"], sent);
+        return Page();
     }
 
     // La exportacion exige Secretary aunque la lista se vea con Board.
@@ -115,6 +144,8 @@ public sealed class IndexModel(
         {
             "left" => query.Where(m => m.LeftOn != null),
             "all" => query,
+            StatusNever => query.Where(m => m.LeftOn == null && m.LastLoginAtUtc == null),
+            StatusNoEmail => query.Where(m => m.LeftOn == null && m.Email == null),
             _ => query.Where(m => m.LeftOn == null),
         };
 
@@ -128,11 +159,13 @@ public sealed class IndexModel(
                     || m.FirstName.Contains(term)
                     || m.LastName.Contains(term)
                     || (m.Alias != null && m.Alias.Contains(term))
+                    || (m.CoHolderName != null && m.CoHolderName.Contains(term))
                     || (m.Email != null && m.Email.Contains(lower)))
                 : query.Where(m =>
                     m.FirstName.Contains(term)
                     || m.LastName.Contains(term)
                     || (m.Alias != null && m.Alias.Contains(term))
+                    || (m.CoHolderName != null && m.CoHolderName.Contains(term))
                     || (m.Email != null && m.Email.Contains(lower)));
         }
 
@@ -143,6 +176,8 @@ public sealed class IndexModel(
     {
         "left" => "left",
         "all" => "all",
+        StatusNever => StatusNever,
+        StatusNoEmail => StatusNoEmail,
         _ => "active",
     };
 }

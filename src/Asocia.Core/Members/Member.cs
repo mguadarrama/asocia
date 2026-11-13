@@ -39,6 +39,16 @@ public sealed class Member
         set => _alias = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 
+    private string? _coHolderName;
+
+    // Cotitular: solo un dato de la ficha. No es un socio, no tiene email
+    // y no puede entrar en la web. Se guarda recortado; vacío es null.
+    public string? CoHolderName
+    {
+        get => _coHolderName;
+        set => _coHolderName = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
+
     public DateOnly JoinedOn { get; set; }
 
     public DateOnly? LeftOn { get; set; }
@@ -48,6 +58,12 @@ public sealed class Member
     public string? Notes { get; set; }
 
     public string SecurityStamp { get; set; } = "";
+
+    // Última invitación por email (hora de TimeProvider) y último acceso
+    // con un enlace mágico válido. Null si nunca se ha invitado o entrado.
+    public DateTime? InvitedAtUtc { get; set; }
+
+    public DateTime? LastLoginAtUtc { get; set; }
 
     public DateTime CreatedAtUtc { get; set; }
 

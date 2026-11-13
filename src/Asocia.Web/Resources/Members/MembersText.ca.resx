@@ -86,7 +86,7 @@
     <value>Cercar</value>
   </data>
   <data name="Search_Placeholder" xml:space="preserve">
-    <value>Nom, cognoms, àlies, número o correu…</value>
+    <value>Nom, cognoms, àlies, cotitular, número o correu…</value>
   </data>
   <data name="Search_Button" xml:space="preserve">
     <value>Cercar</value>
@@ -278,7 +278,7 @@
     <value>Format del CSV</value>
   </data>
   <data name="Import_FormatBody" xml:space="preserve">
-    <value>Columnes: MemberNumber;FirstName;LastName;Email;Phone;NationalId;BirthDate;Address;JoinedOn. Les dates van en dd/MM/aaaa o aaaa-MM-dd, la codificació en UTF-8 o Windows-1252 i el separador pot ser ; o ,. Primer es mostra una vista prèvia amb els errors de cada fila i no s'importa res fins a confirmar.</value>
+    <value>Columnes: MemberNumber;FirstName;LastName;Email;Phone;NationalId;BirthDate;Address;JoinedOn. CoHolderName és una columna opcional. Les dates van en dd/MM/aaaa o aaaa-MM-dd, la codificació en UTF-8 o Windows-1252 i el separador pot ser ; o ,. Primer es mostra una vista prèvia amb els errors de cada fila i no s'importa res fins a confirmar.</value>
   </data>
   <data name="Import_PreviewTitle" xml:space="preserve">
     <value>Vista prèvia</value>
@@ -373,7 +373,67 @@
   <data name="Val_AlreadyExists" xml:space="preserve">
     <value>Ja existeix al registre.</value>
   </data>
+  <data name="Val_EmailRequired" xml:space="preserve">
+    <value>El correu electrònic és obligatori.</value>
+  </data>
   <data name="Val_ImportExpired" xml:space="preserve">
     <value>La vista prèvia ha caducat; torna a pujar el fitxer.</value>
+  </data>
+  <data name="Field_CoHolder" xml:space="preserve">
+    <value>Cotitular</value>
+  </data>
+  <data name="Field_Access" xml:space="preserve">
+    <value>Accés</value>
+  </data>
+  <data name="Filter_Never" xml:space="preserve">
+    <value>No han entrat mai</value>
+  </data>
+  <data name="Filter_NoEmail" xml:space="preserve">
+    <value>Sense correu</value>
+  </data>
+  <data name="Access_Never" xml:space="preserve">
+    <value>No ha entrat mai</value>
+  </data>
+  <data name="Access_Invited" xml:space="preserve">
+    <value>Convidat el {0}</value>
+  </data>
+  <data name="Access_LastLogin" xml:space="preserve">
+    <value>Últim accés: {0}</value>
+  </data>
+  <data name="Invite_SendOnCreate" xml:space="preserve">
+    <value>Enviar invitació per correu electrònic</value>
+  </data>
+  <data name="Invite_SendOnEmailChange" xml:space="preserve">
+    <value>Enviar invitació al correu nou</value>
+  </data>
+  <data name="Invite_Send" xml:space="preserve">
+    <value>Enviar invitació</value>
+  </data>
+  <data name="Invite_Resend" xml:space="preserve">
+    <value>Reenviar invitació</value>
+  </data>
+  <data name="InviteAll" xml:space="preserve">
+    <value>Convidar tothom d'aquest filtre</value>
+  </data>
+  <data name="InviteAll_Confirm" xml:space="preserve">
+    <value>Es convidarà {0} socis per correu. Vols continuar?</value>
+  </data>
+  <data name="InviteAll_Result" xml:space="preserve">
+    <value>S'han posat a la cua {0} invitacions.</value>
+  </data>
+  <data name="Invite_Subject" xml:space="preserve">
+    <value>Et convidem a entrar a {0}</value>
+  </data>
+  <data name="Invite_Title" xml:space="preserve">
+    <value>Et convidem a entrar</value>
+  </data>
+  <data name="Invite_Body" xml:space="preserve">
+    <value>L'associació {0} t'ha donat d'alta al web de socis. Prem el botó per entrar amb el teu correu electrònic.</value>
+  </data>
+  <data name="Invite_Button" xml:space="preserve">
+    <value>Entrar al web de socis</value>
+  </data>
+  <data name="Invite_Footer" xml:space="preserve">
+    <value>Reps aquest correu perquè ets soci de {0}.</value>
   </data>
 </root>

@@ -86,7 +86,7 @@
     <value>Buscar</value>
   </data>
   <data name="Search_Placeholder" xml:space="preserve">
-    <value>Nombre, apellidos, alias, número o email…</value>
+    <value>Nombre, apellidos, alias, cotitular, número o email…</value>
   </data>
   <data name="Search_Button" xml:space="preserve">
     <value>Buscar</value>
@@ -278,7 +278,7 @@
     <value>Formato del CSV</value>
   </data>
   <data name="Import_FormatBody" xml:space="preserve">
-    <value>Columnas: MemberNumber;FirstName;LastName;Email;Phone;NationalId;BirthDate;Address;JoinedOn. Las fechas van en dd/MM/yyyy o yyyy-MM-dd, la codificación en UTF-8 o Windows-1252 y el separador puede ser ; o ,. Primero se muestra una vista previa con los errores de cada fila y no se importa nada hasta confirmar.</value>
+    <value>Columnas: MemberNumber;FirstName;LastName;Email;Phone;NationalId;BirthDate;Address;JoinedOn. CoHolderName es una columna opcional. Las fechas van en dd/MM/yyyy o yyyy-MM-dd, la codificación en UTF-8 o Windows-1252 y el separador puede ser ; o ,. Primero se muestra una vista previa con los errores de cada fila y no se importa nada hasta confirmar.</value>
   </data>
   <data name="Import_PreviewTitle" xml:space="preserve">
     <value>Vista previa</value>
@@ -373,7 +373,67 @@
   <data name="Val_AlreadyExists" xml:space="preserve">
     <value>Ya existe en el registro.</value>
   </data>
+  <data name="Val_EmailRequired" xml:space="preserve">
+    <value>El correo electrónico es obligatorio.</value>
+  </data>
   <data name="Val_ImportExpired" xml:space="preserve">
     <value>La vista previa ha caducado; vuelve a subir el fichero.</value>
+  </data>
+  <data name="Field_CoHolder" xml:space="preserve">
+    <value>Cotitular</value>
+  </data>
+  <data name="Field_Access" xml:space="preserve">
+    <value>Acceso</value>
+  </data>
+  <data name="Filter_Never" xml:space="preserve">
+    <value>No han entrado nunca</value>
+  </data>
+  <data name="Filter_NoEmail" xml:space="preserve">
+    <value>Sin email</value>
+  </data>
+  <data name="Access_Never" xml:space="preserve">
+    <value>Nunca ha entrado</value>
+  </data>
+  <data name="Access_Invited" xml:space="preserve">
+    <value>Invitado el {0}</value>
+  </data>
+  <data name="Access_LastLogin" xml:space="preserve">
+    <value>Último acceso: {0}</value>
+  </data>
+  <data name="Invite_SendOnCreate" xml:space="preserve">
+    <value>Enviar invitación por email</value>
+  </data>
+  <data name="Invite_SendOnEmailChange" xml:space="preserve">
+    <value>Enviar invitación al email nuevo</value>
+  </data>
+  <data name="Invite_Send" xml:space="preserve">
+    <value>Enviar invitación</value>
+  </data>
+  <data name="Invite_Resend" xml:space="preserve">
+    <value>Reenviar invitación</value>
+  </data>
+  <data name="InviteAll" xml:space="preserve">
+    <value>Invitar a todos los de este filtro</value>
+  </data>
+  <data name="InviteAll_Confirm" xml:space="preserve">
+    <value>Se invitará a {0} socios por email. ¿Continuar?</value>
+  </data>
+  <data name="InviteAll_Result" xml:space="preserve">
+    <value>Se han puesto en cola {0} invitaciones.</value>
+  </data>
+  <data name="Invite_Subject" xml:space="preserve">
+    <value>Te invitamos a entrar en {0}</value>
+  </data>
+  <data name="Invite_Title" xml:space="preserve">
+    <value>Te invitamos a entrar</value>
+  </data>
+  <data name="Invite_Body" xml:space="preserve">
+    <value>La asociación {0} te ha dado de alta en la web de socios. Pulsa el botón para entrar con tu correo electrónico.</value>
+  </data>
+  <data name="Invite_Button" xml:space="preserve">
+    <value>Entrar en la web de socios</value>
+  </data>
+  <data name="Invite_Footer" xml:space="preserve">
+    <value>Recibes este correo porque eres socio de {0}.</value>
   </data>
 </root>

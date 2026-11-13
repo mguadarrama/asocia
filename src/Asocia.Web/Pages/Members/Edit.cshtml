@@ -56,9 +56,18 @@
         <span asp-validation-for="Input.Alias"></span>
     </div>
     <div>
+        <label asp-for="Input.CoHolderName">@L["Field_CoHolder"]</label>
+        <input asp-for="Input.CoHolderName" maxlength="200" />
+        <span asp-validation-for="Input.CoHolderName"></span>
+    </div>
+    <div>
         <label asp-for="Input.JoinedOn">@L["Field_JoinedOn"]</label>
         <input asp-for="Input.JoinedOn" type="date" />
         <span asp-validation-for="Input.JoinedOn"></span>
+    </div>
+    <div>
+        <input asp-for="Input.SendInvitation" type="checkbox" />
+        <label asp-for="Input.SendInvitation">@L["Invite_SendOnEmailChange"]</label>
     </div>
     <p>@L["Help_OptionalData"]</p>
     <button type="submit">@L["Action_Save"]</button>

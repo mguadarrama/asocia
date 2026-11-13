@@ -8,6 +8,7 @@ public enum MemberRuleCode
     Required,
     TooLong,
     InvalidEmail,
+    EmailRequired,
     EmailTaken,
     NumberTaken,
     NumberOutOfRange,

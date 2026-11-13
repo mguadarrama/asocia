@@ -15,6 +15,7 @@ public sealed class EditModel(
     AsociaDbContext db,
     TimeProvider timeProvider,
     IMemberRegistryService registry,
+    IMemberInvitationService invitations,
     IStringLocalizer<MembersText> text) : PageModel
 {
     [BindProperty]
@@ -44,6 +45,7 @@ public sealed class EditModel(
             BirthDate = member.BirthDate,
             Address = member.Address,
             Alias = member.Alias,
+            CoHolderName = member.CoHolderName,
             JoinedOn = member.JoinedOn,
         };
         return Page();
@@ -58,6 +60,7 @@ public sealed class EditModel(
         }
 
         MemberName = member.FullName;
+        var oldEmail = member.Email;
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         MemberFormValidator.Validate(Input, today, text, ModelState);
         if (!ModelState.IsValid)
@@ -77,6 +80,14 @@ public sealed class EditModel(
         catch (KeyNotFoundException)
         {
             return NotFound();
+        }
+
+        // Si el email ha cambiado y la casilla está marcada, se invita al
+        // email nuevo. Sin cambio de email no se invita, aunque esté marcada.
+        var newEmail = Input.ToMember().Email;
+        if (Input.SendInvitation && !string.Equals(oldEmail, newEmail, StringComparison.Ordinal))
+        {
+            await invitations.InviteAsync(id, ct);
         }
 
         return RedirectToPage("Details", new { id });

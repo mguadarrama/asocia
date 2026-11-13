@@ -67,11 +67,11 @@ public sealed class RejoinModel(
         }
         catch (MemberValidationException ex)
         {
-            // El unico campo del formulario es la fecha: todos los errores
-            // de campo van a el; AlreadyActive es global.
+            // El único campo del formulario es la fecha: todos los errores
+            // de campo van a él; AlreadyActive y EmailRequired son globales.
             foreach (var violation in ex.Violations)
             {
-                var key = violation.Code == MemberRuleCode.AlreadyActive
+                var key = violation.Code is MemberRuleCode.AlreadyActive or MemberRuleCode.EmailRequired
                     ? string.Empty
                     : nameof(NewJoinedOn);
                 ModelState.AddModelError(key, MemberViolationText.ForForm(violation, text));

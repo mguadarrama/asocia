@@ -23,17 +23,21 @@ public static class MemberRules
         CheckOptional(violations, member.NationalId, nameof(Member.NationalId), 20);
         CheckOptional(violations, member.Address, nameof(Member.Address), 300);
         CheckOptional(violations, member.Alias, nameof(Member.Alias), 100);
+        CheckOptional(violations, member.CoHolderName, nameof(Member.CoHolderName), 200);
 
-        if (member.Email is not null)
+        // Sin email no hay login: es obligatorio en alta, edición,
+        // readmisión e importación.
+        if (member.Email is null)
         {
-            if (member.Email.Length > 254)
-            {
-                violations.Add(new(nameof(Member.Email), MemberRuleCode.TooLong));
-            }
-            else if (!new EmailAddressAttribute().IsValid(member.Email))
-            {
-                violations.Add(new(nameof(Member.Email), MemberRuleCode.InvalidEmail));
-            }
+            violations.Add(new(nameof(Member.Email), MemberRuleCode.EmailRequired));
+        }
+        else if (member.Email.Length > 254)
+        {
+            violations.Add(new(nameof(Member.Email), MemberRuleCode.TooLong));
+        }
+        else if (!new EmailAddressAttribute().IsValid(member.Email))
+        {
+            violations.Add(new(nameof(Member.Email), MemberRuleCode.InvalidEmail));
         }
 
         if (member.JoinedOn > today)

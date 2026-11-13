@@ -26,7 +26,13 @@ public sealed class MemberFormInput
 
     public string? Alias { get; set; }
 
+    public string? CoHolderName { get; set; }
+
     public DateOnly JoinedOn { get; set; }
+
+    // Casilla «enviar invitación»: en el alta invita al socio nuevo; en la
+    // edición solo invita si el email ha cambiado.
+    public bool SendInvitation { get; set; } = true;
 
     public Member ToMember() => new()
     {
@@ -39,6 +45,7 @@ public sealed class MemberFormInput
         BirthDate = BirthDate,
         Address = Address,
         Alias = Alias,
+        CoHolderName = CoHolderName,
         JoinedOn = JoinedOn,
     };
 }
@@ -97,6 +104,7 @@ public static class MemberViolationText
             MemberRuleCode.Required => text["Val_Required"],
             MemberRuleCode.TooLong => string.Format(text["Val_Length"], MaxLength(violation.Field)),
             MemberRuleCode.InvalidEmail => text["Val_EmailInvalid"],
+            MemberRuleCode.EmailRequired => text["Val_EmailRequired"],
             MemberRuleCode.EmailTaken => text["Val_EmailTaken"],
             MemberRuleCode.NumberTaken => text["Val_NumberTaken"],
             MemberRuleCode.NumberOutOfRange => text["Val_NumberRange"],
@@ -120,6 +128,7 @@ public static class MemberViolationText
             MemberRuleCode.Required => text["Val_Required"],
             MemberRuleCode.TooLong => string.Format(text["Val_Length"], MaxLength(violation.Field)),
             MemberRuleCode.InvalidEmail => text["Val_EmailInvalid"],
+            MemberRuleCode.EmailRequired => text["Val_EmailRequired"],
             MemberRuleCode.EmailTaken or MemberRuleCode.NumberTaken or MemberRuleCode.AlreadyExists
                 => text["Val_AlreadyExists"],
             MemberRuleCode.InvalidNumber => text["Val_BadNumber"],
@@ -141,6 +150,7 @@ public static class MemberViolationText
         nameof(Member.NationalId) => 20,
         nameof(Member.Address) => 300,
         nameof(Member.Alias) => 100,
+        nameof(Member.CoHolderName) => 200,
         _ => 0,
     };
 }

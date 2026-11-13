@@ -51,6 +51,11 @@ public static class MemberChanges
             changed.Add(nameof(Member.Alias));
         }
 
+        if (!string.Equals(before.CoHolderName, after.CoHolderName, StringComparison.Ordinal))
+        {
+            changed.Add(nameof(Member.CoHolderName));
+        }
+
         if (!string.Equals(before.Address, after.Address, StringComparison.Ordinal))
         {
             changed.Add(nameof(Member.Address));
