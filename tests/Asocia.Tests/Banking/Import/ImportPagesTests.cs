@@ -39,6 +39,30 @@ public sealed class ImportPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task UploadWithFromDate_ShowsSkippedMessage_AndHistoryShowsSkipped()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient();
+        var treasurerId = await AddMemberAsync(factory.Services, AppRole.Treasurer);
+
+        var response = await PostStatementAsync(
+            client, "/Banking/Import", treasurerId, "moviments.xls", FixtureBytes("caixabank-sample.xls"),
+            fromDate: new DateOnly(2027, 2, 1));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+        Assert.Contains("10 nuevos, 0 duplicados", html, StringComparison.Ordinal);
+        Assert.Contains("5 movimientos anteriores al", html, StringComparison.Ordinal);
+        Assert.Equal(10, await CountTransactionsAsync(factory.Services));
+
+        var imports = await SendAsync(client, HttpMethod.Get, "/Banking/Imports", treasurerId);
+        imports.EnsureSuccessStatusCode();
+        var importsHtml = await imports.Content.ReadAsStringAsync();
+        Assert.Contains("Omitidos", importsHtml, StringComparison.Ordinal);
+        Assert.Contains(">5<", importsHtml, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task UploadSameFileTwice_ShowsAlreadyImported()
     {
         using var factory = new AsociaWebFactory(_data.Path);
@@ -338,7 +362,8 @@ public sealed class ImportPagesTests : IDisposable
         int memberId,
         string fileName,
         byte[] bytes,
-        string? culture = null)
+        string? culture = null,
+        DateOnly? fromDate = null)
     {
         var getRequest = new HttpRequestMessage(HttpMethod.Get, url);
         getRequest.Headers.Add(TestAuth.MemberHeader, memberId.ToString());
@@ -353,6 +378,10 @@ public sealed class ImportPagesTests : IDisposable
 
         var content = new MultipartFormDataContent();
         content.Add(new StringContent(token), "__RequestVerificationToken");
+        if (fromDate.HasValue)
+        {
+            content.Add(new StringContent(fromDate.Value.ToString("yyyy-MM-dd")), "FromDate");
+        }
         var file = new ByteArrayContent(bytes);
         file.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.ms-excel");
         content.Add(file, "Upload", fileName);

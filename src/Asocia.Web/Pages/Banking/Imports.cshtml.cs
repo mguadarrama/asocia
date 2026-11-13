@@ -28,7 +28,8 @@ public sealed class ImportsModel(AsociaDbContext db, IStringLocalizer<BankingTex
                 i.BankAccount!.DisplayName,
                 i.TotalRows,
                 i.NewRows,
-                i.DuplicateRows))
+                i.DuplicateRows,
+                i.SkippedBeforeDate))
             .ToListAsync(cancellationToken);
     }
 
@@ -39,5 +40,6 @@ public sealed class ImportsModel(AsociaDbContext db, IStringLocalizer<BankingTex
         string Account,
         int TotalRows,
         int NewRows,
-        int DuplicateRows);
+        int DuplicateRows,
+        int SkippedBeforeDate);
 }

@@ -34,6 +34,12 @@
         <span>@Model.L["Import_Account_Hint"]</span>
         <span asp-validation-for="AccountId"></span>
     </div>
+    <div>
+        <label asp-for="FromDate">@Model.L["Import_FromDate"]</label>
+        <input asp-for="FromDate" type="date" />
+        <span>@Model.L["Import_FromDate_Hint"]</span>
+        <span asp-validation-for="FromDate"></span>
+    </div>
     <button type="submit">@Model.L["Action_Import"]</button>
 </form>
 
@@ -42,6 +48,10 @@
     <div class="card">
     <h2>@string.Format(Model.L["Result_NewAndDuplicates"], Model.Result.NewRows, Model.Result.DuplicateRows)</h2>
     <p>@string.Format(Model.L["Result_Account"], Model.Result.Account?.DisplayName)</p>
+    @if (Model.Result.SkippedBeforeDate > 0 && Model.FromDate.HasValue)
+    {
+        <p>@string.Format(Model.L["Result_SkippedBeforeDate"], Model.Result.SkippedBeforeDate, Model.FromDate.Value.ToString("d"))</p>
+    }
     @if (Model.Result.Import?.FirstBookingDate.HasValue == true && Model.Result.Import?.LastBookingDate.HasValue == true)
     {
         <p>@string.Format(Model.L["Result_Range"], Model.Result.Import.FirstBookingDate.Value.ToString("d"), Model.Result.Import.LastBookingDate.Value.ToString("d"))</p>

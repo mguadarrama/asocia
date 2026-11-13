@@ -194,6 +194,106 @@ public sealed class BankStatementImporterTests : IDisposable
         Assert.Equal(3, await db.BankTransactions.CountAsync());
     }
 
+    [Fact]
+    public async Task ImportWithFromDate_OnlyImportsMovementsSinceThatDate()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        factory.CreateClient().Dispose();
+        using var scope = factory.Services.CreateScope();
+        var (db, importer) = Resolve(scope);
+
+        var result = await importer.ImportAsync(SampleStream(), "moviments.xls", null, null, fromDate: new DateOnly(2027, 2, 1));
+
+        Assert.Equal(BankStatementImportOutcome.Imported, result.Outcome);
+        Assert.Equal(10, result.NewRows);
+        Assert.Equal(0, result.DuplicateRows);
+        Assert.Equal(5, result.SkippedBeforeDate);
+        Assert.NotNull(result.Import);
+        Assert.Equal(15, result.Import.TotalRows);
+        Assert.Equal(10, result.Import.NewRows);
+        Assert.Equal(0, result.Import.DuplicateRows);
+        Assert.Equal(5, result.Import.SkippedBeforeDate);
+        Assert.Equal(new DateOnly(2027, 2, 2), result.Import.FirstBookingDate);
+        Assert.Equal(new DateOnly(2027, 2, 28), result.Import.LastBookingDate);
+
+        Assert.Equal(10, await db.BankTransactions.CountAsync());
+        Assert.True(await db.BankTransactions.AllAsync(t => t.BookingDate >= new DateOnly(2027, 2, 1)));
+    }
+
+    [Fact]
+    public async Task ReimportWithSameFromDate_IsAlreadyImported()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        factory.CreateClient().Dispose();
+        using var scope = factory.Services.CreateScope();
+        var (db, importer) = Resolve(scope);
+        var fromDate = new DateOnly(2027, 2, 1);
+
+        var first = await importer.ImportAsync(SampleStream(), "moviments.xls", null, null, fromDate: fromDate);
+        var second = await importer.ImportAsync(SampleStream(), "moviments.xls", null, null, fromDate: fromDate);
+
+        Assert.Equal(BankStatementImportOutcome.Imported, first.Outcome);
+        Assert.Equal(BankStatementImportOutcome.AlreadyImported, second.Outcome);
+        Assert.Equal(first.Import!.Id, second.Import!.Id);
+        Assert.Equal(10, await db.BankTransactions.CountAsync());
+        Assert.Equal(1, await db.BankStatementImports.CountAsync());
+    }
+
+    [Fact]
+    public async Task ImportWithDateThenWithout_AddsOnlyEarlierMovements()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        factory.CreateClient().Dispose();
+        using var scope = factory.Services.CreateScope();
+        var (db, importer) = Resolve(scope);
+
+        var first = await importer.ImportAsync(SampleStream(), "moviments.xls", null, null, fromDate: new DateOnly(2027, 2, 1));
+        var second = await importer.ImportAsync(SampleStream(), "moviments.xls", null, null);
+
+        Assert.Equal(BankStatementImportOutcome.Imported, first.Outcome);
+        Assert.Equal(BankStatementImportOutcome.Imported, second.Outcome);
+        Assert.Equal(10, first.NewRows);
+        Assert.Equal(5, second.NewRows);
+        Assert.Equal(10, second.DuplicateRows);
+        Assert.Equal(0, second.SkippedBeforeDate);
+        Assert.Equal(15, await db.BankTransactions.CountAsync());
+        Assert.Equal(2, await db.BankStatementImports.CountAsync());
+    }
+
+    [Fact]
+    public async Task Fingerprints_AreStable_WhenFilteringByDate()
+    {
+        // Las huellas de los movimientos importados no cambian por haber
+        // filtrado dias anteriores: el contador "n" se calcula sobre todo
+        // el fichero antes de filtrar.
+        List<string> full;
+        using (var factory = new AsociaWebFactory(_data.Path))
+        {
+            factory.CreateClient().Dispose();
+            using var scope = factory.Services.CreateScope();
+            var (db, importer) = Resolve(scope);
+            await importer.ImportAsync(SampleStream(), "moviments.xls", null, null);
+            full = await db.BankTransactions.OrderBy(t => t.Fingerprint).Select(t => t.Fingerprint).ToListAsync();
+            Assert.Equal(15, full.Count);
+        }
+
+        using var data2 = new TempDataPath();
+        List<string> filtered;
+        using (var factory = new AsociaWebFactory(data2.Path))
+        {
+            factory.CreateClient().Dispose();
+            using var scope = factory.Services.CreateScope();
+            var (db, importer) = Resolve(scope);
+            var result = await importer.ImportAsync(SampleStream(), "moviments.xls", null, null, fromDate: new DateOnly(2027, 2, 1));
+            Assert.Equal(5, result.SkippedBeforeDate);
+            filtered = await db.BankTransactions.OrderBy(t => t.Fingerprint).Select(t => t.Fingerprint).ToListAsync();
+            Assert.Equal(10, filtered.Count);
+        }
+
+        Assert.Equal(10, filtered.Count);
+        Assert.All(filtered, f => Assert.Contains(f, full));
+    }
+
     private static (AsociaDbContext Db, IBankStatementImporter Importer) Resolve(IServiceScope scope)
     {
         var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
