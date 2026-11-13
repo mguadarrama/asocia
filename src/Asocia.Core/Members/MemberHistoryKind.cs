@@ -7,4 +7,5 @@ public enum MemberHistoryKind
     Left,
     Rejoined,
     RolesChanged,
+    LeaveUpdated,
 }

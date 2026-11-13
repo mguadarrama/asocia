@@ -76,6 +76,9 @@
   <data name="Title_Leave" xml:space="preserve">
     <value>Baja de socio</value>
   </data>
+  <data name="Title_EditLeave" xml:space="preserve">
+    <value>Cambiar la baja</value>
+  </data>
   <data name="Title_Rejoin" xml:space="preserve">
     <value>Reingreso de socio</value>
   </data>
@@ -124,6 +127,9 @@
   <data name="Column_Phone" xml:space="preserve">
     <value>Teléfono</value>
   </data>
+  <data name="Column_LeftOn" xml:space="preserve">
+    <value>Baja</value>
+  </data>
   <data name="Column_Status" xml:space="preserve">
     <value>Estado</value>
   </data>
@@ -150,6 +156,9 @@
   </data>
   <data name="Action_Leave" xml:space="preserve">
     <value>Dar de baja</value>
+  </data>
+  <data name="Action_EditLeave" xml:space="preserve">
+    <value>Cambiar baja</value>
   </data>
   <data name="Action_Rejoin" xml:space="preserve">
     <value>Reingresar</value>
@@ -208,6 +217,9 @@
   <data name="Leave_ImmediateInfo" xml:space="preserve">
     <value>La baja tiene efecto inmediato: desde que se confirma, el socio deja de estar activo, aunque la fecha que escribas se guarda como dato.</value>
   </data>
+  <data name="EditLeave_Info" xml:space="preserve">
+    <value>Los meses de cuota posteriores sin pagos se anulan al adelantar la baja.</value>
+  </data>
   <data name="Field_JoinedOn" xml:space="preserve">
     <value>Fecha de alta</value>
   </data>
@@ -252,6 +264,9 @@
   </data>
   <data name="History_Left" xml:space="preserve">
     <value>Baja</value>
+  </data>
+  <data name="History_LeaveUpdated" xml:space="preserve">
+    <value>Baja modificada</value>
   </data>
   <data name="History_Rejoined" xml:space="preserve">
     <value>Reingreso</value>

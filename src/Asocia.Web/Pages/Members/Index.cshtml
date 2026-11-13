@@ -66,6 +66,10 @@ else
                 <th>@L["Column_Name"]</th>
                 <th>@L["Column_Email"]</th>
                 <th>@L["Column_Phone"]</th>
+                @if (Model.ShowLeaveColumn)
+                {
+                    <th>@L["Column_LeftOn"]</th>
+                }
                 <th>@L["Column_Actions"]</th>
             </tr>
         </thead>
@@ -77,6 +81,10 @@ else
                     <td><a asp-page="Details" asp-route-id="@m.Id">@m.FullName</a></td>
                     <td>@m.Email</td>
                     <td>@m.Phone</td>
+                    @if (Model.ShowLeaveColumn)
+                    {
+                        <td>@(m.LeftOn?.ToString("d"))</td>
+                    }
                     <td>
                         <a asp-page="Details" asp-route-id="@m.Id">@L["Action_Details"]</a>
                         @if (canManage)

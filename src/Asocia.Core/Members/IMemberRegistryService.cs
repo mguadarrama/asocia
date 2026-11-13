@@ -21,6 +21,14 @@ public interface IMemberRegistryService
     // lo decide el servicio con una consulta, no el formulario.
     Task<MemberRuleCode?> LeaveAsync(int memberId, DateOnly leftOn, LeaveReason reason, CancellationToken ct = default);
 
+    // Corrige la fecha y el motivo de una baja ya hecha. Solo vale para
+    // socios de baja; la fecha no puede ser anterior al alta. Deja la
+    // entrada LeaveUpdated con las fechas y el motivo. Si la nueva fecha
+    // adelanta la baja, anula los cargos mensuales posteriores que no
+    // tengan ningun pago. Lanza MemberValidationException si incumple
+    // alguna regla (AlreadyActive si el socio esta de alta).
+    Task UpdateLeaveAsync(int memberId, DateOnly leftOn, LeaveReason reason, CancellationToken ct = default);
+
     // Reingreso: conserva el numero, renueva la fecha de alta y deja
     // la entrada Rejoined.
     Task RejoinAsync(int memberId, DateOnly joinedOn, CancellationToken ct = default);
