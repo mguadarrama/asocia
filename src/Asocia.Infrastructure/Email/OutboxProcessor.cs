@@ -1,6 +1,8 @@
+using System.Security.Cryptography;
 using Asocia.Core.Email;
 using Asocia.Core.Settings;
 using Asocia.Infrastructure.Persistence;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -13,13 +15,16 @@ public sealed record OutboxStats(int Pending, int SentToday, int Failed, int Dai
 // Una pasada de envio: elige los Pending cuyo NotBeforeUtc ya paso, por
 // Priority y CreatedAtUtc, y los envia de uno en uno (SQLite solo admite
 // un escritor). Scoped: el dispatcher abre su propio scope por pasada.
+// Los cuerpos viajan cifrados en la base de datos y se descifran justo
+// antes de enviar.
 public sealed class OutboxProcessor(
     AsociaDbContext db,
     IEmailTransport transport,
     IOptions<EmailOptions> options,
     IAssociationSettingsProvider settings,
     TimeProvider time,
-    ILogger<OutboxProcessor> logger)
+    ILogger<OutboxProcessor> logger,
+    IDataProtectionProvider protection)
 {
     // Esperas entre reintentos: 1, 5, 30 y 120 minutos.
     private static readonly TimeSpan[] RetryDelays =
@@ -105,12 +110,36 @@ public sealed class OutboxProcessor(
                     return sent;
                 }
 
+                string htmlBody;
+                string textBody;
+                try
+                {
+                    var protector = protection.CreateProtector(EmailBodyProtection.Purpose);
+                    htmlBody = protector.Unprotect(row.HtmlBody);
+                    textBody = protector.Unprotect(row.TextBody);
+                }
+                catch (CryptographicException ex)
+                {
+                    // Cuerpo ilegible (no cifrado con estas claves): a
+                    // fallido sin reintentos. En el log solo el Id, nunca
+                    // el contenido.
+                    row.Status = OutboxStatus.Failed;
+                    row.Attempts = email.MaxAttempts;
+                    row.LastError = Truncate("CryptographicException: cuerpo no descifrable", 1000);
+                    logger.LogWarning(
+                        ex,
+                        "Email {OutboxId} con cuerpo no descifrable; queda como Failed sin reintentos.",
+                        row.Id);
+                    await db.SaveChangesAsync(ct);
+                    continue;
+                }
+
                 var envelope = new EmailMessage(
                     row.ToAddress,
                     row.ToName,
                     row.Subject,
-                    row.HtmlBody,
-                    row.TextBody,
+                    htmlBody,
+                    textBody,
                     row.Category);
                 try
                 {

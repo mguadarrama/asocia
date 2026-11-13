@@ -10,10 +10,12 @@ using Microsoft.Extensions.Options;
 
 namespace Asocia.Web.Pages.Auth;
 
-// Usar el enlace magico. El GET no consume el token: muestra un boton que
+// Usar el enlace magico. El token nunca viaja en la URL de la pagina: el
+// GET con ?token=... lo guarda en TempData y redirige a /Auth/Verify sin
+// query, y el POST de consumo lo lee de ahi. Asi ni el selector de idioma
+// ni el historial ven el token. El GET no consume: muestra un boton que
 // hace POST (los antivirus y previsualizaciones que abren los enlaces no
-// lo gastan). El POST comprueba el hash, lo marca como usado y crea la
-// cookie de sesion.
+// lo gastan).
 [AllowAnonymous]
 public sealed class VerifyModel(
     IMagicLinkService magic,
@@ -21,23 +23,39 @@ public sealed class VerifyModel(
     IOptions<AuthOptions> options,
     TimeProvider time) : PageModel
 {
-    [BindProperty(SupportsGet = true)]
-    public string Token { get; set; } = "";
+    private const string TokenKey = "MagicLinkToken";
 
     [BindProperty(SupportsGet = true)]
     public string? ReturnUrl { get; set; }
 
-    // Solo para el GET: si el enlace es valido se muestra el boton.
+    // Solo para el GET limpio: si hay un token pendiente valido se muestra
+    // el boton.
     public bool Valid { get; private set; }
 
-    public async Task OnGetAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> OnGetAsync(string? token, CancellationToken cancellationToken)
     {
-        Valid = (await magic.ValidateAsync(Token ?? "", cancellationToken)).IsValid;
+        SetSecurityHeaders();
+
+        if (!string.IsNullOrEmpty(token))
+        {
+            TempData[TokenKey] = token;
+            return RedirectToPage(new { returnUrl = ReturnUrl });
+        }
+
+        var pending = TempData.Peek(TokenKey) as string;
+        Valid = !string.IsNullOrEmpty(pending)
+            && (await magic.ValidateAsync(pending, cancellationToken)).IsValid;
+        return Page();
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
-        var result = await magic.ConsumeAsync(Token ?? "", cancellationToken);
+        SetSecurityHeaders();
+
+        var token = TempData[TokenKey] as string;
+        var result = string.IsNullOrEmpty(token)
+            ? new MagicLinkValidationResult(false, null, MagicLinkFailure.NotFound)
+            : await magic.ConsumeAsync(token, cancellationToken);
         if (!result.IsValid || result.Member is null)
         {
             Valid = false;
@@ -66,5 +84,13 @@ public sealed class VerifyModel(
         }
 
         return RedirectToPage("/Index");
+    }
+
+    // El token ya no esta en la URL, pero la pagina lo maneja: ni el
+    // referer ni la cache pueden filtrarlo.
+    private void SetSecurityHeaders()
+    {
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+        Response.Headers.CacheControl = "no-store";
     }
 }

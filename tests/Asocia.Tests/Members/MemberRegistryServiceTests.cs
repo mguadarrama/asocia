@@ -124,6 +124,48 @@ public sealed class MemberRegistryServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task UpdateAsync_EmailChange_RotatesStamp_AndRevokesPendingTokens()
+    {
+        using var factory = Boot(out var scope, out var registry);
+        using (scope)
+        {
+            var created = await registry.CreateAsync(NewMember());
+            var oldStamp = created.SecurityStamp;
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var now = factory.Time.GetUtcNow().UtcDateTime;
+            db.MagicLinkTokens.Add(
+                new Asocia.Core.Auth.MagicLinkToken
+                {
+                    MemberId = created.Id,
+                    TokenHash = Asocia.Core.Auth.MagicLinkTokens.Hash("token-pendiente"),
+                    CreatedAtUtc = now,
+                    ExpiresAtUtc = now.AddMinutes(15),
+                });
+            await db.SaveChangesAsync();
+
+            var values = NewMember();
+            values.Email = "nova@example.org";
+            var changed = await registry.UpdateAsync(created.Id, values);
+
+            Assert.Contains(nameof(Member.Email), changed);
+            var fresh = await db.Members.FindAsync(created.Id);
+            Assert.NotEqual(oldStamp, fresh!.SecurityStamp);
+
+            // Con un scope fresco: la revocacion queda guardada aunque la
+            // entidad seguida en el scope anterior este obsoleta.
+            using var freshScope = factory.Services.CreateScope();
+            var freshDb = freshScope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var token = await freshDb.MagicLinkTokens.SingleAsync();
+            Assert.NotNull(token.UsedAtUtc);
+
+            var magic = scope.ServiceProvider.GetRequiredService<Asocia.Core.Auth.IMagicLinkService>();
+            var result = await magic.ConsumeAsync("token-pendiente");
+            Assert.False(result.IsValid);
+            Assert.Equal(Asocia.Core.Auth.MagicLinkFailure.Used, result.Failure);
+        }
+    }
+
+    [Fact]
     public async Task UpdateAsync_DuplicateEmail_ThrowsWithEmailTaken()
     {
         using var factory = Boot(out var scope, out var registry);

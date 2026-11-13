@@ -88,6 +88,7 @@ public sealed class MemberRegistryService(AsociaDbContext db, TimeProvider time)
         }
 
         var changed = MemberChanges.Detect(member, values);
+        var emailChanged = !string.Equals(member.Email, values.Email, StringComparison.Ordinal);
         member.MemberNumber = values.MemberNumber;
         member.FirstName = values.FirstName;
         member.LastName = values.LastName;
@@ -97,7 +98,19 @@ public sealed class MemberRegistryService(AsociaDbContext db, TimeProvider time)
         member.BirthDate = values.BirthDate;
         member.Address = values.Address;
         member.JoinedOn = values.JoinedOn;
-        member.UpdatedAtUtc = time.GetUtcNow().UtcDateTime;
+        var now = time.GetUtcNow().UtcDateTime;
+        member.UpdatedAtUtc = now;
+
+        if (emailChanged)
+        {
+            // El email es la llave del login: al cambiarlo se invalida la
+            // sesion (SecurityStamp) y los enlaces pendientes, en la misma
+            // operacion de guardado.
+            member.SecurityStamp = Guid.NewGuid().ToString("N");
+            await db.MagicLinkTokens
+                .Where(t => t.MemberId == member.Id && t.UsedAtUtc == null)
+                .ExecuteUpdateAsync(t => t.SetProperty(x => x.UsedAtUtc, now), ct);
+        }
 
         try
         {
