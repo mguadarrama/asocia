@@ -358,6 +358,75 @@ public sealed class MemberPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task List_ColumnsAppearInOrder_AliasNameEmailPhoneActions()
+    {
+        using var factory = CreateFactory();
+        var client = NoRedirectClient(factory);
+        var secretaryId = await SeedSecretaryAsync(factory);
+        var memberId = await SeedJordiAsync(factory, 11, "socia1@example.org");
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var member = (await db.Members.FindAsync(memberId))!;
+            member.Alias = "Parella Pere";
+            member.Phone = "600111222";
+            await db.SaveChangesAsync();
+        }
+
+        var html = await MembersTestHelper.GetStringAsync(client, secretaryId, "/Members");
+
+        var alias = html.IndexOf("<th>Alias</th>", StringComparison.Ordinal);
+        var name = html.IndexOf("<th>Nombre</th>", StringComparison.Ordinal);
+        var email = html.IndexOf("<th>Email</th>", StringComparison.Ordinal);
+        var phone = html.IndexOf("<th>Teléfono</th>", StringComparison.Ordinal);
+        var actions = html.IndexOf("<th>Acciones</th>", StringComparison.Ordinal);
+        Assert.True(
+            alias >= 0 && name > alias && email > name && phone > email && actions > phone,
+            "Las cabeceras no aparecen en el orden Alias, Nombre, Email, Teléfono y Acciones.");
+        Assert.Contains("Parella Pere", html, StringComparison.Ordinal);
+        Assert.Contains("600111222", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<th>Número</th>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<th>Estado</th>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<th>Alta</th>", html, StringComparison.Ordinal);
+        Assert.Contains($"/Members/Details/{memberId}", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task List_OrdersByAlias_NullsLast_ThenByFullName()
+    {
+        using var factory = CreateFactory();
+        var client = NoRedirectClient(factory);
+        var secretaryId = await SeedSecretaryAsync(factory, number: 40);
+        var annaId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "anna@example.org", firstName: "Anna", lastName: "Roca Puig", number: 41);
+        var martaId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "marta@example.org", firstName: "Marta", lastName: "Roca Puig", number: 42);
+        var zetaId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "zeta@example.org", firstName: "Zeta", lastName: "Casas", number: 43);
+        var quimId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "quim@example.org", firstName: "Quim", lastName: "Sol Vidal", number: 44);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            (await db.Members.FindAsync(annaId))!.Alias = "Parella";
+            (await db.Members.FindAsync(martaId))!.Alias = "Parella";
+            (await db.Members.FindAsync(zetaId))!.Alias = "Tieta";
+            await db.SaveChangesAsync();
+        }
+
+        var html = await MembersTestHelper.GetStringAsync(client, secretaryId, "/Members");
+
+        var anna = html.IndexOf($"/Members/Details/{annaId}", StringComparison.Ordinal);
+        var marta = html.IndexOf($"/Members/Details/{martaId}", StringComparison.Ordinal);
+        var zeta = html.IndexOf($"/Members/Details/{zetaId}", StringComparison.Ordinal);
+        var quim = html.IndexOf($"/Members/Details/{quimId}", StringComparison.Ordinal);
+        var secretary = html.IndexOf($"/Members/Details/{secretaryId}", StringComparison.Ordinal);
+        Assert.True(
+            anna >= 0 && marta > anna && zeta > marta && quim > zeta && secretary > quim,
+            "La lista no está ordenada por alias (los socios sin alias al final) y después por nombre completo.");
+    }
+
+    [Fact]
     public async Task List_RendersInCatalan_WithCatalanCookie()
     {
         using var factory = CreateFactory();

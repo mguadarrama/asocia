@@ -61,7 +61,10 @@ public sealed class IndexModel(
         }
 
         Members = await query
-            .OrderBy(m => m.MemberNumber)
+            .OrderBy(m => m.Alias == null)
+            .ThenBy(m => m.Alias)
+            .ThenBy(m => m.FirstName)
+            .ThenBy(m => m.LastName)
             .Skip((PageNumber - 1) * PageSize)
             .Take(PageSize)
             .ToListAsync(ct);
