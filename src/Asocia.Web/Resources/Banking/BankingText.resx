@@ -199,6 +199,12 @@
   <data name="Import_FromDate_Hint" xml:space="preserve">
     <value>Opcional: los movimientos anteriores a esta fecha no se importan.</value>
   </data>
+  <data name="Import_ToDate" xml:space="preserve">
+    <value>Importar solo movimientos hasta</value>
+  </data>
+  <data name="Import_ToDate_Hint" xml:space="preserve">
+    <value>Opcional: los movimientos posteriores a esta fecha no se importan.</value>
+  </data>
   <data name="Result_NewAndDuplicates" xml:space="preserve">
     <value>{0} nuevos, {1} duplicados.</value>
   </data>
@@ -214,6 +220,9 @@
   <data name="Result_SkippedBeforeDate" xml:space="preserve">
     <value>{0} movimientos anteriores al {1} no se han importado.</value>
   </data>
+  <data name="Result_SkippedAfterDate" xml:space="preserve">
+    <value>{0} movimientos posteriores al {1} no se han importado.</value>
+  </data>
   <data name="Result_BalanceWarning" xml:space="preserve">
     <value>Aviso: los saldos no cuadran a partir de la fila {0}. La importación ha seguido igual.</value>
   </data>
@@ -228,6 +237,9 @@
   </data>
   <data name="Error_AccountRequired" xml:space="preserve">
     <value>El fichero no indica ninguna cuenta: elige una cuenta en el formulario.</value>
+  </data>
+  <data name="Error_InvalidDateRange" xml:space="preserve">
+    <value>La fecha «desde» no puede ser posterior a la fecha «hasta».</value>
   </data>
   <data name="Error_Format" xml:space="preserve">
     <value>Fila {0}: {1}.</value>
@@ -275,7 +287,10 @@
     <value>Duplicados</value>
   </data>
   <data name="Column_SkippedBeforeDate" xml:space="preserve">
-    <value>Omitidos</value>
+    <value>Omitidos (anteriores)</value>
+  </data>
+  <data name="Column_SkippedAfterDate" xml:space="preserve">
+    <value>Omitidos (posteriores)</value>
   </data>
   <data name="ImportedBy_Unknown" xml:space="preserve">
     <value>—</value>

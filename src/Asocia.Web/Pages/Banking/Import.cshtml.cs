@@ -45,6 +45,10 @@ public sealed class ImportModel(
     [DataType(DataType.Date)]
     public DateOnly? FromDate { get; set; }
 
+    [BindProperty]
+    [DataType(DataType.Date)]
+    public DateOnly? ToDate { get; set; }
+
     public BankStatementImportResult? Result { get; private set; }
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
@@ -85,12 +89,15 @@ public sealed class ImportModel(
         await Upload.CopyToAsync(memory, cancellationToken);
         memory.Position = 0;
 
-        Result = await importer.ImportAsync(memory, Upload.FileName, AccountId, memberId, cancellationToken, FromDate);
+        Result = await importer.ImportAsync(memory, Upload.FileName, AccountId, memberId, cancellationToken, FromDate, ToDate);
 
         switch (Result.Outcome)
         {
             case BankStatementImportOutcome.AccountRequired:
                 ModelState.AddModelError(nameof(AccountId), L["Error_AccountRequired"]);
+                break;
+            case BankStatementImportOutcome.InvalidDateRange:
+                ModelState.AddModelError(nameof(ToDate), L["Error_InvalidDateRange"]);
                 break;
             case BankStatementImportOutcome.FormatError:
                 ModelState.AddModelError(string.Empty, FormatError(Result));

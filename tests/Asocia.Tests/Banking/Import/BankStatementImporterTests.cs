@@ -261,6 +261,229 @@ public sealed class BankStatementImporterTests : IDisposable
     }
 
     [Fact]
+    public async Task ImportWithToDate_OnlyImportsMovementsUntilThatDate()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        factory.CreateClient().Dispose();
+        using var scope = factory.Services.CreateScope();
+        var (db, importer) = Resolve(scope);
+
+        var result = await importer.ImportAsync(
+            SampleStream(), "moviments.xls", null, null, toDate: new DateOnly(2027, 2, 15));
+
+        Assert.Equal(BankStatementImportOutcome.Imported, result.Outcome);
+        Assert.Equal(10, result.NewRows);
+        Assert.Equal(0, result.DuplicateRows);
+        Assert.Equal(0, result.SkippedBeforeDate);
+        Assert.Equal(5, result.SkippedAfterDate);
+        Assert.NotNull(result.Import);
+        Assert.Equal(15, result.Import.TotalRows);
+        Assert.Equal(10, result.Import.NewRows);
+        Assert.Equal(0, result.Import.DuplicateRows);
+        Assert.Equal(0, result.Import.SkippedBeforeDate);
+        Assert.Equal(5, result.Import.SkippedAfterDate);
+        Assert.Equal(new DateOnly(2027, 1, 10), result.Import.FirstBookingDate);
+        Assert.Equal(new DateOnly(2027, 2, 15), result.Import.LastBookingDate);
+
+        Assert.Equal(10, await db.BankTransactions.CountAsync());
+        Assert.True(await db.BankTransactions.AllAsync(t => t.BookingDate <= new DateOnly(2027, 2, 15)));
+    }
+
+    [Fact]
+    public async Task ImportWithFromAndToDate_ImportsOnlyThatRange()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        factory.CreateClient().Dispose();
+        using var scope = factory.Services.CreateScope();
+        var (db, importer) = Resolve(scope);
+
+        var result = await importer.ImportAsync(
+            SampleStream(),
+            "moviments.xls",
+            null,
+            null,
+            fromDate: new DateOnly(2027, 2, 1),
+            toDate: new DateOnly(2027, 2, 15));
+
+        Assert.Equal(BankStatementImportOutcome.Imported, result.Outcome);
+        Assert.Equal(5, result.NewRows);
+        Assert.Equal(0, result.DuplicateRows);
+        Assert.Equal(5, result.SkippedBeforeDate);
+        Assert.Equal(5, result.SkippedAfterDate);
+        Assert.Equal(5, result.Import!.SkippedBeforeDate);
+        Assert.Equal(5, result.Import.SkippedAfterDate);
+        Assert.Equal(new DateOnly(2027, 2, 2), result.Import.FirstBookingDate);
+        Assert.Equal(new DateOnly(2027, 2, 15), result.Import.LastBookingDate);
+
+        Assert.Equal(5, await db.BankTransactions.CountAsync());
+        Assert.True(await db.BankTransactions.AllAsync(t =>
+            t.BookingDate >= new DateOnly(2027, 2, 1) && t.BookingDate <= new DateOnly(2027, 2, 15)));
+    }
+
+    [Fact]
+    public async Task ImportWithFromAfterTo_ReturnsInvalidDateRange_AndImportsNothing()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        factory.CreateClient().Dispose();
+        using var scope = factory.Services.CreateScope();
+        var (db, importer) = Resolve(scope);
+
+        var result = await importer.ImportAsync(
+            SampleStream(),
+            "moviments.xls",
+            null,
+            null,
+            fromDate: new DateOnly(2027, 2, 20),
+            toDate: new DateOnly(2027, 2, 1));
+
+        Assert.Equal(BankStatementImportOutcome.InvalidDateRange, result.Outcome);
+        Assert.Equal(0, await db.BankAccounts.CountAsync());
+        Assert.Equal(0, await db.BankTransactions.CountAsync());
+        Assert.Equal(0, await db.BankStatementImports.CountAsync());
+    }
+
+    [Fact]
+    public async Task ImportTwoRangesOfSameFile_AddsMovementsOfSecondRange()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        factory.CreateClient().Dispose();
+        using var scope = factory.Services.CreateScope();
+        var (db, importer) = Resolve(scope);
+
+        var january = await importer.ImportAsync(
+            SampleStream(),
+            "moviments.xls",
+            null,
+            null,
+            fromDate: new DateOnly(2027, 1, 1),
+            toDate: new DateOnly(2027, 1, 31));
+        var february = await importer.ImportAsync(
+            SampleStream(),
+            "moviments.xls",
+            null,
+            null,
+            fromDate: new DateOnly(2027, 2, 1),
+            toDate: new DateOnly(2027, 2, 28));
+
+        Assert.Equal(BankStatementImportOutcome.Imported, january.Outcome);
+        Assert.Equal(5, january.NewRows);
+        Assert.Equal(10, january.SkippedAfterDate);
+        Assert.Equal(BankStatementImportOutcome.Imported, february.Outcome);
+        Assert.Equal(10, february.NewRows);
+        Assert.Equal(5, february.SkippedBeforeDate);
+        Assert.Equal(0, february.SkippedAfterDate);
+        Assert.Equal(15, await db.BankTransactions.CountAsync());
+        Assert.Equal(2, await db.BankStatementImports.CountAsync());
+    }
+
+    [Fact]
+    public async Task ImportTwoRangesThenWholeFile_AddsOnlyWhatWasMissing()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        factory.CreateClient().Dispose();
+        using var scope = factory.Services.CreateScope();
+        var (db, importer) = Resolve(scope);
+
+        await importer.ImportAsync(
+            SampleStream(), "moviments.xls", null, null,
+            fromDate: new DateOnly(2027, 1, 1), toDate: new DateOnly(2027, 1, 31));
+        await importer.ImportAsync(
+            SampleStream(), "moviments.xls", null, null,
+            fromDate: new DateOnly(2027, 2, 1), toDate: new DateOnly(2027, 2, 15));
+
+        var whole = await importer.ImportAsync(SampleStream(), "moviments.xls", null, null);
+
+        Assert.Equal(BankStatementImportOutcome.Imported, whole.Outcome);
+        Assert.Equal(5, whole.NewRows);
+        Assert.Equal(10, whole.DuplicateRows);
+        Assert.Equal(0, whole.SkippedBeforeDate);
+        Assert.Equal(0, whole.SkippedAfterDate);
+        Assert.Equal(15, await db.BankTransactions.CountAsync());
+        Assert.Equal(3, await db.BankStatementImports.CountAsync());
+    }
+
+    [Fact]
+    public async Task ReimportSameRange_IsAlreadyImported()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        factory.CreateClient().Dispose();
+        using var scope = factory.Services.CreateScope();
+        var (db, importer) = Resolve(scope);
+        var fromDate = new DateOnly(2027, 2, 1);
+        var toDate = new DateOnly(2027, 2, 15);
+
+        var first = await importer.ImportAsync(SampleStream(), "moviments.xls", null, null, fromDate: fromDate, toDate: toDate);
+        var second = await importer.ImportAsync(SampleStream(), "moviments.xls", null, null, fromDate: fromDate, toDate: toDate);
+
+        Assert.Equal(BankStatementImportOutcome.Imported, first.Outcome);
+        Assert.Equal(BankStatementImportOutcome.AlreadyImported, second.Outcome);
+        Assert.Equal(first.Import!.Id, second.Import!.Id);
+        Assert.Equal(5, second.SkippedBeforeDate);
+        Assert.Equal(5, second.SkippedAfterDate);
+        Assert.Equal(5, await db.BankTransactions.CountAsync());
+        Assert.Equal(1, await db.BankStatementImports.CountAsync());
+    }
+
+    [Fact]
+    public async Task SameFileDifferentRange_WithNothingNew_IsNotReportedAsAlreadyImported()
+    {
+        // El SHA256 identifica el fichero, pero no el rango: tras importar
+        // todo el fichero se puede registrar otro rango sin que la app lo
+        // confunda con la importacion anterior.
+        using var factory = new AsociaWebFactory(_data.Path);
+        factory.CreateClient().Dispose();
+        using var scope = factory.Services.CreateScope();
+        var (db, importer) = Resolve(scope);
+
+        await importer.ImportAsync(SampleStream(), "moviments.xls", null, null);
+        var range = await importer.ImportAsync(
+            SampleStream(), "moviments.xls", null, null,
+            fromDate: new DateOnly(2027, 2, 1), toDate: new DateOnly(2027, 2, 15));
+
+        Assert.Equal(BankStatementImportOutcome.Imported, range.Outcome);
+        Assert.Equal(0, range.NewRows);
+        Assert.Equal(5, range.DuplicateRows);
+        Assert.Equal(5, range.SkippedBeforeDate);
+        Assert.Equal(5, range.SkippedAfterDate);
+        Assert.Equal(15, await db.BankTransactions.CountAsync());
+        Assert.Equal(2, await db.BankStatementImports.CountAsync());
+    }
+
+    [Fact]
+    public async Task Fingerprints_AreStable_WhenFilteringByToDate()
+    {
+        // La huella se calcula sobre todo el fichero antes de filtrar: al
+        // limitar por la fecha final, las huellas de los importados son las
+        // mismas que las de la importacion completa.
+        List<string> full;
+        using (var factory = new AsociaWebFactory(_data.Path))
+        {
+            factory.CreateClient().Dispose();
+            using var scope = factory.Services.CreateScope();
+            var (db, importer) = Resolve(scope);
+            await importer.ImportAsync(SampleStream(), "moviments.xls", null, null);
+            full = await db.BankTransactions.OrderBy(t => t.Fingerprint).Select(t => t.Fingerprint).ToListAsync();
+            Assert.Equal(15, full.Count);
+        }
+
+        using var data2 = new TempDataPath();
+        List<string> filtered;
+        using (var factory = new AsociaWebFactory(data2.Path))
+        {
+            factory.CreateClient().Dispose();
+            using var scope = factory.Services.CreateScope();
+            var (db, importer) = Resolve(scope);
+            var result = await importer.ImportAsync(
+                SampleStream(), "moviments.xls", null, null, toDate: new DateOnly(2027, 2, 15));
+            Assert.Equal(5, result.SkippedAfterDate);
+            filtered = await db.BankTransactions.OrderBy(t => t.Fingerprint).Select(t => t.Fingerprint).ToListAsync();
+            Assert.Equal(10, filtered.Count);
+        }
+
+        Assert.All(filtered, f => Assert.Contains(f, full));
+    }
+
+    [Fact]
     public async Task Fingerprints_AreStable_WhenFilteringByDate()
     {
         // Las huellas de los movimientos importados no cambian por haber

@@ -199,6 +199,12 @@
   <data name="Import_FromDate_Hint" xml:space="preserve">
     <value>Opcional: els moviments anteriors a aquesta data no s'importen.</value>
   </data>
+  <data name="Import_ToDate" xml:space="preserve">
+    <value>Importar només moviments fins a</value>
+  </data>
+  <data name="Import_ToDate_Hint" xml:space="preserve">
+    <value>Opcional: els moviments posteriors a aquesta data no s'importen.</value>
+  </data>
   <data name="Result_NewAndDuplicates" xml:space="preserve">
     <value>{0} nous, {1} duplicats.</value>
   </data>
@@ -214,6 +220,9 @@
   <data name="Result_SkippedBeforeDate" xml:space="preserve">
     <value>{0} moviments anteriors al {1} no s'han importat.</value>
   </data>
+  <data name="Result_SkippedAfterDate" xml:space="preserve">
+    <value>{0} moviments posteriors al {1} no s'han importat.</value>
+  </data>
   <data name="Result_BalanceWarning" xml:space="preserve">
     <value>Avís: els saldos no quadren a partir de la fila {0}. La importació ha continuat igual.</value>
   </data>
@@ -228,6 +237,9 @@
   </data>
   <data name="Error_AccountRequired" xml:space="preserve">
     <value>El fitxer no indica cap compte: tria'n un al formulari.</value>
+  </data>
+  <data name="Error_InvalidDateRange" xml:space="preserve">
+    <value>La data «des de» no pot ser posterior a la data «fins a».</value>
   </data>
   <data name="Error_Format" xml:space="preserve">
     <value>Fila {0}: {1}.</value>
@@ -275,7 +287,10 @@
     <value>Duplicats</value>
   </data>
   <data name="Column_SkippedBeforeDate" xml:space="preserve">
-    <value>Omesos</value>
+    <value>Omesos (anteriors)</value>
+  </data>
+  <data name="Column_SkippedAfterDate" xml:space="preserve">
+    <value>Omesos (posteriors)</value>
   </data>
   <data name="ImportedBy_Unknown" xml:space="preserve">
     <value>—</value>

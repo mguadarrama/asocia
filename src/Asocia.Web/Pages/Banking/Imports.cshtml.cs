@@ -35,7 +35,8 @@ public sealed class ImportsModel(
                 i.TotalRows,
                 i.NewRows,
                 i.DuplicateRows,
-                i.SkippedBeforeDate))
+                i.SkippedBeforeDate,
+                i.SkippedAfterDate))
             .ToListAsync(cancellationToken);
     }
 
@@ -47,5 +48,6 @@ public sealed class ImportsModel(
         int TotalRows,
         int NewRows,
         int DuplicateRows,
-        int SkippedBeforeDate);
+        int SkippedBeforeDate,
+        int SkippedAfterDate);
 }

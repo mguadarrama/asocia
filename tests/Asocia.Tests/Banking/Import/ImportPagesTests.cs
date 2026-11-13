@@ -63,6 +63,71 @@ public sealed class ImportPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task UploadWithFromAndToDate_ShowsBothSkippedMessages_AndHistoryShowsBothCounters()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient();
+        var treasurerId = await AddMemberAsync(factory.Services, AppRole.Treasurer);
+
+        var response = await PostStatementAsync(
+            client, "/Banking/Import", treasurerId, "moviments.xls", FixtureBytes("caixabank-sample.xls"),
+            fromDate: new DateOnly(2027, 2, 1),
+            toDate: new DateOnly(2027, 2, 15));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+        Assert.Contains("5 nuevos, 0 duplicados", html, StringComparison.Ordinal);
+        Assert.Contains("5 movimientos anteriores al", html, StringComparison.Ordinal);
+        Assert.Contains("5 movimientos posteriores al", html, StringComparison.Ordinal);
+        Assert.Contains("Importar solo movimientos hasta", html, StringComparison.Ordinal);
+        Assert.Equal(5, await CountTransactionsAsync(factory.Services));
+
+        var imports = await SendAsync(client, HttpMethod.Get, "/Banking/Imports", treasurerId);
+        imports.EnsureSuccessStatusCode();
+        var importsHtml = WebUtility.HtmlDecode(await imports.Content.ReadAsStringAsync());
+        Assert.Contains("Omitidos (anteriores)", importsHtml, StringComparison.Ordinal);
+        Assert.Contains("Omitidos (posteriores)", importsHtml, StringComparison.Ordinal);
+        Assert.Contains(">5<", importsHtml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task UploadWithFromAfterTo_ShowsTranslatedError_AndImportsNothing()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient();
+        var treasurerId = await AddMemberAsync(factory.Services, AppRole.Treasurer);
+
+        var response = await PostStatementAsync(
+            client, "/Banking/Import", treasurerId, "moviments.xls", FixtureBytes("caixabank-sample.xls"),
+            fromDate: new DateOnly(2027, 2, 20),
+            toDate: new DateOnly(2027, 2, 1));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+        Assert.Contains("no puede ser posterior a la fecha", html, StringComparison.Ordinal);
+        Assert.Equal(0, await CountTransactionsAsync(factory.Services));
+        Assert.Equal(0, await CountImportsAsync(factory.Services));
+    }
+
+    [Fact]
+    public async Task UploadWithFromAfterTo_InCatalan_ShowsTranslatedError()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient();
+        var treasurerId = await AddMemberAsync(factory.Services, AppRole.Treasurer);
+
+        var response = await PostStatementAsync(
+            client, "/Banking/Import", treasurerId, "moviments.xls", FixtureBytes("caixabank-sample.xls"),
+            culture: "ca",
+            fromDate: new DateOnly(2027, 2, 20),
+            toDate: new DateOnly(2027, 2, 1));
+
+        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+        Assert.Contains("no pot ser posterior a la data", html, StringComparison.Ordinal);
+        Assert.Equal(0, await CountTransactionsAsync(factory.Services));
+    }
+
+    [Fact]
     public async Task UploadSameFileTwice_ShowsAlreadyImported()
     {
         using var factory = new AsociaWebFactory(_data.Path);
@@ -363,7 +428,8 @@ public sealed class ImportPagesTests : IDisposable
         string fileName,
         byte[] bytes,
         string? culture = null,
-        DateOnly? fromDate = null)
+        DateOnly? fromDate = null,
+        DateOnly? toDate = null)
     {
         var getRequest = new HttpRequestMessage(HttpMethod.Get, url);
         getRequest.Headers.Add(TestAuth.MemberHeader, memberId.ToString());
@@ -381,6 +447,11 @@ public sealed class ImportPagesTests : IDisposable
         if (fromDate.HasValue)
         {
             content.Add(new StringContent(fromDate.Value.ToString("yyyy-MM-dd")), "FromDate");
+        }
+
+        if (toDate.HasValue)
+        {
+            content.Add(new StringContent(toDate.Value.ToString("yyyy-MM-dd")), "ToDate");
         }
         var file = new ByteArrayContent(bytes);
         file.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.ms-excel");

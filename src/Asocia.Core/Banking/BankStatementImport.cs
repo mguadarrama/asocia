@@ -24,6 +24,10 @@ public sealed class BankStatementImport
     // no se importan ni cuentan como duplicados (tarea 039).
     public int SkippedBeforeDate { get; set; }
 
+    // Movimientos del fichero con BookingDate posterior al toDate pedido:
+    // no se importan ni cuentan como duplicados (tarea 046).
+    public int SkippedAfterDate { get; set; }
+
     public DateOnly? FirstBookingDate { get; set; }
 
     public DateOnly? LastBookingDate { get; set; }

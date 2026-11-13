@@ -6,6 +6,7 @@ public enum BankStatementImportOutcome
     AlreadyImported,
     FormatError,
     AccountRequired,
+    InvalidDateRange,
 }
 
 public sealed record BankStatementImportResult(
@@ -17,24 +18,28 @@ public sealed record BankStatementImportResult(
     int SkippedBeforeDate = 0,
     int? BalanceWarningRow = null,
     BankStatementErrorCode? ErrorCode = null,
-    int? ErrorRow = null);
+    int? ErrorRow = null,
+    int SkippedAfterDate = 0);
 
 // Guarda los movimientos de un extracto sin duplicados (tarea 031).
 // El parser lo elige la implementacion con IBankStatementParser.CanParse.
-// Con fromDate (tarea 039) solo se importan los movimientos con BookingDate
-// posterior o igual: los anteriores no se guardan, no cuentan como
-// duplicados y no se guarda su huella, asi que una importacion posterior
-// sin fecha si los traeria.
+// Con fromDate y toDate (tareas 039 y 046) solo se importan los movimientos
+// dentro del rango, ambos extremos incluidos: los de fuera no se guardan, no
+// cuentan como duplicados y no se guarda su huella, asi que una importacion
+// posterior sin fecha si los traeria.
 public interface IBankStatementImporter
 {
     // content se lee desde su posicion actual; no se cierra. Si el fichero no
     // trae IBAN, se usa selectedBankAccountId. importedByMemberId es quien
     // sube el fichero (puede ser null en contextos sin socio autenticado).
+    // Si fromDate es posterior a toDate no se importa nada y el resultado es
+    // InvalidDateRange.
     Task<BankStatementImportResult> ImportAsync(
         Stream content,
         string fileName,
         int? selectedBankAccountId,
         int? importedByMemberId,
         CancellationToken cancellationToken = default,
-        DateOnly? fromDate = null);
+        DateOnly? fromDate = null,
+        DateOnly? toDate = null);
 }
