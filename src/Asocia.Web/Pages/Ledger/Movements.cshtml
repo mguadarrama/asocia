@@ -19,8 +19,8 @@
 }
 
 <div class="card">
-    <form method="get">
-        <div>
+    <form method="get" class="filters">
+        <div class="filters__field">
             <label for="year">@Model.L["Movements_Year"]</label>
             <select id="year" name="year">
                 @foreach (var year in Model.Years)
@@ -29,7 +29,7 @@
                 }
             </select>
         </div>
-        <div>
+        <div class="filters__field">
             <label for="categoryId">@Model.L["Movements_Category"]</label>
             <select id="categoryId" name="categoryId">
                 <option value="" selected="@(Model.CategoryId is null)">@Model.L["Movements_AllCategories"]</option>
@@ -39,7 +39,9 @@
                 }
             </select>
         </div>
-        <button type="submit">@Model.L["Action_Filter"]</button>
+        <div class="filters__actions">
+            <button type="submit">@Model.L["Action_Filter"]</button>
+        </div>
     </form>
 </div>
 

@@ -1,6 +1,7 @@
 @page
 @using Asocia.Core.Banking
 @using Asocia.Infrastructure.Persistence
+@using Asocia.Web.Pages.Fees.Charges
 @using Microsoft.EntityFrameworkCore
 @model Asocia.Web.Pages.Banking.IndexModel
 @inject AsociaDbContext Db
@@ -33,8 +34,8 @@
 }
 else
 {
-    <form method="get">
-        <div>
+    <form method="get" class="filters">
+        <div class="filters__field">
             <label for="accountId">@Model.L["Filter_Account"]</label>
             <select id="accountId" name="accountId">
                 @foreach (var account in Model.Accounts)
@@ -43,15 +44,7 @@ else
                 }
             </select>
         </div>
-        <div>
-            <label for="from">@Model.L["Filter_From"]</label>
-            <input id="from" name="from" type="date" value="@Model.From" />
-        </div>
-        <div>
-            <label for="to">@Model.L["Filter_To"]</label>
-            <input id="to" name="to" type="date" value="@Model.To" />
-        </div>
-        <div>
+        <div class="filters__field">
             <label for="kind">@Model.L["Filter_Kind"]</label>
             <select id="kind" name="kind">
                 <option value="all" selected="@(Model.Kind == "all")">@Model.L["Kind_All"]</option>
@@ -59,24 +52,44 @@ else
                 <option value="expense" selected="@(Model.Kind == "expense")">@Model.L["Kind_Expense"]</option>
             </select>
         </div>
-        <div>
+        <div class="filters__field">
             <label for="status">@Model.L["Filter_Status"]</label>
             <select id="status" name="status">
                 <option value="" selected="@(Model.Status is null)">@Model.L["Status_All"]</option>
-                @foreach (var status in Enum.GetValues<BankTransactionStatus>())
-                {
-                    <option value="@status" selected="@(Model.Status == status.ToString())">@Model.L[$"Status_{status}"]</option>
-                }
+                <option value="Unreviewed" selected="@(Model.Status == "Unreviewed")">@Model.L["Status_Unreviewed"]</option>
+                <option value="Matched" selected="@(Model.Status == "Matched")">@Model.L["Status_Matched"]</option>
+                <option value="Categorized" selected="@(Model.Status == "Categorized")">@Model.L["Status_Categorized"]</option>
+                <option value="NotAFee" selected="@(Model.Status == "NotAFee")">@Model.L["Status_NotAFee"]</option>
+                <option value="Ignored" selected="@(Model.Status == "Ignored")">@Model.L["Status_Ignored"]</option>
             </select>
         </div>
-        <div>
-            <label for="q">@Model.L["Filter_Search"]</label>
-            <input id="q" name="q" type="search" value="@Model.Query" />
+        <div class="filters__field filters__search">
+            <label for="q" class="visually-hidden">@Model.L["Filter_Search"]</label>
+            <input id="q" name="q" type="search" value="@Model.Query" placeholder="@Model.L["Filter_SearchPlaceholder"]" />
         </div>
-        <button type="submit">@Model.L["Action_Filter"]</button>
+        <div class="filters__actions">
+            <button type="submit">@Model.L["Action_Filter"]</button>
+            @if (Model.HasFilters)
+            {
+                <a asp-page="/Banking/Index" asp-route-accountId="@Model.AccountId">@Model.L["Filter_Clear"]</a>
+            }
+        </div>
+        <details class="filters__more" open="@(Model.DatesFiltered ? "open" : null)">
+            <summary>@Model.L["Filter_More"]</summary>
+            <div class="filters__more-fields">
+                <div class="filters__field">
+                    <label for="from">@Model.L["Filter_From"]</label>
+                    <input id="from" name="from" type="date" value="@Model.From" />
+                </div>
+                <div class="filters__field">
+                    <label for="to">@Model.L["Filter_To"]</label>
+                    <input id="to" name="to" type="date" value="@Model.To" />
+                </div>
+            </div>
+        </details>
     </form>
 
-    @if (Model.Transactions.Count == 0)
+    @if (Model.Rows.Count == 0)
     {
         <p>@Model.L["Movements_Empty"]</p>
     }
@@ -87,27 +100,100 @@ else
             <thead>
                 <tr>
                     <th>@Model.L["Column_BookingDate"]</th>
-                    <th>@Model.L["Column_ValueDate"]</th>
-                    <th>@Model.L["Column_Movement"]</th>
-                    <th>@Model.L["Column_Details"]</th>
+                    <th>@Model.L["Column_Concept"]</th>
                     <th class="num">@Model.L["Column_Amount"]</th>
                     <th class="num">@Model.L["Column_Balance"]</th>
-                    <th>@Model.L["Column_Status"]</th>
+                    <th>@Model.L["Column_AssignedTo"]</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach (var transaction in Model.Transactions)
+                @foreach (var row in Model.Rows)
                 {
+                    var transaction = row.Transaction;
                     <tr>
-                        <td>@transaction.BookingDate.ToString("d")</td>
-                        <td>@transaction.ValueDate.ToString("d")</td>
-                        <td>@transaction.Movement</td>
-                        <td>@transaction.Details</td>
-                        <td class="num@(transaction.Amount < 0 ? " amount-negative" : "")">@(transaction.Amount.ToString("N2") + " €")</td>
-                        <td class="num">@(transaction.Balance.HasValue ? transaction.Balance.Value.ToString("N2") + " €" : "—")</td>
-                        <td>@Model.L[$"Status_{transaction.Status}"]</td>
+                        <td>
+                            @transaction.BookingDate.ToString("d")
+                            @if (transaction.ValueDate != transaction.BookingDate)
+                            {
+                                <div><small class="muted">@string.Format(Model.L["Column_ValueDate_Inline"], transaction.ValueDate.ToString("d"))</small></div>
+                            }
+                        </td>
+                        <td>
+                            @transaction.Movement
+                            @if (!string.IsNullOrWhiteSpace(transaction.Details))
+                            {
+                                <div class="muted">@transaction.Details</div>
+                            }
+                        </td>
+                        <td class="num">
+                            <span class="@(transaction.Amount < 0 ? "amount-negative" : "amount-positive")">@ChargePresentation.Money(transaction.Amount)</span>
+                        </td>
+                        <td class="num">@(transaction.Balance.HasValue ? ChargePresentation.Money(transaction.Balance.Value) : "—")</td>
+                        <td>
+                            @if (transaction.Status == BankTransactionStatus.Matched && row.Member is not null)
+                            {
+                                <a asp-page="/Members/Details" asp-route-id="@row.Member.MemberId">@(row.Member.Alias ?? row.Member.FullName)</a>
+                                @if (row.Member.Alias is not null)
+                                {
+                                    <span class="muted">· @row.Member.FullName</span>
+                                }
+                                @if (row.Coverage is not null)
+                                {
+                                    <div class="muted">@row.Coverage</div>
+                                }
+                            }
+                            else if (transaction.Status == BankTransactionStatus.Matched)
+                            {
+                                <span class="muted">@Model.L["Assigned_MatchedFallback"]</span>
+                            }
+                            else if (transaction.Status == BankTransactionStatus.Categorized)
+                            {
+                                @if (row.Category is not null)
+                                {
+                                    <a asp-page="/Ledger/Movements" asp-route-categoryId="@row.Category.Id">@row.Category.Name</a>
+                                }
+                                else
+                                {
+                                    <span class="muted">—</span>
+                                }
+                            }
+                            else if (transaction.Status == BankTransactionStatus.NotAFee)
+                            {
+                                @Model.L["Status_NotAFee"]
+                                <span class="muted">·</span>
+                                <a asp-page="/Ledger/Classify" asp-route-accountId="@Model.AccountId">@Model.L["Reconcile_LinkClassify"]</a>
+                            }
+                            else if (transaction.Status == BankTransactionStatus.Ignored)
+                            {
+                                @Model.L["Assigned_Ignored"]
+                            }
+                            else if (transaction.Amount > 0)
+                            {
+                                <a asp-page="/Banking/Reconcile" asp-route-accountId="@Model.AccountId">@Model.L["Action_Review"]</a>
+                            }
+                            else
+                            {
+                                <a asp-page="/Ledger/Classify" asp-route-accountId="@Model.AccountId">@Model.L["Reconcile_LinkClassify"]</a>
+                            }
+                        </td>
                     </tr>
                 }
+            </tbody>
+        </table>
+        </div>
+
+        <div class="table-scroll">
+        <table class="totals">
+            <caption>@Model.L["Totals_Label"]</caption>
+            <tbody>
+                <tr>
+                    <th scope="row">@Model.L["Totals_Incomes"]</th>
+                    <td class="num amount-positive">@ChargePresentation.Money(Model.TotalIncomes)</td>
+                    <th scope="row">@Model.L["Totals_Expenses"]</th>
+                    <td class="num amount-negative">@ChargePresentation.Money(Model.TotalExpenses)</td>
+                    <th scope="row">@Model.L["Totals_Balance"]</th>
+                    <td class="num @(Model.TotalBalance < 0 ? "amount-negative" : "amount-positive")">@ChargePresentation.Money(Model.TotalBalance)</td>
+                </tr>
             </tbody>
         </table>
         </div>

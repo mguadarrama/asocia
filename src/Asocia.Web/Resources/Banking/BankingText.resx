@@ -137,19 +137,19 @@
     <value>Todos</value>
   </data>
   <data name="Status_Unreviewed" xml:space="preserve">
-    <value>Sin revisar</value>
+    <value>Pendientes</value>
   </data>
   <data name="Status_Matched" xml:space="preserve">
-    <value>Asignado</value>
+    <value>Asignados a socio</value>
   </data>
   <data name="Status_NotAFee" xml:space="preserve">
     <value>No es cuota</value>
   </data>
   <data name="Status_Ignored" xml:space="preserve">
-    <value>Ignorado</value>
+    <value>Ignorados</value>
   </data>
   <data name="Status_Categorized" xml:space="preserve">
-    <value>Clasificado</value>
+    <value>Clasificados</value>
   </data>
   <data name="Column_BookingDate" xml:space="preserve">
     <value>Fecha</value>
@@ -516,5 +516,44 @@
   </data>
   <data name="Reconcile_MonthPaid" xml:space="preserve">
     <value>(pagado)</value>
+  </data>
+  <data name="Column_Concept" xml:space="preserve">
+    <value>Concepto</value>
+  </data>
+  <data name="Column_AssignedTo" xml:space="preserve">
+    <value>Asignado a</value>
+  </data>
+  <data name="Column_ValueDate_Inline" xml:space="preserve">
+    <value>valor: {0}</value>
+  </data>
+  <data name="Filter_More" xml:space="preserve">
+    <value>Más filtros</value>
+  </data>
+  <data name="Filter_Clear" xml:space="preserve">
+    <value>Limpiar</value>
+  </data>
+  <data name="Filter_SearchPlaceholder" xml:space="preserve">
+    <value>Buscar por concepto, socio o categoría</value>
+  </data>
+  <data name="Action_Review" xml:space="preserve">
+    <value>Revisar</value>
+  </data>
+  <data name="Assigned_MatchedFallback" xml:space="preserve">
+    <value>Asignado a socio</value>
+  </data>
+  <data name="Assigned_Ignored" xml:space="preserve">
+    <value>Ignorado</value>
+  </data>
+  <data name="Totals_Label" xml:space="preserve">
+    <value>Totales de todos los movimientos filtrados</value>
+  </data>
+  <data name="Totals_Incomes" xml:space="preserve">
+    <value>Ingresos</value>
+  </data>
+  <data name="Totals_Expenses" xml:space="preserve">
+    <value>Gastos</value>
+  </data>
+  <data name="Totals_Balance" xml:space="preserve">
+    <value>Saldo neto</value>
   </data>
 </root>
