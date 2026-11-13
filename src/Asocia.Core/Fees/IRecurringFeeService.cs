@@ -36,8 +36,9 @@ public interface IRecurringFeeService
     Task<SuggestedMonth> SuggestMonthAsync(int memberId, DateOnly bookingDate, CancellationToken ct = default);
 
     // Meses para el desplegable «Mes»: los pendientes del socio más los 2
-    // meses siguientes sin pagar (crea los cargos que falten hasta el mes
-    // siguiente a today para poder elegirlos).
+    // meses siguientes sin pagar. No genera cargos: quien llama ya lo ha
+    // hecho una vez por petición; los meses sin cargo salen con Exists=false
+    // y el cargo se crea al confirmar.
     Task<IReadOnlyList<MonthOption>> GetMonthOptionsAsync(int memberId, DateOnly today, CancellationToken ct = default);
 
     // Ordena los cargos para asignar un ingreso con el mes elegido: primero

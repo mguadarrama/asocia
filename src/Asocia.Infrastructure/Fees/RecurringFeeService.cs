@@ -63,85 +63,34 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
     public async Task<SuggestedMonth> SuggestMonthAsync(int memberId, DateOnly bookingDate, CancellationToken ct = default)
     {
         var (member, feeType) = await LoadRecurringAsync(memberId, ct);
-        var target = RecurringFeeCalendar.TargetMonth(bookingDate, feeType.EarlyPaymentDays);
 
         // Solo cuentan cargos no anulados con algo pendiente.
         var charges = await ActiveMonthlyChargesAsync(memberId, feeType.Id, ct);
-        var byMonth = charges.ToDictionary(c => c.PeriodStart!.Value);
+        var planned = RecurringFeePlanner.Suggest(
+            bookingDate,
+            feeType.EarlyPaymentDays,
+            charges.Select(c => new MonthlyChargeInput(c.PeriodStart!.Value, c.Charge.Id, c.Charge.Amount, c.Pending)).ToList(),
+            member.RecurringFeeAmount ?? feeType.DefaultAmount);
 
-        // 2. El mes objetivo, si tiene pendiente.
-        if (byMonth.TryGetValue(target, out var targetCharge) && targetCharge.Pending > 0)
-        {
-            return new SuggestedMonth(target, targetCharge.Charge.Id, targetCharge.Pending);
-        }
-
-        // Si el objetivo no existe o ya está pagado: el pendiente más antiguo.
-        var oldest = charges
-            .Where(c => c.Pending > 0)
-            .OrderBy(c => c.PeriodStart!.Value)
-            .FirstOrDefault();
-        if (oldest is not null)
-        {
-            return new SuggestedMonth(oldest.PeriodStart!.Value, oldest.Charge.Id, oldest.Pending);
-        }
-
-        // 4. Todo pagado: el primer mes posterior sin cargo (creándolo).
-        var month = NextMissingMonth(charges.Select(c => c.PeriodStart!.Value), target);
-        var created = await EnsureMonthChargeAsync(memberId, month, ct);
-        return new SuggestedMonth(month, created.Id, created.Amount);
+        // El mes propuesto siempre tiene cargo al confirmar: si aún no
+        // existe, se crea aquí (en el GET la página solo lo enseña).
+        var chargeId = planned.ChargeId
+            ?? (await EnsureMonthChargeAsync(memberId, planned.PeriodStart, ct)).Id;
+        return new SuggestedMonth(planned.PeriodStart, chargeId, planned.PendingAmount);
     }
 
     public async Task<IReadOnlyList<MonthOption>> GetMonthOptionsAsync(int memberId, DateOnly today, CancellationToken ct = default)
     {
+        // No genera cargos: quien llama ya lo ha hecho una vez por petición
+        // (la página) o se crean al confirmar. Los meses sin cargo salen
+        // con Exists=false.
         var (member, feeType) = await LoadRecurringAsync(memberId, ct);
-        await EnsureChargesAsync(today, ct);
 
         var charges = await ActiveMonthlyChargesAsync(memberId, feeType.Id, ct);
-        var byMonth = charges.ToDictionary(c => c.PeriodStart!.Value);
-
-        // Pendientes ordenados de más antiguo a más nuevo.
-        var options = charges
-            .Where(c => c.Pending > 0)
-            .OrderBy(c => c.PeriodStart!.Value)
-            .Select(c => new MonthOption(
-                c.PeriodStart!.Value, c.Charge.Id, c.Charge.Amount, c.Pending, Exists: true))
-            .ToList();
-
-        // Más los 2 meses siguientes sin pagar (con cargo o por crear).
-        var lastPaidMonth = charges
-            .OrderByDescending(c => c.PeriodStart!.Value)
-            .Select(c => c.PeriodStart!.Value)
-            .FirstOrDefault();
-        var start = options.Count > 0
-            ? options[^1].PeriodStart
-            : lastPaidMonth == default
-                ? RecurringFeeCalendar.FirstOfMonth(today)
-                : lastPaidMonth;
-        var month = start;
-        var added = 0;
-        while (added < 2)
-        {
-            month = month.AddMonths(1);
-            if (byMonth.TryGetValue(month, out var known))
-            {
-                if (known.Pending <= 0 || options.Any(o => o.PeriodStart == month))
-                {
-                    continue;
-                }
-
-                options.Add(new MonthOption(month, known.Charge.Id, known.Charge.Amount, known.Pending, Exists: true));
-            }
-            else
-            {
-                // Mes sin cargo: se enseña con el importe vigente.
-                var amount = member.RecurringFeeAmount ?? feeType.DefaultAmount;
-                options.Add(new MonthOption(month, ChargeId: null, amount, Pending: amount, Exists: false));
-            }
-
-            added++;
-        }
-
-        return options;
+        return RecurringFeePlanner.Options(
+            charges.Select(c => new MonthlyChargeInput(c.PeriodStart!.Value, c.Charge.Id, c.Charge.Amount, c.Pending)).ToList(),
+            member.RecurringFeeAmount ?? feeType.DefaultAmount,
+            today);
     }
 
     public async Task<IReadOnlyList<int>> OrderChargesForAmountAsync(
@@ -160,34 +109,18 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
         var charge = await EnsureMonthChargeAsync(memberId, chosen, ct);
 
         var charges = await ActiveMonthlyChargesAsync(memberId, charge.FeeTypeId, ct);
-        var byId = charges.ToDictionary(c => c.Charge.Id);
-        if (!byId.TryGetValue(charge.Id, out var chosenView))
-        {
-            return [charge.Id];
-        }
+        var planned = RecurringFeePlanner.PlanPayments(
+            chosen,
+            amount,
+            charges.Select(c => new MonthlyChargeInput(c.PeriodStart!.Value, c.Charge.Id, c.Charge.Amount, c.Pending)).ToList(),
+            charge.Amount);
 
-        // Primero el mes elegido, después los demás pendientes de más
-        // antiguo a más nuevo; se recorta por lo que da el importe.
-        var ordered = charges
-            .Where(c => c.Pending > 0)
-            .OrderBy(c => c.Charge.Id == charge.Id ? 0 : 1)
-            .ThenBy(c => c.PeriodStart!.Value)
-            .ToList();
-
-        var result = new List<int>();
-        var remaining = amount;
-        foreach (var item in ordered)
-        {
-            if (remaining <= 0)
-            {
-                break;
-            }
-
-            result.Add(item.Charge.Id);
-            remaining -= Math.Min(item.Pending, remaining);
-        }
-
-        return result.Count > 0 ? result : [charge.Id];
+        return planned
+            .Where(p => p.ChargeId.HasValue)
+            .Select(p => p.ChargeId!.Value)
+            .ToList() is { Count: > 0 } ids
+            ? ids
+            : [charge.Id];
     }
 
     private async Task<int> EnsureMemberAsync(Core.Members.Member member, DateOnly today, CancellationToken ct)
@@ -300,24 +233,6 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
         return charges
             .Select(c => new ChargeView(c, c.Amount - c.Payments.Sum(p => p.Amount)))
             .ToList();
-    }
-
-    private static DateOnly NextMissingMonth(IEnumerable<DateOnly> existing, DateOnly preferred)
-    {
-        var set = new HashSet<DateOnly>(existing);
-        if (!set.Contains(preferred))
-        {
-            return preferred;
-        }
-
-        var month = preferred;
-        do
-        {
-            month = month.AddMonths(1);
-        }
-        while (set.Contains(month));
-
-        return month;
     }
 
     private static bool IsUniqueViolation(DbUpdateException ex) =>
