@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Net.Mail;
 using Asocia.Infrastructure.Auth;
 using Asocia.Web.Modules;
@@ -23,7 +24,12 @@ public sealed class LoginModel(
 {
     private const string EmailKey = "LoginEmail";
 
+    // El vacío se rechaza con mensaje traducido ([Required]); el formato
+    // inválido sigue redirigiendo igual que los demás (sin revelar nada),
+    // como exige el test de anti-enumeración del login.
     [BindProperty]
+    [Required(ErrorMessage = "Validation_Required")]
+    [Display(Name = "Email")]
     public string Email { get; set; } = "";
 
     public bool Sent { get; private set; }
@@ -51,6 +57,11 @@ public sealed class LoginModel(
 
     public IActionResult OnPost()
     {
+        if (!ModelState.IsValid)
+        {
+            return Page();
+        }
+
         var normalized = (Email ?? "").Trim().ToLowerInvariant();
         if (IsPlausibleEmail(normalized))
         {

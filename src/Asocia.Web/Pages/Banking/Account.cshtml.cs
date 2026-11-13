@@ -1,6 +1,7 @@
 using Asocia.Core.Banking;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
+using Asocia.Web.Localization;
 using Asocia.Web.Resources.Banking;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,9 +13,14 @@ namespace Asocia.Web.Pages.Banking;
 
 // Ficha de una cuenta: aqui el IBAN sale completo; en las listas va enmascarado.
 [Authorize(Policy = Policies.Treasury)]
-public sealed class AccountModel(AsociaDbContext db, IStringLocalizer<BankingText> localizer) : PageModel
+public sealed class AccountModel(
+    AsociaDbContext db,
+    LocalTime clock,
+    IStringLocalizer<BankingText> localizer) : PageModel
 {
     public IStringLocalizer<BankingText> L => localizer;
+
+    public LocalTime Clock => clock;
 
     public BankAccount? Account { get; private set; }
 

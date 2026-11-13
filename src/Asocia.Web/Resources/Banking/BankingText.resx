@@ -490,4 +490,7 @@
   <data name="Reconcile_Action_Assign" xml:space="preserve">
     <value>Asignar</value>
   </data>
+  <data name="Reconcile_MonthPaid" xml:space="preserve">
+    <value>(pagado)</value>
+  </data>
 </root>

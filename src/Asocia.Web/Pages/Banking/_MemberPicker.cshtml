@@ -51,7 +51,7 @@ else
                                 <select id="@($"month-{Model.TransactionId}-{member.MemberId}")" name="chosenMonth">
                                     @foreach (var choice in member.MonthChoices)
                                     {
-                                        <option value="@choice.PeriodStart.ToString("yyyy-MM-dd")" selected="@choice.Suggested">@MonthlyFeeLabel.ForMonth(choice.PeriodStart, culture) · @ChargePresentation.Money(choice.Amount)</option>
+                                        <option value="@choice.PeriodStart.ToString("yyyy-MM-dd")" selected="@choice.Suggested" disabled="@choice.IsPaid">@MonthlyFeeLabel.ForMonth(choice.PeriodStart, culture) · @ChargePresentation.Money(choice.Amount)@(choice.IsPaid ? $" {L["Reconcile_MonthPaid"]}" : "")</option>
                                     }
                                 </select>
                             </div>

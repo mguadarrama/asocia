@@ -299,8 +299,10 @@ public sealed class ReconcileModel(
         await LoadAsync(accountId, page, ct);
 
         var matches = ManualSearch(Candidates, q, Aliases).Take(8).ToList();
+        var booking = Rows.FirstOrDefault(r => r.Transaction.Id == assign)?.Transaction.BookingDate
+            ?? DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         var manual = matches
-            .Select(m => BuildManual(m, DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime)))
+            .Select(m => BuildManual(m, booking))
             .ToList();
 
         var picker = new MemberPicker(assign, manual, AccountId, PageNumber, DefaultMinScore);
@@ -463,7 +465,8 @@ public sealed class ReconcileModel(
             transaction.BookingDate, data.EarlyPaymentDays, data.MonthlyPending, data.CurrentAmount);
         var payments = RecurringFeePlanner.PlanPayments(
             planned.PeriodStart, transaction.Amount, data.MonthlyPending, data.CurrentAmount);
-        var options = RecurringFeePlanner.Options(data.MonthlyPending, data.CurrentAmount, today);
+        var options = RecurringFeePlanner.Options(
+            data.MonthlyPending, data.CurrentAmount, transaction.BookingDate, data.EarlyPaymentDays, data.JoinedOn);
 
         var byMonth = data.MonthlyPending.ToDictionary(c => c.PeriodStart);
         var display = payments
@@ -496,7 +499,8 @@ public sealed class ReconcileModel(
             MonthChoices = options
                 .Select(o => new MonthChoice(
                     o.PeriodStart, o.ChargeId, o.Amount, o.Pending, o.Exists,
-                    Suggested: o.PeriodStart == planned.PeriodStart))
+                    Suggested: o.PeriodStart == planned.PeriodStart,
+                    IsPaid: o.Exists && o.Pending <= 0))
                 .ToList(),
             CoveredMonths = covered,
             ExtraCharges = extras,
@@ -520,12 +524,13 @@ public sealed class ReconcileModel(
                 FeeTypeId = m.RecurringFeeTypeId!.Value,
                 m.RecurringFeeType!.EarlyPaymentDays,
                 CurrentAmount = m.RecurringFeeAmount ?? m.RecurringFeeType.DefaultAmount,
+                m.JoinedOn,
             })
             .ToListAsync(ct);
 
         var fees = feeRows.ToDictionary(
             r => r.Id,
-            r => new MemberFeeData(r.FeeTypeId, r.EarlyPaymentDays, r.CurrentAmount));
+            r => new MemberFeeData(r.FeeTypeId, r.EarlyPaymentDays, r.CurrentAmount, r.JoinedOn));
 
         var chargesByMember = new Dictionary<int, List<SnapshotCharge>>();
         if (fees.Count > 0)
@@ -567,23 +572,25 @@ public sealed class ReconcileModel(
             foreach (var charge in charges)
             {
                 var pending = charge.Amount - charge.Paid;
-                if (pending <= 0)
-                {
-                    continue;
-                }
-
                 if (charge.FeeTypeId == fee.FeeTypeId && charge.PeriodStart.HasValue)
                 {
+                    // Se incluyen también los pagados (Pending 0) para
+                    // mostrarlos deshabilitados en el desplegable.
                     monthly.Add(new MonthlyChargeInput(charge.PeriodStart.Value, charge.ChargeId, charge.Amount, pending));
                 }
                 else
                 {
+                    if (pending <= 0)
+                    {
+                        continue;
+                    }
+
                     extras.Add(new ExtraChargeView(charge.ChargeId, charge.FeeTypeId, charge.Concept, pending));
                 }
             }
 
             result[memberId] = new MemberMonthlyData(
-                fee.FeeTypeId, fee.EarlyPaymentDays, fee.CurrentAmount, monthly, extras);
+                fee.FeeTypeId, fee.EarlyPaymentDays, fee.CurrentAmount, fee.JoinedOn, monthly, extras);
         }
 
         return result;
@@ -592,12 +599,13 @@ public sealed class ReconcileModel(
     private sealed record SnapshotCharge(
         int ChargeId, int FeeTypeId, DateOnly? PeriodStart, string Concept, decimal Amount, decimal Paid);
 
-    private sealed record MemberFeeData(int FeeTypeId, int EarlyPaymentDays, decimal CurrentAmount);
+    private sealed record MemberFeeData(int FeeTypeId, int EarlyPaymentDays, decimal CurrentAmount, DateOnly JoinedOn);
 
     private sealed record MemberMonthlyData(
         int FeeTypeId,
         int EarlyPaymentDays,
         decimal CurrentAmount,
+        DateOnly JoinedOn,
         List<MonthlyChargeInput> MonthlyPending,
         List<ExtraChargeView> Extras);
 
@@ -714,7 +722,7 @@ public sealed class ReconcileModel(
     // consultas ni escrituras.
     private Dictionary<int, MemberMonthlyData>? MonthlySnapshot { get; set; }
 
-    private ManualMember BuildManual(ManualMatch match, DateOnly today)
+    private ManualMember BuildManual(ManualMatch match, DateOnly bookingDate)
     {
         if (MonthlySnapshot is null
             || !MonthlySnapshot.TryGetValue(match.Candidate.MemberId, out var data))
@@ -734,8 +742,9 @@ public sealed class ReconcileModel(
         }
 
         var planned = RecurringFeePlanner.Suggest(
-            today, data.EarlyPaymentDays, data.MonthlyPending, data.CurrentAmount);
-        var options = RecurringFeePlanner.Options(data.MonthlyPending, data.CurrentAmount, today);
+            bookingDate, data.EarlyPaymentDays, data.MonthlyPending, data.CurrentAmount);
+        var options = RecurringFeePlanner.Options(
+            data.MonthlyPending, data.CurrentAmount, bookingDate, data.EarlyPaymentDays, data.JoinedOn);
         return new ManualMember(
             match.Candidate.MemberId,
             match.Name,
@@ -745,7 +754,8 @@ public sealed class ReconcileModel(
             MonthChoices: options
                 .Select(o => new MonthChoice(
                     o.PeriodStart, o.ChargeId, o.Amount, o.Pending, o.Exists,
-                    Suggested: o.PeriodStart == planned.PeriodStart))
+                    Suggested: o.PeriodStart == planned.PeriodStart,
+                    IsPaid: o.Exists && o.Pending <= 0))
                 .ToList(),
             ExtraCharges: data.Extras
                 .Select(c => new DebtOption(c.ChargeId, c.Concept, c.Pending))
@@ -1070,7 +1080,8 @@ public sealed class ReconcileModel(
         decimal Amount,
         decimal Pending,
         bool Exists,
-        bool Suggested);
+        bool Suggested,
+        bool IsPaid = false);
 
     public sealed record DebtOption(int ChargeId, string Concept, decimal Pending);
 

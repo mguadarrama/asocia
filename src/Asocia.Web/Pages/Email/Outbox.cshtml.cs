@@ -2,6 +2,7 @@ using Asocia.Core.Email;
 using Asocia.Infrastructure.Email;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
+using Asocia.Web.Localization;
 using Asocia.Web.Resources.Email;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,9 +21,12 @@ public sealed class OutboxModel(
     OutboxProcessor processor,
     OutboxSignal signal,
     TimeProvider time,
+    LocalTime clock,
     IStringLocalizer<EmailText> localizer) : PageModel
 {
     public IStringLocalizer<EmailText> L => localizer;
+
+    public LocalTime Clock => clock;
 
     public OutboxStats Stats { get; private set; } = new(0, 0, 0, 0);
 

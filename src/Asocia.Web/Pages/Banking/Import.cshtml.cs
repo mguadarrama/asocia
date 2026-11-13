@@ -3,6 +3,7 @@ using System.ComponentModel.DataAnnotations;
 using Asocia.Core.Banking;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
+using Asocia.Web.Localization;
 using Asocia.Web.Resources.Banking;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,6 +24,7 @@ namespace Asocia.Web.Pages.Banking;
 public sealed class ImportModel(
     AsociaDbContext db,
     IBankStatementImporter importer,
+    LocalTime clock,
     IStringLocalizer<BankingText> localizer) : PageModel
 {
     public const long MaxFileBytes = 5 * 1024 * 1024;
@@ -107,7 +109,7 @@ public sealed class ImportModel(
             : detail;
     }
 
-    public string FormatDate(DateTime value) => value.ToString("d");
+    public string FormatDate(DateTime value) => clock.ToLocal(value).ToString("d");
 
     private async Task<List<BankAccount>> LoadAccountsAsync(CancellationToken cancellationToken) =>
         await db.BankAccounts.AsNoTracking().OrderBy(a => a.DisplayName).ToListAsync(cancellationToken);

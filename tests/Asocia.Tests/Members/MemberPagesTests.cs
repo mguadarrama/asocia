@@ -444,4 +444,64 @@ public sealed class MemberPagesTests : IDisposable
         Assert.Contains("Nova alta", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Nueva alta", html, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task List_OrdersAliases_Naturally_DigitsAsNumbers()
+    {
+        using var factory = CreateFactory();
+        var client = NoRedirectClient(factory);
+        var secretaryId = await SeedSecretaryAsync(factory, number: 60);
+        var tenId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "deu@example.org", firstName: "Deu", lastName: "Exemple", number: 61);
+        var twoId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "dos@example.org", firstName: "Dos", lastName: "Exemple", number: 62);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            (await db.Members.FindAsync(tenId))!.Alias = "10/1";
+            (await db.Members.FindAsync(twoId))!.Alias = "2/1";
+            await db.SaveChangesAsync();
+        }
+
+        var html = await MembersTestHelper.GetStringAsync(client, secretaryId, "/Members");
+
+        var two = html.IndexOf($"/Members/Details/{twoId}", StringComparison.Ordinal);
+        var ten = html.IndexOf($"/Members/Details/{tenId}", StringComparison.Ordinal);
+        Assert.True(
+            two >= 0 && ten > two,
+            "«2/1» tiene que aparecer antes que «10/1» (orden natural, no como texto).");
+    }
+
+    [Fact]
+    public async Task Details_LeftMember_ShowsLeftDate_AndReason()
+    {
+        using var factory = CreateFactory();
+        var client = NoRedirectClient(factory);
+        var secretaryId = await SeedSecretaryAsync(factory, number: 70);
+        var leftId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "baixa@example.org", firstName: "Joan", lastName: "Baixa Cas",
+            number: 71, leftOn: new DateOnly(2027, 2, 10), leaveReason: LeaveReason.Voluntary);
+
+        var html = await MembersTestHelper.GetStringAsync(client, secretaryId, $"/Members/Details/{leftId}");
+
+        Assert.Contains("Fecha de baja", html, StringComparison.Ordinal);
+        Assert.Contains("2027", html, StringComparison.Ordinal);
+        Assert.Contains("Motivo de la baja", html, StringComparison.Ordinal);
+        Assert.Contains("Voluntaria", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Details_ActiveMember_ShowsLeftDatePlaceholder()
+    {
+        using var factory = CreateFactory();
+        var client = NoRedirectClient(factory);
+        var secretaryId = await SeedSecretaryAsync(factory, number: 80);
+        var activeId = await SeedJordiAsync(factory, 81, "actiu@example.org");
+
+        var html = await MembersTestHelper.GetStringAsync(client, secretaryId, $"/Members/Details/{activeId}");
+
+        Assert.Contains("Fecha de baja", html, StringComparison.Ordinal);
+        Assert.Contains("—", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Motivo de la baja", html, StringComparison.Ordinal);
+    }
 }

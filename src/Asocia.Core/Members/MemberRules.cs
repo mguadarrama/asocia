@@ -24,6 +24,7 @@ public static class MemberRules
         CheckOptional(violations, member.Address, nameof(Member.Address), 300);
         CheckOptional(violations, member.Alias, nameof(Member.Alias), 100);
         CheckOptional(violations, member.CoHolderName, nameof(Member.CoHolderName), 200);
+        CheckOptional(violations, member.Notes, nameof(Member.Notes), 2000);
 
         // Sin email no hay login: es obligatorio en alta, edición,
         // readmisión e importación.
