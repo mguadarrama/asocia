@@ -1,0 +1,61 @@
+@page "{id:int}"
+@using Microsoft.Extensions.Localization
+@using Asocia.Web.Resources.Members
+@model Asocia.Web.Pages.Members.EditModel
+@inject IStringLocalizer<MembersText> L
+@{
+    ViewData["Title"] = L["Title_Edit"];
+}
+<h1>@L["Title_Edit"] — @Model.MemberName</h1>
+
+<form method="post">
+    <div asp-validation-summary="ModelOnly"></div>
+    <div>
+        <label asp-for="Input.MemberNumber">@L["Field_MemberNumber"]</label>
+        <input asp-for="Input.MemberNumber" type="number" min="1" />
+        <span asp-validation-for="Input.MemberNumber"></span>
+    </div>
+    <div>
+        <label asp-for="Input.FirstName">@L["Field_FirstName"]</label>
+        <input asp-for="Input.FirstName" maxlength="100" />
+        <span asp-validation-for="Input.FirstName"></span>
+    </div>
+    <div>
+        <label asp-for="Input.LastName">@L["Field_LastName"]</label>
+        <input asp-for="Input.LastName" maxlength="150" />
+        <span asp-validation-for="Input.LastName"></span>
+    </div>
+    <div>
+        <label asp-for="Input.Email">@L["Field_Email"]</label>
+        <input asp-for="Input.Email" type="email" maxlength="254" />
+        <span asp-validation-for="Input.Email"></span>
+    </div>
+    <div>
+        <label asp-for="Input.Phone">@L["Field_Phone"]</label>
+        <input asp-for="Input.Phone" maxlength="30" />
+        <span asp-validation-for="Input.Phone"></span>
+    </div>
+    <div>
+        <label asp-for="Input.NationalId">@L["Field_NationalId"]</label>
+        <input asp-for="Input.NationalId" maxlength="20" />
+        <span asp-validation-for="Input.NationalId"></span>
+    </div>
+    <div>
+        <label asp-for="Input.BirthDate">@L["Field_BirthDate"]</label>
+        <input asp-for="Input.BirthDate" type="date" />
+        <span asp-validation-for="Input.BirthDate"></span>
+    </div>
+    <div>
+        <label asp-for="Input.Address">@L["Field_Address"]</label>
+        <input asp-for="Input.Address" maxlength="300" />
+        <span asp-validation-for="Input.Address"></span>
+    </div>
+    <div>
+        <label asp-for="Input.JoinedOn">@L["Field_JoinedOn"]</label>
+        <input asp-for="Input.JoinedOn" type="date" />
+        <span asp-validation-for="Input.JoinedOn"></span>
+    </div>
+    <p>@L["Help_OptionalData"]</p>
+    <button type="submit">@L["Action_Save"]</button>
+    <a asp-page="Details" asp-route-id="@RouteData.Values["id"]">@L["Action_Cancel"]</a>
+</form>

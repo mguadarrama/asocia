@@ -1,0 +1,89 @@
+@page
+@using Microsoft.Extensions.Localization
+@using Asocia.Web.Auth
+@using Asocia.Web.Resources.Members
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService Authorization
+@model Asocia.Web.Pages.Members.IndexModel
+@inject IStringLocalizer<MembersText> L
+@{
+    ViewData["Title"] = L["Title_List"];
+    var canManage = (await Authorization.AuthorizeAsync(User, Policies.Secretary)).Succeeded;
+}
+<h1>@L["Title_List"]</h1>
+
+<form method="get">
+    <label for="q">@L["Search_Label"]</label>
+    <input type="search" id="q" name="Q" value="@Model.Q" placeholder="@L["Search_Placeholder"]" />
+    <label for="status">@L["Filter_Label"]</label>
+    <select id="status" name="Status" onchange="this.form.submit()">
+        <option value="active" selected="@(Model.Status != "left" && Model.Status != "all")">@L["Filter_Active"]</option>
+        <option value="left" selected="@(Model.Status == "left")">@L["Filter_Left"]</option>
+        <option value="all" selected="@(Model.Status == "all")">@L["Filter_All"]</option>
+    </select>
+    <button type="submit">@L["Search_Button"]</button>
+</form>
+
+<p>
+    @if (canManage)
+    {
+        <a asp-page="Create">@L["Action_New"]</a>
+        <text> · </text>
+        <a asp-page="Import">@L["Action_Import"]</a>
+        <text> · </text>
+        <a asp-page="Index" asp-page-handler="Export" asp-route-Q="@Model.Q" asp-route-Status="@Model.Status">@L["Action_Export"]</a>
+    }
+</p>
+
+<p>@string.Format(L["List_Showing"], Model.Members.Count, Model.TotalCount)</p>
+
+@if (Model.Members.Count == 0)
+{
+    <p>@L["List_Empty"]</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>@L["Column_Number"]</th>
+                <th>@L["Column_Name"]</th>
+                <th>@L["Column_Email"]</th>
+                <th>@L["Column_Status"]</th>
+                <th>@L["Column_JoinedOn"]</th>
+                <th>@L["Column_Actions"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var m in Model.Members)
+            {
+                <tr>
+                    <td>@m.MemberNumber</td>
+                    <td>@m.FullName</td>
+                    <td>@m.Email</td>
+                    <td>@(m.IsActive ? L["Status_Active"] : L["Status_Left"])</td>
+                    <td>@m.JoinedOn.ToString("d")</td>
+                    <td>
+                        <a asp-page="Details" asp-route-id="@m.Id">@L["Action_Details"]</a>
+                        @if (canManage)
+                        {
+                            <text> · </text>
+                            <a asp-page="Edit" asp-route-id="@m.Id">@L["Action_Edit"]</a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <nav aria-label="pager">
+        @if (Model.PageNumber > 1)
+        {
+            <a asp-page="Index" asp-route-Q="@Model.Q" asp-route-Status="@Model.Status" asp-route-page="@(Model.PageNumber - 1)">@L["Pager_Previous"]</a>
+        }
+        @if (Model.PageNumber < Model.TotalPages)
+        {
+            <a asp-page="Index" asp-route-Q="@Model.Q" asp-route-Status="@Model.Status" asp-route-page="@(Model.PageNumber + 1)">@L["Pager_Next"]</a>
+        }
+    </nav>
+}

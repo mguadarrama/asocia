@@ -1,0 +1,8 @@
+MemberNumber;FirstName;LastName;Email;Phone;NationalId;BirthDate;Address;JoinedOn
+101;Marta;Puig Soler;socia101@example.org;600111222;00000001R;12/05/1985;Carrer Major 1, Barcelona;10/01/2027
+102;Jordi;Vila Roca;soci102@example.org;;;;2027-01-15
+103;"Núria, Maria";"Ferrer ""La Vila"" Casals";socia103@example.org;;;03/11/1990;;20/02/2027
+104;Pau;Vidal Rius;soci104@example.org;;;;;
+105;Anna;Roca Miró;socia105@example.org;600333444;;1988-07-07;Carrer Nou 5, Girona;01/03/2027
+101;Duplicat;Numero;soci106@example.org;;;;;
+107;Sense;Correu;socia103@example.org;;;;;

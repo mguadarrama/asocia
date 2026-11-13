@@ -1,0 +1,509 @@
+using System.ComponentModel.DataAnnotations;
+using System.Globalization;
+using Asocia.Core.Members;
+using Asocia.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace Asocia.Infrastructure.Members;
+
+// Escrituras del registro de socios: valida las reglas (unicidad
+// incluida), cambia estados y deja entradas en el historial.
+// Las lecturas (lista y ficha) siguen en las paginas.
+public sealed class MemberRegistryService(AsociaDbContext db, TimeProvider time) : IMemberRegistryService
+{
+    public async Task<Member> CreateAsync(Member member, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(member);
+
+        Normalize(member);
+        var violations = MemberRules.ValidateMember(member, Today()).ToList();
+        if (member.Email is not null
+            && await db.Members.AnyAsync(m => m.Email == member.Email, ct))
+        {
+            violations.Add(new(nameof(Member.Email), MemberRuleCode.EmailTaken));
+        }
+
+        if (await db.Members.AnyAsync(m => m.MemberNumber == member.MemberNumber, ct))
+        {
+            violations.Add(new(nameof(Member.MemberNumber), MemberRuleCode.NumberTaken));
+        }
+
+        if (violations.Count > 0)
+        {
+            throw new MemberValidationException(violations);
+        }
+
+        var now = time.GetUtcNow().UtcDateTime;
+        if (string.IsNullOrEmpty(member.SecurityStamp))
+        {
+            member.SecurityStamp = Guid.NewGuid().ToString("N");
+        }
+
+        member.CreatedAtUtc = now;
+        member.UpdatedAtUtc = now;
+        db.Members.Add(member);
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            throw new MemberValidationException([new(string.Empty, MemberRuleCode.AlreadyExists)]);
+        }
+
+        db.MemberHistoryEntries.Add(new MemberHistoryEntry
+        {
+            MemberId = member.Id,
+            OccurredAtUtc = now,
+            Kind = MemberHistoryKind.Joined,
+        });
+        await db.SaveChangesAsync(ct);
+        return member;
+    }
+
+    public async Task<IReadOnlyList<string>> UpdateAsync(int memberId, Member values, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+
+        var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
+            ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
+
+        Normalize(values);
+        var violations = MemberRules.ValidateMember(values, Today()).ToList();
+        if (values.Email is not null
+            && await db.Members.AnyAsync(m => m.Id != memberId && m.Email == values.Email, ct))
+        {
+            violations.Add(new(nameof(Member.Email), MemberRuleCode.EmailTaken));
+        }
+
+        if (await db.Members.AnyAsync(m => m.Id != memberId && m.MemberNumber == values.MemberNumber, ct))
+        {
+            violations.Add(new(nameof(Member.MemberNumber), MemberRuleCode.NumberTaken));
+        }
+
+        if (violations.Count > 0)
+        {
+            throw new MemberValidationException(violations);
+        }
+
+        var changed = MemberChanges.Detect(member, values);
+        member.MemberNumber = values.MemberNumber;
+        member.FirstName = values.FirstName;
+        member.LastName = values.LastName;
+        member.Email = values.Email;
+        member.Phone = values.Phone;
+        member.NationalId = values.NationalId;
+        member.BirthDate = values.BirthDate;
+        member.Address = values.Address;
+        member.JoinedOn = values.JoinedOn;
+        member.UpdatedAtUtc = time.GetUtcNow().UtcDateTime;
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            throw new MemberValidationException([new(string.Empty, MemberRuleCode.AlreadyExists)]);
+        }
+
+        if (changed.Count > 0)
+        {
+            db.MemberHistoryEntries.Add(new MemberHistoryEntry
+            {
+                MemberId = member.Id,
+                OccurredAtUtc = member.UpdatedAtUtc,
+                Kind = MemberHistoryKind.DataChanged,
+                // Solo los nombres de los campos, nunca los valores (RGPD).
+                Details = string.Join(", ", changed),
+            });
+            await db.SaveChangesAsync(ct);
+        }
+
+        return changed;
+    }
+
+    public async Task<MemberRuleCode?> LeaveAsync(int memberId, DateOnly leftOn, LeaveReason reason, CancellationToken ct = default)
+    {
+        var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
+            ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
+
+        if (!member.IsActive)
+        {
+            throw new MemberValidationException([new(nameof(Member.LeftOn), MemberRuleCode.AlreadyLeft)]);
+        }
+
+        var violations = MemberRules.ValidateLeave(member, leftOn, Today());
+        if (violations.Count > 0)
+        {
+            throw new MemberValidationException(violations);
+        }
+
+        // Sin ningun administrador activo la asociacion se queda sin
+        // gobierno: la baja del ultimo Admin se rechaza con un resultado
+        // (no con excepcion). La tarea 010 unificara esta consulta en su
+        // IRoleAssignmentService; hasta entonces vive aqui.
+        if (await IsLastActiveAdminAsync(memberId, ct))
+        {
+            return MemberRuleCode.LastActiveAdmin;
+        }
+
+        var now = time.GetUtcNow().UtcDateTime;
+        member.LeftOn = leftOn;
+        member.LeaveReason = reason;
+        // La baja invalida la sesion del socio.
+        member.SecurityStamp = Guid.NewGuid().ToString("N");
+        member.UpdatedAtUtc = now;
+
+        db.MemberHistoryEntries.Add(new MemberHistoryEntry
+        {
+            MemberId = member.Id,
+            OccurredAtUtc = now,
+            Kind = MemberHistoryKind.Left,
+            Details = reason.ToString(),
+        });
+        await db.SaveChangesAsync(ct);
+        return null;
+    }
+
+    // El socio es Admin activo y no queda ningun otro Admin activo.
+    private async Task<bool> IsLastActiveAdminAsync(int memberId, CancellationToken ct)
+    {
+        var isAdmin = await db.MemberRoles
+            .AnyAsync(r => r.MemberId == memberId && r.Role == AppRole.Admin, ct);
+        if (!isAdmin)
+        {
+            return false;
+        }
+
+        return !await (
+            from role in db.MemberRoles
+            join other in db.Members on role.MemberId equals other.Id
+            where role.Role == AppRole.Admin && other.Id != memberId && other.LeftOn == null
+            select role.MemberId).AnyAsync(ct);
+    }
+
+    public async Task RejoinAsync(int memberId, DateOnly joinedOn, CancellationToken ct = default)
+    {
+        var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
+            ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
+
+        if (member.IsActive)
+        {
+            throw new MemberValidationException([new(nameof(Member.JoinedOn), MemberRuleCode.AlreadyActive)]);
+        }
+
+        var violations = MemberRules.ValidateRejoin(joinedOn, Today());
+        if (violations.Count > 0)
+        {
+            throw new MemberValidationException(violations);
+        }
+
+        // El numero de socio se conserva; solo se renueva la fecha de alta.
+        var now = time.GetUtcNow().UtcDateTime;
+        member.JoinedOn = joinedOn;
+        member.LeftOn = null;
+        member.LeaveReason = null;
+        member.UpdatedAtUtc = now;
+
+        db.MemberHistoryEntries.Add(new MemberHistoryEntry
+        {
+            MemberId = member.Id,
+            OccurredAtUtc = now,
+            Kind = MemberHistoryKind.Rejoined,
+            Details = joinedOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        });
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<MemberImportPreview> PreviewImportAsync(string content, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+
+        List<CsvRecord> records;
+        try
+        {
+            var separator = MemberCsvParser.DetectSeparator(FirstLine(content));
+            records = MemberCsvParser.SplitRecords(content, separator)
+                .Select(r => r with { Fields = MemberCsvParser.TrimFields(r.Fields) })
+                .ToList();
+        }
+        catch (FormatException)
+        {
+            throw new MemberValidationException([new(string.Empty, MemberRuleCode.InvalidHeaders)]);
+        }
+
+        if (records.Count == 0)
+        {
+            throw new MemberValidationException([new(string.Empty, MemberRuleCode.EmptyFile)]);
+        }
+
+        var columns = MapColumns(records[0].Fields);
+        if (columns is null)
+        {
+            throw new MemberValidationException([new(string.Empty, MemberRuleCode.InvalidHeaders)]);
+        }
+
+        var today = Today();
+        var existingNumbers = (await db.Members.Select(m => m.MemberNumber).ToListAsync(ct)).ToHashSet();
+        var existingEmails = (await db.Members
+            .Where(m => m.Email != null)
+            .Select(m => m.Email!)
+            .ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+
+        var seenNumbers = new HashSet<int>();
+        var seenEmails = new HashSet<string>(StringComparer.Ordinal);
+        var valid = new List<MemberImportRow>();
+        var errors = new List<MemberImportRowError>();
+
+        foreach (var record in records.Skip(1))
+        {
+            if (record.Fields.All(string.IsNullOrWhiteSpace))
+            {
+                continue;
+            }
+
+            var (row, rowViolations) = BuildRow(record, columns, today);
+            if (row is not null)
+            {
+                if (!seenNumbers.Add(row.MemberNumber))
+                {
+                    rowViolations.Add(new(nameof(Member.MemberNumber), MemberRuleCode.DuplicateInFile));
+                }
+                else if (existingNumbers.Contains(row.MemberNumber))
+                {
+                    rowViolations.Add(new(nameof(Member.MemberNumber), MemberRuleCode.NumberTaken));
+                }
+
+                if (row.Email is not null)
+                {
+                    if (!seenEmails.Add(row.Email))
+                    {
+                        rowViolations.Add(new(nameof(Member.Email), MemberRuleCode.DuplicateInFile));
+                    }
+                    else if (existingEmails.Contains(row.Email))
+                    {
+                        rowViolations.Add(new(nameof(Member.Email), MemberRuleCode.EmailTaken));
+                    }
+                }
+            }
+
+            if (row is not null && rowViolations.Count == 0)
+            {
+                valid.Add(row);
+            }
+            else
+            {
+                errors.Add(new MemberImportRowError(
+                    record.LineNumber,
+                    row is null ? [.. record.Fields] : DescribeRow(record, columns),
+                    rowViolations));
+            }
+        }
+
+        if (valid.Count == 0 && errors.Count == 0)
+        {
+            throw new MemberValidationException([new(string.Empty, MemberRuleCode.EmptyFile)]);
+        }
+
+        return new MemberImportPreview(valid, errors);
+    }
+
+    public async Task<int> CommitImportAsync(MemberImportPreview preview, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(preview);
+
+        var existingNumbers = (await db.Members.Select(m => m.MemberNumber).ToListAsync(ct)).ToHashSet();
+        var existingEmails = (await db.Members
+            .Where(m => m.Email != null)
+            .Select(m => m.Email!)
+            .ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+
+        if (preview.ValidRows.Any(r => existingNumbers.Contains(r.MemberNumber))
+            || preview.ValidRows.Any(r => r.Email is not null && existingEmails.Contains(r.Email)))
+        {
+            throw new MemberValidationException([new(string.Empty, MemberRuleCode.AlreadyExists)]);
+        }
+
+        var now = time.GetUtcNow().UtcDateTime;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var added = new List<Member>();
+        foreach (var row in preview.ValidRows)
+        {
+            var member = new Member
+            {
+                MemberNumber = row.MemberNumber,
+                FirstName = row.FirstName,
+                LastName = row.LastName,
+                Email = row.Email,
+                Phone = row.Phone,
+                NationalId = row.NationalId,
+                BirthDate = row.BirthDate,
+                Address = row.Address,
+                JoinedOn = row.JoinedOn,
+                SecurityStamp = Guid.NewGuid().ToString("N"),
+                CreatedAtUtc = now,
+                UpdatedAtUtc = now,
+            };
+            db.Members.Add(member);
+            added.Add(member);
+        }
+
+        await db.SaveChangesAsync(ct);
+
+        foreach (var member in added)
+        {
+            db.MemberHistoryEntries.Add(new MemberHistoryEntry
+            {
+                MemberId = member.Id,
+                OccurredAtUtc = now,
+                Kind = MemberHistoryKind.Joined,
+            });
+        }
+
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return preview.ValidRows.Count;
+    }
+
+    private DateOnly Today() => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+
+    private static void Normalize(Member member)
+    {
+        member.FirstName = member.FirstName?.Trim() ?? "";
+        member.LastName = member.LastName?.Trim() ?? "";
+        member.Email = member.Email;
+        member.Phone = BlankToNull(member.Phone);
+        member.NationalId = BlankToNull(member.NationalId);
+        member.Address = BlankToNull(member.Address);
+    }
+
+    private static string? BlankToNull(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string FirstLine(string content)
+    {
+        var end = content.IndexOf('\n');
+        return end < 0 ? content : content[..end];
+    }
+
+    // Acepta las columnas documentadas en cualquier orden.
+    private static Dictionary<string, int>? MapColumns(string[] header)
+    {
+        var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < header.Length; i++)
+        {
+            map[header[i].Trim()] = i;
+        }
+
+        return MemberCsvParser.ExpectedHeaders.Any(h => !map.ContainsKey(h)) ? null : map;
+    }
+
+    private static string Field(string[] fields, Dictionary<string, int> columns, string name) =>
+        columns.TryGetValue(name, out var i) && i < fields.Length ? fields[i].Trim() : "";
+
+    private static string[] DescribeRow(CsvRecord record, Dictionary<string, int> columns) =>
+        [.. MemberCsvParser.ExpectedHeaders.Select(h => Field(record.Fields, columns, h))];
+
+    private static (MemberImportRow? Row, List<MemberRuleViolation> Violations) BuildRow(
+        CsvRecord record, Dictionary<string, int> columns, DateOnly today)
+    {
+        var violations = new List<MemberRuleViolation>();
+        var numberText = Field(record.Fields, columns, "MemberNumber");
+        var firstName = Field(record.Fields, columns, "FirstName");
+        var lastName = Field(record.Fields, columns, "LastName");
+        var email = MemberCsvParser.NormalizeEmail(Field(record.Fields, columns, "Email"));
+        var phone = BlankToNull(Field(record.Fields, columns, "Phone"));
+        var nationalId = BlankToNull(Field(record.Fields, columns, "NationalId"));
+        var birthText = Field(record.Fields, columns, "BirthDate");
+        var address = BlankToNull(Field(record.Fields, columns, "Address"));
+        var joinedText = Field(record.Fields, columns, "JoinedOn");
+
+        if (!int.TryParse(numberText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) || number <= 0)
+        {
+            violations.Add(new(nameof(Member.MemberNumber), MemberRuleCode.InvalidNumber));
+            return (null, violations);
+        }
+
+        CheckRequired(violations, firstName, nameof(Member.FirstName), 100);
+        CheckRequired(violations, lastName, nameof(Member.LastName), 150);
+
+        if (email is not null)
+        {
+            if (email.Length > 254)
+            {
+                violations.Add(new(nameof(Member.Email), MemberRuleCode.TooLong));
+            }
+            else if (!new EmailAddressAttribute().IsValid(email))
+            {
+                violations.Add(new(nameof(Member.Email), MemberRuleCode.InvalidEmail));
+            }
+        }
+
+        DateOnly? birthDate = null;
+        if (!string.IsNullOrWhiteSpace(birthText))
+        {
+            if (!MemberCsvParser.TryParseMemberDate(birthText, out var parsed))
+            {
+                violations.Add(new(nameof(Member.BirthDate), MemberRuleCode.InvalidDate));
+            }
+            else if (parsed >= today)
+            {
+                violations.Add(new(nameof(Member.BirthDate), MemberRuleCode.BirthNotInPast));
+            }
+            else
+            {
+                birthDate = parsed;
+            }
+        }
+
+        var joinedOn = today;
+        if (!string.IsNullOrWhiteSpace(joinedText))
+        {
+            if (!MemberCsvParser.TryParseMemberDate(joinedText, out var parsed))
+            {
+                violations.Add(new(nameof(Member.JoinedOn), MemberRuleCode.InvalidDate));
+            }
+            else if (parsed > today)
+            {
+                violations.Add(new(nameof(Member.JoinedOn), MemberRuleCode.JoinedInFuture));
+            }
+            else
+            {
+                joinedOn = parsed;
+            }
+        }
+
+        CheckOptional(violations, phone, nameof(Member.Phone), 30);
+        CheckOptional(violations, nationalId, nameof(Member.NationalId), 20);
+        CheckOptional(violations, address, nameof(Member.Address), 300);
+
+        return (new MemberImportRow(
+            record.LineNumber, number,
+            firstName.Trim(), lastName.Trim(), email, phone, nationalId,
+            birthDate, address, joinedOn), violations);
+    }
+
+    private static void CheckRequired(
+        List<MemberRuleViolation> violations, string value, string field, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            violations.Add(new(field, MemberRuleCode.Required));
+        }
+        else if (value.Length > maxLength)
+        {
+            violations.Add(new(field, MemberRuleCode.TooLong));
+        }
+    }
+
+    private static void CheckOptional(
+        List<MemberRuleViolation> violations, string? value, string field, int maxLength)
+    {
+        if (!string.IsNullOrWhiteSpace(value) && value.Length > maxLength)
+        {
+            violations.Add(new(field, MemberRuleCode.TooLong));
+        }
+    }
+}

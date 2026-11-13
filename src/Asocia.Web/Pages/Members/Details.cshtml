@@ -1,0 +1,89 @@
+@page "{id:int}"
+@using Microsoft.Extensions.Localization
+@using Asocia.Web.Auth
+@using Asocia.Web.Resources.Members
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService Authorization
+@model Asocia.Web.Pages.Members.DetailsModel
+@inject IStringLocalizer<MembersText> L
+@{
+    ViewData["Title"] = L["Title_Details"];
+    var canManage = (await Authorization.AuthorizeAsync(User, Policies.Secretary)).Succeeded;
+}
+<h1>@L["Title_Details"]</h1>
+
+@if (Model.Member is null)
+{
+    <p>@L["List_Empty"]</p>
+}
+else
+{
+    <h2>@Model.Member.FullName</h2>
+    <dl>
+        <dt>@L["Field_MemberNumber"]</dt>
+        <dd>@Model.Member.MemberNumber</dd>
+        <dt>@L["Field_Email"]</dt>
+        <dd>@Model.Member.Email</dd>
+        <dt>@L["Field_Phone"]</dt>
+        <dd>@Model.Member.Phone</dd>
+        <dt>@L["Field_NationalId"]</dt>
+        <dd>@Model.Member.NationalId</dd>
+        <dt>@L["Field_BirthDate"]</dt>
+        <dd>
+            @Model.Member.BirthDate?.ToString("d")
+            @if (Model.IsMinor)
+            {
+                <span>(@L["Minor_Yes"])</span>
+            }
+        </dd>
+        <dt>@L["Field_Address"]</dt>
+        <dd>@Model.Member.Address</dd>
+        <dt>@L["Column_Status"]</dt>
+        <dd>
+            @if (Model.Member.IsActive)
+            {
+                @L["Status_Active"]
+            }
+            else
+            {
+                @string.Format(L["Details_LeftInfo"], Model.Member.LeftOn?.ToString("d"), Model.LeaveReasonText)
+            }
+        </dd>
+        <dt>@L["Field_JoinedOn"]</dt>
+        <dd>@Model.Member.JoinedOn.ToString("d")</dd>
+    </dl>
+
+    <p>
+        @if (canManage)
+        {
+            <a asp-page="Edit" asp-route-id="@Model.Member.Id">@L["Action_Edit"]</a>
+            @if (Model.Member.IsActive)
+            {
+                <text> · </text>
+                <a asp-page="Leave" asp-route-id="@Model.Member.Id">@L["Action_Leave"]</a>
+            }
+            else
+            {
+                <text> · </text>
+                <a asp-page="Rejoin" asp-route-id="@Model.Member.Id">@L["Action_Rejoin"]</a>
+            }
+            <text> · </text>
+        }
+        <a asp-page="Index">@L["Action_Back"]</a>
+    </p>
+
+    <h3>@L["History_Title"]</h3>
+    @if (Model.History.Count == 0)
+    {
+        <p>@L["History_Empty"]</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var h in Model.History)
+            {
+                <li>@h.OccurredAtUtc.ToString("g") — @L[$"History_{h.Kind}"]@(!string.IsNullOrEmpty(h.Details) ? $" ({h.Details})" : "")</li>
+            }
+        </ul>
+    }
+}
