@@ -49,6 +49,10 @@
         }
         else
         {
+            @if (Model.Ambiguous)
+            {
+                <p role="note"><strong>@L["Reconcile_Ambiguous"]</strong></p>
+            }
             <p>
                 <strong>@best.MemberName (@best.MemberNumber)</strong><br />
                 @string.Join(", ", best.Charges.Select(c => $"{c.Concept} · {ChargePresentation.Money(c.Pending)}"))<br />
@@ -127,22 +131,29 @@
             <input type="hidden" name="minScore" value="@Model.MinScore.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" />
             <button type="submit">@L["Reconcile_Action_Ignore"]</button>
         </form>
-        <details>
+        <details @Html.Raw(Model.Picker is not null ? "open" : "")>
             <summary>@L["Reconcile_Action_AssignManual"]</summary>
-            <form method="post" asp-page-handler="SearchMembers"
-                  hx-post="@Url.Page("/Banking/Reconcile", "SearchMembers")"
+            <form method="get" asp-page-handler="SearchMembers"
+                  hx-get="@Url.Page("/Banking/Reconcile", "SearchMembers")"
                   hx-target="@($"#results-{Model.Transaction.Id}")" hx-swap="innerHTML">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="transactionId" value="@Model.Transaction.Id" />
+                @* El navegador descarta la query del action al enviar un GET:
+                   el handler va como campo oculto. *@
+                <input type="hidden" name="handler" value="SearchMembers" />
+                <input type="hidden" name="assign" value="@Model.Transaction.Id" />
                 <input type="hidden" name="accountId" value="@Model.AccountId" />
                 <input type="hidden" name="minScore" value="@Model.MinScore.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" />
                 <label>
                     @L["Reconcile_Search"]
-                    <input type="search" name="query" placeholder="@L["Reconcile_SearchPlaceholder"]" />
+                    <input type="search" name="q" placeholder="@L["Reconcile_SearchPlaceholder"]" />
                 </label>
                 <button type="submit">@L["Reconcile_Search"]</button>
             </form>
-            <div id="@($"results-{Model.Transaction.Id}")"></div>
+            <div id="@($"results-{Model.Transaction.Id}")">
+                @if (Model.Picker is not null)
+                {
+                    <partial name="_MemberPicker" model="Model.Picker" />
+                }
+            </div>
         </details>
     </td>
 </tr>

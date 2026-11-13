@@ -16,6 +16,7 @@ public sealed class PaymentReconciliationService(
     AsociaDbContext db,
     IFeeChargeService charges,
     IPaymentMatcher matcher,
+    MatchingWeights weights,
     TimeProvider time) : IPaymentReconciliationService
 {
     public Task ConfirmAsync(
@@ -83,8 +84,12 @@ public sealed class PaymentReconciliationService(
             foreach (var transaction in transactions)
             {
                 var effective = Discount(candidates, assigned);
-                var best = matcher.Suggest(transaction, effective).FirstOrDefault();
-                if (best is null || best.Score < minScore || best.FeeChargeIds.Count == 0)
+                var top = matcher.Suggest(transaction, effective).Take(2).ToList();
+                var best = top.FirstOrDefault();
+                if (best is null
+                    || best.Score < minScore
+                    || best.FeeChargeIds.Count == 0
+                    || !BulkConfirmationRules.IsDecisive(best, top.Skip(1).FirstOrDefault(), weights))
                 {
                     skipped++;
                     continue;
@@ -159,21 +164,26 @@ public sealed class PaymentReconciliationService(
                     ReconciliationErrorCode.TransactionNotFound,
                     $"No existe el movimiento {transactionId}.");
 
-            var paymentIds = await db.FeePayments
+            // Los pagos se quitan directamente en el DbContext: es la única
+            // vía legítima para pagos bancarios (solo para la conciliación).
+            // IFeeChargeService.RemovePaymentAsync los rechaza para que no
+            // se borren a mano desde la ficha de la deuda.
+            var removed = await db.FeePayments
+                .Include(p => p.FeeCharge)
                 .Where(p => p.BankTransactionId == transactionId)
-                .Select(p => p.Id)
                 .ToListAsync(token);
-            foreach (var paymentId in paymentIds)
-            {
-                await charges.RemovePaymentAsync(paymentId, token);
-            }
+            var memberIds = removed
+                .Select(p => p.FeeCharge!.MemberId)
+                .Distinct()
+                .ToList();
+            db.FeePayments.RemoveRange(removed);
 
-            // No borra los alias aprendidos: lo que la app ya sabe del
-            // ordenante sigue valiendo para la próxima vez.
             transaction.Status = BankTransactionStatus.Unreviewed;
             transaction.ReviewedByMemberId = null;
             transaction.ReviewedAtUtc = null;
             await db.SaveChangesAsync(token);
+
+            await ForgetUnusedAliasAsync(transaction, memberIds, token);
             return true;
         }, ct);
 
@@ -324,11 +334,57 @@ public sealed class PaymentReconciliationService(
                 .ToList(),
         }).ToList();
 
+    // Tras deshacer, el alias que produjo este movimiento se olvida si
+    // ningún otro movimiento Matched con pagos de deudas de ese socio lo
+    // produce: si el tesorero lo asigna a otro socio, la próxima vez ya no
+    // propone al anterior. Sin cambiar el esquema.
+    private async Task ForgetUnusedAliasAsync(
+        BankTransaction transaction,
+        List<int> memberIds,
+        CancellationToken ct)
+    {
+        var alias = PayerTextNormalizer.AliasText(transaction.Movement, transaction.Details);
+        if (alias.Length == 0 || memberIds.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var memberId in memberIds)
+        {
+            var others = await db.BankTransactions
+                .AsNoTracking()
+                .Where(t => t.Id != transaction.Id && t.Status == BankTransactionStatus.Matched)
+                .Where(t => db.FeePayments.Any(p =>
+                    p.BankTransactionId == t.Id && p.FeeCharge!.MemberId == memberId))
+                .Select(t => new { t.Movement, t.Details })
+                .ToListAsync(ct);
+            var stillUsed = others.Any(t =>
+                string.Equals(PayerTextNormalizer.AliasText(t.Movement, t.Details), alias, StringComparison.Ordinal));
+            if (stillUsed)
+            {
+                continue;
+            }
+
+            var row = await db.MemberPayerAliases
+                .FirstOrDefaultAsync(a => a.MemberId == memberId && a.Text == alias, ct);
+            if (row is not null)
+            {
+                db.MemberPayerAliases.Remove(row);
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
     // Guarda el texto del ordenante (sin tipos de movimiento ni conceptos)
     // como alias del socio, sin duplicados: la columna Text ya va en
     // minúsculas y el índice único es (MemberId, Text).
     private async Task LearnAliasAsync(int memberId, BankTransaction transaction, CancellationToken ct)
     {
+        if (!PayerTextNormalizer.IsWorthLearning(transaction.Movement, transaction.Details))
+        {
+            return;
+        }
+
         var alias = PayerTextNormalizer.AliasText(transaction.Movement, transaction.Details);
         if (alias.Length == 0 || alias.Length > 200)
         {

@@ -15,8 +15,11 @@ public sealed record PaymentCandidate(
 
 // Una propuesta del emparejador: como mucho 3 por movimiento, ordenadas
 // por puntuación. Solo propone: nunca asigna sola, ni con puntuación 1.
+// FuzzyNameOnly marca que el nombre solo coincide por erratas (distancia 1)
+// sin alias ni número de socio: sirve para no confirmar en masa.
 public sealed record PaymentSuggestion(
     int MemberId,
     IReadOnlyList<int> FeeChargeIds,
     double Score,
-    IReadOnlyList<MatchReason> Reasons);
+    IReadOnlyList<MatchReason> Reasons,
+    bool FuzzyNameOnly = false);

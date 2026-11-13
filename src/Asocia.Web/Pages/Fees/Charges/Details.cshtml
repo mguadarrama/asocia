@@ -47,6 +47,7 @@
     }
 
     <h2>@Model.L["Details_Payments_Title"]</h2>
+    <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
 
     @if (row.Charge.Payments.Count == 0)
     {
@@ -73,9 +74,18 @@
                         <td>@Model.L[$"Method_{payment.Method}"]</td>
                         <td>@payment.Notes</td>
                         <td>
-                            <form method="post" asp-page-handler="RemovePayment" asp-route-id="@row.Charge.Id" asp-route-paymentId="@payment.Id" onsubmit="return confirm('@Model.L["Details_Remove_Confirm"]');">
-                                <button type="submit">@Model.L["Action_RemovePayment"]</button>
-                            </form>
+                            @if (payment.BankTransactionId.HasValue)
+                            {
+                                <form method="post" asp-page-handler="UndoReconciliation" asp-route-id="@row.Charge.Id" asp-route-paymentId="@payment.Id" onsubmit="return confirm('@Model.L["Details_Remove_Confirm"]');">
+                                    <button type="submit">@Model.L["Details_Action_UndoReconciliation"]</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <form method="post" asp-page-handler="RemovePayment" asp-route-id="@row.Charge.Id" asp-route-paymentId="@payment.Id" onsubmit="return confirm('@Model.L["Details_Remove_Confirm"]');">
+                                    <button type="submit">@Model.L["Action_RemovePayment"]</button>
+                                </form>
+                            }
                         </td>
                     </tr>
                 }

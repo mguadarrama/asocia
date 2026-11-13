@@ -67,7 +67,6 @@ public sealed class CaixaBankXlsParser : IBankStatementParser
     {
         ArgumentNullException.ThrowIfNull(content);
 
-        var rows = new List<object?[]>();
         try
         {
             if (content.CanSeek)
@@ -76,12 +75,7 @@ public sealed class CaixaBankXlsParser : IBankStatementParser
             }
 
             using var reader = ExcelReaderFactory.CreateReader(content, new ExcelReaderConfiguration { LeaveOpen = true });
-            while (reader.Read())
-            {
-                var values = new object[reader.FieldCount];
-                reader.GetValues(values);
-                rows.Add(values);
-            }
+            return new CaixaBankRowParser().Parse(ReadRows(reader));
         }
         catch (Exception ex) when (ex is not BankStatementFormatException and not OutOfMemoryException)
         {
@@ -89,7 +83,26 @@ public sealed class CaixaBankXlsParser : IBankStatementParser
                 BankStatementErrorCode.NotRecognized,
                 "The file is not a readable .xls bank statement.");
         }
+    }
 
-        return new CaixaBankRowParser().Parse(rows);
+    // Lee fila a fila, sin materializar la hoja: para en el final lógico
+    // del extracto (primera fila vacía a partir de los movimientos), que es
+    // donde el RowParser dejaría de leer igualmente. El número de columnas
+    // y de movimientos lo limita el RowParser (Other si se supera).
+    private static IEnumerable<object?[]> ReadRows(IExcelDataReader reader)
+    {
+        var index = 0;
+        while (reader.Read())
+        {
+            var values = new object[reader.FieldCount];
+            reader.GetValues(values);
+            yield return values;
+            if (index >= 3 && CaixaBankRowParser.IsEmptyRow(values))
+            {
+                yield break;
+            }
+
+            index++;
+        }
     }
 }

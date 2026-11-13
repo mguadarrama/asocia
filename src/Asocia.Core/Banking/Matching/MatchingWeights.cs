@@ -25,6 +25,12 @@ namespace Asocia.Core.Banking.Matching;
 // - MinScore (0,25): corta el ruido, pero deja pasar un número de socio
 //   o un alias solos, que ya son pruebas suficientes para proponer.
 // - MaxSuggestions (3): la página muestra la mejor y despliega las otras.
+// - BulkMinMargin (0,15): en la confirmación masiva, la mejor sugerencia
+//   tiene que superar a la segunda por este margen. Dos conjeturas iguales
+//   (por ejemplo, dos homónimas con la misma puntuación) no se confirman
+//   solas: sería elegir al azar. Un alias aprendido sí desempata
+//   (BulkConfirmationRules): es conocimiento verificado por el tesorero,
+//   no una conjetura.
 public sealed class MatchingWeights
 {
     public double Alias { get; init; } = 0.60;
@@ -44,4 +50,6 @@ public sealed class MatchingWeights
     public double MinScore { get; init; } = 0.25;
 
     public int MaxSuggestions { get; init; } = 3;
+
+    public double BulkMinMargin { get; init; } = 0.15;
 }

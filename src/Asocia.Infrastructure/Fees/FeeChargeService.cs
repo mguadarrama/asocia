@@ -1,4 +1,5 @@
 using Asocia.Core.Fees;
+using Asocia.Infrastructure.Banking.Reconciliation;
 using Asocia.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -166,6 +167,14 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
         {
             var payment = await db.FeePayments.FirstOrDefaultAsync(p => p.Id == paymentId, token)
                 ?? throw new KeyNotFoundException($"No existe el pago {paymentId}.");
+
+            // Los pagos que llegaron por el banco no se borran sueltos: la
+            // única vía es deshacer la conciliación entera (UndoAsync en la
+            // tarea 032), que quita todos los pagos del movimiento.
+            if (payment.BankTransactionId.HasValue)
+            {
+                throw new BankPaymentRemovalException(payment.Id, payment.BankTransactionId.Value);
+            }
 
             db.FeePayments.Remove(payment);
             await db.SaveChangesAsync(token);

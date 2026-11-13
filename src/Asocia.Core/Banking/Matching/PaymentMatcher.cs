@@ -32,6 +32,7 @@ public sealed class PaymentMatcher(MatchingWeights weights) : IPaymentMatcher
 
         return suggestions
             .OrderByDescending(s => s.Score)
+            .ThenByDescending(s => s.Reasons.Contains(MatchReason.AliasMatch))
             .ThenBy(s => s.MemberId)
             .Take(_weights.MaxSuggestions)
             .ToList();
@@ -56,20 +57,22 @@ public sealed class PaymentMatcher(MatchingWeights weights) : IPaymentMatcher
         var reasons = new List<MatchReason>();
         double identity = 0;
 
-        var nameScore = NameScore(candidate, tokenSet);
+        var (nameScore, exactHits) = NameScore(candidate, tokenSet);
         if (nameScore >= _weights.NameThreshold)
         {
             reasons.Add(MatchReason.NameMatch);
             identity = Math.Max(identity, nameScore * _weights.Name);
         }
 
-        if (candidate.Aliases.Any(a => AliasMatches(a, significant)))
+        var aliasMatch = candidate.Aliases.Any(a => AliasMatches(a, significant));
+        if (aliasMatch)
         {
             reasons.Add(MatchReason.AliasMatch);
             identity = Math.Max(identity, _weights.Alias);
         }
 
-        if (numberedMembers.Contains(candidate.MemberNumber))
+        var numberMatch = numberedMembers.Contains(candidate.MemberNumber);
+        if (numberMatch)
         {
             reasons.Add(MatchReason.MemberNumberInText);
             identity += _weights.MemberNumber;
@@ -95,31 +98,39 @@ public sealed class PaymentMatcher(MatchingWeights weights) : IPaymentMatcher
             return null;
         }
 
-        return new PaymentSuggestion(candidate.MemberId, chargeIds, score, reasons);
+        // Solo erratas y sin alias ni número: la identidad es débil aunque
+        // la puntuación llegue al mínimo (BulkConfirmationRules la veta).
+        var fuzzyOnly = reasons.Contains(MatchReason.NameMatch)
+            && !aliasMatch
+            && !numberMatch
+            && exactHits == 0;
+        return new PaymentSuggestion(candidate.MemberId, chargeIds, score, reasons, fuzzyOnly);
     }
 
     // Parte del nombre y los apellidos que aparece en el texto. El nombre
     // de pila pesa casi la mitad: dos socios con los mismos apellidos no
     // empatan si el nombre solo coincide con uno. Se acepta una errata
     // (distancia 1) en tokens de 5 o más letras.
-    private double NameScore(PaymentCandidate candidate, HashSet<string> tokenSet)
+    private (double Score, int ExactHits) NameScore(PaymentCandidate candidate, HashSet<string> tokenSet)
     {
         var first = PayerTextNormalizer.Tokenize(candidate.FirstName);
         var last = PayerTextNormalizer.Tokenize(candidate.LastName);
-        var firstFrac = first.Count == 0 ? 1 : FractionFound(first, tokenSet);
-        var lastFrac = last.Count == 0 ? 1 : FractionFound(last, tokenSet);
-        return _weights.FirstNameShare * firstFrac + (1 - _weights.FirstNameShare) * lastFrac;
+        var (firstFrac, firstExact) = FractionFound(first, tokenSet);
+        var (lastFrac, lastExact) = FractionFound(last, tokenSet);
+        var score = _weights.FirstNameShare * firstFrac + (1 - _weights.FirstNameShare) * lastFrac;
+        return (score, firstExact + lastExact);
     }
 
-    private static double FractionFound(IReadOnlyList<string> wanted, HashSet<string> tokenSet)
+    private static (double Fraction, int Exact) FractionFound(IReadOnlyList<string> wanted, HashSet<string> tokenSet)
     {
         if (wanted.Count == 0)
         {
-            return 1;
+            return (1, 0);
         }
 
-        var found = wanted.Count(t => TokenMatches(t, tokenSet));
-        return (double)found / wanted.Count;
+        var exact = wanted.Count(tokenSet.Contains);
+        var found = exact + wanted.Count(t => !tokenSet.Contains(t) && TokenMatches(t, tokenSet));
+        return ((double)found / wanted.Count, exact);
     }
 
     private static bool TokenMatches(string wanted, HashSet<string> tokenSet)

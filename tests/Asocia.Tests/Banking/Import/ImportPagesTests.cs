@@ -95,6 +95,24 @@ public sealed class ImportPagesTests : IDisposable
         Assert.Equal(0, await CountImportsAsync(factory.Services));
     }
 
+    // Punto 6 de la revisión: un cuerpo de 7 MB supera el tope de negocio
+    // pero entra en los límites del servidor, así que llega al handler y
+    // muestra el error traducido (no una página 413 en blanco).
+    [Fact]
+    public async Task UploadSevenMegabytes_ShowsTranslatedTooBigError()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient();
+        var treasurerId = await AddMemberAsync(factory.Services, AppRole.Treasurer);
+
+        var response = await PostStatementAsync(client, "/Banking/Import", treasurerId, "moviments.xls", new byte[7 * 1024 * 1024]);
+
+        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+        Assert.Contains("no puede superar los 5 MB", html, StringComparison.Ordinal);
+        Assert.Equal(0, await CountImportsAsync(factory.Services));
+        Assert.Equal(0, await CountTransactionsAsync(factory.Services));
+    }
+
     [Fact]
     public async Task UploadBadExtension_ShowsError()
     {

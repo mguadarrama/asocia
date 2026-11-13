@@ -11,6 +11,9 @@ public static class PayerTextNormalizer
     private static readonly HashSet<string> Stopwords =
         new(MatchingStopwords.Words, StringComparer.Ordinal);
 
+    private static readonly HashSet<string> MovementWords =
+        new(MatchingStopwords.MovementWords, StringComparer.Ordinal);
+
     // Mayúsculas, sin acentos, con Ñ convertida en N.
     public static string Normalize(string text)
     {
@@ -66,6 +69,15 @@ public static class PayerTextNormalizer
     {
         var tokens = SignificantTokens(movement + " " + details);
         return string.Join(" ", tokens).ToLowerInvariant();
+    }
+
+    // Si vale la pena aprender el texto como alias: al menos dos palabras
+    // significativas y al menos una que no sea jerga del banco (no se
+    // aprenden "transferencia" ni apellidos sueltos como "vila").
+    public static bool IsWorthLearning(string movement, string details)
+    {
+        var tokens = SignificantTokens(movement + " " + details);
+        return tokens.Count >= 2 && tokens.Any(t => !MovementWords.Contains(t));
     }
 
     // Distancia de edición (Levenshtein) con tope: si supera max, devuelve
