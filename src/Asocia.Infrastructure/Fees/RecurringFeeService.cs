@@ -79,7 +79,7 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
         return new SuggestedMonth(planned.PeriodStart, chargeId, planned.PendingAmount);
     }
 
-    public async Task<IReadOnlyList<MonthOption>> GetMonthOptionsAsync(int memberId, DateOnly today, CancellationToken ct = default)
+    public async Task<IReadOnlyList<MonthOption>> GetMonthOptionsAsync(int memberId, DateOnly bookingDate, CancellationToken ct = default)
     {
         // No genera cargos: quien llama ya lo ha hecho una vez por petición
         // (la página) o se crean al confirmar. Los meses sin cargo salen
@@ -90,7 +90,9 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
         return RecurringFeePlanner.Options(
             charges.Select(c => new MonthlyChargeInput(c.PeriodStart!.Value, c.Charge.Id, c.Charge.Amount, c.Pending)).ToList(),
             member.RecurringFeeAmount ?? feeType.DefaultAmount,
-            today);
+            bookingDate,
+            feeType.EarlyPaymentDays,
+            member.JoinedOn);
     }
 
     public async Task<IReadOnlyList<int>> OrderChargesForAmountAsync(

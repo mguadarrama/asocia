@@ -96,21 +96,105 @@ public sealed class RecurringFeePlannerTests
         Assert.Equal([150, 150], plan.Select(p => p.PayAmount));
     }
 
-    // Opciones: pendientes más los 2 meses siguientes (con Exists=false si
-    // no hay cargo).
+    // Opciones: mes de referencia (noviembre) y los 6 anteriores.
     [Fact]
-    public void Options_PendingPlusTwoFuture()
+    public void Options_November_IncludesMayToNovember()
     {
         var charges = new List<MonthlyChargeInput>
         {
-            new(new DateOnly(2027, 1, 1), 11, 150, 0),
-            new(new DateOnly(2027, 2, 1), 12, 150, 60),
+            new(new DateOnly(2027, 5, 1), 11, 60, 60),
+            new(new DateOnly(2027, 11, 1), 12, 60, 60),
         };
 
-        var options = RecurringFeePlanner.Options(charges, 150, new DateOnly(2027, 4, 1));
+        var options = RecurringFeePlanner.Options(
+            charges, 60, new DateOnly(2027, 11, 15), 5, new DateOnly(2027, 1, 10));
 
         Assert.Equal(
-            [(new DateOnly(2027, 2, 1), true), (new DateOnly(2027, 3, 1), false), (new DateOnly(2027, 4, 1), false)],
-            options.Select(o => (o.PeriodStart, o.Exists)));
+            [
+                new DateOnly(2027, 5, 1), new DateOnly(2027, 6, 1), new DateOnly(2027, 7, 1),
+                new DateOnly(2027, 8, 1), new DateOnly(2027, 9, 1), new DateOnly(2027, 10, 1),
+                new DateOnly(2027, 11, 1),
+            ],
+            options.Select(o => o.PeriodStart));
+    }
+
+    // Alta en septiembre: sin meses anteriores a septiembre.
+    [Fact]
+    public void Options_JoinedSeptember_HasNoEarlierMonths()
+    {
+        var options = RecurringFeePlanner.Options(
+            [], 60, new DateOnly(2027, 11, 15), 5, new DateOnly(2027, 9, 5));
+
+        Assert.Equal(
+            [new DateOnly(2027, 9, 1), new DateOnly(2027, 10, 1), new DateOnly(2027, 11, 1)],
+            options.Select(o => o.PeriodStart));
+    }
+
+    // Un pendiente de hace 10 meses aparece aunque quede fuera de la ventana.
+    [Fact]
+    public void Options_OldPending_IsIncluded()
+    {
+        var charges = new List<MonthlyChargeInput>
+        {
+            new(new DateOnly(2027, 1, 1), 11, 60, 60),
+            new(new DateOnly(2027, 11, 1), 12, 60, 60),
+        };
+
+        var options = RecurringFeePlanner.Options(
+            charges, 60, new DateOnly(2027, 11, 15), 5, new DateOnly(2026, 12, 1));
+
+        Assert.Contains(new DateOnly(2027, 1, 1), options.Select(o => o.PeriodStart));
+        Assert.Contains(new DateOnly(2027, 11, 1), options.Select(o => o.PeriodStart));
+    }
+
+    // Un mes pagado sale en la lista (la vista lo deshabilita).
+    [Fact]
+    public void Options_PaidMonth_IsIncludedAsPaid()
+    {
+        var charges = new List<MonthlyChargeInput>
+        {
+            new(new DateOnly(2027, 10, 1), 11, 60, 0),
+            new(new DateOnly(2027, 11, 1), 12, 60, 60),
+        };
+
+        var options = RecurringFeePlanner.Options(
+            charges, 60, new DateOnly(2027, 11, 15), 5, new DateOnly(2027, 1, 10));
+
+        var october = options.Single(o => o.PeriodStart == new DateOnly(2027, 10, 1));
+        Assert.True(october.Exists);
+        Assert.Equal(0, october.Pending);
+    }
+
+    // Sin futuros, salvo la excepción del sugerido posterior.
+    [Fact]
+    public void Options_NoFutureMonths_UnlessSuggested()
+    {
+        var charges = new List<MonthlyChargeInput>
+        {
+            new(new DateOnly(2027, 10, 1), 11, 60, 60),
+            new(new DateOnly(2027, 11, 1), 12, 60, 60),
+        };
+
+        var options = RecurringFeePlanner.Options(
+            charges, 60, new DateOnly(2027, 11, 15), 5, new DateOnly(2027, 1, 10));
+
+        Assert.All(options, o => Assert.True(o.PeriodStart <= new DateOnly(2027, 11, 1)));
+    }
+
+    // Todo pagado: el sugerido posterior se incluye aunque sea futuro.
+    [Fact]
+    public void Options_AllPaid_IncludesSuggestedFutureMonth()
+    {
+        var charges = new List<MonthlyChargeInput>
+        {
+            new(new DateOnly(2027, 10, 1), 11, 60, 0),
+            new(new DateOnly(2027, 11, 1), 12, 60, 0),
+        };
+
+        var options = RecurringFeePlanner.Options(
+            charges, 60, new DateOnly(2027, 11, 15), 5, new DateOnly(2027, 1, 10));
+
+        Assert.Contains(new DateOnly(2027, 12, 1), options.Select(o => o.PeriodStart));
+        Assert.All(options, o => Assert.True(o.PeriodStart <= new DateOnly(2027, 12, 1)));
     }
 }
