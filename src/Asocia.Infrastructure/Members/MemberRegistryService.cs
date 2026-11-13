@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using Asocia.Core.Fees;
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
 using Asocia.Infrastructure.Persistence;
@@ -13,8 +14,13 @@ namespace Asocia.Infrastructure.Members;
 public sealed class MemberRegistryService(
     AsociaDbContext db,
     TimeProvider time,
-    IRoleAssignmentService roles) : IMemberRegistryService
+    IRoleAssignmentService roles,
+    IFeeChargeService fees) : IMemberRegistryService
 {
+    // Motivo con el que quedan anulados los meses de cuota posteriores a
+    // una baja que se adelanta.
+    private const string CancelledAfterLeaveReason = "Posterior a la baja";
+
     public async Task<Member> CreateAsync(Member member, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(member);
@@ -184,6 +190,49 @@ public sealed class MemberRegistryService(
         });
         await db.SaveChangesAsync(ct);
         return null;
+    }
+
+    public async Task UpdateLeaveAsync(int memberId, DateOnly leftOn, LeaveReason reason, CancellationToken ct = default)
+    {
+        var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
+            ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
+
+        if (member.IsActive)
+        {
+            throw new MemberValidationException([new(nameof(Member.LeftOn), MemberRuleCode.AlreadyActive)]);
+        }
+
+        // La baja corregida no puede empezar antes del alta. Es la misma
+        // regla (y el mismo codigo) que se usa al dar de baja.
+        if (leftOn < member.JoinedOn)
+        {
+            throw new MemberValidationException([new(nameof(Member.LeftOn), MemberRuleCode.LeftBeforeJoined)]);
+        }
+
+        var previousLeftOn = member.LeftOn!.Value;
+        var now = time.GetUtcNow().UtcDateTime;
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        member.LeftOn = leftOn;
+        member.LeaveReason = reason;
+        member.UpdatedAtUtc = now;
+
+        db.MemberHistoryEntries.Add(new MemberHistoryEntry
+        {
+            MemberId = member.Id,
+            OccurredAtUtc = now,
+            Kind = MemberHistoryKind.LeaveUpdated,
+            Details = $"{FormatDate(previousLeftOn)} → {FormatDate(leftOn)}; {reason}",
+        });
+
+        // Al adelantar la baja, los meses que ya no le tocan se anulan. Los
+        // que tienen algun pago se dejan como estan: el dinero ya entro y
+        // anular el cargo descuadraria la caja.
+        await CancelMonthlyChargesAfterLeaveAsync(member, leftOn, ct);
+
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
     }
 
     public async Task RejoinAsync(int memberId, DateOnly joinedOn, CancellationToken ct = default)
@@ -377,6 +426,33 @@ public sealed class MemberRegistryService(
         await transaction.CommitAsync(ct);
         return preview.ValidRows.Count;
     }
+
+    private async Task CancelMonthlyChargesAfterLeaveAsync(Member member, DateOnly leftOn, CancellationToken ct)
+    {
+        if (member.RecurringFeeTypeId is not { } feeTypeId)
+        {
+            return;
+        }
+
+        var firstOfLeaveMonth = new DateOnly(leftOn.Year, leftOn.Month, 1);
+        var chargeIds = await db.FeeCharges
+            .Where(c => c.MemberId == member.Id
+                && c.FeeTypeId == feeTypeId
+                && c.PeriodStart != null
+                && c.PeriodStart > firstOfLeaveMonth
+                && c.CancelledAtUtc == null
+                && !c.Payments.Any())
+            .Select(c => c.Id)
+            .ToListAsync(ct);
+
+        foreach (var chargeId in chargeIds)
+        {
+            await fees.CancelAsync(chargeId, CancelledAfterLeaveReason, ct);
+        }
+    }
+
+    private static string FormatDate(DateOnly date) =>
+        date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private DateOnly Today() => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
 

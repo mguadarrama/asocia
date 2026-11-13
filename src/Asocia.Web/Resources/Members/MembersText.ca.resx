@@ -76,6 +76,9 @@
   <data name="Title_Leave" xml:space="preserve">
     <value>Baixa de soci</value>
   </data>
+  <data name="Title_EditLeave" xml:space="preserve">
+    <value>Canviar la baixa</value>
+  </data>
   <data name="Title_Rejoin" xml:space="preserve">
     <value>Reingrés de soci</value>
   </data>
@@ -124,6 +127,9 @@
   <data name="Column_Phone" xml:space="preserve">
     <value>Telèfon</value>
   </data>
+  <data name="Column_LeftOn" xml:space="preserve">
+    <value>Baixa</value>
+  </data>
   <data name="Column_Status" xml:space="preserve">
     <value>Estat</value>
   </data>
@@ -150,6 +156,9 @@
   </data>
   <data name="Action_Leave" xml:space="preserve">
     <value>Donar de baixa</value>
+  </data>
+  <data name="Action_EditLeave" xml:space="preserve">
+    <value>Canviar la baixa</value>
   </data>
   <data name="Action_Rejoin" xml:space="preserve">
     <value>Reingressar</value>
@@ -208,6 +217,9 @@
   <data name="Leave_ImmediateInfo" xml:space="preserve">
     <value>La baixa té efecte immediat: des que es confirma, el soci deixa d'estar actiu, encara que la data que escriguis es desa com a dada.</value>
   </data>
+  <data name="EditLeave_Info" xml:space="preserve">
+    <value>Els mesos de quota posteriors sense pagaments s'anul·len en avançar la baixa.</value>
+  </data>
   <data name="Field_JoinedOn" xml:space="preserve">
     <value>Data d'alta</value>
   </data>
@@ -252,6 +264,9 @@
   </data>
   <data name="History_Left" xml:space="preserve">
     <value>Baixa</value>
+  </data>
+  <data name="History_LeaveUpdated" xml:space="preserve">
+    <value>Baixa modificada</value>
   </data>
   <data name="History_Rejoined" xml:space="preserve">
     <value>Reingrés</value>

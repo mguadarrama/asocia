@@ -1,0 +1,33 @@
+@page "{id:int}"
+@using Microsoft.Extensions.Localization
+@using Asocia.Core.Members
+@using Asocia.Web.Resources.Members
+@model Asocia.Web.Pages.Members.EditLeaveModel
+@inject IStringLocalizer<MembersText> L
+@{
+    ViewData["Title"] = L["Title_EditLeave"];
+}
+<h1>@L["Title_EditLeave"] — @Model.Member?.FullName</h1>
+
+<form method="post">
+    <div asp-validation-summary="ModelOnly"></div>
+    <div>
+        <label asp-for="LeftOn">@L["Field_LeftOn"]</label>
+        <input asp-for="LeftOn" type="date" />
+        <span asp-validation-for="LeftOn"></span>
+    </div>
+    <p>@L["EditLeave_Info"]</p>
+    <div>
+        <label asp-for="LeaveReason">@L["Field_LeaveReason"]</label>
+        <select asp-for="LeaveReason">
+            <option value=""></option>
+            @foreach (var reason in Enum.GetValues<LeaveReason>())
+            {
+                <option value="@reason">@L[$"LeaveReason_{reason}"]</option>
+            }
+        </select>
+        <span asp-validation-for="LeaveReason"></span>
+    </div>
+    <button type="submit">@L["Action_Save"]</button>
+    <a asp-page="Details" asp-route-id="@RouteData.Values["id"]">@L["Action_Cancel"]</a>
+</form>

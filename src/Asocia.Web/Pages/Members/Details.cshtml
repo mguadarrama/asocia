@@ -56,7 +56,14 @@ else
         <dt>@L["Field_JoinedOn"]</dt>
         <dd>@Model.Member.JoinedOn.ToString("d")</dd>
         <dt>@L["Field_LeftOn"]</dt>
-        <dd>@(Model.Member.LeftOn?.ToString("d") ?? "—")</dd>
+        <dd>
+            @(Model.Member.LeftOn?.ToString("d") ?? "—")
+            @if (canManage && Model.Member.LeftOn.HasValue)
+            {
+                <text> · </text>
+                <a asp-page="EditLeave" asp-route-id="@Model.Member.Id">@L["Action_EditLeave"]</a>
+            }
+        </dd>
         @if (Model.Member.LeftOn.HasValue)
         {
             <dt>@L["Field_LeaveReason"]</dt>

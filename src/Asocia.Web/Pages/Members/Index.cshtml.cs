@@ -41,6 +41,9 @@ public sealed class IndexModel(
 
     public int TotalPages { get; private set; }
 
+    // La columna «Baja» solo tiene sentido al mirar socios de baja o todos.
+    public bool ShowLeaveColumn { get; private set; }
+
     public string? InviteResultMessage { get; private set; }
 
     public IStringLocalizer<MembersText> Text => text;
@@ -52,6 +55,8 @@ public sealed class IndexModel(
             PageNumber = 1;
         }
 
+        var status = NormalizedStatus();
+        ShowLeaveColumn = status is "left" or "all";
         var query = ApplyFilters();
         TotalCount = await query.CountAsync(ct);
         TotalPages = Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
@@ -65,10 +70,15 @@ public sealed class IndexModel(
         // natural (dígitos como números, sin alias al final y luego por
         // nombre) y se pagina después. Rápido incluso con 500 socios.
         var keys = await query
-            .Select(m => new MemberKey(m.Id, m.Alias, m.FirstName, m.LastName))
+            .Select(m => new MemberKey(m.Id, m.Alias, m.FirstName, m.LastName, m.LeftOn))
             .ToListAsync(ct);
-        var pageIds = keys
-            .OrderBy(k => k.Alias is null)
+
+        // Con el filtro «De baja» manda la fecha de baja, de la mas
+        // reciente a la mas antigua; despues, el orden normal.
+        var pageIds = (status == "left"
+                ? keys.OrderByDescending(k => k.LeftOn)
+                : keys.OrderBy(k => k.Alias is null))
+            .ThenBy(k => k.Alias is null)
             .ThenBy(k => k.Alias, NaturalStringComparer.Instance)
             .ThenBy(k => k.FirstName, StringComparer.Ordinal)
             .ThenBy(k => k.LastName, StringComparer.Ordinal)
@@ -157,7 +167,8 @@ public sealed class IndexModel(
         return File(bytes, "text/csv; charset=utf-8", "socios-ejemplo.csv");
     }
 
-    private sealed record MemberKey(int Id, string? Alias, string FirstName, string LastName);
+    private sealed record MemberKey(
+        int Id, string? Alias, string FirstName, string LastName, DateOnly? LeftOn);
 
     private IQueryable<Member> ApplyFilters()
     {
