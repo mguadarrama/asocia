@@ -115,8 +115,14 @@
   <data name="Column_Name" xml:space="preserve">
     <value>Nom</value>
   </data>
+  <data name="Column_Alias" xml:space="preserve">
+    <value>Àlies</value>
+  </data>
   <data name="Column_Email" xml:space="preserve">
     <value>Correu electrònic</value>
+  </data>
+  <data name="Column_Phone" xml:space="preserve">
+    <value>Telèfon</value>
   </data>
   <data name="Column_Status" xml:space="preserve">
     <value>Estat</value>

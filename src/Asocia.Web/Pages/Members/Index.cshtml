@@ -58,14 +58,14 @@
 }
 else
 {
+    <div class="table-scroll">
     <table>
         <thead>
             <tr>
-                <th>@L["Column_Number"]</th>
+                <th>@L["Column_Alias"]</th>
                 <th>@L["Column_Name"]</th>
                 <th>@L["Column_Email"]</th>
-                <th>@L["Column_Status"]</th>
-                <th>@L["Column_JoinedOn"]</th>
+                <th>@L["Column_Phone"]</th>
                 <th>@L["Column_Actions"]</th>
             </tr>
         </thead>
@@ -73,14 +73,10 @@ else
             @foreach (var m in Model.Members)
             {
                 <tr>
-                    <td>@m.MemberNumber</td>
-                    <td>@m.FullName@if (!string.IsNullOrEmpty(m.Alias))
-                    {
-                        <text> (@m.Alias)</text>
-                    }</td>
+                    <td>@m.Alias</td>
+                    <td><a asp-page="Details" asp-route-id="@m.Id">@m.FullName</a></td>
                     <td>@m.Email</td>
-                    <td>@(m.IsActive ? L["Status_Active"] : L["Status_Left"])</td>
-                    <td>@m.JoinedOn.ToString("d")</td>
+                    <td>@m.Phone</td>
                     <td>
                         <a asp-page="Details" asp-route-id="@m.Id">@L["Action_Details"]</a>
                         @if (canManage)
@@ -93,6 +89,7 @@ else
             }
         </tbody>
     </table>
+    </div>
 
     <nav aria-label="pager">
         @if (Model.PageNumber > 1)
