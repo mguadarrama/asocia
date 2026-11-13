@@ -62,6 +62,7 @@ public sealed class ReconcileModel(
         int memberId,
         int[] chargeIds,
         bool learnAlias,
+        bool allowOverpayment,
         string? minScore,
         CancellationToken ct)
     {
@@ -74,14 +75,16 @@ public sealed class ReconcileModel(
         try
         {
             await reconciliation.ConfirmAsync(
-                transactionId, memberId, chargeIds, learnAlias, reviewer.Value, ct);
+                transactionId, memberId, chargeIds, learnAlias, reviewer.Value, allowOverpayment, ct);
         }
-        catch (Exception ex) when (ex is KeyNotFoundException
+        catch (Exception ex) when (ex is ReconciliationException
             || ex is FeeOverpaymentException
+            || ex is KeyNotFoundException
             || ex is InvalidOperationException
             || ex is ArgumentException)
         {
-            return await ConfirmFailedAsync(transactionId, accountId, minScore, FriendlyConfirmError(ex), ct);
+            return await ConfirmFailedAsync(
+                transactionId, accountId, memberId, chargeIds, learnAlias, minScore, ex, ct);
         }
 
         if (IsHtmx())
@@ -110,9 +113,11 @@ public sealed class ReconcileModel(
         {
             await reconciliation.MarkNotAFeeAsync(transactionId, reviewer.Value, ct);
         }
-        catch (Exception ex) when (ex is KeyNotFoundException || ex is InvalidOperationException)
+        catch (Exception ex) when (ex is ReconciliationException
+            || ex is KeyNotFoundException
+            || ex is InvalidOperationException)
         {
-            return await ConfirmFailedAsync(transactionId, accountId, minScore, ex.Message, ct);
+            return await ConfirmFailedAsync(transactionId, accountId, null, [], false, minScore, ex, ct);
         }
 
         if (IsHtmx())
@@ -142,9 +147,11 @@ public sealed class ReconcileModel(
         {
             await reconciliation.IgnoreAsync(transactionId, reviewer.Value, ct);
         }
-        catch (Exception ex) when (ex is KeyNotFoundException || ex is InvalidOperationException)
+        catch (Exception ex) when (ex is ReconciliationException
+            || ex is KeyNotFoundException
+            || ex is InvalidOperationException)
         {
-            return await ConfirmFailedAsync(transactionId, accountId, minScore, ex.Message, ct);
+            return await ConfirmFailedAsync(transactionId, accountId, null, [], false, minScore, ex, ct);
         }
 
         if (IsHtmx())
@@ -168,9 +175,11 @@ public sealed class ReconcileModel(
         {
             await reconciliation.UndoAsync(transactionId, ct);
         }
-        catch (Exception ex) when (ex is KeyNotFoundException || ex is InvalidOperationException)
+        catch (Exception ex) when (ex is ReconciliationException
+            || ex is KeyNotFoundException
+            || ex is InvalidOperationException)
         {
-            return await ConfirmFailedAsync(transactionId, accountId, minScore, ex.Message, ct);
+            return await ConfirmFailedAsync(transactionId, accountId, null, [], false, minScore, ex, ct);
         }
 
         if (IsHtmx())
@@ -208,18 +217,18 @@ public sealed class ReconcileModel(
 
         try
         {
-            var confirmed = await reconciliation.ConfirmAllAsync(
+            var result = await reconciliation.ConfirmAllAsync(
                 AccountId.Value, MinScore, reviewer.Value, ct);
             StatusMessage = string.Format(
-                localizer["Reconcile_ConfirmAll_Done"], confirmed);
+                localizer["Reconcile_ConfirmAll_Done"], result.Confirmed, result.Skipped);
         }
-        catch (Exception ex) when (ex is KeyNotFoundException
+        catch (Exception ex) when (ex is ReconciliationException
             || ex is FeeOverpaymentException
+            || ex is KeyNotFoundException
             || ex is InvalidOperationException
             || ex is ArgumentException)
         {
-            ErrorMessage = string.Format(
-                localizer["Error_Confirm_Failed"], FriendlyConfirmError(ex));
+            ErrorMessage = string.Format(localizer["Error_Confirm_Failed"], FriendlyConfirmError(ex));
         }
 
         return RedirectToPage(new { accountId = AccountId, minScore = FormatMinScore(MinScore) });
@@ -347,39 +356,130 @@ public sealed class ReconcileModel(
         return new DoneRow(transaction.Id, transaction.Status, memberName, concepts);
     }
 
+    // Cada código de error tiene su texto en BankingText: nunca se enseña
+    // ex.Message (castellano del servicio). El pago de más, además, ofrece
+    // reintentar aceptándolo en la última deuda (BuildRetryAsync).
     private string FriendlyConfirmError(Exception ex) => ex switch
     {
-        FeeOverpaymentException over =>
-        string.Format(
+        ReconciliationException rex => rex.Code switch
+        {
+            ReconciliationErrorCode.TransactionAlreadyReviewed => localizer["Reconcile_Error_AlreadyReviewed"],
+            ReconciliationErrorCode.TransactionNotIncome => localizer["Reconcile_Error_NotIncome"],
+            ReconciliationErrorCode.ChargeOfAnotherMember => localizer["Reconcile_Error_NotMemberDebt"],
+            ReconciliationErrorCode.ChargeCancelled => localizer["Reconcile_Error_CancelledDebt"],
+            ReconciliationErrorCode.ChargeAlreadyPaid => localizer["Reconcile_Error_PaidDebt"],
+            ReconciliationErrorCode.ChargesExceedAmount => localizer["Reconcile_Error_TooManyDebts"],
+            ReconciliationErrorCode.NoChargesGiven => localizer["Reconcile_Error_NoDebts"],
+            _ => localizer["Reconcile_Error_NotFound"],
+        },
+        FeeOverpaymentException over => string.Format(
             localizer["Error_Overpayment_Remaining"],
             ChargePresentation.Money(over.Attempted - over.Pending)),
-        _ => ex.Message,
+        KeyNotFoundException => localizer["Reconcile_Error_NotFound"],
+        _ => localizer["Reconcile_Error_Unexpected"],
     };
 
     private async Task<IActionResult> ConfirmFailedAsync(
         int transactionId,
         int? accountId,
+        int? memberId,
+        int[] chargeIds,
+        bool learnAlias,
         string? minScore,
-        string error,
+        Exception error,
         CancellationToken ct)
     {
-        if (IsHtmx())
+        MinScore = ParseMinScore(minScore);
+        await LoadAsync(accountId, ct);
+        var failed = Rows.FirstOrDefault(r => r.Transaction.Id == transactionId);
+        if (failed is null)
         {
-            // Sin recarga no hay a dónde redirigir: se devuelve la fila con
-            // el error visible.
-            MinScore = ParseMinScore(minScore);
-            await LoadAsync(accountId, ct);
-            var failed = Rows.FirstOrDefault(r => r.Transaction.Id == transactionId);
-            if (failed is null)
+            // El movimiento ya no está pendiente: doble envío tras confirmar
+            // (o ya revisado por otro lado). Se enseña su estado en lugar
+            // de un 400.
+            var already = await LoadDoneAsync(transactionId, ct);
+            if (already.Status == BankTransactionStatus.Unreviewed)
             {
                 return BadRequest();
             }
 
-            return Partial("_ReconcileRow", failed with { Error = error });
+            var done = already with
+            {
+                AccountId = accountId,
+                MinScore = MinScore,
+            };
+            if (IsHtmx())
+            {
+                return Partial("_ReconcileDone", done);
+            }
+
+            return RedirectToPage(new { accountId, minScore = FormatMinScore(MinScore) });
         }
 
-        ErrorMessage = string.Format(localizer["Error_Confirm_Failed"], error);
-        return RedirectToPage(new { accountId, minScore = FormatMinScore(ParseMinScore(minScore)) });
+        // Con recarga y sin ella se devuelve la fila con el error visible;
+        // el pago de más, además, trae el formulario de reintento (con los
+        // mismos socio y deudas) para que funcione también sin JavaScript.
+        OverpaymentRetry? retry = null;
+        if (error is FeeOverpaymentException over && memberId.HasValue)
+        {
+            retry = await BuildRetryAsync(
+                memberId.Value, chargeIds, learnAlias, over.Attempted - over.Pending, ct);
+        }
+
+        var message = string.Format(
+            localizer["Error_Confirm_Failed"], FriendlyConfirmError(error));
+        if (IsHtmx())
+        {
+            return Partial("_ReconcileRow", failed with { Error = message, Retry = retry });
+        }
+
+        Rows[Rows.IndexOf(failed)] = failed with { Error = message, Retry = retry };
+        return Page();
+    }
+
+    // Datos del reintento con pago de más: socio y deudas elegidos (con sus
+    // conceptos y pendientes actuales) para reenviarlos tal cual.
+    private async Task<OverpaymentRetry?> BuildRetryAsync(
+        int memberId,
+        int[] chargeIds,
+        bool learnAlias,
+        decimal remaining,
+        CancellationToken ct)
+    {
+        var member = await db.Members
+            .AsNoTracking()
+            .FirstOrDefaultAsync(m => m.Id == memberId, ct);
+        if (member is null || chargeIds.Length == 0)
+        {
+            return null;
+        }
+
+        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var charges = await db.FeeCharges
+            .AsNoTracking()
+            .Include(c => c.Payments)
+            .Where(c => chargeIds.Contains(c.Id))
+            .ToListAsync(ct);
+        var options = chargeIds
+            .Select(id => charges.FirstOrDefault(c => c.Id == id))
+            .Where(c => c is not null)
+            .Select(c =>
+            {
+                var state = FeeChargeStatusCalculator.Compute(c!, c!.Payments, today);
+                return new DebtOption(c!.Id, c.Concept, state.PendingAmount);
+            })
+            .ToList();
+        if (options.Count == 0)
+        {
+            return null;
+        }
+
+        return new OverpaymentRetry(
+            memberId,
+            $"{member.FirstName} {member.LastName}".Trim(),
+            options,
+            remaining,
+            learnAlias);
     }
 
     private bool IsHtmx() =>
@@ -448,8 +548,15 @@ public sealed class ReconcileModel(
         List<SuggestionRow> Suggestions,
         int? AccountId,
         double MinScore,
-        string? Error = null);
+        string? Error = null,
+        OverpaymentRetry? Retry = null);
 
+    public sealed record OverpaymentRetry(
+        int MemberId,
+        string MemberName,
+        List<DebtOption> Charges,
+        decimal Remaining,
+        bool LearnAlias);
     public sealed record DoneRow(
         int TransactionId,
         BankTransactionStatus Status,

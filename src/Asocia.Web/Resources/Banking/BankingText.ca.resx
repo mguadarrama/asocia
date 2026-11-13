@@ -359,7 +359,7 @@
     <value>Se confirmaran {0} ingressos. Continuar?</value>
   </data>
   <data name="Reconcile_ConfirmAll_Done" xml:space="preserve">
-    <value>S'han confirmat {0} ingressos.</value>
+    <value>S'han confirmat {0} ingressos i se n'han saltat {1}.</value>
   </data>
   <data name="Reconcile_MinScore" xml:space="preserve">
     <value>Puntuació mínima</value>
@@ -402,6 +402,36 @@
   </data>
   <data name="Reason_AmountMatchesSumOfCharges" xml:space="preserve">
     <value>Import igual a la suma</value>
+  </data>
+  <data name="Reconcile_AllowOverpayment" xml:space="preserve">
+    <value>Acceptar el pagament de més en l'últim deute</value>
+  </data>
+  <data name="Reconcile_Error_AlreadyReviewed" xml:space="preserve">
+    <value>El moviment ja està revisat.</value>
+  </data>
+  <data name="Reconcile_Error_NotIncome" xml:space="preserve">
+    <value>El moviment no és un ingrés i no es pot assignar.</value>
+  </data>
+  <data name="Reconcile_Error_NotMemberDebt" xml:space="preserve">
+    <value>Un dels deutes no és d'aquest soci.</value>
+  </data>
+  <data name="Reconcile_Error_CancelledDebt" xml:space="preserve">
+    <value>Un dels deutes està anul·lat.</value>
+  </data>
+  <data name="Reconcile_Error_PaidDebt" xml:space="preserve">
+    <value>Un dels deutes ja està pagat.</value>
+  </data>
+  <data name="Reconcile_Error_TooManyDebts" xml:space="preserve">
+    <value>L'import no dóna per a tants deutes: sobren deutes a la llista.</value>
+  </data>
+  <data name="Reconcile_Error_NotFound" xml:space="preserve">
+    <value>No existeix el moviment, el soci o el deute.</value>
+  </data>
+  <data name="Reconcile_Error_NoDebts" xml:space="preserve">
+    <value>Cal indicar com a mínim un deute per assignar l'ingrés.</value>
+  </data>
+  <data name="Reconcile_Error_Unexpected" xml:space="preserve">
+    <value>No s'ha pogut revisar el moviment.</value>
   </data>
   <data name="Error_Confirm_Failed" xml:space="preserve">
     <value>No s'ha pogut confirmar: {0}</value>

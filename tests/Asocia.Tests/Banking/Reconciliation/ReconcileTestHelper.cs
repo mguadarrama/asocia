@@ -11,9 +11,16 @@ public static class ReconcileTestHelper
         HttpClient client,
         int memberId,
         string url,
-        List<KeyValuePair<string, string?>> fields)
+        List<KeyValuePair<string, string?>> fields,
+        string? culture = null)
     {
-        var html = await MembersTestHelper.GetStringAsync(client, memberId, url.Split('?')[0]);
+        var get = MembersTestHelper.Authed(HttpMethod.Get, url.Split('?')[0], memberId);
+        if (culture is not null)
+        {
+            get.Headers.Add("Cookie", $".AspNetCore.Culture=c={culture}|uic={culture}");
+        }
+
+        var html = await MembersTestHelper.ReadHtmlAsync(await client.SendAsync(get));
         var token = MembersTestHelper.ExtractAntiforgeryToken(html);
         var body = new List<KeyValuePair<string, string?>>(fields)
         {
@@ -24,6 +31,11 @@ public static class ReconcileTestHelper
         var post = MembersTestHelper.Authed(HttpMethod.Post, url, memberId);
         post.Content = content;
         post.Headers.Add("HX-Request", "true");
+        if (culture is not null)
+        {
+            post.Headers.Add("Cookie", $".AspNetCore.Culture=c={culture}|uic={culture}");
+        }
+
         return await client.SendAsync(post);
     }
 }

@@ -15,7 +15,33 @@
     <td>
         @if (Model.Error is not null)
         {
-            <p role="alert">@string.Format(L["Error_Confirm_Failed"], Model.Error)</p>
+            <p role="alert">@Model.Error</p>
+        }
+        @if (Model.Retry is not null)
+        {
+            <form method="post" asp-page-handler="Confirm"
+                  hx-post="@Url.Page("/Banking/Reconcile", "Confirm")"
+                  hx-target="@($"#{rowId}")" hx-swap="outerHTML">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="transactionId" value="@Model.Transaction.Id" />
+                <input type="hidden" name="accountId" value="@Model.AccountId" />
+                <input type="hidden" name="memberId" value="@Model.Retry.MemberId" />
+                @foreach (var chargeId in Model.Retry.Charges.Select(c => c.ChargeId))
+                {
+                    <input type="hidden" name="chargeIds" value="@chargeId" />
+                }
+                <input type="hidden" name="minScore" value="@Model.MinScore.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" />
+                <label>
+                    <input type="checkbox" name="allowOverpayment" value="true" />
+                    @L["Reconcile_AllowOverpayment"]
+                </label>
+                <label>
+                    <input type="checkbox" name="learnAlias" value="true" checked="@Model.Retry.LearnAlias" />
+                    @L["Reconcile_LearnAlias"]
+                </label>
+                <button type="submit">@L["Reconcile_Action_Confirm"]: @Model.Retry.MemberName ·
+                    @string.Join(", ", Model.Retry.Charges.Select(c => c.Concept))</button>
+            </form>
         }
         @if (best is null)
         {

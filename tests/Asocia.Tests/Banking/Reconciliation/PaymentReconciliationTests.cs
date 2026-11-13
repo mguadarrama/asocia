@@ -149,7 +149,7 @@ public sealed class PaymentReconciliationTests : IDisposable
         using (var scope = factory.Services.CreateScope())
         {
             var service = Resolve(scope.ServiceProvider);
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            await Assert.ThrowsAnyAsync<InvalidOperationException>(() =>
                 service.ConfirmAsync(transactionId, memberId, [firstId, secondId], learnAlias: false, treasurerId));
         }
 
@@ -178,9 +178,9 @@ public sealed class PaymentReconciliationTests : IDisposable
         {
             var service = Resolve(scope.ServiceProvider);
             await service.ConfirmAsync(transactionId, martaId, [chargeId], learnAlias: false, treasurerId);
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            await Assert.ThrowsAnyAsync<InvalidOperationException>(() =>
                 service.ConfirmAsync(transactionId, martaId, [chargeId], learnAlias: false, treasurerId));
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            await Assert.ThrowsAnyAsync<InvalidOperationException>(() =>
                 service.ConfirmAsync(expenseId, martaId, [chargeId], learnAlias: false, treasurerId));
         }
     }
@@ -215,6 +215,81 @@ public sealed class PaymentReconciliationTests : IDisposable
         }
     }
 
+    // Revisión punto 1: dos ingresos de 60 € con una sola deuda de 60 €.
+    // El lote confirma el primero y salta el segundo (queda Unreviewed);
+    // no se deshace todo.
+    [Fact]
+    public async Task ConfirmAll_TwoIncomesOneDebt_ConfirmsFirstSkipsSecond()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+        var (martaId, chargeId, firstTx) = await SeedMartaWithDebtAndIncomeAsync(
+            factory.Services, memberNumber: 5, amount: 60, details: "MARTA PUIG SOLER");
+        _ = (martaId, chargeId);
+        var accountId = await SingleAccountIdAsync(factory.Services);
+        var secondTx = await SeedTransactionAsync(
+            factory.Services, accountId, "TRANSFER IMMEDIATA", "MARTA PUIG SOLER", 60);
+
+        ReconciliationBulkResult result;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var service = Resolve(scope.ServiceProvider);
+            result = await service.ConfirmAllAsync(accountId, minScore: 0.9, treasurerId);
+        }
+
+        Assert.Equal(1, result.Confirmed);
+        Assert.Equal(1, result.Skipped);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            Assert.Equal(
+                BankTransactionStatus.Matched,
+                (await db.BankTransactions.SingleAsync(t => t.Id == firstTx)).Status);
+            Assert.Equal(
+                BankTransactionStatus.Unreviewed,
+                (await db.BankTransactions.SingleAsync(t => t.Id == secondTx)).Status);
+            Assert.Equal(1, await db.FeePayments.CountAsync());
+        }
+    }
+
+    // Revisión punto 2: 65 € sobre una deuda de 60 € falla sin la casilla y
+    // con ella deja la deuda pagada con 65 € en un solo pago.
+    [Fact]
+    public async Task Confirm_Overpayment_FailsUnlessAllowed()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+        var memberId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "socia@example.org", number: 5);
+        var feeTypeId = await ChargesTestHelper.SeedFeeTypeAsync(factory.Services);
+        var chargeId = await CreateChargeAsync(factory.Services, memberId, feeTypeId, amount: 60);
+        var accountId = await SeedAccountAsync(factory.Services);
+        var transactionId = await SeedTransactionAsync(
+            factory.Services, accountId, "TRANSF AL SEU FAVOR", "MARTA PUIG SOLER", 65);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var service = Resolve(scope.ServiceProvider);
+            await Assert.ThrowsAsync<FeeOverpaymentException>(() =>
+                service.ConfirmAsync(transactionId, memberId, [chargeId], learnAlias: false, treasurerId));
+            Assert.Equal(0, await CountPaymentsAsync(scope.ServiceProvider));
+            await service.ConfirmAsync(
+                transactionId, memberId, [chargeId], learnAlias: false, treasurerId, allowOverpayment: true);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var payment = await db.FeePayments.SingleAsync();
+            Assert.Equal(65, payment.Amount);
+            Assert.Equal(transactionId, payment.BankTransactionId);
+            var state = await ChargeStateAsync(factory.Services, chargeId);
+            Assert.Equal(FeeChargeStatus.Paid, state.Status);
+        }
+    }
+
     [Fact]
     public async Task ConfirmAll_ConfirmsOnlyAboveThreshold()
     {
@@ -236,13 +311,17 @@ public sealed class PaymentReconciliationTests : IDisposable
             factory.Services, accountId, "TRANSFER", "DONATIU ANONIM", 25);
 
         int confirmed;
+        int skipped;
         using (var scope = factory.Services.CreateScope())
         {
             var service = Resolve(scope.ServiceProvider);
-            confirmed = await service.ConfirmAllAsync(accountId, minScore: 0.9, treasurerId);
+            var result = await service.ConfirmAllAsync(accountId, minScore: 0.9, treasurerId);
+            confirmed = result.Confirmed;
+            skipped = result.Skipped;
         }
 
         Assert.Equal(1, confirmed);
+        Assert.Equal(2, skipped);
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
@@ -275,7 +354,7 @@ public sealed class PaymentReconciliationTests : IDisposable
         using (var scope = factory.Services.CreateScope())
         {
             var service = Resolve(scope.ServiceProvider);
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            await Assert.ThrowsAnyAsync<InvalidOperationException>(() =>
                 service.ConfirmAsync(notAFeeId, treasurerId, [], learnAlias: false, treasurerId));
         }
 
@@ -481,6 +560,174 @@ public sealed class PaymentReconciliationTests : IDisposable
         Assert.Contains("Marta Puig Soler", html, StringComparison.Ordinal);
     }
 
+    // Revisión punto 2 (página): 65 € sobre 60 € muestra el error traducido
+    // con la casilla de pago de más; al reintentar con ella, confirma.
+    [Fact]
+    public async Task ConfirmPost_Overpayment_OffersRetry_AndRetryConfirms()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient();
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+        var memberId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "socia@example.org", number: 5);
+        var feeTypeId = await ChargesTestHelper.SeedFeeTypeAsync(factory.Services);
+        var chargeId = await CreateChargeAsync(factory.Services, memberId, feeTypeId, amount: 60);
+        var accountId = await SeedAccountAsync(factory.Services);
+        var transactionId = await SeedTransactionAsync(
+            factory.Services, accountId, "TRANSF AL SEU FAVOR", "MARTA PUIG SOLER", 65);
+
+        List<KeyValuePair<string, string?>> Fields(bool overpay) => new()
+        {
+            new("transactionId", transactionId.ToString()),
+            new("accountId", accountId.ToString()),
+            new("memberId", memberId.ToString()),
+            new("chargeIds", chargeId.ToString()),
+            new("learnAlias", "true"),
+            new("minScore", "0.9"),
+            new("allowOverpayment", overpay ? "true" : "false"),
+        };
+
+        var first = await ReconcileTestHelper.PostHtmxFormAsync(
+            client, treasurerId, "/Banking/Reconcile?handler=Confirm", Fields(false));
+        first.EnsureSuccessStatusCode();
+        var firstHtml = await MembersTestHelper.ReadHtmlAsync(first);
+        Assert.Contains("sobran", firstHtml, StringComparison.Ordinal);
+        Assert.Contains("Aceptar el pago de más", firstHtml, StringComparison.Ordinal);
+
+        var retry = await ReconcileTestHelper.PostHtmxFormAsync(
+            client, treasurerId, "/Banking/Reconcile?handler=Confirm", Fields(true));
+        retry.EnsureSuccessStatusCode();
+        Assert.Contains("Deshacer", await MembersTestHelper.ReadHtmlAsync(retry), StringComparison.Ordinal);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            Assert.Equal(65, await db.FeePayments.Select(p => p.Amount).SingleAsync());
+        }
+    }
+
+    // Revisión punto 2 sin JS: el primer POST devuelve la página (200) con
+    // el error y el reintento; el segundo confirma y redirige.
+    [Fact]
+    public async Task ConfirmPost_Overpayment_WithoutJavaScript_Retries()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+        });
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+        var memberId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "socia@example.org", number: 5);
+        var feeTypeId = await ChargesTestHelper.SeedFeeTypeAsync(factory.Services);
+        var chargeId = await CreateChargeAsync(factory.Services, memberId, feeTypeId, amount: 60);
+        var accountId = await SeedAccountAsync(factory.Services);
+        var transactionId = await SeedTransactionAsync(
+            factory.Services, accountId, "TRANSF AL SEU FAVOR", "MARTA PUIG SOLER", 65);
+
+        Dictionary<string, string?> Fields(bool overpay) => new()
+        {
+            ["transactionId"] = transactionId.ToString(),
+            ["accountId"] = accountId.ToString(),
+            ["memberId"] = memberId.ToString(),
+            ["chargeIds"] = chargeId.ToString(),
+            ["learnAlias"] = "true",
+            ["minScore"] = "0.9",
+            ["allowOverpayment"] = overpay ? "true" : "false",
+        };
+
+        var first = await ChargesTestHelper.PostFormAsync(
+            client, treasurerId, "/Banking/Reconcile?handler=Confirm", Fields(false));
+        Assert.Equal(System.Net.HttpStatusCode.OK, first.StatusCode);
+        var firstHtml = await MembersTestHelper.ReadHtmlAsync(first);
+        Assert.Contains("Aceptar el pago de más", firstHtml, StringComparison.Ordinal);
+
+        var retry = await ChargesTestHelper.PostFormAsync(
+            client, treasurerId, "/Banking/Reconcile?handler=Confirm", Fields(true));
+        Assert.Equal(System.Net.HttpStatusCode.Redirect, retry.StatusCode);
+
+        var state = await ChargeStateAsync(factory.Services, chargeId);
+        Assert.Equal(FeeChargeStatus.Paid, state.Status);
+    }
+
+    // Revisión punto 3: confirmar dos veces (doble envío) enseña el estado
+    // en catalán con cultura ca (nada de ex.Message en castellano).
+    [Fact]
+    public async Task ConfirmPost_AlreadyReviewed_InCatalan_ShowsCatalanError()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient();
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+        var (martaId, chargeId, transactionId) = await SeedMartaWithDebtAndIncomeAsync(
+            factory.Services, memberNumber: 5, amount: 60, details: "MARTA PUIG SOLER");
+        var accountId = await SingleAccountIdAsync(factory.Services);
+
+        List<KeyValuePair<string, string?>> Fields() => new()
+        {
+            new("transactionId", transactionId.ToString()),
+            new("accountId", accountId.ToString()),
+            new("memberId", martaId.ToString()),
+            new("chargeIds", chargeId.ToString()),
+            new("learnAlias", "false"),
+            new("minScore", "0.9"),
+            new("allowOverpayment", "false"),
+        };
+
+        var first = await ReconcileTestHelper.PostHtmxFormAsync(
+            client, treasurerId, "/Banking/Reconcile?handler=Confirm", Fields());
+        first.EnsureSuccessStatusCode();
+
+        var second = await ReconcileTestHelper.PostHtmxFormAsync(
+            client, treasurerId, "/Banking/Reconcile?handler=Confirm", Fields(), culture: "ca");
+        second.EnsureSuccessStatusCode();
+        var html = await MembersTestHelper.ReadHtmlAsync(second);
+        Assert.Contains("Assignat a Marta Puig Soler", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Asignado a", html, StringComparison.Ordinal);
+    }
+
+    // Revisión punto 3 (mapeo): una deuda de otro socio muestra el texto
+    // catalán correspondiente al código, no el mensaje del servicio.
+    [Fact]
+    public async Task ConfirmPost_WrongMemberDebt_InCatalan_ShowsMappedText()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient();
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+        var (martaId, _, transactionId) = await SeedMartaWithDebtAndIncomeAsync(
+            factory.Services, memberNumber: 5, amount: 60, details: "MARTA PUIG SOLER");
+        var otherId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "quim@example.org", number: 7,
+            firstName: "Quim", lastName: "Roig Valls");
+        var feeTypeId = await ChargesTestHelper.SeedFeeTypeAsync(factory.Services);
+        var otherCharge = await CreateChargeAsync(factory.Services, otherId, feeTypeId, amount: 60);
+        var accountId = await SingleAccountIdAsync(factory.Services);
+
+        var response = await ReconcileTestHelper.PostHtmxFormAsync(
+            client,
+            treasurerId,
+            "/Banking/Reconcile?handler=Confirm",
+            new List<KeyValuePair<string, string?>>
+            {
+                new("transactionId", transactionId.ToString()),
+                new("accountId", accountId.ToString()),
+                new("memberId", martaId.ToString()),
+                new("chargeIds", otherCharge.ToString()),
+                new("learnAlias", "false"),
+                new("minScore", "0.9"),
+                new("allowOverpayment", "false"),
+            },
+            culture: "ca");
+        response.EnsureSuccessStatusCode();
+
+        var html = await MembersTestHelper.ReadHtmlAsync(response);
+        Assert.Contains("no és d'aquest soci", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("no es de este socio", html, StringComparison.Ordinal);
+    }
+
     private static IPaymentReconciliationService Resolve(IServiceProvider services) =>
         services.GetRequiredService<IPaymentReconciliationService>();
 
@@ -574,6 +821,13 @@ public sealed class PaymentReconciliationTests : IDisposable
         db.BankTransactions.Add(transaction);
         await db.SaveChangesAsync();
         return transaction.Id;
+    }
+
+    private static async Task<int> CountPaymentsAsync(IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        return await db.FeePayments.CountAsync();
     }
 
     private static async Task<FeeChargeState> ChargeStateAsync(IServiceProvider services, int chargeId)
