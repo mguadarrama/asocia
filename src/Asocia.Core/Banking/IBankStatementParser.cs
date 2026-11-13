@@ -24,7 +24,23 @@ public sealed record ParsedTransaction(
     decimal Amount,
     decimal? Balance);
 
-public sealed class BankStatementFormatException(string message, int? rowNumber = null) : Exception(message)
+public sealed class BankStatementFormatException : Exception
 {
-    public int? RowNumber { get; } = rowNumber;
+    public BankStatementErrorCode ErrorCode { get; }
+
+    public int? RowNumber { get; }
+
+    public BankStatementFormatException(string message, int? rowNumber = null)
+        : base(message)
+    {
+        ErrorCode = BankStatementErrorCode.Other;
+        RowNumber = rowNumber;
+    }
+
+    public BankStatementFormatException(BankStatementErrorCode code, string message, int? rowNumber = null)
+        : base(message)
+    {
+        ErrorCode = code;
+        RowNumber = rowNumber;
+    }
 }
