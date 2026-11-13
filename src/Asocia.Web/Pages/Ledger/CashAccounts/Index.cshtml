@@ -1,0 +1,58 @@
+@page
+@model Asocia.Web.Pages.Ledger.CashAccounts.IndexModel
+@using Asocia.Web.Pages.Fees.Charges
+@{
+    ViewData["Title"] = Model.L["CashAccounts_Title"];
+}
+<h1>@Model.L["CashAccounts_Title"]</h1>
+
+<partial name="_LedgerNav" />
+
+@if (Model.StatusMessage is not null)
+{
+    <p role="status">@Model.StatusMessage</p>
+}
+
+<p>
+    <a asp-page="/Ledger/CashAccounts/Create">@Model.L["CashAccounts_Create_Title"]</a>
+</p>
+
+@if (Model.Accounts.Count == 0)
+{
+    <p>@Model.L["CashAccounts_Empty"]</p>
+}
+else
+{
+    <div class="table-scroll">
+    <table>
+        <thead>
+            <tr>
+                <th>@Model.L["CashAccounts_Column_Name"]</th>
+                <th class="num">@Model.L["CashAccounts_Column_OpeningBalance"]</th>
+                <th>@Model.L["CashAccounts_Column_OpeningDate"]</th>
+                <th class="num">@Model.L["CashAccounts_Column_Balance"]</th>
+                <th>@Model.L["CashAccounts_Column_Status"]</th>
+                <th>@Model.L["CashAccounts_Column_Actions"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.Accounts)
+            {
+                <tr>
+                    <td>@row.Account.Name</td>
+                    <td class="num">@ChargePresentation.Money(row.Account.OpeningBalance)</td>
+                    <td>@row.Account.OpeningDate.ToString("d")</td>
+                    <td class="num @(row.Balance < 0 ? "amount-negative" : "amount-positive")">@ChargePresentation.Money(row.Balance)</td>
+                    <td>@(row.Account.IsActive ? Model.L["Status_Active"] : Model.L["Status_Inactive"])</td>
+                    <td>
+                        <a asp-page="/Ledger/CashAccounts/Edit" asp-route-id="@row.Account.Id">@Model.L["Action_Edit"]</a>
+                        <form method="post" asp-page-handler="ToggleActive" asp-route-id="@row.Account.Id">
+                            <button type="submit" class="secondary">@(row.Account.IsActive ? Model.L["Action_Deactivate"] : Model.L["Action_Activate"])</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    </div>
+}

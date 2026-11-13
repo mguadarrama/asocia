@@ -215,7 +215,7 @@ public sealed class ClassifyModel(
     {
         var kind = transaction.Amount < 0 ? LedgerCategoryKind.Expense : LedgerCategoryKind.Income;
         var options = categories
-            .Where(c => c.Kind == kind)
+            .Where(c => c.Kind == kind || c.Kind == LedgerCategoryKind.Transfer)
             .OrderBy(c => c.SortOrder)
             .ThenBy(c => c.Name)
             .ToList();

@@ -402,6 +402,87 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                     b.ToTable("FeeTypes");
                 });
 
+            modelBuilder.Entity("Asocia.Core.Ledger.CashAccount", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("OpeningBalance")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("OpeningDate")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("CashAccounts");
+                });
+
+            modelBuilder.Entity("Asocia.Core.Ledger.CashEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CashAccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("CreatedByMemberId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("FeePaymentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("CreatedByMemberId");
+
+                    b.HasIndex("FeePaymentId")
+                        .IsUnique()
+                        .HasFilter("FeePaymentId IS NOT NULL");
+
+                    b.HasIndex("CashAccountId", "Date");
+
+                    b.ToTable("CashEntries", t =>
+                        {
+                            t.HasCheckConstraint("CK_CashEntries_NonZeroAmount", "Amount <> 0");
+                        });
+                });
+
             modelBuilder.Entity("Asocia.Core.Ledger.CategoryRule", b =>
                 {
                     b.Property<int>("Id")
@@ -776,6 +857,36 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                     b.Navigation("FeeCharge");
                 });
 
+            modelBuilder.Entity("Asocia.Core.Ledger.CashEntry", b =>
+                {
+                    b.HasOne("Asocia.Core.Ledger.CashAccount", "CashAccount")
+                        .WithMany("Entries")
+                        .HasForeignKey("CashAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Asocia.Core.Ledger.LedgerCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Asocia.Core.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByMemberId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Asocia.Core.Fees.FeePayment", "FeePayment")
+                        .WithMany()
+                        .HasForeignKey("FeePaymentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CashAccount");
+
+                    b.Navigation("Category");
+
+                    b.Navigation("FeePayment");
+                });
+
             modelBuilder.Entity("Asocia.Core.Ledger.CategoryRule", b =>
                 {
                     b.HasOne("Asocia.Core.Ledger.LedgerCategory", "Category")
@@ -860,6 +971,11 @@ namespace Asocia.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Asocia.Core.Fees.FeeType", b =>
                 {
                     b.Navigation("Charges");
+                });
+
+            modelBuilder.Entity("Asocia.Core.Ledger.CashAccount", b =>
+                {
+                    b.Navigation("Entries");
                 });
 
             modelBuilder.Entity("Asocia.Core.Ledger.LedgerCategory", b =>

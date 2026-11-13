@@ -85,7 +85,7 @@ public sealed class CategorizationService(AsociaDbContext db, TimeProvider time)
             }
 
             var kind = KindOf(transaction)!.Value;
-            if (category.Kind != kind)
+            if (!Accepts(category.Kind, kind))
             {
                 throw new CategorizationException(
                     CategorizationErrorCode.CategoryKindMismatch,
@@ -190,7 +190,12 @@ public sealed class CategorizationService(AsociaDbContext db, TimeProvider time)
         : null;
 
     private static bool Applies(CategoryRule rule, LedgerCategoryKind kind) =>
-        rule.Category is { IsActive: true } category && category.Kind == kind;
+        rule.Category is { IsActive: true } category && Accepts(category.Kind, kind);
+
+    // Las categorias de traspaso sirven para los dos signos (ingresar
+    // efectivo en el banco o sacarlo); el resto solo para el suyo.
+    private static bool Accepts(LedgerCategoryKind categoryKind, LedgerCategoryKind kind) =>
+        categoryKind == kind || categoryKind == LedgerCategoryKind.Transfer;
 
     private async Task LearnAsync(
         BankTransaction transaction,

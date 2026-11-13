@@ -8,7 +8,7 @@ public interface ICategorizationService
     // la categoria sugerida o null. Prioridad: una regla de Moviment +
     // Mes dades gana a una que solo mira Moviment. La categoria tiene que
     // estar activa y ser del tipo del importe (gasto si es negativo,
-    // ingreso si es positivo).
+    // ingreso si es positivo, o traspaso para los dos signos).
     LedgerCategory? Suggest(BankTransaction transaction, IReadOnlyList<CategoryRule> rules);
 
     // Clasifica un movimiento y, si learn no es None, aprende o actualiza

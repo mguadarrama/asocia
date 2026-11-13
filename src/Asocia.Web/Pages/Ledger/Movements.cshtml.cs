@@ -155,7 +155,8 @@ public sealed class MovementsModel(
 
         var kind = transaction.Amount < 0 ? LedgerCategoryKind.Expense : LedgerCategoryKind.Income;
         var options = Categories
-            .Where(c => c.Kind == kind && (c.IsActive || c.Id == transaction.CategoryId))
+            .Where(c => (c.Kind == kind || c.Kind == LedgerCategoryKind.Transfer)
+                && (c.IsActive || c.Id == transaction.CategoryId))
             .ToList();
         return new MovementRow(transaction, category, options);
     }
