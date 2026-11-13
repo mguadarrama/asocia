@@ -6,14 +6,6 @@
 }
 <h1>@Model.L["Accounts_Title"]</h1>
 
-<p>
-    <a asp-page="/Banking/Index">@Model.L["Link_Movements"]</a>
-    |
-    <a asp-page="/Banking/Import">@Model.L["Link_Import"]</a>
-    |
-    <a asp-page="/Banking/Imports">@Model.L["Link_Imports"]</a>
-</p>
-
 <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
 
 @if (Model.Accounts.Count == 0)

@@ -176,6 +176,116 @@ a:hover {
   gap: var(--space-1) var(--space-3);
 }
 
+/* Menu agrupado: enlaces sueltos y desplegables con <details>. */
+.nav-root {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nav-root__item {
+  position: relative;
+  margin: 0;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  color: var(--foreground);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav-link:hover {
+  background: var(--surface);
+  color: var(--primary-dark);
+}
+
+.nav-link--current {
+  background: var(--info-bg);
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+
+.nav-link__badge {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-contrast);
+  padding: 0 0.45rem;
+}
+
+.nav-group {
+  margin: 0;
+}
+
+.nav-group > summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.nav-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.nav-group > summary::marker {
+  content: "";
+}
+
+.nav-group > summary::after {
+  content: "▾";
+  display: inline-block;
+  font-size: 0.8em;
+}
+
+.nav-group > summary:hover {
+  background: var(--surface);
+  color: var(--primary-dark);
+}
+
+.nav-group--current > summary {
+  background: var(--info-bg);
+  color: var(--primary-dark);
+}
+
+.nav-group[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+.nav-panel {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2);
+}
+
+.nav-panel__heading {
+  padding: var(--space-2) var(--space-2) var(--space-1);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.nav-panel__separator {
+  border-top: 1px solid var(--border);
+  margin: var(--space-2) 0;
+}
+
+
 .site-header__tools {
   margin-left: auto;
   display: flex;
@@ -880,6 +990,27 @@ dd {
     padding: var(--space-2) 0 var(--space-3);
   }
 
+  .nav-root {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+  }
+
+  .nav-root__item {
+    width: 100%;
+  }
+
+  .nav-link,
+  .nav-group > summary {
+    display: flex;
+    width: 100%;
+    white-space: normal;
+  }
+
+  .nav-panel {
+    padding: 0 0 0 var(--space-3);
+  }
+
   .content {
     padding: var(--space-3) var(--space-3) var(--space-4);
   }
@@ -902,6 +1033,26 @@ dd {
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-3);
     content-visibility: visible;
+  }
+
+  /* En escritorio el panel flota bajo su summary y no empuja el contenido. */
+  .nav-panel {
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    left: 0;
+    z-index: 60;
+    min-width: 15rem;
+    max-width: min(22rem, calc(100vw - var(--space-3) * 2));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--background);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  }
+
+  .nav-panel .nav-link {
+    display: flex;
+    width: 100%;
+    white-space: normal;
   }
 }
 

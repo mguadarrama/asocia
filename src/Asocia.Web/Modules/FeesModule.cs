@@ -14,7 +14,14 @@ public static class FeesModule
         services.AddScoped<IFeeChargeService, FeeChargeService>();
         services.AddScoped<IRecurringFeeService, RecurringFeeService>();
         services.AddHostedService<RecurringFeeHostedService>();
-        services.AddSingleton(new NavigationItem("/Fees", typeof(FeesText), "Nav_Fees", Policies.Treasury, Order: 20));
+
+        services.AddSingleton(new NavigationItem(
+            "/Fees/Charges", typeof(FeesText), "Charges_Index_Title", Policies.Treasury, 220,
+            NavigationGroup.Treasury));
+        services.AddSingleton(new NavigationItem(
+            "/Fees/Types", typeof(FeesText), "Types_Title", Policies.Treasury, 310,
+            NavigationGroup.Settings, NavigationSection.Treasury));
+
         return services;
     }
 

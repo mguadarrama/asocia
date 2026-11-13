@@ -6,14 +6,69 @@
 @inject IEnumerable<NavigationItem> MenuItems
 @inject IAuthorizationService Authorization
 @inject IStringLocalizerFactory LocalizerFactory
+@{
+    var groups = await NavigationMenuBuilder.BuildAsync(
+        MenuItems, Context, Authorization, LocalizerFactory, L, Context.RequestAborted);
+    var homeCurrent = NavigationMenuBuilder.IsCurrent(Context.Request.Path, "/");
+}
 <nav aria-label="@L["Nav_Menu"]">
-    <a asp-page="/Index">@L["Nav_Home"]</a>
-    @foreach (var item in MenuItems.OrderBy(i => i.Order))
-    {
-        if (item.Policy is not null && !(await Authorization.AuthorizeAsync(User, item.Policy)).Succeeded)
+    <ul class="nav-root">
+        <li class="nav-root__item">
+            <a class="nav-link@(homeCurrent ? " nav-link--current" : "")"
+               href="~/"
+               aria-current="@(homeCurrent ? "page" : null)">@L["Nav_Home"]</a>
+        </li>
+        @foreach (var group in groups)
         {
-            continue;
+            if (!group.IsDropdown)
+            {
+                foreach (var groupSection in group.Sections)
+                {
+                    foreach (var link in groupSection.Links)
+                    {
+                        <li class="nav-root__item">
+                            <a class="nav-link@(link.IsCurrent ? " nav-link--current" : "")"
+                               href="@link.Item.Url"
+                               aria-current="@(link.IsCurrent ? "page" : null)">@link.Text</a>
+                        </li>
+                    }
+                }
+            }
+            else
+            {
+                <li class="nav-root__item">
+                    <details class="nav-group@(group.IsCurrent ? " nav-group--current" : "")" data-nav-group>
+                        <summary class="nav-group__summary"
+                                 aria-current="@(group.IsCurrent ? "true" : null)">@group.Title</summary>
+                        <ul class="nav-panel">
+                            @foreach (var groupSection in group.Sections)
+                            {
+                                if (groupSection.Heading is not null)
+                                {
+                                    <li class="nav-panel__heading">@groupSection.Heading</li>
+                                }
+                                @foreach (var link in groupSection.Links)
+                                {
+                                    if (link.Item.SeparatorBefore)
+                                    {
+                                        <li class="nav-panel__separator" role="separator"></li>
+                                    }
+                                    <li>
+                                        <a class="nav-link@(link.IsCurrent ? " nav-link--current" : "")"
+                                           href="@link.Item.Url"
+                                           aria-current="@(link.IsCurrent ? "page" : null)">
+                                            @link.Text@if (link.Count is not null)
+                                            {
+                                                <span class="badge nav-link__badge">@link.Count</span>
+                                            }
+                                        </a>
+                                    </li>
+                                }
+                            }
+                        </ul>
+                    </details>
+                </li>
+            }
         }
-        <a href="@item.Url">@LocalizerFactory.Create(item.ResourceType)[item.TextKey]</a>
-    }
+    </ul>
 </nav>

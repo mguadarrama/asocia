@@ -17,8 +17,12 @@ public static class SettingsModule
         services.Replace(ServiceDescriptor.Singleton<IAssociationSettingsProvider, DbAssociationSettingsProvider>());
         services.AddScoped<IRoleAssignmentService, RoleAssignmentService>();
 
-        services.AddSingleton(new NavigationItem("/Settings/Association", typeof(SettingsText), "Nav_Settings", Policies.Admin, 500));
-        services.AddSingleton(new NavigationItem("/Settings/Roles", typeof(SettingsText), "Nav_Roles", Policies.Admin, 501));
+        services.AddSingleton(new NavigationItem(
+            "/Settings/Association", typeof(SettingsText), "Nav_Settings", Policies.Admin, 410,
+            NavigationGroup.Settings, NavigationSection.Association));
+        services.AddSingleton(new NavigationItem(
+            "/Settings/Roles", typeof(SettingsText), "Nav_Roles", Policies.Admin, 420,
+            NavigationGroup.Settings, NavigationSection.Association));
 
         return services;
     }

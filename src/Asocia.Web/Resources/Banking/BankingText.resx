@@ -61,6 +61,9 @@
   <data name="Nav_Banking" xml:space="preserve">
     <value>Banco</value>
   </data>
+  <data name="Nav_Movements" xml:space="preserve">
+    <value>Movimientos del banco</value>
+  </data>
   <data name="Link_Movements" xml:space="preserve">
     <value>Movimientos</value>
   </data>

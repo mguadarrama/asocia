@@ -15,9 +15,3 @@
     <dt>@Model.L["Account_CreatedAt"]</dt>
     <dd>@(Model.Account is null ? "" : DateText.Format(Model.Clock.ToLocal(Model.Account.CreatedAtUtc)))</dd>
 </dl>
-
-<p>
-    <a asp-page="/Banking/Index" asp-route-accountId="@Model.Account?.Id">@Model.L["Link_Movements"]</a>
-    |
-    <a asp-page="/Banking/Accounts">@Model.L["Link_Accounts"]</a>
-</p>

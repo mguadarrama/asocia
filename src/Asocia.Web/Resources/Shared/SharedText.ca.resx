@@ -85,6 +85,18 @@
   <data name="Nav_Menu" xml:space="preserve">
     <value>Menú</value>
   </data>
+  <data name="Nav_Group_Treasury" xml:space="preserve">
+    <value>Tresoreria</value>
+  </data>
+  <data name="Nav_Group_Settings" xml:space="preserve">
+    <value>Configuració</value>
+  </data>
+  <data name="Nav_Section_Treasury" xml:space="preserve">
+    <value>Tresoreria</value>
+  </data>
+  <data name="Nav_Section_Association" xml:space="preserve">
+    <value>Associació</value>
+  </data>
   <data name="Skip_ToContent" xml:space="preserve">
     <value>Salta al contingut principal</value>
   </data>

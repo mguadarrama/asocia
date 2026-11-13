@@ -468,7 +468,12 @@ public sealed class PaymentReconciliationTests : IDisposable
 
         var index = await MembersTestHelper.GetStringAsync(
             client, treasurerId, $"/Banking?accountId={accountId}");
-        Assert.Contains("1 ingresos por revisar", index, StringComparison.Ordinal);
+        var menuLink = index.IndexOf("Revisar ingresos", StringComparison.Ordinal);
+        Assert.True(menuLink >= 0, "El menú no muestra Revisar ingresos.");
+        Assert.Contains(
+            "nav-link__badge\">1</span>",
+            index[menuLink..Math.Min(index.Length, menuLink + 300)],
+            StringComparison.Ordinal);
     }
 
     [Fact]

@@ -5,14 +5,6 @@
 }
 <h1>@Model.L["Imports_Title"]</h1>
 
-<p>
-    <a asp-page="/Banking/Index">@Model.L["Link_Movements"]</a>
-    |
-    <a asp-page="/Banking/Import">@Model.L["Link_Import"]</a>
-    |
-    <a asp-page="/Banking/Accounts">@Model.L["Link_Accounts"]</a>
-</p>
-
 @if (Model.Imports.Count == 0)
 {
     <p>@Model.L["Imports_Empty"]</p>
