@@ -22,7 +22,9 @@ public static class EmailModule
         services.AddSingleton<OutboxSignal>();
         services.AddHostedService<OutboxDispatcher>();
 
-        services.AddSingleton(new NavigationItem("/Email/Outbox", typeof(EmailText), "Menu_Emails", Policies.Admin, 50));
+        services.AddSingleton(new NavigationItem(
+            "/Email/Outbox", typeof(EmailText), "Menu_Emails", Policies.Admin, 430,
+            NavigationGroup.Settings, NavigationSection.Association));
 
         return services;
     }

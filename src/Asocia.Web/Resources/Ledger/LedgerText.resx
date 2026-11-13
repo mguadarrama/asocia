@@ -15,6 +15,9 @@
   <data name="Nav_Ledger" xml:space="preserve">
     <value>Contabilidad</value>
   </data>
+  <data name="Nav_CashAccounts" xml:space="preserve">
+    <value>Cajas</value>
+  </data>
   <data name="Action_Back" xml:space="preserve">
     <value>Volver</value>
   </data>

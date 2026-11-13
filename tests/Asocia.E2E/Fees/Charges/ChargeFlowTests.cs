@@ -65,7 +65,7 @@ public sealed class ChargeFlowTests(ITestOutputHelper output) : IAsyncLifetime
         await page.GetByLabel("Tipo de cuota").SelectOptionAsync(_feeTypeId.ToString());
         await page.GetByLabel("Año").FillAsync("2027");
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Ver periodos" }).ClickAsync();
-        await page.Locator("ul li a").First.ClickAsync();
+        await page.Locator("main ul li a").First.ClickAsync();
         await page.GetByLabel("Importe").FillAsync("60,00");
         await page.GetByLabel("Concepto").FillAsync("Cuota anual 2027");
         await page.GetByLabel("Vencimiento").FillAsync("31/03/2027");

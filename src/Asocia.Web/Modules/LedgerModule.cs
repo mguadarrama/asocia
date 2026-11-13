@@ -13,7 +13,28 @@ public static class LedgerModule
         services.AddScoped<ICategorizationService, CategorizationService>();
         services.AddScoped<ICashBookService, CashBookService>();
         services.AddScoped<IAccountStatementReport, AccountStatementReportService>();
-        services.AddSingleton(new NavigationItem("/Ledger/Classify", typeof(LedgerText), "Nav_Ledger", Policies.Treasury, Order: 40));
+
+        services.AddScoped<PendingClassificationBadge>();
+
+        services.AddSingleton(new NavigationItem(
+            "/Ledger/Classify", typeof(LedgerText), "Link_Classify", Policies.Treasury, 120,
+            NavigationGroup.Treasury, BadgeType: typeof(PendingClassificationBadge)));
+        services.AddSingleton(new NavigationItem(
+            "/Ledger/Cash", typeof(LedgerText), "Link_Cash", Policies.Treasury, 130,
+            NavigationGroup.Treasury));
+        services.AddSingleton(new NavigationItem(
+            "/Ledger/Statement", typeof(LedgerText), "Link_Statement", Policies.Board, 230,
+            NavigationGroup.Treasury));
+        services.AddSingleton(new NavigationItem(
+            "/Ledger/Categories", typeof(LedgerText), "Categories_Title", Policies.Treasury, 320,
+            NavigationGroup.Settings, NavigationSection.Treasury));
+        services.AddSingleton(new NavigationItem(
+            "/Ledger/Rules", typeof(LedgerText), "Rules_Title", Policies.Treasury, 330,
+            NavigationGroup.Settings, NavigationSection.Treasury));
+        services.AddSingleton(new NavigationItem(
+            "/Ledger/CashAccounts", typeof(LedgerText), "Nav_CashAccounts", Policies.Treasury, 350,
+            NavigationGroup.Settings, NavigationSection.Treasury));
+
         return services;
     }
 

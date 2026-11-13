@@ -15,8 +15,8 @@ public static class MembersModule
         services.AddMemoryCache();
         services.AddScoped<IMemberRegistryService, MemberRegistryService>();
         services.AddScoped<IMemberInvitationService, MemberInvitationService>();
-        services.AddSingleton(
-            new NavigationItem("/Members", typeof(MembersText), "Nav_Members", Policies.Board, 10));
+        services.AddSingleton(new NavigationItem(
+            "/Members", typeof(MembersText), "Nav_Members", Policies.Board, 10, NavigationGroup.Main));
         return services;
     }
 

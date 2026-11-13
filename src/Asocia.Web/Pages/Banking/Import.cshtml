@@ -6,14 +6,6 @@
 }
 <h1>@Model.L["Import_Title"]</h1>
 
-<p>
-    <a asp-page="/Banking/Index">@Model.L["Link_Movements"]</a>
-    |
-    <a asp-page="/Banking/Imports">@Model.L["Link_Imports"]</a>
-    |
-    <a asp-page="/Banking/Accounts">@Model.L["Link_Accounts"]</a>
-</p>
-
 <form method="post" enctype="multipart/form-data">
     <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
     <div>

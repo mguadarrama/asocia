@@ -19,7 +19,25 @@ public static class BankingModule
         services.AddSingleton(new MatchingWeights());
         services.AddSingleton<IPaymentMatcher, PaymentMatcher>();
         services.AddScoped<IPaymentReconciliationService, PaymentReconciliationService>();
-        services.AddSingleton(new NavigationItem("/Banking", typeof(BankingText), "Nav_Banking", Policies.Treasury, Order: 30));
+
+        services.AddScoped<PendingIncomeBadge>();
+
+        services.AddSingleton(new NavigationItem(
+            "/Banking/Import", typeof(BankingText), "Import_Title", Policies.Treasury, 100,
+            NavigationGroup.Treasury));
+        services.AddSingleton(new NavigationItem(
+            "/Banking/Reconcile", typeof(BankingText), "Reconcile_Title", Policies.Treasury, 110,
+            NavigationGroup.Treasury, BadgeType: typeof(PendingIncomeBadge)));
+        services.AddSingleton(new NavigationItem(
+            "/Banking", typeof(BankingText), "Nav_Movements", Policies.Treasury, 200,
+            NavigationGroup.Treasury, SeparatorBefore: true));
+        services.AddSingleton(new NavigationItem(
+            "/Banking/Accounts", typeof(BankingText), "Accounts_Title", Policies.Treasury, 340,
+            NavigationGroup.Settings, NavigationSection.Treasury));
+        services.AddSingleton(new NavigationItem(
+            "/Banking/Imports", typeof(BankingText), "Imports_Title", Policies.Treasury, 360,
+            NavigationGroup.Settings, NavigationSection.Treasury));
+
         return services;
     }
 
