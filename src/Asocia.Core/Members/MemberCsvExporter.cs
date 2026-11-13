@@ -7,10 +7,11 @@ namespace Asocia.Core.Members;
 // Excel en espanol lo abra bien (columnas separadas y acentos correctos).
 public static class MemberCsvExporter
 {
-    // La exportación añade Alias al final; la importación sigue aceptando
-    // ficheros sin esa columna (ExpectedHeaders no cambia).
+    // La exportación añade Alias y CoHolderName al final; la importación
+    // sigue aceptando ficheros sin esas columnas (ExpectedHeaders no cambia
+    // y CoHolderName se lee solo si está presente).
     public static readonly string[] ExportHeaders =
-        [.. MemberCsvParser.ExpectedHeaders, "Alias"];
+        [.. MemberCsvParser.ExpectedHeaders, "Alias", "CoHolderName"];
 
     public static byte[] Export(IEnumerable<Member> members)
     {
@@ -33,6 +34,7 @@ public static class MemberCsvExporter
                 Escape(member.Address?.ReplaceLineEndings(" ") ?? ""),
                 Escape(member.JoinedOn.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)),
                 Escape(member.Alias ?? ""),
+                Escape(member.CoHolderName ?? ""),
             }));
         }
 

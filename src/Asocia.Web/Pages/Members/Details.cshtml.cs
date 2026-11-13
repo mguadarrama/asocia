@@ -14,6 +14,8 @@ namespace Asocia.Web.Pages.Members;
 public sealed class DetailsModel(
     AsociaDbContext db,
     TimeProvider timeProvider,
+    IAuthorizationService authorization,
+    IMemberInvitationService invitations,
     IStringLocalizer<MembersText> text) : PageModel
 {
     public Member? Member { get; private set; }
@@ -26,6 +28,30 @@ public sealed class DetailsModel(
 
     public string LeaveReasonText =>
         Member?.LeaveReason is null ? "" : text[$"LeaveReason_{Member.LeaveReason}"].Value;
+
+    // Estado de acceso: último acceso, invitación pendiente o nunca.
+    public string AccessStatusText
+    {
+        get
+        {
+            if (Member is null)
+            {
+                return "";
+            }
+
+            if (Member.LastLoginAtUtc is not null)
+            {
+                return string.Format(text["Access_LastLogin"], Member.LastLoginAtUtc.Value.ToString("g"));
+            }
+
+            if (Member.InvitedAtUtc is not null)
+            {
+                return string.Format(text["Access_Invited"], Member.InvitedAtUtc.Value.ToString("g"));
+            }
+
+            return text["Access_Never"];
+        }
+    }
 
     public async Task<IActionResult> OnGetAsync(int id, CancellationToken ct)
     {
@@ -45,5 +71,27 @@ public sealed class DetailsModel(
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         IsMinor = Member.IsMinorOn(today);
         return Page();
+    }
+
+    // Enviar (o reenviar) la invitación al socio. Es un POST con
+    // antiforgery y exige los mismos permisos que editar un socio. No se
+    // invita a socios de baja ni a socios sin email: el servicio lo decide.
+    public async Task<IActionResult> OnPostInviteAsync(int id, CancellationToken ct)
+    {
+        if (!(await authorization.AuthorizeAsync(User, Policies.Secretary)).Succeeded)
+        {
+            return Forbid();
+        }
+
+        try
+        {
+            await invitations.InviteAsync(id, ct);
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+
+        return RedirectToPage(new { id });
     }
 }

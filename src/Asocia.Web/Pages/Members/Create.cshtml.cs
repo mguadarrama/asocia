@@ -15,6 +15,7 @@ public sealed class CreateModel(
     AsociaDbContext db,
     TimeProvider timeProvider,
     IMemberRegistryService registry,
+    IMemberInvitationService invitations,
     IStringLocalizer<MembersText> text) : PageModel
 {
     [BindProperty]
@@ -47,6 +48,14 @@ public sealed class CreateModel(
         {
             MemberFormValidator.AddServiceErrors(ex, "Input.", text, ModelState);
             return Page();
+        }
+
+        // Alta con invitación marcada: el socio recibe el aviso para entrar.
+        // Si no se puede invitar (sin base URL, por ejemplo), el alta queda
+        // igualmente hecha; la invitación se puede reenviar desde la ficha.
+        if (Input.SendInvitation)
+        {
+            await invitations.InviteAsync(member.Id, ct);
         }
 
         return RedirectToPage("Details", new { id = member.Id });

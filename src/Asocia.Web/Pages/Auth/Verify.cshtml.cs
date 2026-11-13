@@ -62,6 +62,11 @@ public sealed class VerifyModel(
             return Page();
         }
 
+        // Estado de acceso: se marca en la misma unidad de trabajo que el
+        // inicio de sesión (el mismo DbContext del scope).
+        result.Member.LastLoginAtUtc = time.GetUtcNow().UtcDateTime;
+        await db.SaveChangesAsync(cancellationToken);
+
         var roles = await db.MemberRoles
             .Where(r => r.MemberId == result.Member.Id)
             .Select(r => r.Role)
