@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Nav_Settings" xml:space="preserve">
+    <value>Configuració</value>
+  </data>
+  <data name="Nav_Roles" xml:space="preserve">
+    <value>Rols</value>
+  </data>
+  <data name="Association_Title" xml:space="preserve">
+    <value>Configuració de l'associació</value>
+  </data>
+  <data name="Association_Saved" xml:space="preserve">
+    <value>Configuració desada.</value>
+  </data>
+  <data name="Association_Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="Association_ShortName" xml:space="preserve">
+    <value>Nom curt</value>
+  </data>
+  <data name="Association_ShortName_Help" xml:space="preserve">
+    <value>Es mostra a la capçalera. Si és buit s'usa el nom.</value>
+  </data>
+  <data name="Association_TaxId" xml:space="preserve">
+    <value>NIF</value>
+  </data>
+  <data name="Association_ContactEmail" xml:space="preserve">
+    <value>Correu de contacte</value>
+  </data>
+  <data name="Association_DefaultCulture" xml:space="preserve">
+    <value>Idioma per defecte</value>
+  </data>
+  <data name="Association_Culture_Spanish" xml:space="preserve">
+    <value>Castellà</value>
+  </data>
+  <data name="Association_Culture_Catalan" xml:space="preserve">
+    <value>Català</value>
+  </data>
+  <data name="Association_TimeZone" xml:space="preserve">
+    <value>Zona horària</value>
+  </data>
+  <data name="Association_Logo" xml:space="preserve">
+    <value>Logo</value>
+  </data>
+  <data name="Association_Logo_Help" xml:space="preserve">
+    <value>PNG, JPEG o SVG d'1 MB com a màxim.</value>
+  </data>
+  <data name="Association_CurrentLogo" xml:space="preserve">
+    <value>Logo actual</value>
+  </data>
+  <data name="Association_Save" xml:space="preserve">
+    <value>Desar</value>
+  </data>
+  <data name="Association_Logo_TooBig" xml:space="preserve">
+    <value>El logo supera 1 MB.</value>
+  </data>
+  <data name="Association_Logo_InvalidType" xml:space="preserve">
+    <value>El fitxer no és un PNG, JPEG o SVG vàlid.</value>
+  </data>
+  <data name="Roles_Title" xml:space="preserve">
+    <value>Rols</value>
+  </data>
+  <data name="Roles_Search_Label" xml:space="preserve">
+    <value>Cercar soci</value>
+  </data>
+  <data name="Roles_Search_Placeholder" xml:space="preserve">
+    <value>Nom, número o correu</value>
+  </data>
+  <data name="Roles_Search_Button" xml:space="preserve">
+    <value>Cercar</value>
+  </data>
+  <data name="Roles_NoResults" xml:space="preserve">
+    <value>Cap soci coincideix amb la cerca.</value>
+  </data>
+  <data name="Roles_NoRoleHolders" xml:space="preserve">
+    <value>Cap soci té rols assignats.</value>
+  </data>
+  <data name="Roles_Number" xml:space="preserve">
+    <value>Número</value>
+  </data>
+  <data name="Roles_Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="Roles_Email" xml:space="preserve">
+    <value>Correu</value>
+  </data>
+  <data name="Roles_Role_Treasurer" xml:space="preserve">
+    <value>Tresorer</value>
+  </data>
+  <data name="Roles_Role_Secretary" xml:space="preserve">
+    <value>Secretari</value>
+  </data>
+  <data name="Roles_Role_President" xml:space="preserve">
+    <value>President</value>
+  </data>
+  <data name="Roles_Role_Admin" xml:space="preserve">
+    <value>Administrador</value>
+  </data>
+  <data name="Roles_Save" xml:space="preserve">
+    <value>Desar</value>
+  </data>
+  <data name="Roles_Saved" xml:space="preserve">
+    <value>Rols actualitzats.</value>
+  </data>
+  <data name="Roles_LastAdmin_Error" xml:space="preserve">
+    <value>No es pot treure el rol d'administrador al darrer administrador.</value>
+  </data>
+  <data name="Roles_Member_NotFound" xml:space="preserve">
+    <value>Soci no trobat.</value>
+  </data>
+  <data name="Validation_Required" xml:space="preserve">
+    <value>El camp «{0}» és obligatori.</value>
+  </data>
+  <data name="Validation_MaxLength" xml:space="preserve">
+    <value>El camp «{0}» supera els {1} caràcters.</value>
+  </data>
+  <data name="Validation_Email" xml:space="preserve">
+    <value>El camp «{0}» no és un correu vàlid.</value>
+  </data>
+  <data name="Validation_Culture" xml:space="preserve">
+    <value>Idioma no vàlid.</value>
+  </data>
+  <data name="Validation_TimeZone" xml:space="preserve">
+    <value>Zona horària no vàlida.</value>
+  </data>
+</root>
