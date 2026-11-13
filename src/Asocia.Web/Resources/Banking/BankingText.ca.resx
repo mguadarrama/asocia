@@ -190,6 +190,12 @@
   <data name="Import_Account_Auto" xml:space="preserve">
     <value>Detectar del fitxer</value>
   </data>
+  <data name="Import_FromDate" xml:space="preserve">
+    <value>Importar només moviments des de</value>
+  </data>
+  <data name="Import_FromDate_Hint" xml:space="preserve">
+    <value>Opcional: els moviments anteriors a aquesta data no s'importen.</value>
+  </data>
   <data name="Result_NewAndDuplicates" xml:space="preserve">
     <value>{0} nous, {1} duplicats.</value>
   </data>
@@ -201,6 +207,9 @@
   </data>
   <data name="Result_AlreadyImported" xml:space="preserve">
     <value>Aquest fitxer ja es va importar el {0} i no s'ha creat res.</value>
+  </data>
+  <data name="Result_SkippedBeforeDate" xml:space="preserve">
+    <value>{0} moviments anteriors al {1} no s'han importat.</value>
   </data>
   <data name="Result_BalanceWarning" xml:space="preserve">
     <value>Avís: els saldos no quadren a partir de la fila {0}. La importació ha continuat igual.</value>
@@ -261,6 +270,9 @@
   </data>
   <data name="Column_DuplicateRows" xml:space="preserve">
     <value>Duplicats</value>
+  </data>
+  <data name="Column_SkippedBeforeDate" xml:space="preserve">
+    <value>Omesos</value>
   </data>
   <data name="ImportedBy_Unknown" xml:space="preserve">
     <value>—</value>

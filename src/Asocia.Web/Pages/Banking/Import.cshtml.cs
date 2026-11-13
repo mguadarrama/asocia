@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.ComponentModel.DataAnnotations;
 using Asocia.Core.Banking;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
@@ -37,6 +38,10 @@ public sealed class ImportModel(
 
     [BindProperty]
     public int? AccountId { get; set; }
+
+    [BindProperty]
+    [DataType(DataType.Date)]
+    public DateOnly? FromDate { get; set; }
 
     public BankStatementImportResult? Result { get; private set; }
 
@@ -78,7 +83,7 @@ public sealed class ImportModel(
         await Upload.CopyToAsync(memory, cancellationToken);
         memory.Position = 0;
 
-        Result = await importer.ImportAsync(memory, Upload.FileName, AccountId, memberId, cancellationToken);
+        Result = await importer.ImportAsync(memory, Upload.FileName, AccountId, memberId, cancellationToken, FromDate);
 
         switch (Result.Outcome)
         {
