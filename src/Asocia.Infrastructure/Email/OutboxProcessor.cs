@@ -1,0 +1,184 @@
+using Asocia.Core.Email;
+using Asocia.Core.Settings;
+using Asocia.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace Asocia.Infrastructure.Email;
+
+// Estadisticas para la pagina de estado de la cola.
+public sealed record OutboxStats(int Pending, int SentToday, int Failed, int DailyLimit);
+
+// Una pasada de envio: elige los Pending cuyo NotBeforeUtc ya paso, por
+// Priority y CreatedAtUtc, y los envia de uno en uno (SQLite solo admite
+// un escritor). Scoped: el dispatcher abre su propio scope por pasada.
+public sealed class OutboxProcessor(
+    AsociaDbContext db,
+    IEmailTransport transport,
+    IOptions<EmailOptions> options,
+    IAssociationSettingsProvider settings,
+    TimeProvider time,
+    ILogger<OutboxProcessor> logger)
+{
+    // Esperas entre reintentos: 1, 5, 30 y 120 minutos.
+    private static readonly TimeSpan[] RetryDelays =
+    [
+        TimeSpan.FromMinutes(1),
+        TimeSpan.FromMinutes(5),
+        TimeSpan.FromMinutes(30),
+        TimeSpan.FromMinutes(120),
+    ];
+
+    public static TimeSpan DelayForAttempt(int attempts) =>
+        RetryDelays[Math.Clamp(attempts - 1, 0, RetryDelays.Length - 1)];
+
+    public bool IsConfigured()
+    {
+        var email = options.Value;
+        return !string.IsNullOrWhiteSpace(email.Smtp.Host)
+            && !string.IsNullOrWhiteSpace(email.FromAddress);
+    }
+
+    public async Task<OutboxStats> GetStatsAsync(CancellationToken ct = default)
+    {
+        var (startUtc, endUtc) = await TodayBoundsUtcAsync(ct);
+        var pending = await db.OutboxMessages.CountAsync(m => m.Status == OutboxStatus.Pending, ct);
+        var failed = await db.OutboxMessages.CountAsync(m => m.Status == OutboxStatus.Failed, ct);
+        var sentToday = await db.OutboxMessages.CountAsync(
+            m => m.Status == OutboxStatus.Sent && m.SentAtUtc >= startUtc && m.SentAtUtc < endUtc,
+            ct);
+        return new OutboxStats(pending, sentToday, failed, options.Value.DailyLimit);
+    }
+
+    // Devuelve cuantos emails ha enviado en esta pasada. Sin configuracion
+    // SMTP no envia nada: los emails se quedan en Pending.
+    public async Task<int> ProcessOnceAsync(CancellationToken ct = default)
+    {
+        var email = options.Value;
+        if (!IsConfigured())
+        {
+            return 0;
+        }
+
+        var now = time.GetUtcNow().UtcDateTime;
+        var (startUtc, endUtc) = await TodayBoundsUtcAsync(ct);
+        var sentToday = await db.OutboxMessages.CountAsync(
+            m => m.Status == OutboxStatus.Sent && m.SentAtUtc >= startUtc && m.SentAtUtc < endUtc,
+            ct);
+
+        var pending = await db.OutboxMessages
+            .Where(m => m.Status == OutboxStatus.Pending && m.NotBeforeUtc <= now)
+            .OrderBy(m => m.Priority)
+            .ThenBy(m => m.CreatedAtUtc)
+            .ThenBy(m => m.Id)
+            .ToListAsync(ct);
+
+        var sent = 0;
+        foreach (var row in pending)
+        {
+            if (email.DailyLimit > 0 && sentToday >= email.DailyLimit)
+            {
+                logger.LogWarning(
+                    "Limite diario de emails alcanzado ({DailyLimit}); {Remaining} pendientes quedan para manana.",
+                    email.DailyLimit,
+                    pending.Count - sent);
+                break;
+            }
+
+            var envelope = new EmailMessage(
+                row.ToAddress,
+                row.ToName,
+                row.Subject,
+                row.HtmlBody,
+                row.TextBody,
+                row.Category);
+            try
+            {
+                await transport.SendAsync(envelope, ct);
+                row.Status = OutboxStatus.Sent;
+                row.SentAtUtc = time.GetUtcNow().UtcDateTime;
+                row.LastError = null;
+                sent++;
+                sentToday++;
+            }
+            catch (Exception ex)
+            {
+                row.Attempts++;
+                row.LastError = Truncate($"{ex.GetType().Name}: {ex.Message}", 1000);
+                if (row.Attempts >= email.MaxAttempts)
+                {
+                    row.Status = OutboxStatus.Failed;
+                    logger.LogWarning(
+                        ex,
+                        "Email a {ToAddress} fallido tras {Attempts} intentos; queda como Failed.",
+                        row.ToAddress,
+                        row.Attempts);
+                }
+                else
+                {
+                    row.NotBeforeUtc = time.GetUtcNow().UtcDateTime + DelayForAttempt(row.Attempts);
+                    logger.LogInformation(
+                        ex,
+                        "Email a {ToAddress} fallido (intento {Attempts}); reintento a las {NotBeforeUtc:u}.",
+                        row.ToAddress,
+                        row.Attempts,
+                        row.NotBeforeUtc);
+                }
+            }
+
+            await db.SaveChangesAsync(ct);
+        }
+
+        return sent;
+    }
+
+    // Inicio y fin del dia actual (en la zona horaria de la asociacion),
+    // expresados en UTC para filtrar en SQL.
+    private async Task<(DateTime StartUtc, DateTime EndUtc)> TodayBoundsUtcAsync(CancellationToken ct)
+    {
+        var association = await settings.GetAsync(ct);
+        var zone = ResolveTimeZone(association.TimeZoneId, logger);
+        var localNow = TimeZoneInfo.ConvertTime(time.GetUtcNow(), zone);
+        var startLocal = new DateTime(localNow.Year, localNow.Month, localNow.Day, 0, 0, 0, DateTimeKind.Unspecified);
+        var startUtc = TimeZoneInfo.ConvertTimeToUtc(startLocal, zone);
+        var endUtc = TimeZoneInfo.ConvertTimeToUtc(startLocal.AddDays(1), zone);
+        return (startUtc, endUtc);
+    }
+
+    // En Windows los IDs IANA (Europe/Madrid) no existen: se convierten a
+    // ID de Windows. Si todo falla, UTC con aviso en el log.
+    public static TimeZoneInfo ResolveTimeZone(string? timeZoneId, ILogger? log = null)
+    {
+        if (!string.IsNullOrWhiteSpace(timeZoneId))
+        {
+            try
+            {
+                return TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+            }
+            catch (Exception ex) when (ex is TimeZoneNotFoundException || ex is InvalidTimeZoneException)
+            {
+            }
+
+            if (TimeZoneInfo.TryConvertIanaIdToWindowsId(timeZoneId, out var windowsId)
+                && windowsId is not null)
+            {
+                try
+                {
+                    return TimeZoneInfo.FindSystemTimeZoneById(windowsId);
+                }
+                catch (Exception ex) when (ex is TimeZoneNotFoundException || ex is InvalidTimeZoneException)
+                {
+                }
+            }
+        }
+
+        log?.LogWarning(
+            "Zona horaria desconocida ({TimeZoneId}); se usa UTC para el limite diario.",
+            timeZoneId);
+        return TimeZoneInfo.Utc;
+    }
+
+    private static string Truncate(string value, int maxLength) =>
+        value.Length <= maxLength ? value : value[..maxLength];
+}

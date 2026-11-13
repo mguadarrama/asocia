@@ -1,0 +1,251 @@
+using System.Net;
+using Asocia.Core.Email;
+using Asocia.Infrastructure.Email;
+using Asocia.Infrastructure.Persistence;
+using Asocia.Tests.Support;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Asocia.Tests.Email;
+
+public sealed class OutboxProcessorTests : IDisposable
+{
+    private readonly TempDataPath _data = new();
+
+    public void Dispose() => _data.Dispose();
+
+
+    // Criterio 1: un email encolado se envia y queda Sent con SentAtUtc.
+    [Fact]
+    public async Task EnqueuedEmail_IsSent_WithSentAtUtc()
+    {
+        using var factory = EmailTestSetup.Create(_data, EmailTestSetup.Smtp());
+        factory.CreateClient();
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var queue = scope.ServiceProvider.GetRequiredService<IEmailQueue>();
+            await queue.EnqueueAsync(
+                new EmailMessage("socia1@example.org", "Marta Puig Soler", "Convocatoria", "<p>Hola</p>", "Hola", "notice"),
+                EmailPriority.Normal);
+        }
+
+        int sent;
+        using (var scope = factory.Services.CreateScope())
+        {
+            sent = await scope.ServiceProvider.GetRequiredService<OutboxProcessor>().ProcessOnceAsync();
+        }
+
+        Assert.Equal(1, sent);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var row = await db.OutboxMessages.SingleAsync();
+            Assert.Equal(OutboxStatus.Sent, row.Status);
+            Assert.NotNull(row.SentAtUtc);
+
+            var transport = (FakeEmailTransport)scope.ServiceProvider.GetRequiredService<IEmailTransport>();
+            var delivered = Assert.Single(transport.Sent);
+            Assert.Equal("socia1@example.org", delivered.ToAddress);
+            Assert.Equal("Convocatoria", delivered.Subject);
+            Assert.Equal("notice", delivered.Category);
+        }
+    }
+
+    // Criterio 2: con DailyLimit = 3 y 5 encolados, hoy se envian 3; al
+    // avanzar el reloj al dia siguiente, se envian los otros 2.
+    [Fact]
+    public async Task DailyLimit_SendsThreeToday_AndTwoTomorrow()
+    {
+        using var factory = EmailTestSetup.Create(_data, EmailTestSetup.Smtp(dailyLimit: "3"));
+        factory.CreateClient();
+        var time = (FakeTimeProvider)factory.Services.GetRequiredService<TimeProvider>();
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var queue = scope.ServiceProvider.GetRequiredService<IEmailQueue>();
+            for (var i = 0; i < 5; i++)
+            {
+                await queue.EnqueueAsync(
+                    new EmailMessage($"socia{i}@example.org", null, $"Aviso {i}", "<p>Hola</p>", "Hola", "notice"),
+                    EmailPriority.Normal);
+            }
+        }
+
+        int first;
+        using (var scope = factory.Services.CreateScope())
+        {
+            first = await scope.ServiceProvider.GetRequiredService<OutboxProcessor>().ProcessOnceAsync();
+        }
+
+        Assert.Equal(3, first);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            Assert.Equal(3, await db.OutboxMessages.CountAsync(m => m.Status == OutboxStatus.Sent));
+            Assert.Equal(2, await db.OutboxMessages.CountAsync(m => m.Status == OutboxStatus.Pending));
+        }
+
+        time.Advance(TimeSpan.FromDays(1));
+
+        int second;
+        using (var scope = factory.Services.CreateScope())
+        {
+            second = await scope.ServiceProvider.GetRequiredService<OutboxProcessor>().ProcessOnceAsync();
+        }
+
+        Assert.Equal(2, second);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            Assert.Equal(5, await db.OutboxMessages.CountAsync(m => m.Status == OutboxStatus.Sent));
+            var transport = (FakeEmailTransport)scope.ServiceProvider.GetRequiredService<IEmailTransport>();
+            Assert.Equal(5, transport.Sent.Count);
+        }
+    }
+
+    // Criterio 3: con 10 Bulk en cola y un High encolado despues, el High
+    // sale primero.
+    [Fact]
+    public async Task HighPriority_JumpsAheadOfBulk()
+    {
+        using var factory = EmailTestSetup.Create(_data, EmailTestSetup.Smtp());
+        factory.CreateClient();
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var queue = scope.ServiceProvider.GetRequiredService<IEmailQueue>();
+            for (var i = 0; i < 10; i++)
+            {
+                await queue.EnqueueAsync(
+                    new EmailMessage($"masivo{i}@example.org", null, $"Masivo {i}", "<p>Hola</p>", "Hola", "bulk"),
+                    EmailPriority.Bulk);
+            }
+
+            await queue.EnqueueAsync(
+                new EmailMessage("urgente@example.org", null, "Enlace magico", "<p>Hola</p>", "Hola", "auth"),
+                EmailPriority.High);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var sent = await scope.ServiceProvider.GetRequiredService<OutboxProcessor>().ProcessOnceAsync();
+            Assert.Equal(11, sent);
+
+            var transport = (FakeEmailTransport)scope.ServiceProvider.GetRequiredService<IEmailTransport>();
+            Assert.Equal(11, transport.Sent.Count);
+            Assert.Equal("Enlace magico", transport.Sent[0].Subject);
+        }
+    }
+
+    private sealed class FailingEmailTransport : IEmailTransport
+    {
+        public int Calls;
+
+        public Task SendAsync(EmailMessage message, CancellationToken ct = default)
+        {
+            Calls++;
+            throw new InvalidOperationException("fallo simulado del SMTP");
+        }
+    }
+
+    // Criterio 4: si el transporte falla, espera exponencial y tras
+    // MaxAttempts el mensaje queda Failed.
+    [Fact]
+    public async Task FailingTransport_RetriesWithBackoff_ThenFails()
+    {
+        var failing = new FailingEmailTransport();
+        using var factory = EmailTestSetup.Create(
+            _data,
+            EmailTestSetup.Smtp(maxAttempts: "5"),
+            configure: services => services.AddSingleton<IEmailTransport>(failing));
+        factory.CreateClient();
+        var time = (FakeTimeProvider)factory.Services.GetRequiredService<TimeProvider>();
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var queue = scope.ServiceProvider.GetRequiredService<IEmailQueue>();
+            await queue.EnqueueAsync(
+                new EmailMessage("socia1@example.org", null, "Aviso", "<p>Hola</p>", "Hola", "notice"),
+                EmailPriority.Normal);
+        }
+
+        // Esperas: 1, 5, 30 y 120 minutos; al quinto intento, Failed.
+        var expectedDelays = new[] { 1, 5, 30, 120 };
+        for (var attempt = 1; attempt <= 4; attempt++)
+        {
+            using (var scope = factory.Services.CreateScope())
+            {
+                var sent = await scope.ServiceProvider.GetRequiredService<OutboxProcessor>().ProcessOnceAsync();
+                Assert.Equal(0, sent);
+            }
+
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+                var row = await db.OutboxMessages.SingleAsync();
+                Assert.Equal(OutboxStatus.Pending, row.Status);
+                Assert.Equal(attempt, row.Attempts);
+                Assert.NotNull(row.LastError);
+                Assert.Contains("InvalidOperationException", row.LastError, StringComparison.Ordinal);
+            }
+
+            time.Advance(TimeSpan.FromMinutes(expectedDelays[attempt - 1]));
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var sent = await scope.ServiceProvider.GetRequiredService<OutboxProcessor>().ProcessOnceAsync();
+            Assert.Equal(0, sent);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var row = await db.OutboxMessages.SingleAsync();
+            Assert.Equal(OutboxStatus.Failed, row.Status);
+            Assert.Equal(5, row.Attempts);
+        }
+
+        Assert.Equal(5, failing.Calls);
+    }
+
+    // Criterio 6: sin configuracion SMTP la app arranca y los emails se
+    // quedan como Pending (el dispatcher real sigue activo en este test).
+    [Fact]
+    public async Task WithoutSmtpConfig_AppStarts_AndEmailsStayPending()
+    {
+        using var factory = EmailTestSetup.Create(
+            _data,
+            new Dictionary<string, string?> { ["Email:PollSeconds"] = "1" },
+            removeDispatcher: false);
+        var client = factory.CreateClient();
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var queue = scope.ServiceProvider.GetRequiredService<IEmailQueue>();
+            await queue.EnqueueAsync(
+                new EmailMessage("socia1@example.org", null, "Aviso", "<p>Hola</p>", "Hola", "notice"),
+                EmailPriority.Normal);
+        }
+
+        var response = await client.GetAsync("/");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        await Task.Delay(TimeSpan.FromSeconds(2.5));
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var row = await db.OutboxMessages.SingleAsync();
+            Assert.Equal(OutboxStatus.Pending, row.Status);
+            Assert.Null(row.SentAtUtc);
+
+            var transport = (FakeEmailTransport)scope.ServiceProvider.GetRequiredService<IEmailTransport>();
+            Assert.Empty(transport.Sent);
+        }
+    }
+}
