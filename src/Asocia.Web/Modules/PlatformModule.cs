@@ -70,7 +70,7 @@ public static class PlatformModule
             });
 
         services.AddSingleton(TimeProvider.System);
-        services.AddSingleton<LocalTime>();
+        services.AddScoped<LocalTime>();
         services.AddScoped<DatabaseInitializer>();
 
         // Sondeo de Docker y del proxy: /health solo responde Healthy o

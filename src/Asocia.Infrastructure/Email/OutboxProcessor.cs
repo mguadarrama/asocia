@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Asocia.Core.Email;
 using Asocia.Core.Settings;
 using Asocia.Infrastructure.Persistence;
+using Asocia.Infrastructure.Settings;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -187,45 +188,12 @@ public sealed class OutboxProcessor(
     private async Task<(DateTime StartUtc, DateTime EndUtc)> TodayBoundsUtcAsync(CancellationToken ct)
     {
         var association = await settings.GetAsync(ct);
-        var zone = ResolveTimeZone(association.TimeZoneId, logger);
+        var zone = AssociationTimeZone.Resolve(association.TimeZoneId, logger);
         var localNow = TimeZoneInfo.ConvertTime(time.GetUtcNow(), zone);
         var startLocal = new DateTime(localNow.Year, localNow.Month, localNow.Day, 0, 0, 0, DateTimeKind.Unspecified);
         var startUtc = TimeZoneInfo.ConvertTimeToUtc(startLocal, zone);
         var endUtc = TimeZoneInfo.ConvertTimeToUtc(startLocal.AddDays(1), zone);
         return (startUtc, endUtc);
-    }
-
-    // En Windows los IDs IANA (Europe/Madrid) no existen: se convierten a
-    // ID de Windows. Si todo falla, UTC con aviso en el log.
-    public static TimeZoneInfo ResolveTimeZone(string? timeZoneId, ILogger? log = null)
-    {
-        if (!string.IsNullOrWhiteSpace(timeZoneId))
-        {
-            try
-            {
-                return TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
-            }
-            catch (Exception ex) when (ex is TimeZoneNotFoundException || ex is InvalidTimeZoneException)
-            {
-            }
-
-            if (TimeZoneInfo.TryConvertIanaIdToWindowsId(timeZoneId, out var windowsId)
-                && windowsId is not null)
-            {
-                try
-                {
-                    return TimeZoneInfo.FindSystemTimeZoneById(windowsId);
-                }
-                catch (Exception ex) when (ex is TimeZoneNotFoundException || ex is InvalidTimeZoneException)
-                {
-                }
-            }
-        }
-
-        log?.LogWarning(
-            "Zona horaria desconocida ({TimeZoneId}); se usa UTC para el limite diario.",
-            timeZoneId);
-        return TimeZoneInfo.Utc;
     }
 
     private static string Truncate(string value, int maxLength) =>
