@@ -19,8 +19,8 @@
         <input id="openingBalance" name="Input.OpeningBalanceText" value="@Model.Input.OpeningBalanceText" inputmode="decimal" required />
     </div>
     <div>
-        <label for="openingDate">@Model.L["CashAccounts_Form_OpeningDate"]</label>
-        <input id="openingDate" name="Input.OpeningDate" type="date" value="@Model.Input.OpeningDate?.ToString("yyyy-MM-dd")" required />
+        <label asp-for="Input.OpeningDate">@Model.L["CashAccounts_Form_OpeningDate"]</label>
+        <date-input asp-for="Input.OpeningDate" required />
     </div>
     <div>
         <label>

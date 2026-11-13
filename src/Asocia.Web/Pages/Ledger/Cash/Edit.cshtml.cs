@@ -78,7 +78,7 @@ public sealed class EditModel(
         try
         {
             await cashBook.UpdateEntryAsync(
-                entry.Id, finalDate, Input.Description, finalAmount, Input.CategoryId, null, ct);
+                entry.Id, finalDate, Input.Description, finalAmount, Input.CategoryId, ct);
         }
         catch (Exception ex) when (ex is ArgumentException
             || ex is KeyNotFoundException

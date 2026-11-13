@@ -62,7 +62,7 @@ else
                         </div>
                         <div>
                             <label for="@($"fee-date-{member.MemberId}")">@L["Cash_Fee_Date"]</label>
-                            <input id="@($"fee-date-{member.MemberId}")" name="date" type="date" value="@Model.Today" required />
+                            <date-input id="@($"fee-date-{member.MemberId}")" name="date" value="@Model.Today" required />
                         </div>
                         <button type="submit" class="secondary">@L["Cash_Fee_Record"]</button>
                     </form>

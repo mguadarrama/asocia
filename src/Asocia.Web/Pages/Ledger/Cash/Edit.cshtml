@@ -19,11 +19,11 @@
         <label asp-for="Input.Date">@Model.L["Cash_Form_Date"]</label>
         @if (Model.FeeLocked)
         {
-            <input asp-for="Input.Date" type="date" readonly />
+            <date-input asp-for="Input.Date" readonly />
         }
         else
         {
-            <input asp-for="Input.Date" type="date" required />
+            <date-input asp-for="Input.Date" required />
         }
     </div>
     <div>

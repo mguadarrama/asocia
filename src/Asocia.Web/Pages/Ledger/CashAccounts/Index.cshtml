@@ -1,5 +1,6 @@
 @page
 @model Asocia.Web.Pages.Ledger.CashAccounts.IndexModel
+@using Asocia.Web.Infrastructure.Web
 @using Asocia.Web.Pages.Fees.Charges
 @{
     ViewData["Title"] = Model.L["CashAccounts_Title"];
@@ -41,7 +42,7 @@ else
                 <tr>
                     <td>@row.Account.Name</td>
                     <td class="num">@ChargePresentation.Money(row.Account.OpeningBalance)</td>
-                    <td>@row.Account.OpeningDate.ToString("d")</td>
+                    <td>@DateText.Format(row.Account.OpeningDate)</td>
                     <td class="num @(row.Balance < 0 ? "amount-negative" : "amount-positive")">@ChargePresentation.Money(row.Balance)</td>
                     <td>@(row.Account.IsActive ? Model.L["Status_Active"] : Model.L["Status_Inactive"])</td>
                     <td>

@@ -29,7 +29,6 @@ public interface ICashBookService
         string description,
         decimal amount,
         int? categoryId,
-        int? updatedByMemberId,
         CancellationToken ct = default);
 
     // Borra un apunte. Si es un cobro de cuota, borra tambien su pago en la

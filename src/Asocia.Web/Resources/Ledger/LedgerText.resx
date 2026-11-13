@@ -442,7 +442,7 @@
     <value>Registrar cobro</value>
   </data>
   <data name="Cash_Fee_Recorded" xml:space="preserve">
-    <value>Cobro registrado ({0} apuntes).</value>
+    <value>Cobro registrado.</value>
   </data>
   <data name="Cash_Fee_Badge" xml:space="preserve">
     <value>Cobro de cuota</value>

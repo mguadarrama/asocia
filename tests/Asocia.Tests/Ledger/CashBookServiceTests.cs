@@ -134,14 +134,14 @@ public sealed class CashBookServiceTests : IDisposable
 
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 service.UpdateEntryAsync(
-                    entry.Id, new DateOnly(2027, 4, 6), entry.Description, 30, null, null));
+                    entry.Id, new DateOnly(2027, 4, 6), entry.Description, 30, null));
 
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 service.UpdateEntryAsync(
-                    entry.Id, entry.Date, entry.Description, 25, null, null));
+                    entry.Id, entry.Date, entry.Description, 25, null));
 
             var updated = await service.UpdateEntryAsync(
-                entry.Id, entry.Date, "Cuota de abril", 30, null, null);
+                entry.Id, entry.Date, "Cuota de abril", 30, null);
             Assert.Equal("Cuota de abril", updated.Description);
             Assert.Equal(30, updated.Amount);
         }

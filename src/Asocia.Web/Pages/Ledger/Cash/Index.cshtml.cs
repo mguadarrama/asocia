@@ -3,6 +3,7 @@ using Asocia.Core.Fees;
 using Asocia.Core.Ledger;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
+using Asocia.Web.Infrastructure.Web;
 using Asocia.Web.Pages.Fees;
 using Asocia.Web.Resources.Ledger;
 using Microsoft.AspNetCore.Authorization;
@@ -68,12 +69,12 @@ public sealed class IndexModel(
     // Resultado del buscador de socios cuando no hay htmx.
     public FeeMemberPicker? Picker { get; private set; }
 
-    public string TodayIso { get; private set; } = "";
+    public string TodayText { get; private set; } = "";
 
     public bool DatesFiltered =>
         Month is not null
-        || DateOnly.TryParse(From, out _)
-        || DateOnly.TryParse(To, out _);
+        || DateText.TryParse(From, out _)
+        || DateText.TryParse(To, out _);
 
     public bool HasFilters => DatesFiltered || CategoryId is not null;
 
@@ -104,7 +105,7 @@ public sealed class IndexModel(
                 member.Alias, member.MemberNumber, today, ct));
         }
 
-        Picker = new FeeMemberPicker(CashAccountId, choices, TodayIso);
+        Picker = new FeeMemberPicker(CashAccountId, choices, TodayText);
         if (IsHtmx())
         {
             return Partial("_FeeMemberPicker", Picker);
@@ -210,16 +211,16 @@ public sealed class IndexModel(
             return RedirectToFilters(cashAccountId, month, from, to, filterCategoryId);
         }
 
-        if (!DateOnly.TryParse(date, out var paidOn))
+        if (!DateText.TryParse(date, out var paidOn))
         {
             paidOn = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         }
 
         try
         {
-            var entries = await cashBook.RecordFeeCashPaymentAsync(
+            await cashBook.RecordFeeCashPaymentAsync(
                 memberId, feeMonth, amount, paidOn, cashAccountId, reviewer.Value, ct);
-            StatusMessage = string.Format(L["Cash_Fee_Recorded"], entries.Count);
+            StatusMessage = L["Cash_Fee_Recorded"];
         }
         catch (Exception ex) when (ex is ArgumentException
             || ex is KeyNotFoundException
@@ -237,7 +238,7 @@ public sealed class IndexModel(
         CancellationToken ct)
     {
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
-        TodayIso = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        TodayText = DateText.Format(today);
         NewEntry.Date ??= today;
 
         Accounts = await db.CashAccounts
@@ -246,8 +247,8 @@ public sealed class IndexModel(
             .ThenBy(a => a.Name)
             .ToListAsync(ct);
         CashAccountId = cashAccountId ?? Accounts.FirstOrDefault(a => a.IsActive)?.Id ?? Accounts.FirstOrDefault()?.Id;
-        From = string.IsNullOrWhiteSpace(from) ? null : from.Trim();
-        To = string.IsNullOrWhiteSpace(to) ? null : to.Trim();
+        From = NormalizeDate(from);
+        To = NormalizeDate(to);
         Month = TryParseMonth(month, out var parsedMonth) ? MonthKey(parsedMonth) : null;
         CategoryId = filterCategoryId;
 
@@ -345,8 +346,8 @@ public sealed class IndexModel(
                 RecurringFeeCalendar.FirstOfMonth(month).AddMonths(1).AddDays(-1));
         }
 
-        DateOnly? fromDate = DateOnly.TryParse(From, out var parsedFrom) ? parsedFrom : null;
-        DateOnly? toDate = DateOnly.TryParse(To, out var parsedTo) ? parsedTo : null;
+        DateOnly? fromDate = DateText.TryParse(From, out var parsedFrom) ? parsedFrom : null;
+        DateOnly? toDate = DateText.TryParse(To, out var parsedTo) ? parsedTo : null;
         return (fromDate, toDate);
     }
 
@@ -431,6 +432,13 @@ public sealed class IndexModel(
         InvalidOperationException => L["Cash_Error_InvalidData"],
         _ => L["Cash_Error_Unexpected"],
     };
+
+    private static string? NormalizeDate(string? value) =>
+        string.IsNullOrWhiteSpace(value)
+            ? null
+            : DateText.TryParse(value, out var date)
+                ? DateText.Format(date)
+                : value.Trim();
 
     private static bool TryParseMonth(string? text, out DateOnly month)
     {

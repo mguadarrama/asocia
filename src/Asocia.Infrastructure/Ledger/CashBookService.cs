@@ -62,7 +62,6 @@ public sealed class CashBookService(
         string description,
         decimal amount,
         int? categoryId,
-        int? updatedByMemberId,
         CancellationToken ct = default) =>
         TransactAsync(async token =>
         {
@@ -87,7 +86,6 @@ public sealed class CashBookService(
             entry.Amount = amount;
             entry.CategoryId = categoryId;
             entry.UpdatedAtUtc = time.GetUtcNow().UtcDateTime;
-            _ = updatedByMemberId;
             await db.SaveChangesAsync(token);
             return entry;
         }, ct);

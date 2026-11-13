@@ -442,7 +442,7 @@
     <value>Registrar cobrament</value>
   </data>
   <data name="Cash_Fee_Recorded" xml:space="preserve">
-    <value>Cobrament registrat ({0} apunts).</value>
+    <value>Cobrament registrat.</value>
   </data>
   <data name="Cash_Fee_Badge" xml:space="preserve">
     <value>Cobrament de quota</value>

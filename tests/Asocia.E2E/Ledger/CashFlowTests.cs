@@ -61,8 +61,8 @@ public sealed class CashFlowTests(ITestOutputHelper output) : IAsyncLifetime
 
         // 1. Crear la caja con su saldo inicial (la fecha ya viene con hoy).
         await page.GotoAsync($"{_baseUrl}Ledger/CashAccounts/Create");
-        await page.GetByLabel("Nombre").FillAsync("Caja de la sede");
-        await page.GetByLabel("Saldo inicial").FillAsync("100,00");
+        await page.GetByLabel("Nombre", new PageGetByLabelOptions { Exact = true }).FillAsync("Caja de la sede");
+        await page.GetByLabel("Saldo inicial", new PageGetByLabelOptions { Exact = true }).FillAsync("100,00");
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Guardar" }).ClickAsync();
         await page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Cajas de efectivo" }).WaitForAsync();
         Assert.Contains("Caja de la sede", await page.ContentAsync(), StringComparison.Ordinal);
@@ -74,7 +74,7 @@ public sealed class CashFlowTests(ITestOutputHelper output) : IAsyncLifetime
         Assert.Contains("100,00 €", await page.ContentAsync(), StringComparison.Ordinal);
 
         await page.Locator("#NewEntry_Description").FillAsync("Gasolina");
-        await page.Locator("#NewEntry_Type").SelectOptionAsync("out");
+        await page.Locator("#entryType").SelectOptionAsync("out");
         await page.Locator("#NewEntry_AmountText").FillAsync("20,00");
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Añadir apunte" }).ClickAsync();
         await page.GetByText("Apunte añadido.").WaitForAsync();
@@ -86,9 +86,9 @@ public sealed class CashFlowTests(ITestOutputHelper output) : IAsyncLifetime
         await page.Locator("summary", new PageLocatorOptions { HasText = "Cobro de cuota en efectivo" }).ClickAsync();
         await page.Locator("#fee-q").FillAsync("Joana");
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Buscar socio", Exact = true }).ClickAsync();
-        await page.GetByText("Joana Tresorera Exemple", new PageLocatorOptions { Exact = false }).First.WaitForAsync();
+        await page.GetByText("Joana Tresorera Exemple", new PageGetByTextOptions { Exact = false }).First.WaitForAsync();
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Registrar cobro" }).ClickAsync();
-        await page.GetByText("Cobro registrado (1 apuntes).").WaitForAsync();
+        await page.GetByText("Cobro registrado.").WaitForAsync();
 
         var afterFee = await page.ContentAsync();
         Assert.Contains("Cobro de cuota", afterFee, StringComparison.Ordinal);
