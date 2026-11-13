@@ -1,12 +1,25 @@
 @page
 @using Asocia.Core.Banking
+@using Asocia.Infrastructure.Persistence
+@using Microsoft.EntityFrameworkCore
 @model Asocia.Web.Pages.Banking.IndexModel
+@inject AsociaDbContext Db
 @{
     ViewData["Title"] = Model.L["Movements_Title"];
+    // La tarea 032 solo puede tocar este fichero del módulo de la 031, no su
+    // modelo: el contador de pendientes se calcula aquí.
+    var pendingCount = Model.AccountId is null
+        ? 0
+        : await Db.BankTransactions.CountAsync(t =>
+            t.BankAccountId == Model.AccountId
+            && t.Status == BankTransactionStatus.Unreviewed
+            && t.Amount > 0);
 }
 <h1>@Model.L["Movements_Title"]</h1>
 
 <p>
+    <a asp-page="/Banking/Reconcile" asp-route-accountId="@Model.AccountId">@string.Format(Model.L["Reconcile_Link"], pendingCount)</a>
+    |
     <a asp-page="/Banking/Import">@Model.L["Link_Import"]</a>
     |
     <a asp-page="/Banking/Imports">@Model.L["Link_Imports"]</a>

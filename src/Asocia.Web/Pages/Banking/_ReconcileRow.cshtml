@@ -1,0 +1,122 @@
+@using Asocia.Web.Pages.Banking
+@using Asocia.Web.Pages.Fees.Charges
+@using Asocia.Web.Resources.Banking
+@using Microsoft.Extensions.Localization
+@model ReconcileModel.PendingRow
+@inject IStringLocalizer<BankingText> L
+@{
+    var rowId = $"tx-{Model.Transaction.Id}";
+    var best = Model.Suggestions.FirstOrDefault();
+}
+<tr id="@rowId">
+    <td>@Model.Transaction.BookingDate.ToString("d")</td>
+    <td>@Model.Transaction.Movement<br />@Model.Transaction.Details</td>
+    <td>@ChargePresentation.Money(Model.Transaction.Amount)</td>
+    <td>
+        @if (Model.Error is not null)
+        {
+            <p role="alert">@string.Format(L["Error_Confirm_Failed"], Model.Error)</p>
+        }
+        @if (best is null)
+        {
+            <p>@L["Reconcile_NoSuggestion"]</p>
+        }
+        else
+        {
+            <p>
+                <strong>@best.MemberName (@best.MemberNumber)</strong><br />
+                @string.Join(", ", best.Charges.Select(c => $"{c.Concept} · {ChargePresentation.Money(c.Pending)}"))<br />
+                @string.Format(L["Reconcile_Score"], best.Suggestion.Score)
+                @foreach (var reason in best.Suggestion.Reasons)
+                {
+                    <span>@L[$"Reason_{reason}"]</span>
+                }
+            </p>
+            <form method="post" asp-page-handler="Confirm"
+                  hx-post="@Url.Page("/Banking/Reconcile", "Confirm")"
+                  hx-target="@($"#{rowId}")" hx-swap="outerHTML">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="transactionId" value="@Model.Transaction.Id" />
+                <input type="hidden" name="accountId" value="@Model.AccountId" />
+                <input type="hidden" name="memberId" value="@best.Suggestion.MemberId" />
+                @foreach (var chargeId in best.Suggestion.FeeChargeIds)
+                {
+                    <input type="hidden" name="chargeIds" value="@chargeId" />
+                }
+                <input type="hidden" name="minScore" value="@Model.MinScore.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" />
+                <label>
+                    <input type="checkbox" name="learnAlias" value="true" checked />
+                    @L["Reconcile_LearnAlias"]
+                </label>
+                <button type="submit">@L["Reconcile_Action_Confirm"]</button>
+            </form>
+            @if (Model.Suggestions.Count > 1)
+            {
+                <details>
+                    <summary>@L["Reconcile_OtherSuggestions"]</summary>
+                    @foreach (var other in Model.Suggestions.Skip(1))
+                    {
+                        <form method="post" asp-page-handler="Confirm"
+                              hx-post="@Url.Page("/Banking/Reconcile", "Confirm")"
+                              hx-target="@($"#{rowId}")" hx-swap="outerHTML">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="transactionId" value="@Model.Transaction.Id" />
+                            <input type="hidden" name="accountId" value="@Model.AccountId" />
+                            <input type="hidden" name="memberId" value="@other.Suggestion.MemberId" />
+                            @foreach (var chargeId in other.Suggestion.FeeChargeIds)
+                            {
+                                <input type="hidden" name="chargeIds" value="@chargeId" />
+                            }
+                            <input type="hidden" name="minScore" value="@Model.MinScore.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" />
+                            <label>
+                                <input type="checkbox" name="learnAlias" value="true" checked />
+                                @L["Reconcile_LearnAlias"]
+                            </label>
+                            <button type="submit">
+                                @L["Reconcile_Action_Confirm"]: @other.MemberName (@other.MemberNumber) ·
+                                @string.Join(", ", other.Charges.Select(c => c.Concept))
+                            </button>
+                        </form>
+                    }
+                </details>
+            }
+        }
+    </td>
+    <td>
+        <form method="post" asp-page-handler="NotAFee"
+              hx-post="@Url.Page("/Banking/Reconcile", "NotAFee")"
+              hx-target="@($"#{rowId}")" hx-swap="outerHTML">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="transactionId" value="@Model.Transaction.Id" />
+            <input type="hidden" name="accountId" value="@Model.AccountId" />
+            <input type="hidden" name="minScore" value="@Model.MinScore.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" />
+            <button type="submit">@L["Reconcile_Action_NotAFee"]</button>
+        </form>
+        <form method="post" asp-page-handler="Ignore"
+              hx-post="@Url.Page("/Banking/Reconcile", "Ignore")"
+              hx-target="@($"#{rowId}")" hx-swap="outerHTML">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="transactionId" value="@Model.Transaction.Id" />
+            <input type="hidden" name="accountId" value="@Model.AccountId" />
+            <input type="hidden" name="minScore" value="@Model.MinScore.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" />
+            <button type="submit">@L["Reconcile_Action_Ignore"]</button>
+        </form>
+        <details>
+            <summary>@L["Reconcile_Action_AssignManual"]</summary>
+            <form method="post" asp-page-handler="SearchMembers"
+                  hx-post="@Url.Page("/Banking/Reconcile", "SearchMembers")"
+                  hx-target="@($"#results-{Model.Transaction.Id}")" hx-swap="innerHTML">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="transactionId" value="@Model.Transaction.Id" />
+                <input type="hidden" name="accountId" value="@Model.AccountId" />
+                <input type="hidden" name="minScore" value="@Model.MinScore.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" />
+                <label>
+                    @L["Reconcile_Search"]
+                    <input type="search" name="query" placeholder="@L["Reconcile_SearchPlaceholder"]" />
+                </label>
+                <button type="submit">@L["Reconcile_Search"]</button>
+            </form>
+            <div id="@($"results-{Model.Transaction.Id}")"></div>
+        </details>
+    </td>
+</tr>

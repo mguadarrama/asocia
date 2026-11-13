@@ -1,0 +1,588 @@
+using Asocia.Core.Banking;
+using Asocia.Core.Banking.Matching;
+using Asocia.Core.Banking.Reconciliation;
+using Asocia.Core.Fees;
+using Asocia.Core.Members;
+using Asocia.Infrastructure.Banking.Reconciliation;
+using Asocia.Infrastructure.Persistence;
+using Asocia.Tests.Fees.Charges;
+using Asocia.Tests.Members;
+using Asocia.Tests.Support;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Asocia.Tests.Banking.Reconciliation;
+
+// Servicio y página de conciliación. Criterios 7, 8 y 11 de la tarea 032,
+// más la atomicidad que exige el encargo del orquestador.
+public sealed class PaymentReconciliationTests : IDisposable
+{
+    private readonly TempDataPath _data = new();
+
+    public void Dispose() => _data.Dispose();
+
+    // Criterio 8: al confirmar se crean los pagos con BankTransactionId, la
+    // deuda pasa a pagada y el movimiento a Matched; Deshacer lo revierte.
+    [Fact]
+    public async Task Confirm_CreatesPayments_MarksMatched_AndUndoRestores()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+        var (martaId, chargeId, transactionId) = await SeedMartaWithDebtAndIncomeAsync(
+            factory.Services, memberNumber: 5, amount: 60, details: "MARTA PUIG SOLER");
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var service = Resolve(scope.ServiceProvider);
+            await service.ConfirmAsync(transactionId, martaId, [chargeId], learnAlias: false, treasurerId);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var payment = await db.FeePayments.SingleAsync();
+            Assert.Equal(chargeId, payment.FeeChargeId);
+            Assert.Equal(60, payment.Amount);
+            Assert.Equal(transactionId, payment.BankTransactionId);
+            Assert.Equal(treasurerId, payment.RecordedByMemberId);
+            Assert.Equal(PaymentMethod.BankTransfer, payment.Method);
+
+            var state = await ChargeStateAsync(factory.Services, chargeId);
+            Assert.Equal(FeeChargeStatus.Paid, state.Status);
+
+            var transaction = await db.BankTransactions.SingleAsync(t => t.Id == transactionId);
+            Assert.Equal(BankTransactionStatus.Matched, transaction.Status);
+            Assert.Equal(treasurerId, transaction.ReviewedByMemberId);
+            Assert.NotNull(transaction.ReviewedAtUtc);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var service = Resolve(scope.ServiceProvider);
+            await service.UndoAsync(transactionId);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            Assert.Equal(0, await db.FeePayments.CountAsync());
+            var transaction = await db.BankTransactions.SingleAsync(t => t.Id == transactionId);
+            Assert.Equal(BankTransactionStatus.Unreviewed, transaction.Status);
+            Assert.Null(transaction.ReviewedByMemberId);
+            Assert.Null(transaction.ReviewedAtUtc);
+
+            var state = await ChargeStateAsync(factory.Services, chargeId);
+            Assert.Equal(FeeChargeStatus.Pending, state.Status);
+            Assert.Equal(60, state.PendingAmount);
+        }
+    }
+
+    // Criterio 7: tras confirmar "JOAN VILA ROCA" como Jordi con learnAlias,
+    // el siguiente movimiento igual propone a Jordi con AliasMatch.
+    [Fact]
+    public async Task Confirm_LearnsAlias_NextMovementMatchesByAlias()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+        var jordiId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "jordi@example.org", number: 9,
+            firstName: "Jordi", lastName: "Vila Closa");
+        var feeTypeId = await ChargesTestHelper.SeedFeeTypeAsync(factory.Services);
+        var firstCharge = await CreateChargeAsync(factory.Services, jordiId, feeTypeId, amount: 60);
+        var secondCharge = await CreateChargeAsync(factory.Services, jordiId, feeTypeId, amount: 60);
+        _ = secondCharge;
+        var accountId = await SeedAccountAsync(factory.Services);
+        var firstId = await SeedTransactionAsync(
+            factory.Services, accountId, "TRANSF AL SEU FAVOR", "JOAN VILA ROCA", 60);
+        var secondId = await SeedTransactionAsync(
+            factory.Services, accountId, "JOAN VILA ROCA", "QUOTA 2027", 60);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var service = Resolve(scope.ServiceProvider);
+            await service.ConfirmAsync(firstId, jordiId, [firstCharge], learnAlias: true, treasurerId);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var alias = await db.MemberPayerAliases.SingleOrDefaultAsync(a => a.MemberId == jordiId);
+            Assert.NotNull(alias);
+            Assert.Equal("joan vila roca", alias.Text);
+
+            var matcher = scope.ServiceProvider.GetRequiredService<IPaymentMatcher>();
+            var today = new DateOnly(2027, 4, 1);
+            var candidates = await ReconciliationCandidates.LoadAsync(db, today);
+            var second = await db.BankTransactions.SingleAsync(t => t.Id == secondId);
+            var best = matcher.Suggest(second, candidates).FirstOrDefault();
+            Assert.NotNull(best);
+            Assert.Equal(jordiId, best.MemberId);
+            Assert.Contains(MatchReason.AliasMatch, best.Reasons);
+        }
+    }
+
+    // Atomicidad: si la segunda deuda está anulada, no queda ningún pago de
+    // la primera y el movimiento sigue sin revisar.
+    [Fact]
+    public async Task Confirm_SecondChargeCancelled_RollsBackEverything()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+        var memberId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "socia@example.org", number: 5);
+        var feeTypeId = await ChargesTestHelper.SeedFeeTypeAsync(factory.Services);
+        var firstId = await CreateChargeAsync(factory.Services, memberId, feeTypeId, amount: 60);
+        var secondId = await CreateChargeAsync(factory.Services, memberId, feeTypeId, amount: 60);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var charges = scope.ServiceProvider.GetRequiredService<IFeeChargeService>();
+            await charges.CancelAsync(secondId, "Duplicada");
+        }
+
+        var accountId = await SeedAccountAsync(factory.Services);
+        var transactionId = await SeedTransactionAsync(
+            factory.Services, accountId, "TRANSF", "MARTA PUIG SOLER", 120);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var service = Resolve(scope.ServiceProvider);
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.ConfirmAsync(transactionId, memberId, [firstId, secondId], learnAlias: false, treasurerId));
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            Assert.Equal(0, await db.FeePayments.CountAsync());
+            var transaction = await db.BankTransactions.SingleAsync(t => t.Id == transactionId);
+            Assert.Equal(BankTransactionStatus.Unreviewed, transaction.Status);
+        }
+    }
+
+    [Fact]
+    public async Task Confirm_AlreadyReviewedOrExpense_Throws()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+        var (martaId, chargeId, transactionId) = await SeedMartaWithDebtAndIncomeAsync(
+            factory.Services, memberNumber: 5, amount: 60, details: "MARTA PUIG SOLER");
+        var accountId = await SingleAccountIdAsync(factory.Services);
+        var expenseId = await SeedTransactionAsync(
+            factory.Services, accountId, "REBUT", "FACTURA AIGUA", -45.20m);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var service = Resolve(scope.ServiceProvider);
+            await service.ConfirmAsync(transactionId, martaId, [chargeId], learnAlias: false, treasurerId);
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.ConfirmAsync(transactionId, martaId, [chargeId], learnAlias: false, treasurerId));
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.ConfirmAsync(expenseId, martaId, [chargeId], learnAlias: false, treasurerId));
+        }
+    }
+
+    [Fact]
+    public async Task Confirm_Overpayment_ThrowsFeeOverpayment()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+        var memberId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "socia@example.org", number: 5);
+        var feeTypeId = await ChargesTestHelper.SeedFeeTypeAsync(factory.Services);
+        var chargeId = await CreateChargeAsync(factory.Services, memberId, feeTypeId, amount: 60);
+        var accountId = await SeedAccountAsync(factory.Services);
+        var transactionId = await SeedTransactionAsync(
+            factory.Services, accountId, "TRANSF AL SEU FAVOR", "MARTA PUIG SOLER", 100);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var service = Resolve(scope.ServiceProvider);
+            var ex = await Assert.ThrowsAsync<FeeOverpaymentException>(() =>
+                service.ConfirmAsync(transactionId, memberId, [chargeId], learnAlias: false, treasurerId));
+            Assert.Equal(100, ex.Attempted);
+            Assert.Equal(60, ex.Pending);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            Assert.Equal(0, await db.FeePayments.CountAsync());
+        }
+    }
+
+    [Fact]
+    public async Task ConfirmAll_ConfirmsOnlyAboveThreshold()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+        var (_, _, martaTx) = await SeedMartaWithDebtAndIncomeAsync(
+            factory.Services, memberNumber: 5, amount: 60, details: "MARTA PUIG SOLER");
+        var otherId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "quim@example.org", number: 7,
+            firstName: "Quim", lastName: "Roig Valls");
+        var feeTypeId = await ChargesTestHelper.SeedFeeTypeAsync(factory.Services);
+        var otherCharge = await CreateChargeAsync(factory.Services, otherId, feeTypeId, amount: 60);
+        _ = otherCharge;
+        var accountId = await SingleAccountIdAsync(factory.Services);
+        var numberTx = await SeedTransactionAsync(
+            factory.Services, accountId, "TRASPAS", "QUOTA 2027 SOCI 7", 60);
+        var anonymousTx = await SeedTransactionAsync(
+            factory.Services, accountId, "TRANSFER", "DONATIU ANONIM", 25);
+
+        int confirmed;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var service = Resolve(scope.ServiceProvider);
+            confirmed = await service.ConfirmAllAsync(accountId, minScore: 0.9, treasurerId);
+        }
+
+        Assert.Equal(1, confirmed);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            Assert.Equal(
+                BankTransactionStatus.Matched,
+                (await db.BankTransactions.SingleAsync(t => t.Id == martaTx)).Status);
+            Assert.Equal(
+                BankTransactionStatus.Unreviewed,
+                (await db.BankTransactions.SingleAsync(t => t.Id == numberTx)).Status);
+            Assert.Equal(
+                BankTransactionStatus.Unreviewed,
+                (await db.BankTransactions.SingleAsync(t => t.Id == anonymousTx)).Status);
+        }
+    }
+
+    [Fact]
+    public async Task MarkNotAFee_Ignore_AndUndo_ReturnToUnreviewed()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+        var accountId = await SeedAccountAsync(factory.Services);
+        var notAFeeId = await SeedTransactionAsync(
+            factory.Services, accountId, "REBUT", "FACTURA AIGUA", -45.20m);
+        var ignoredId = await SeedTransactionAsync(
+            factory.Services, accountId, "TRANSFER", "DONATIU ANONIM", 25);
+
+        // Los gastos no se emparejan pero sí se pueden clasificar como no
+        // cuota: MarkNotAFee acepta cualquier importe.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var service = Resolve(scope.ServiceProvider);
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.ConfirmAsync(notAFeeId, treasurerId, [], learnAlias: false, treasurerId));
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var expense = await db.BankTransactions.SingleAsync(t => t.Id == notAFeeId);
+            expense.Amount = 45.20m;
+            await db.SaveChangesAsync();
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var service = Resolve(scope.ServiceProvider);
+            await service.MarkNotAFeeAsync(notAFeeId, treasurerId);
+            await service.IgnoreAsync(ignoredId, treasurerId);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            Assert.Equal(
+                BankTransactionStatus.NotAFee,
+                (await db.BankTransactions.SingleAsync(t => t.Id == notAFeeId)).Status);
+            Assert.Equal(
+                BankTransactionStatus.Ignored,
+                (await db.BankTransactions.SingleAsync(t => t.Id == ignoredId)).Status);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var service = Resolve(scope.ServiceProvider);
+            await service.UndoAsync(notAFeeId);
+            await service.UndoAsync(ignoredId);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            Assert.True(await db.BankTransactions.AllAsync(t => t.Status == BankTransactionStatus.Unreviewed));
+        }
+    }
+
+    [Fact]
+    public async Task LearnAlias_Twice_KeepsSingleAlias()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+        var (jordiId, chargeId, firstId) = await SeedMartaWithDebtAndIncomeAsync(
+            factory.Services, memberNumber: 9, amount: 60, details: "JOAN VILA ROCA",
+            firstName: "Jordi", lastName: "Vila Closa", email: "jordi@example.org");
+        var accountId = await SingleAccountIdAsync(factory.Services);
+        var secondId = await SeedTransactionAsync(
+            factory.Services, accountId, "TRANSF", "JOAN VILA ROCA", 60);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var service = Resolve(scope.ServiceProvider);
+            await service.ConfirmAsync(firstId, jordiId, [chargeId], learnAlias: true, treasurerId);
+            await service.UndoAsync(firstId);
+        }
+
+        // El alias aprendido no se borra con Deshacer: confirmar el segundo
+        // movimiento con learnAlias no crea un duplicado.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var service = Resolve(scope.ServiceProvider);
+            await service.ConfirmAsync(secondId, jordiId, [chargeId], learnAlias: true, treasurerId);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            Assert.Equal(1, await db.MemberPayerAliases.CountAsync(a => a.MemberId == jordiId));
+        }
+    }
+
+    // Criterio 11: una secretaria sin tesorería recibe 403.
+    [Theory]
+    [InlineData("/Banking/Reconcile")]
+    public async Task SecretaryWithoutTreasuryRole_GetsForbidden(string url)
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient();
+        var secretaryId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "secretaria@example.org", number: 2, roles: AppRole.Secretary);
+
+        var response = await MembersTestHelper.SendAsync(client, HttpMethod.Get, url, secretaryId);
+
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ReconcilePage_ShowsSuggestion_AndLinkFromIndex()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient();
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+        var (_, _, _) = await SeedMartaWithDebtAndIncomeAsync(
+            factory.Services, memberNumber: 5, amount: 60, details: "MARTA PUIG SOLER");
+        var accountId = await SingleAccountIdAsync(factory.Services);
+
+        var html = await MembersTestHelper.GetStringAsync(
+            client, treasurerId, $"/Banking/Reconcile?accountId={accountId}");
+
+        Assert.Contains("Marta Puig Soler", html, StringComparison.Ordinal);
+        Assert.Contains("Confirmar", html, StringComparison.Ordinal);
+        Assert.Contains("Recordar este ordenante", html, StringComparison.Ordinal);
+
+        var index = await MembersTestHelper.GetStringAsync(
+            client, treasurerId, $"/Banking?accountId={accountId}");
+        Assert.Contains("1 ingresos por revisar", index, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ReconcilePage_InCatalan_ShowsCatalanTexts()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient();
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+
+        var request = MembersTestHelper.Authed(HttpMethod.Get, "/Banking/Reconcile", treasurerId);
+        request.Headers.Add("Cookie", ".AspNetCore.Culture=c=ca|uic=ca");
+        var response = await client.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+
+        var html = await MembersTestHelper.ReadHtmlAsync(response);
+        Assert.Contains("Revisar ingressos", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ConfirmPost_WithoutHtmx_Redirects_AndPaysDebt()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+        });
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+        var (martaId, chargeId, transactionId) = await SeedMartaWithDebtAndIncomeAsync(
+            factory.Services, memberNumber: 5, amount: 60, details: "MARTA PUIG SOLER");
+        var accountId = await SingleAccountIdAsync(factory.Services);
+
+        var response = await ChargesTestHelper.PostFormAsync(
+            client,
+            treasurerId,
+            $"/Banking/Reconcile?handler=Confirm",
+            new Dictionary<string, string?>
+            {
+                ["transactionId"] = transactionId.ToString(),
+                ["accountId"] = accountId.ToString(),
+                ["memberId"] = martaId.ToString(),
+                ["chargeIds"] = chargeId.ToString(),
+                ["learnAlias"] = "true",
+                ["minScore"] = "0.9",
+            });
+
+        Assert.Equal(System.Net.HttpStatusCode.Redirect, response.StatusCode);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            Assert.Equal(
+                BankTransactionStatus.Matched,
+                (await db.BankTransactions.SingleAsync(t => t.Id == transactionId)).Status);
+            var state = await ChargeStateAsync(factory.Services, chargeId);
+            Assert.Equal(FeeChargeStatus.Paid, state.Status);
+        }
+    }
+
+    [Fact]
+    public async Task ConfirmPost_WithHtmx_ReturnsSummaryRow()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient();
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+        var (martaId, chargeId, transactionId) = await SeedMartaWithDebtAndIncomeAsync(
+            factory.Services, memberNumber: 5, amount: 60, details: "MARTA PUIG SOLER");
+        var accountId = await SingleAccountIdAsync(factory.Services);
+
+        var response = await ReconcileTestHelper.PostHtmxFormAsync(
+            client,
+            treasurerId,
+            "/Banking/Reconcile?handler=Confirm",
+            new List<KeyValuePair<string, string?>>
+            {
+                new("transactionId", transactionId.ToString()),
+                new("accountId", accountId.ToString()),
+                new("memberId", martaId.ToString()),
+                new("chargeIds", chargeId.ToString()),
+                new("learnAlias", "true"),
+                new("minScore", "0.9"),
+            });
+
+        response.EnsureSuccessStatusCode();
+        var html = await MembersTestHelper.ReadHtmlAsync(response);
+        Assert.Contains("Deshacer", html, StringComparison.Ordinal);
+        Assert.Contains("Marta Puig Soler", html, StringComparison.Ordinal);
+    }
+
+    private static IPaymentReconciliationService Resolve(IServiceProvider services) =>
+        services.GetRequiredService<IPaymentReconciliationService>();
+
+    private static async Task<(int MemberId, int ChargeId, int TransactionId)> SeedMartaWithDebtAndIncomeAsync(
+        IServiceProvider services,
+        int memberNumber,
+        decimal amount,
+        string details,
+        string firstName = "Marta",
+        string lastName = "Puig Soler",
+        string email = "socia@example.org")
+    {
+        var memberId = await MembersTestHelper.SeedMemberAsync(
+            services, email: email, number: memberNumber, firstName: firstName, lastName: lastName);
+        var feeTypeId = await ChargesTestHelper.SeedFeeTypeAsync(services);
+        var chargeId = await CreateChargeAsync(services, memberId, feeTypeId, amount);
+        var accountId = await SeedAccountAsync(services);
+        var transactionId = await SeedTransactionAsync(
+            services, accountId, "TRANSF AL SEU FAVOR", details, amount);
+        return (memberId, chargeId, transactionId);
+    }
+
+    private static async Task<int> CreateChargeAsync(
+        IServiceProvider services, int memberId, int feeTypeId, decimal amount)
+    {
+        using var scope = services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IFeeChargeService>();
+        var charge = await service.CreateSingleAsync(
+            memberId, feeTypeId, amount, new DateOnly(2027, 3, 31), "Cuota anual 2027");
+        return charge.Id;
+    }
+
+    private static async Task<int> SeedAccountAsync(IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        var existing = await db.BankAccounts.Select(a => a.Id).FirstOrDefaultAsync();
+        if (existing != 0)
+        {
+            return existing;
+        }
+
+        var account = TestData.BankAccount();
+        db.BankAccounts.Add(account);
+        await db.SaveChangesAsync();
+        return account.Id;
+    }
+
+    private static async Task<int> SingleAccountIdAsync(IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        return await db.BankAccounts.Select(a => a.Id).SingleAsync();
+    }
+
+    private static async Task<int> SeedTransactionAsync(
+        IServiceProvider services, int accountId, string movement, string details, decimal amount)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        var importId = await db.BankStatementImports
+            .Where(i => i.BankAccountId == accountId)
+            .Select(i => i.Id)
+            .FirstOrDefaultAsync();
+        if (importId == 0)
+        {
+            var import = new BankStatementImport
+            {
+                BankAccountId = accountId,
+                OriginalFileName = "moviments.xls",
+                FileSha256 = Guid.NewGuid().ToString("N"),
+                ImportedAtUtc = new DateTime(2027, 4, 1, 12, 0, 0, DateTimeKind.Utc),
+            };
+            db.BankStatementImports.Add(import);
+            await db.SaveChangesAsync();
+            importId = import.Id;
+        }
+
+        var transaction = new BankTransaction
+        {
+            BankAccountId = accountId,
+            ImportId = importId,
+            BookingDate = new DateOnly(2027, 2, 20),
+            ValueDate = new DateOnly(2027, 2, 20),
+            Movement = movement,
+            Details = details,
+            Amount = amount,
+            Fingerprint = Guid.NewGuid().ToString("N"),
+            Status = BankTransactionStatus.Unreviewed,
+        };
+        db.BankTransactions.Add(transaction);
+        await db.SaveChangesAsync();
+        return transaction.Id;
+    }
+
+    private static async Task<FeeChargeState> ChargeStateAsync(IServiceProvider services, int chargeId)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        var charge = await db.FeeCharges
+            .Include(c => c.Payments)
+            .SingleAsync(c => c.Id == chargeId);
+        return FeeChargeStatusCalculator.Compute(charge, charge.Payments, new DateOnly(2027, 4, 1));
+    }
+}
