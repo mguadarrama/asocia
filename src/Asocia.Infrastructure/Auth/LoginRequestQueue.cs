@@ -19,7 +19,24 @@ public sealed class LoginRequestQueue
             FullMode = BoundedChannelFullMode.DropWrite,
         });
 
-    public bool TryEnqueue(string normalizedEmail) => _channel.Writer.TryWrite(normalizedEmail);
+    private int _inflight;
+
+    // Peticiones encoladas pendientes de procesar (incluida la que el
+    // consumidor tiene entre manos). Los tests esperan a que llegue a 0.
+    public int InFlight => Volatile.Read(ref _inflight);
+
+    public bool TryEnqueue(string normalizedEmail)
+    {
+        if (!_channel.Writer.TryWrite(normalizedEmail))
+        {
+            return false;
+        }
+
+        Interlocked.Increment(ref _inflight);
+        return true;
+    }
 
     public ChannelReader<string> Reader => _channel.Reader;
+
+    public void CompleteItem() => Interlocked.Decrement(ref _inflight);
 }

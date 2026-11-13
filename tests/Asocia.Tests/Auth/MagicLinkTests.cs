@@ -658,6 +658,9 @@ public sealed class MagicLinkTests
 
     private static async Task<string> RequestLinkAsync(AuthFixture fixture, string email, string? formToken = null)
     {
+        // Cuenta antes del POST: la espera posterior pide count+1, asi una
+        // segunda llamada con la misma direccion no vuelve sin esperar.
+        var before = await CountOutboxForAsync(fixture.Services, email);
         formToken ??= await AuthFixture.AntiforgeryTokenAsync(fixture.Client, "/Auth/Login");
         var post = await AuthFixture.PostFormAsync(
             fixture.Client,
@@ -668,7 +671,7 @@ public sealed class MagicLinkTests
 
         // La emision es asincrona: el consumidor procesa la cola en
         // segundo plano.
-        await AuthFixture.WaitForOutboxAsync(fixture.Services, email, 1);
+        await AuthFixture.WaitForOutboxAsync(fixture.Services, email, before + 1);
 
         using var scope = fixture.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
@@ -678,6 +681,13 @@ public sealed class MagicLinkTests
             .FirstAsync();
         var html = AuthFixture.DecryptBody(fixture.Services, row.HtmlBody);
         return AuthFixture.ExtractTokenFromOutbox(html);
+    }
+
+    private static async Task<int> CountOutboxForAsync(IServiceProvider services, string email)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        return await db.OutboxMessages.CountAsync(m => m.ToAddress == email);
     }
 
     private static async Task<HttpResponseMessage> ConsumeAsync(

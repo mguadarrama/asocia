@@ -40,6 +40,10 @@ public sealed class LoginRequestConsumer(
             {
                 logger.LogError(ex, "Error al emitir el enlace magico; se descarta la peticion.");
             }
+            finally
+            {
+                queue.CompleteItem();
+            }
         }
     }
 
