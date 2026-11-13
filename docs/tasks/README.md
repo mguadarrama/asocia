@@ -41,6 +41,7 @@ Ola 3
 | [000-esqueleto](000-esqueleto.md) | todos | OpenCode | — | no |
 | [001-contratos](001-contratos.md) | todos | OpenCode | 000 | **sí** (`Initial`) |
 | [002-ci](002-ci.md) | `.github/` | OpenCode | 001 | no |
+| [003-ajustes-contratos](003-ajustes-contratos.md) | Persistence, tests/Support | OpenCode | 001 | **sí** (`AddMissingForeignKeys`) |
 | [010-configuracion-y-roles](010-configuracion-y-roles.md) | Settings | OpenCode | 001 | no |
 | [011-email-outbox](011-email-outbox.md) | Email | OpenCode | 001 | no |
 | [012-registro-socios](012-registro-socios.md) | Members | OpenCode | 001 | no |
