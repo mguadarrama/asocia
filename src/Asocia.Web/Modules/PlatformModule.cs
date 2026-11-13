@@ -1,11 +1,19 @@
 using System.Globalization;
+using Asocia.Core.Email;
+using Asocia.Core.Members;
 using Asocia.Core.Settings;
+using Asocia.Infrastructure.Email;
 using Asocia.Infrastructure.Persistence;
+using Asocia.Infrastructure.Settings;
+using Asocia.Web.Auth;
+using Asocia.Web.Localization;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -35,17 +43,79 @@ public static class PlatformModule
             });
 
         services.AddLocalization();
-        services.AddOptions<RequestLocalizationOptions>().Configure<IOptions<AsociaOptions>>((localization, app) =>
-        {
-            var cultures = new[] { new CultureInfo("es"), new CultureInfo("ca") };
-            localization.DefaultRequestCulture = new RequestCulture(app.Value.DefaultCulture);
-            localization.SupportedCultures = cultures;
-            localization.SupportedUICultures = cultures;
-        });
+        services.AddOptions<RequestLocalizationOptions>()
+            .Configure<IOptions<AsociaOptions>, IAssociationSettingsProvider>((localization, app, settings) =>
+            {
+                var cultures = new[] { new CultureInfo("es"), new CultureInfo("ca") };
+                localization.DefaultRequestCulture = new RequestCulture(app.Value.DefaultCulture);
+                localization.SupportedCultures = cultures;
+                localization.SupportedUICultures = cultures;
+
+                // Orden: query, cookie y cultura por defecto de la asociacion.
+                // Sin Accept-Language: la cabecera del navegador no puede
+                // imponerse a la lengua elegida por la asociacion.
+                localization.RequestCultureProviders = new List<IRequestCultureProvider>
+                {
+                    new QueryStringRequestCultureProvider(),
+                    new CookieRequestCultureProvider(),
+                    new AssociationSettingsCultureProvider(settings),
+                };
+            });
 
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<DatabaseInitializer>();
-        services.AddRazorPages();
+
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentMember, HttpCurrentMember>();
+
+        // Stubs de la tarea 001. Las tareas 010 y 011 los sustituyen
+        // por la version real registrandola en su propio AddXxx.
+        services.AddSingleton<IAssociationSettingsProvider, DefaultAssociationSettingsProvider>();
+        services.AddSingleton<IEmailQueue, LoggingEmailQueue>();
+
+        services.AddAuthentication(AuthSchemes.Cookie)
+            .AddCookie(AuthSchemes.Cookie, options =>
+            {
+                options.LoginPath = AuthSchemes.LoginPath;
+                options.SlidingExpiration = true;
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                options.Cookie.SameSite = SameSiteMode.Lax;
+            });
+
+        // Con Configure<IConfiguration> en lugar de leer configuration aqui:
+        // la lectura es perezosa y los tests pueden cambiarlo con UseSetting.
+        services.AddOptions<CookieAuthenticationOptions>(AuthSchemes.Cookie)
+            .Configure<IConfiguration>((options, configuration) =>
+                options.ExpireTimeSpan = TimeSpan.FromDays(configuration.GetValue<int>("Auth:SessionDays", 30)));
+
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy(Policies.Member, policy => policy.RequireAuthenticatedUser());
+            options.AddPolicy(
+                Policies.Treasury,
+                policy => policy.RequireRole(nameof(AppRole.Treasurer), nameof(AppRole.President), nameof(AppRole.Admin)));
+            options.AddPolicy(
+                Policies.Secretary,
+                policy => policy.RequireRole(nameof(AppRole.Secretary), nameof(AppRole.President), nameof(AppRole.Admin)));
+            options.AddPolicy(
+                Policies.Board,
+                policy => policy.RequireRole(
+                    nameof(AppRole.Treasurer),
+                    nameof(AppRole.Secretary),
+                    nameof(AppRole.President),
+                    nameof(AppRole.Admin)));
+            options.AddPolicy(Policies.Admin, policy => policy.RequireRole(nameof(AppRole.Admin)));
+        });
+
+        services.AddRazorPages(options =>
+        {
+            options.Conventions.AuthorizeFolder("/", Policies.Member);
+            options.Conventions.AllowAnonymousToPage("/Index");
+            options.Conventions.AllowAnonymousToPage("/SetCulture");
+            options.Conventions.AllowAnonymousToPage("/Error");
+            options.Conventions.AllowAnonymousToFolder("/Auth");
+        });
 
         return services;
     }
@@ -55,6 +125,8 @@ public static class PlatformModule
         app.UseRequestLocalization();
         app.UseStaticFiles();
         app.UseRouting();
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.MapRazorPages();
 
         using var scope = app.Services.CreateScope();
