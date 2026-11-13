@@ -1,0 +1,64 @@
+@page
+@using Asocia.Web.Pages.Fees.Charges
+@model Asocia.Web.Pages.Fees.Charges.ByMemberModel
+@{
+    ViewData["Title"] = Model.L["ByMember_Title"];
+}
+<h1>@Model.L["ByMember_Title"]</h1>
+
+@if (Model.Member is { } member)
+{
+    <p>@string.Format(Model.L["ByMember_Subtitle"].Value, $"{member.FullName} ({member.MemberNumber})")</p>
+
+    @if (Model.Rows.Count == 0)
+    {
+        <p>@Model.L["Charges_Empty"]</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>@Model.L["Charges_Column_Concept"]</th>
+                    <th>@Model.L["Charges_Column_Amount"]</th>
+                    <th>@Model.L["Charges_Column_Paid"]</th>
+                    <th>@Model.L["Charges_Column_Pending"]</th>
+                    <th>@Model.L["Charges_Column_DueDate"]</th>
+                    <th>@Model.L["Charges_Column_Status"]</th>
+                    <th>@Model.L["Charges_Column_Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@row.Charge.Concept</td>
+                        <td>@ChargePresentation.Money(row.Charge.Amount)</td>
+                        <td>@ChargePresentation.Money(row.Paid)</td>
+                        <td>@ChargePresentation.Money(row.Pending)</td>
+                        <td>@row.Charge.DueDate.ToString("d")</td>
+                        <td>
+                            @if (row.Overdue)
+                            {
+                                <strong style="color: red;">@ChargePresentation.StatusLabel(Model.L, row)</strong>
+                            }
+                            else
+                            {
+                                @ChargePresentation.StatusLabel(Model.L, row)
+                            }
+                        </td>
+                        <td>
+                            <a asp-page="/Fees/Charges/Details" asp-route-id="@row.Charge.Id">@Model.L["Action_Details"]</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <p>@string.Format(Model.L["RecordPayment_Pending"].Value, ChargePresentation.Money(Model.TotalPending))</p>
+    }
+}
+
+<p>
+    <a asp-page="/Fees/Charges/Index">@Model.L["Action_Back"]</a>
+</p>

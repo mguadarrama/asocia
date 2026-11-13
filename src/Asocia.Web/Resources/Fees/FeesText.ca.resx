@@ -220,4 +220,259 @@
   <data name="Confirm_Delete" xml:space="preserve">
     <value>Segur que vols esborrar aquest tipus de quota?</value>
   </data>
+  <data name="Charges_Index_Title" xml:space="preserve">
+    <value>Deutes</value>
+  </data>
+  <data name="Charges_Index_Subtitle" xml:space="preserve">
+    <value>Qui deu què: deutes generats i pagaments dels socis.</value>
+  </data>
+  <data name="Charges_Filter_Status" xml:space="preserve">
+    <value>Estat</value>
+  </data>
+  <data name="Charges_Filter_Type" xml:space="preserve">
+    <value>Tipus de quota</value>
+  </data>
+  <data name="Charges_Filter_Year" xml:space="preserve">
+    <value>Any del període</value>
+  </data>
+  <data name="Charges_Filter_Member" xml:space="preserve">
+    <value>Soci</value>
+  </data>
+  <data name="Charges_Filter_Button" xml:space="preserve">
+    <value>Filtra</value>
+  </data>
+  <data name="Charges_Filter_AllTypes" xml:space="preserve">
+    <value>Tots els tipus</value>
+  </data>
+  <data name="Charges_Filter_Open" xml:space="preserve">
+    <value>Pendents i parcials</value>
+  </data>
+  <data name="Charges_Filter_Pending" xml:space="preserve">
+    <value>Pendents</value>
+  </data>
+  <data name="Charges_Filter_Partial" xml:space="preserve">
+    <value>Parcials</value>
+  </data>
+  <data name="Charges_Filter_Paid" xml:space="preserve">
+    <value>Pagats</value>
+  </data>
+  <data name="Charges_Filter_Overdue" xml:space="preserve">
+    <value>Vençuts</value>
+  </data>
+  <data name="Charges_Filter_Cancelled" xml:space="preserve">
+    <value>Anul·lats</value>
+  </data>
+  <data name="Charges_Filter_All" xml:space="preserve">
+    <value>Tots</value>
+  </data>
+  <data name="Charges_Totals" xml:space="preserve">
+    <value>{0} deutes: {1} d'import, {2} pagats, {3} pendents.</value>
+  </data>
+  <data name="Charges_Empty" xml:space="preserve">
+    <value>No hi ha deutes amb aquests filtres.</value>
+  </data>
+  <data name="Charges_Column_Member" xml:space="preserve">
+    <value>Soci</value>
+  </data>
+  <data name="Charges_Column_Concept" xml:space="preserve">
+    <value>Concepte</value>
+  </data>
+  <data name="Charges_Column_Amount" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Charges_Column_Paid" xml:space="preserve">
+    <value>Pagat</value>
+  </data>
+  <data name="Charges_Column_Pending" xml:space="preserve">
+    <value>Pendent</value>
+  </data>
+  <data name="Charges_Column_DueDate" xml:space="preserve">
+    <value>Venciment</value>
+  </data>
+  <data name="Charges_Column_Status" xml:space="preserve">
+    <value>Estat</value>
+  </data>
+  <data name="Charges_Column_Actions" xml:space="preserve">
+    <value>Accions</value>
+  </data>
+  <data name="Charges_Column_Method" xml:space="preserve">
+    <value>Mètode</value>
+  </data>
+  <data name="Charges_Column_Date" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Charges_Column_Notes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="Charges_Overdue" xml:space="preserve">
+    <value>vençut</value>
+  </data>
+  <data name="Status_Pending" xml:space="preserve">
+    <value>Pendent</value>
+  </data>
+  <data name="Status_PartiallyPaid" xml:space="preserve">
+    <value>Parcial</value>
+  </data>
+  <data name="Status_Paid" xml:space="preserve">
+    <value>Pagat</value>
+  </data>
+  <data name="Status_Cancelled" xml:space="preserve">
+    <value>Anul·lat</value>
+  </data>
+  <data name="Action_Generate" xml:space="preserve">
+    <value>Generar deutes</value>
+  </data>
+  <data name="Action_CreateSingle" xml:space="preserve">
+    <value>Crear deute</value>
+  </data>
+  <data name="Action_Export" xml:space="preserve">
+    <value>Exportar CSV</value>
+  </data>
+  <data name="Action_Details" xml:space="preserve">
+    <value>Veure</value>
+  </data>
+  <data name="Action_RecordPayment" xml:space="preserve">
+    <value>Registrar pagament</value>
+  </data>
+  <data name="Action_RemovePayment" xml:space="preserve">
+    <value>Eliminar pagament</value>
+  </data>
+  <data name="Action_CancelCharge" xml:space="preserve">
+    <value>Anul·lar deute</value>
+  </data>
+  <data name="Generate_Title" xml:space="preserve">
+    <value>Generar deutes</value>
+  </data>
+  <data name="Generate_Step1" xml:space="preserve">
+    <value>1. Tria el tipus i l'any</value>
+  </data>
+  <data name="Generate_Step2" xml:space="preserve">
+    <value>2. Tria el període i confirma</value>
+  </data>
+  <data name="Generate_ShowPeriods" xml:space="preserve">
+    <value>Veure períodes</value>
+  </data>
+  <data name="Generate_Submit" xml:space="preserve">
+    <value>Generar deutes</value>
+  </data>
+  <data name="Generate_Preview" xml:space="preserve">
+    <value>Es crearan {0} deutes, {1} socis ja el tenien.</value>
+  </data>
+  <data name="Generate_NoPeriods" xml:space="preserve">
+    <value>Aquest tipus no té períodes per a aquest any.</value>
+  </data>
+  <data name="Generate_NoTypes" xml:space="preserve">
+    <value>No hi ha cap tipus de quota periòdica activa.</value>
+  </data>
+  <data name="Field_FeeType" xml:space="preserve">
+    <value>Tipus de quota</value>
+  </data>
+  <data name="Field_Year" xml:space="preserve">
+    <value>Any</value>
+  </data>
+  <data name="Field_ChargeAmount" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Field_Concept" xml:space="preserve">
+    <value>Concepte</value>
+  </data>
+  <data name="Field_DueDate" xml:space="preserve">
+    <value>Venciment</value>
+  </data>
+  <data name="Field_Member" xml:space="preserve">
+    <value>Soci</value>
+  </data>
+  <data name="Field_PaidOn" xml:space="preserve">
+    <value>Data de pagament</value>
+  </data>
+  <data name="Field_Method" xml:space="preserve">
+    <value>Mètode</value>
+  </data>
+  <data name="Field_Notes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="Field_AllowOverpayment" xml:space="preserve">
+    <value>Permetre que superi el pendent</value>
+  </data>
+  <data name="Field_CancelReason" xml:space="preserve">
+    <value>Motiu de l'anul·lació</value>
+  </data>
+  <data name="Charges_Create_Title" xml:space="preserve">
+    <value>Crear deute</value>
+  </data>
+  <data name="Details_Title" xml:space="preserve">
+    <value>Deute</value>
+  </data>
+  <data name="Details_Payments_Title" xml:space="preserve">
+    <value>Pagaments</value>
+  </data>
+  <data name="Details_NoPayments" xml:space="preserve">
+    <value>Encara no hi ha cap pagament.</value>
+  </data>
+  <data name="Details_Section_Charge" xml:space="preserve">
+    <value>El deute</value>
+  </data>
+  <data name="Details_Section_Cancel" xml:space="preserve">
+    <value>Anul·lar el deute</value>
+  </data>
+  <data name="Details_Cancel_Confirm" xml:space="preserve">
+    <value>Segur que vols anul·lar aquest deute?</value>
+  </data>
+  <data name="Details_Cancelled_Label" xml:space="preserve">
+    <value>Anul·lat el {0}: {1}</value>
+  </data>
+  <data name="Details_Remove_Confirm" xml:space="preserve">
+    <value>Segur que vols eliminar aquest pagament?</value>
+  </data>
+  <data name="RecordPayment_Title" xml:space="preserve">
+    <value>Registrar pagament</value>
+  </data>
+  <data name="RecordPayment_Pending" xml:space="preserve">
+    <value>Pendent: {0}.</value>
+  </data>
+  <data name="Method_BankTransfer" xml:space="preserve">
+    <value>Transferència</value>
+  </data>
+  <data name="Method_Cash" xml:space="preserve">
+    <value>Efectiu</value>
+  </data>
+  <data name="Method_Card" xml:space="preserve">
+    <value>Targeta</value>
+  </data>
+  <data name="Method_Other" xml:space="preserve">
+    <value>Un altre</value>
+  </data>
+  <data name="ByMember_Title" xml:space="preserve">
+    <value>Deutes del soci</value>
+  </data>
+  <data name="ByMember_Subtitle" xml:space="preserve">
+    <value>Deutes i pagaments de {0}.</value>
+  </data>
+  <data name="Error_Overpayment" xml:space="preserve">
+    <value>El pagament ({0}) supera el pendent ({1}). Marca la casella si és correcte.</value>
+  </data>
+  <data name="Error_AlreadyCancelled" xml:space="preserve">
+    <value>El deute ja està anul·lat.</value>
+  </data>
+  <data name="Val_Required" xml:space="preserve">
+    <value>Obligatori.</value>
+  </data>
+  <data name="Val_SelectType" xml:space="preserve">
+    <value>Tria un tipus de quota.</value>
+  </data>
+  <data name="Val_SelectMember" xml:space="preserve">
+    <value>Tria un soci.</value>
+  </data>
+  <data name="Val_SelectPeriod" xml:space="preserve">
+    <value>Tria un període.</value>
+  </data>
+  <data name="Validation_ConceptTooLong" xml:space="preserve">
+    <value>El concepte no pot tenir més de 200 caràcters.</value>
+  </data>
+  <data name="Validation_ReasonTooLong" xml:space="preserve">
+    <value>El motiu no pot tenir més de 500 caràcters.</value>
+  </data>
+  <data name="Validation_NotesTooLong" xml:space="preserve">
+    <value>Les notes no poden tenir més de 500 caràcters.</value>
+  </data>
 </root>

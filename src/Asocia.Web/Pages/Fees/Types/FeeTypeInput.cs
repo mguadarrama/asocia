@@ -1,4 +1,3 @@
-using System.Globalization;
 using Asocia.Core.Fees;
 using Asocia.Web.Resources.Fees;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -28,7 +27,7 @@ public sealed class FeeTypeInput
             Name = feeType.Name,
             Kind = feeType.Kind,
             Period = feeType.Period,
-            AmountText = feeType.DefaultAmount.ToString("N2", CultureInfo.CurrentCulture),
+            AmountText = MoneyText.Format(feeType.DefaultAmount),
             Description = feeType.Description,
         };
 
@@ -55,7 +54,7 @@ public sealed class FeeTypeInput
             modelState.AddModelError("Input.Period", l["Validation_PeriodMustBeNone"]);
         }
 
-        if (!TryParseAmount(AmountText, out amount))
+        if (!MoneyText.TryParse(AmountText, out amount))
         {
             modelState.AddModelError(
                 "Input.AmountText",
@@ -65,7 +64,7 @@ public sealed class FeeTypeInput
         {
             modelState.AddModelError("Input.AmountText", l["Validation_AmountPositive"]);
         }
-        else if (DecimalPlaces(amount) > 2)
+        else if (MoneyText.DecimalPlaces(amount) > 2)
         {
             modelState.AddModelError("Input.AmountText", l["Validation_AmountDecimals"]);
         }
@@ -85,35 +84,5 @@ public sealed class FeeTypeInput
         feeType.Period = Period;
         feeType.DefaultAmount = amount;
         feeType.Description = string.IsNullOrWhiteSpace(Description) ? null : Description.Trim();
-    }
-
-    // Acepta "12,50" y "12.50". Si el texto trae coma, los puntos se leen
-    // como separadores de miles ("1.234,56").
-    internal static bool TryParseAmount(string? text, out decimal amount)
-    {
-        amount = 0;
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return false;
-        }
-
-        var normalized = text.Trim().Replace("€", "", StringComparison.Ordinal).Replace('\u00a0', ' ').Replace(" ", "", StringComparison.Ordinal);
-        if (normalized.Length == 0)
-        {
-            return false;
-        }
-
-        if (normalized.Contains(',', StringComparison.Ordinal))
-        {
-            normalized = normalized.Replace(".", "", StringComparison.Ordinal).Replace(',', '.');
-        }
-
-        return decimal.TryParse(normalized, NumberStyles.Number, CultureInfo.InvariantCulture, out amount);
-    }
-
-    private static int DecimalPlaces(decimal amount)
-    {
-        var bits = decimal.GetBits(amount);
-        return (bits[3] >> 16) & 0x7f;
     }
 }

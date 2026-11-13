@@ -1,0 +1,82 @@
+@page
+@model Asocia.Web.Pages.Fees.Charges.GenerateModel
+@{
+    ViewData["Title"] = Model.L["Generate_Title"];
+}
+<h1>@Model.L["Generate_Title"]</h1>
+
+<h2>@Model.L["Generate_Step1"]</h2>
+<form method="get">
+    <div>
+        <label for="feeTypeId">@Model.L["Field_FeeType"]</label>
+        <select id="feeTypeId" name="FeeTypeId">
+            <option value="">@Model.L["Val_SelectType"]</option>
+            @foreach (var feeType in Model.FeeTypes)
+            {
+                <option value="@feeType.Id" selected="@(Model.FeeTypeId == feeType.Id)">@feeType.Name</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="year">@Model.L["Field_Year"]</label>
+        <input id="year" name="Year" type="number" min="2000" max="2100" value="@Model.Year" />
+    </div>
+    <button type="submit">@Model.L["Generate_ShowPeriods"]</button>
+</form>
+
+@if (Model.FeeTypes.Count == 0)
+{
+    <p>@Model.L["Generate_NoTypes"]</p>
+}
+else if (Model.SelectedType is not null)
+{
+    <h2>@Model.L["Generate_Step2"]</h2>
+    @if (Model.PeriodRanges.Count == 0)
+    {
+        <p>@Model.L["Generate_NoPeriods"]</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var range in Model.PeriodRanges)
+            {
+                var value = range.Start.ToString("yyyy-MM-dd");
+                <li>
+                    <a asp-page="/Fees/Charges/Generate" asp-route-FeeTypeId="@Model.SelectedType.Id" asp-route-Year="@Model.Year" asp-route-PeriodStart="@value">@range.Start.ToString("d") – @range.End.ToString("d")</a>
+                </li>
+            }
+        </ul>
+
+        @if (Model.HasPreview && Model.SelectedRange is not null)
+        {
+            <p>@string.Format(Model.L["Generate_Preview"].Value, Model.ToCreate, Model.AlreadyExisted)</p>
+
+            <form method="post">
+                <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+                <input type="hidden" name="FeeTypeId" value="@Model.SelectedType.Id" />
+                <input type="hidden" name="PeriodStart" value="@Model.SelectedRange.Start.ToString("yyyy-MM-dd")" />
+                <div>
+                    <label asp-for="AmountText">@Model.L["Field_ChargeAmount"]</label>
+                    <input asp-for="AmountText" inputmode="decimal" />
+                    <span>@Model.L["Field_Amount_Hint"]</span>
+                    <span asp-validation-for="AmountText"></span>
+                </div>
+                <div>
+                    <label asp-for="Concept">@Model.L["Field_Concept"]</label>
+                    <input asp-for="Concept" maxlength="200" />
+                    <span asp-validation-for="Concept"></span>
+                </div>
+                <div>
+                    <label asp-for="DueDate">@Model.L["Field_DueDate"]</label>
+                    <input asp-for="DueDate" type="date" />
+                    <span asp-validation-for="DueDate"></span>
+                </div>
+                <button type="submit">@Model.L["Generate_Submit"]</button>
+            </form>
+        }
+    }
+}
+
+<p>
+    <a asp-page="/Fees/Charges/Index">@Model.L["Action_Back"]</a>
+</p>
