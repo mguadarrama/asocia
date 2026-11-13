@@ -12,10 +12,12 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.Repositories;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -70,6 +72,10 @@ public static class PlatformModule
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<LocalTime>();
         services.AddScoped<DatabaseInitializer>();
+
+        // Sondeo de Docker y del proxy: /health solo responde Healthy o
+        // Unhealthy, sin datos, y falla si SQLite no puede leer la base.
+        services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentMember, HttpCurrentMember>();
@@ -188,9 +194,33 @@ public static class PlatformModule
         app.UseAuthorization();
         app.MapRazorPages();
 
+        // Anonimo y sin datos: Docker y Caddy solo necesitan saber si la
+        // app y su base de datos responden.
+        app.MapHealthChecks("/health").AllowAnonymous();
+
         using var scope = app.Services.CreateScope();
         var initializer = scope.ServiceProvider.GetRequiredService<DatabaseInitializer>();
         var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
         await initializer.InitializeAsync(db);
+    }
+}
+
+// Abre la base de datos y ejecuta una consulta minima. Detecta tanto un
+// fichero ilegible o corrupto como un volumen /data mal montado. Si algo
+// falla, el servicio de health checks convierte la excepcion en Unhealthy.
+internal sealed class DatabaseHealthCheck(AsociaDbContext db) : IHealthCheck
+{
+    public async Task<HealthCheckResult> CheckHealthAsync(
+        HealthCheckContext context,
+        CancellationToken cancellationToken = default)
+    {
+        await db.Database.OpenConnectionAsync(cancellationToken);
+        await using var command = db.Database.GetDbConnection().CreateCommand();
+        command.CommandText = "SELECT 1;";
+        var value = await command.ExecuteScalarAsync(cancellationToken);
+
+        return Convert.ToInt64(value, CultureInfo.InvariantCulture) == 1
+            ? HealthCheckResult.Healthy()
+            : HealthCheckResult.Unhealthy();
     }
 }

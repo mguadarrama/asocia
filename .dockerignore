@@ -1,0 +1,38 @@
+# Lo que no hace falta dentro de la imagen (ver AGENTS.md, seccion 4: en el
+# repositorio publico no entra nunca ningun dato real).
+
+# Salida de compilacion y herramientas
+**/bin/
+**/obj/
+**/*.user
+.git/
+.gitignore
+.github/
+.vs/
+.vscode/
+.idea/
+TestResults/
+
+# Datos locales de desarrollo y secretos
+.data/
+*.db
+*.db-wal
+*.db-shm
+.env
+*.env
+!.env.example
+
+# Tests, documentacion y despliegue: no se usan en la imagen
+tests/
+docs/
+deploy/
+compose.yml
+Caddyfile
+Dockerfile
+
+# Extractos bancarios, facturas y documentos de asociaciones reales
+*.xls
+*.xlsx
+*.docx
+*.pdf
+*.csv
