@@ -157,7 +157,8 @@ internal sealed class AuthFixture : IDisposable
             $"La outbox no ha recibido {expectedCount} emails para {toAddress} a tiempo.");
     }
 
-    // Espera a que el consumidor vacie la cola de login.
+    // Espera a que el consumidor termine todas las peticiones encoladas
+    // (el contador baja a 0, tambien si alguna falla).
     internal static async Task WaitForQueueDrainedAsync(
         IServiceProvider services,
         TimeSpan? timeout = null)
@@ -166,18 +167,12 @@ internal sealed class AuthFixture : IDisposable
         var queue = services.GetRequiredService<LoginRequestQueue>();
         while (DateTime.UtcNow < deadline)
         {
-            if (queue.Reader.Count == 0)
+            if (queue.InFlight == 0)
             {
-                // La lectura ya ha salido de la cola; da un margen para que
-                // el guardado termine antes de afirmar sobre la base de datos.
-                await Task.Delay(250);
-                if (queue.Reader.Count == 0)
-                {
-                    return;
-                }
+                return;
             }
 
-            await Task.Delay(100);
+            await Task.Delay(50);
         }
 
         throw new TimeoutException("La cola de login no se ha vaciado a tiempo.");
