@@ -7,10 +7,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Asocia.Infrastructure.Banking;
 
 // Importa un extracto bancario sin duplicados (tarea 031):
-// elige el parser con CanParse, avisa si el fichero ya se importo, busca o
-// crea la cuenta por IBAN, calcula la huella de cada movimiento e inserta
-// solo los nuevos, todo en una sola transaccion. Los movimientos nuevos
-// quedan como Unreviewed; la clasificacion es de la fase 2.
+// elige el parser con CanParse, avisa si el fichero ya se importo con el
+// mismo rango de fechas, busca o crea la cuenta por IBAN, calcula la huella
+// de cada movimiento e inserta solo los nuevos, todo en una sola
+// transaccion. Los movimientos nuevos quedan como Unreviewed; la
+// clasificacion es de la fase 2.
 public sealed class BankStatementImporter(
     AsociaDbContext db,
     IEnumerable<IBankStatementParser> parsers,
@@ -22,10 +23,18 @@ public sealed class BankStatementImporter(
         int? selectedBankAccountId,
         int? importedByMemberId,
         CancellationToken cancellationToken = default,
-        DateOnly? fromDate = null)
+        DateOnly? fromDate = null,
+        DateOnly? toDate = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+
+        // Un rango imposible no importa nada (tarea 046): el error de
+        // validacion lo traduce la pagina.
+        if (fromDate.HasValue && toDate.HasValue && fromDate.Value > toDate.Value)
+        {
+            return new BankStatementImportResult(BankStatementImportOutcome.InvalidDateRange);
+        }
 
         var bytes = await ReadAllAsync(content, cancellationToken);
         var fileSha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
@@ -57,19 +66,36 @@ public sealed class BankStatementImporter(
                 ErrorRow: ex.RowNumber);
         }
 
-        var existingImport = await db.BankStatementImports
+        // Un mismo fichero se puede importar varias veces con rangos de fecha
+        // distintos (tarea 046), asi que el SHA256 no basta para decidir que
+        // ya esta importado: solo se avisa si ademas coinciden los
+        // movimientos saltados a cada lado, es decir, si el rango efectivo
+        // sobre este fichero es el mismo.
+        var skippedBeforeDate = fromDate.HasValue
+            ? parsed.Transactions.Count(t => t.BookingDate < fromDate.Value)
+            : 0;
+        var skippedAfterDate = toDate.HasValue
+            ? parsed.Transactions.Count(t => t.BookingDate > toDate.Value)
+            : 0;
+
+        var previousImports = await db.BankStatementImports
             .AsNoTracking()
             .Include(i => i.BankAccount)
-            .FirstOrDefaultAsync(i => i.FileSha256 == fileSha256, cancellationToken);
+            .Where(i => i.FileSha256 == fileSha256)
+            .OrderBy(i => i.Id)
+            .ToListAsync(cancellationToken);
+        var previousImport = previousImports.FirstOrDefault();
+        var sameRangeImport = previousImports.FirstOrDefault(i =>
+            i.SkippedBeforeDate == skippedBeforeDate && i.SkippedAfterDate == skippedAfterDate);
 
         // Todo en una sola transaccion: si algo falla a mitad (incluida la
         // creacion de la cuenta), no queda ningun movimiento a medias.
         await using var dbTransaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
         BankAccount? account;
-        if (existingImport is not null)
+        if (previousImport is not null)
         {
-            account = await db.BankAccounts.FindAsync([existingImport.BankAccountId], cancellationToken);
+            account = await db.BankAccounts.FindAsync([previousImport.BankAccountId], cancellationToken);
         }
         else
         {
@@ -84,13 +110,13 @@ public sealed class BankStatementImporter(
         // La huella usa el contador "n" de ocurrencias dentro del fichero
         // (tarea 031). Se calcula sobre TODOS los movimientos antes de
         // filtrar por fecha, asi las huellas de los que si se importan no
-        // cambian por haber saltado dias anteriores.
+        // cambian por haber saltado dias fuera del rango (tarea 046).
         var fingerprints = ComputeFingerprints(parsed.AccountIban ?? account.Iban, parsed.Transactions);
 
-        var considered = fromDate.HasValue
-            ? fingerprints.Where(f => f.Transaction.BookingDate >= fromDate.Value).ToList()
-            : fingerprints;
-        var skippedBeforeDate = fingerprints.Count - considered.Count;
+        var considered = fingerprints
+            .Where(f => !fromDate.HasValue || f.Transaction.BookingDate >= fromDate.Value)
+            .Where(f => !toDate.HasValue || f.Transaction.BookingDate <= toDate.Value)
+            .ToList();
 
         // La comprobacion de saldos se hace sobre todos los movimientos del
         // fichero (no solo los importados): es mas sencilla y mantiene el
@@ -130,21 +156,22 @@ public sealed class BankStatementImporter(
             });
         }
 
-        // Reimportar sin nada nuevo que añadir (el mismo fichero con la
-        // misma fecha, o sin filtro tras una importacion completa) no crea
-        // nada: se avisa como ya importado. En cambio, importar sin fecha
-        // un fichero que antes se importo con fecha si crea los movimientos
-        // que entonces se saltaron.
-        if (existingImport is not null && newTransactions.Count == 0)
+        // Reimportar el mismo fichero con el mismo rango no crea nada: se
+        // avisa como ya importado. Importar otro rango del mismo fichero si
+        // puede añadir movimientos (los que antes se saltaron) y, si no
+        // añade ninguno, queda registrado como una importacion nueva con sus
+        // propios contadores en lugar de confundirse con la anterior.
+        if (sameRangeImport is not null && newTransactions.Count == 0)
         {
             await dbTransaction.RollbackAsync(cancellationToken);
             return new BankStatementImportResult(
                 BankStatementImportOutcome.AlreadyImported,
-                Account: existingImport.BankAccount,
-                Import: existingImport,
-                NewRows: existingImport.NewRows,
-                DuplicateRows: existingImport.DuplicateRows,
-                SkippedBeforeDate: existingImport.SkippedBeforeDate);
+                Account: sameRangeImport.BankAccount,
+                Import: sameRangeImport,
+                NewRows: sameRangeImport.NewRows,
+                DuplicateRows: sameRangeImport.DuplicateRows,
+                SkippedBeforeDate: sameRangeImport.SkippedBeforeDate,
+                SkippedAfterDate: sameRangeImport.SkippedAfterDate);
         }
 
         var now = time.GetUtcNow().UtcDateTime;
@@ -157,6 +184,7 @@ public sealed class BankStatementImporter(
             ImportedByMemberId = importedByMemberId,
             TotalRows = parsed.Transactions.Count,
             SkippedBeforeDate = skippedBeforeDate,
+            SkippedAfterDate = skippedAfterDate,
         };
 
         import.NewRows = newTransactions.Count;
@@ -189,7 +217,8 @@ public sealed class BankStatementImporter(
             NewRows: import.NewRows,
             DuplicateRows: import.DuplicateRows,
             SkippedBeforeDate: import.SkippedBeforeDate,
-            BalanceWarningRow: balanceWarningRow);
+            BalanceWarningRow: balanceWarningRow,
+            SkippedAfterDate: import.SkippedAfterDate);
     }
 
     // La huella incluye el IBAN de la cuenta, asi que el mismo movimiento en

@@ -119,6 +119,9 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("SkippedAfterDate")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("SkippedBeforeDate")
                         .HasColumnType("INTEGER");
 
