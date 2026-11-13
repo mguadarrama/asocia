@@ -37,7 +37,7 @@ else
             @foreach (var import in Model.Imports)
             {
                 <tr>
-                    <td>@import.ImportedAtUtc.ToString("d")</td>
+                    <td>@Model.Clock.ToLocal(import.ImportedAtUtc).ToString("d")</td>
                     <td>@(import.ImportedBy ?? Model.L["ImportedBy_Unknown"].ToString())</td>
                     <td>@import.FileName</td>
                     <td>@import.Account</td>

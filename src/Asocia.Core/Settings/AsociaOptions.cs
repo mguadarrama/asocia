@@ -9,4 +9,8 @@ public sealed class AsociaOptions
 
     public string DataPath { get; set; } = "/data";
     public string DefaultCulture { get; set; } = "es";
+
+    // Zona horaria de la asociación para mostrar los instantes *Utc.
+    // IANA en Linux y Windows (.NET 10 acepta IANA en ambos).
+    public string TimeZone { get; set; } = "Europe/Madrid";
 }

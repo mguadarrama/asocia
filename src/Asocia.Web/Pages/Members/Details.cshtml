@@ -55,6 +55,13 @@ else
         </dd>
         <dt>@L["Field_JoinedOn"]</dt>
         <dd>@Model.Member.JoinedOn.ToString("d")</dd>
+        <dt>@L["Field_LeftOn"]</dt>
+        <dd>@(Model.Member.LeftOn?.ToString("d") ?? "—")</dd>
+        @if (Model.Member.LeftOn.HasValue)
+        {
+            <dt>@L["Field_LeaveReason"]</dt>
+            <dd>@Model.LeaveReasonText</dd>
+        }
         <dt>@L["Field_RecurringFeeType"]</dt>
         <dd>@Model.RecurringFeeText</dd>
         @if (Model.RecurringFeeAmountText is not null)
@@ -73,7 +80,7 @@ else
             @if (Model.Member.IsActive && Model.Member.Email is not null)
             {
                 <text> · </text>
-                <form method="post" asp-page-handler="Invite" asp-route-id="@Model.Member.Id" style="display:inline">
+                <form method="post" asp-page-handler="Invite" asp-route-id="@Model.Member.Id" class="form-inline">
                     <button type="submit">@(Model.Member.InvitedAtUtc is null ? L["Invite_Send"] : L["Invite_Resend"])</button>
                 </form>
             }
@@ -102,7 +109,7 @@ else
         <ul>
             @foreach (var h in Model.History)
             {
-                <li>@h.OccurredAtUtc.ToString("g") — @L[$"History_{h.Kind}"]@(!string.IsNullOrEmpty(h.Details) ? $" ({h.Details})" : "")</li>
+                <li>@Model.Clock.ToLocal(h.OccurredAtUtc).ToString("g") — @L[$"History_{h.Kind}"]@(!string.IsNullOrEmpty(h.Details) ? $" ({h.Details})" : "")</li>
             }
         </ul>
     }

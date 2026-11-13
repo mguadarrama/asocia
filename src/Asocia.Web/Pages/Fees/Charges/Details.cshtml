@@ -38,7 +38,7 @@
 
     @if (row.Status == Asocia.Core.Fees.FeeChargeStatus.Cancelled)
     {
-        <p>@string.Format(Model.L["Details_Cancelled_Label"].Value, row.Charge.CancelledAtUtc?.ToString("g"), row.Charge.CancelReason)</p>
+        <p>@string.Format(Model.L["Details_Cancelled_Label"].Value, row.Charge.CancelledAtUtc is null ? "" : Model.Clock.ToLocal(row.Charge.CancelledAtUtc.Value).ToString("g"), row.Charge.CancelReason)</p>
     }
     else
     {

@@ -60,14 +60,32 @@ public sealed class IndexModel(
             PageNumber = TotalPages;
         }
 
-        Members = await query
-            .OrderBy(m => m.Alias == null)
-            .ThenBy(m => m.Alias)
-            .ThenBy(m => m.FirstName)
-            .ThenBy(m => m.LastName)
+        // SQLite ordena como texto («10/1» antes que «2/1»): se cargan los
+        // Id, Alias y nombres del filtro, se ordena en memoria con orden
+        // natural (dígitos como números, sin alias al final y luego por
+        // nombre) y se pagina después. Rápido incluso con 500 socios.
+        var keys = await query
+            .Select(m => new MemberKey(m.Id, m.Alias, m.FirstName, m.LastName))
+            .ToListAsync(ct);
+        var pageIds = keys
+            .OrderBy(k => k.Alias is null)
+            .ThenBy(k => k.Alias, NaturalStringComparer.Instance)
+            .ThenBy(k => k.FirstName, StringComparer.Ordinal)
+            .ThenBy(k => k.LastName, StringComparer.Ordinal)
+            .ThenBy(k => k.Id)
             .Skip((PageNumber - 1) * PageSize)
             .Take(PageSize)
+            .Select(k => k.Id)
+            .ToList();
+
+        var page = await db.Members
+            .AsNoTracking()
+            .Where(m => pageIds.Contains(m.Id))
             .ToListAsync(ct);
+        var position = pageIds
+            .Select((id, index) => (id, index))
+            .ToDictionary(p => p.id, p => p.index);
+        Members = page.OrderBy(m => position[m.Id]).ToList();
     }
 
     // Invitar a todos los del filtro «No han entrado nunca». Pide el mismo
@@ -138,6 +156,8 @@ public sealed class IndexModel(
         ]);
         return File(bytes, "text/csv; charset=utf-8", "socios-ejemplo.csv");
     }
+
+    private sealed record MemberKey(int Id, string? Alias, string FirstName, string LastName);
 
     private IQueryable<Member> ApplyFilters()
     {

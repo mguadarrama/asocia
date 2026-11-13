@@ -146,6 +146,7 @@ public sealed class OutboxPageTests : IDisposable
                 services.GetRequiredService<OutboxProcessor>(),
                 services.GetRequiredService<Asocia.Infrastructure.Email.OutboxSignal>(),
                 services.GetRequiredService<TimeProvider>(),
+                services.GetRequiredService<Asocia.Web.Localization.LocalTime>(),
                 services.GetRequiredService<IStringLocalizer<Asocia.Web.Resources.Email.EmailText>>());
             var httpContext = new DefaultHttpContext
             {

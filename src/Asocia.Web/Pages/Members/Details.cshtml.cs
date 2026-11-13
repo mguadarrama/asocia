@@ -1,6 +1,7 @@
 using Asocia.Core.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
+using Asocia.Web.Localization;
 using Asocia.Web.Resources.Members;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,6 +15,7 @@ namespace Asocia.Web.Pages.Members;
 public sealed class DetailsModel(
     AsociaDbContext db,
     TimeProvider timeProvider,
+    LocalTime clock,
     IAuthorizationService authorization,
     IMemberInvitationService invitations,
     IStringLocalizer<MembersText> text) : PageModel
@@ -25,6 +27,8 @@ public sealed class DetailsModel(
     public bool IsMinor { get; private set; }
 
     public IStringLocalizer<MembersText> Text => text;
+
+    public LocalTime Clock => clock;
 
     public string LeaveReasonText =>
         Member?.LeaveReason is null ? "" : text[$"LeaveReason_{Member.LeaveReason}"].Value;
@@ -54,12 +58,12 @@ public sealed class DetailsModel(
 
             if (Member.LastLoginAtUtc is not null)
             {
-                return string.Format(text["Access_LastLogin"], Member.LastLoginAtUtc.Value.ToString("g"));
+                return string.Format(text["Access_LastLogin"], clock.ToLocal(Member.LastLoginAtUtc.Value).ToString("g"));
             }
 
             if (Member.InvitedAtUtc is not null)
             {
-                return string.Format(text["Access_Invited"], Member.InvitedAtUtc.Value.ToString("g"));
+                return string.Format(text["Access_Invited"], clock.ToLocal(Member.InvitedAtUtc.Value).ToString("g"));
             }
 
             return text["Access_Never"];

@@ -215,6 +215,7 @@ public static class MemberViolationText
         nameof(Member.Address) => 300,
         nameof(Member.Alias) => 100,
         nameof(Member.CoHolderName) => 200,
+        nameof(Member.Notes) => 2000,
         _ => 0,
     };
 }

@@ -1,5 +1,6 @@
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
+using Asocia.Web.Localization;
 using Asocia.Web.Resources.Banking;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -10,9 +11,14 @@ namespace Asocia.Web.Pages.Banking;
 
 // Historial de importaciones: fecha, quien la hizo, fichero y totales.
 [Authorize(Policy = Policies.Treasury)]
-public sealed class ImportsModel(AsociaDbContext db, IStringLocalizer<BankingText> localizer) : PageModel
+public sealed class ImportsModel(
+    AsociaDbContext db,
+    LocalTime clock,
+    IStringLocalizer<BankingText> localizer) : PageModel
 {
     public IStringLocalizer<BankingText> L => localizer;
+
+    public LocalTime Clock => clock;
 
     public List<ImportRow> Imports { get; private set; } = [];
 

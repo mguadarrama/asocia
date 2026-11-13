@@ -593,6 +593,12 @@ details.tx-picker[open] {
   font-weight: 700;
 }
 
+/* Formulario en línea dentro de un párrafo (sin estilos inline, por la CSP). */
+
+.form-inline {
+  display: inline;
+}
+
 /* Tarjetas de la portada. */
 
 .home-cards {
