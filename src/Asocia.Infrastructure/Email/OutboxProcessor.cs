@@ -30,6 +30,12 @@ public sealed class OutboxProcessor(
         TimeSpan.FromMinutes(120),
     ];
 
+    // Tamano de lote de cada consulta. La pasada vuelve a preguntar a la
+    // base de datos en cada vuelta para que un High encolado a mitad de
+    // una pasada larga salga en el lote siguiente y no espere a cientos
+    // de Bulk.
+    private const int BatchSize = 10;
+
     public static TimeSpan DelayForAttempt(int attempts) =>
         RetryDelays[Math.Clamp(attempts - 1, 0, RetryDelays.Length - 1)];
 
@@ -61,73 +67,87 @@ public sealed class OutboxProcessor(
             return 0;
         }
 
-        var now = time.GetUtcNow().UtcDateTime;
         var (startUtc, endUtc) = await TodayBoundsUtcAsync(ct);
         var sentToday = await db.OutboxMessages.CountAsync(
             m => m.Status == OutboxStatus.Sent && m.SentAtUtc >= startUtc && m.SentAtUtc < endUtc,
             ct);
 
-        var pending = await db.OutboxMessages
-            .Where(m => m.Status == OutboxStatus.Pending && m.NotBeforeUtc <= now)
-            .OrderBy(m => m.Priority)
-            .ThenBy(m => m.CreatedAtUtc)
-            .ThenBy(m => m.Id)
-            .ToListAsync(ct);
-
         var sent = 0;
-        foreach (var row in pending)
+        while (true)
         {
-            if (email.DailyLimit > 0 && sentToday >= email.DailyLimit)
+            ct.ThrowIfCancellationRequested();
+
+            // El instante se lee en cada vuelta: un mensaje encolado
+            // durante la pasada (NotBeforeUtc = ahora) ya sale en el
+            // lote siguiente, y uno que falla (NotBeforeUtc futuro) no
+            // vuelve a salir en esta pasada, asi que no hay bucle infinito.
+            var now = time.GetUtcNow().UtcDateTime;
+            var batch = await db.OutboxMessages
+                .Where(m => m.Status == OutboxStatus.Pending && m.NotBeforeUtc <= now)
+                .OrderBy(m => m.Priority)
+                .ThenBy(m => m.CreatedAtUtc)
+                .ThenBy(m => m.Id)
+                .Take(BatchSize)
+                .ToListAsync(ct);
+
+            if (batch.Count == 0)
             {
-                logger.LogWarning(
-                    "Limite diario de emails alcanzado ({DailyLimit}); {Remaining} pendientes quedan para manana.",
-                    email.DailyLimit,
-                    pending.Count - sent);
                 break;
             }
 
-            var envelope = new EmailMessage(
-                row.ToAddress,
-                row.ToName,
-                row.Subject,
-                row.HtmlBody,
-                row.TextBody,
-                row.Category);
-            try
+            foreach (var row in batch)
             {
-                await transport.SendAsync(envelope, ct);
-                row.Status = OutboxStatus.Sent;
-                row.SentAtUtc = time.GetUtcNow().UtcDateTime;
-                row.LastError = null;
-                sent++;
-                sentToday++;
-            }
-            catch (Exception ex)
-            {
-                row.Attempts++;
-                row.LastError = Truncate($"{ex.GetType().Name}: {ex.Message}", 1000);
-                if (row.Attempts >= email.MaxAttempts)
+                if (email.DailyLimit > 0 && sentToday >= email.DailyLimit)
                 {
-                    row.Status = OutboxStatus.Failed;
                     logger.LogWarning(
-                        ex,
-                        "Email a {ToAddress} fallido tras {Attempts} intentos; queda como Failed.",
-                        row.ToAddress,
-                        row.Attempts);
+                        "Limite diario de emails alcanzado ({DailyLimit}); el resto queda para manana.",
+                        email.DailyLimit);
+                    return sent;
                 }
-                else
-                {
-                    row.NotBeforeUtc = time.GetUtcNow().UtcDateTime + DelayForAttempt(row.Attempts);
-                    logger.LogInformation(
-                        ex,
-                        "Email a {ToAddress} fallido (intento {Attempts}); reintento a las {NotBeforeUtc:u}.",
-                        row.ToAddress,
-                        row.Attempts,
-                        row.NotBeforeUtc);
-                }
-            }
 
-            await db.SaveChangesAsync(ct);
+                var envelope = new EmailMessage(
+                    row.ToAddress,
+                    row.ToName,
+                    row.Subject,
+                    row.HtmlBody,
+                    row.TextBody,
+                    row.Category);
+                try
+                {
+                    await transport.SendAsync(envelope, ct);
+                    row.Status = OutboxStatus.Sent;
+                    row.SentAtUtc = time.GetUtcNow().UtcDateTime;
+                    row.LastError = null;
+                    sent++;
+                    sentToday++;
+                }
+                catch (Exception ex)
+                {
+                    row.Attempts++;
+                    row.LastError = Truncate($"{ex.GetType().Name}: {ex.Message}", 1000);
+                    if (row.Attempts >= email.MaxAttempts)
+                    {
+                        row.Status = OutboxStatus.Failed;
+                        logger.LogWarning(
+                            ex,
+                            "Email a {ToAddress} fallido tras {Attempts} intentos; queda como Failed.",
+                            row.ToAddress,
+                            row.Attempts);
+                    }
+                    else
+                    {
+                        row.NotBeforeUtc = time.GetUtcNow().UtcDateTime + DelayForAttempt(row.Attempts);
+                        logger.LogInformation(
+                            ex,
+                            "Email a {ToAddress} fallido (intento {Attempts}); reintento a las {NotBeforeUtc:u}.",
+                            row.ToAddress,
+                            row.Attempts,
+                            row.NotBeforeUtc);
+                    }
+                }
+
+                await db.SaveChangesAsync(ct);
+            }
         }
 
         return sent;

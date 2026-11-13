@@ -3,6 +3,7 @@ using Asocia.Core.Email;
 using Asocia.Infrastructure.Email;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Tests.Support;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -152,6 +153,25 @@ public sealed class OutboxProcessorTests : IDisposable
         }
     }
 
+    private sealed class CallbackEmailTransport(Action onFirstSend) : IEmailTransport
+    {
+        private bool _fired;
+
+        public readonly List<EmailMessage> Sent = [];
+
+        public Task SendAsync(EmailMessage message, CancellationToken ct = default)
+        {
+            if (!_fired)
+            {
+                _fired = true;
+                onFirstSend();
+            }
+
+            Sent.Add(message);
+            return Task.CompletedTask;
+        }
+    }
+
     // Criterio 4: si el transporte falla, espera exponencial y tras
     // MaxAttempts el mensaje queda Failed.
     [Fact]
@@ -211,6 +231,111 @@ public sealed class OutboxProcessorTests : IDisposable
         }
 
         Assert.Equal(5, failing.Calls);
+    }
+
+    // Prioridad en pasadas largas: con 30 Bulk en cola, un High encolado
+    // durante el primer envio tiene que salir en el lote siguiente, antes
+    // que el Bulk numero 12.
+    [Fact]
+    public async Task HighEnqueuedMidPass_JumpsAheadOfRemainingBulk()
+    {
+        WebApplicationFactory<Program>? holder = null;
+        var transport = new CallbackEmailTransport(() =>
+        {
+            using var scope = holder!.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var now = ((FakeTimeProvider)holder.Services.GetRequiredService<TimeProvider>())
+                .GetUtcNow().UtcDateTime;
+            db.OutboxMessages.Add(
+                new OutboxMessage
+                {
+                    ToAddress = "urgente@example.org",
+                    Subject = "Enlace urgente",
+                    HtmlBody = "<p>Hola</p>",
+                    TextBody = "Hola",
+                    Priority = EmailPriority.High,
+                    Status = OutboxStatus.Pending,
+                    NotBeforeUtc = now,
+                    CreatedAtUtc = now,
+                    Category = "auth",
+                });
+            db.SaveChanges();
+        });
+
+        using var factory = EmailTestSetup.Create(
+            _data,
+            EmailTestSetup.Smtp(),
+            configure: services => services.AddSingleton<IEmailTransport>(transport));
+        holder = factory;
+        factory.CreateClient();
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var queue = scope.ServiceProvider.GetRequiredService<IEmailQueue>();
+            for (var i = 0; i < 30; i++)
+            {
+                await queue.EnqueueAsync(
+                    new EmailMessage($"masivo{i}@example.org", null, $"Bulk {i}", "<p>Hola</p>", "Hola", "bulk"),
+                    EmailPriority.Bulk);
+            }
+        }
+
+        int sent;
+        using (var scope = factory.Services.CreateScope())
+        {
+            sent = await scope.ServiceProvider.GetRequiredService<OutboxProcessor>().ProcessOnceAsync();
+        }
+
+        Assert.Equal(31, sent);
+        var subjects = transport.Sent.Select(m => m.Subject).ToList();
+        var high = subjects.IndexOf("Enlace urgente");
+        var bulk12 = subjects.IndexOf("Bulk 12");
+        Assert.True(high >= 0 && bulk12 >= 0);
+        Assert.True(high < bulk12, $"High en posicion {high}, Bulk 12 en posicion {bulk12}");
+    }
+
+    // Sin bucle infinito: los mensajes que fallan pasan a NotBeforeUtc
+    // futuro y no vuelven a salir en la misma pasada.
+    [Fact]
+    public async Task FailingMessages_AreNotRetriedWithinSamePass()
+    {
+        var failing = new FailingEmailTransport();
+        using var factory = EmailTestSetup.Create(
+            _data,
+            EmailTestSetup.Smtp(),
+            configure: services => services.AddSingleton<IEmailTransport>(failing));
+        factory.CreateClient();
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var queue = scope.ServiceProvider.GetRequiredService<IEmailQueue>();
+            await queue.EnqueueAsync(
+                new EmailMessage("socia1@example.org", null, "Aviso 1", "<p>Hola</p>", "Hola", "notice"),
+                EmailPriority.Normal);
+            await queue.EnqueueAsync(
+                new EmailMessage("socia2@example.org", null, "Aviso 2", "<p>Hola</p>", "Hola", "notice"),
+                EmailPriority.Normal);
+        }
+
+        int sent;
+        using (var scope = factory.Services.CreateScope())
+        {
+            sent = await scope.ServiceProvider.GetRequiredService<OutboxProcessor>().ProcessOnceAsync();
+        }
+
+        Assert.Equal(0, sent);
+        Assert.Equal(2, failing.Calls);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var rows = await db.OutboxMessages.OrderBy(m => m.Id).ToListAsync();
+            Assert.All(rows, row =>
+            {
+                Assert.Equal(OutboxStatus.Pending, row.Status);
+                Assert.Equal(1, row.Attempts);
+            });
+        }
     }
 
     // Criterio 6: sin configuracion SMTP la app arranca y los emails se
