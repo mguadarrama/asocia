@@ -112,7 +112,7 @@ public sealed class MemberLeaveDateTests : IDisposable
 
         var form = await MembersTestHelper.GetStringAsync(
             client, secretaryId, $"/Members/EditLeave/{memberId}");
-        Assert.Contains("value=\"2027-02-10\"", form, StringComparison.Ordinal);
+        Assert.Contains("value=\"10/02/2027\"", form, StringComparison.Ordinal);
 
         var response = await MembersTestHelper.PostFormAsync(
             client, secretaryId, $"/Members/EditLeave/{memberId}",

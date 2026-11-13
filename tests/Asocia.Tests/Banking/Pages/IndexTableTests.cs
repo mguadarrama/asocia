@@ -95,7 +95,7 @@ public sealed class IndexTableTests : IDisposable
 
         Assert.DoesNotContain("valor:", RowWith(html, "MATEIX DIA"), StringComparison.Ordinal);
         Assert.Contains(
-            "valor: " + new DateOnly(2027, 3, 10).ToString("d", Spanish),
+            "valor: 10/03/2027",
             RowWith(html, "DIA VALOR"),
             StringComparison.Ordinal);
     }

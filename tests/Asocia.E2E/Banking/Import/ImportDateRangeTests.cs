@@ -62,8 +62,8 @@ public sealed class ImportDateRangeTests(ITestOutputHelper output) : IAsyncLifet
         await page.GotoAsync($"{_baseUrl}Banking/Import");
 
         await page.GetByLabel("Fichero").SetInputFilesAsync(FixturePath("caixabank-sample.xls"));
-        await page.GetByLabel("Importar solo movimientos desde").FillAsync("2027-02-01");
-        await page.GetByLabel("Importar solo movimientos hasta").FillAsync("2027-02-15");
+        await page.GetByLabel("Importar solo movimientos desde").FillAsync("01/02/2027");
+        await page.GetByLabel("Importar solo movimientos hasta").FillAsync("15/02/2027");
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Importar" }).ClickAsync();
 
         await page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "5 nuevos, 0 duplicados" }).WaitForAsync();

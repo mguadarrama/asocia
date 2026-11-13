@@ -47,8 +47,8 @@ public sealed class MemberLeaveTests(ITestOutputHelper output) : IAsyncLifetime
                 FirstName = "Joan",
                 LastName = "Baixa Cas",
                 Email = "joan@example.org",
-                JoinedOn = new DateOnly(2027, 1, 10),
-                LeftOn = new DateOnly(2027, 2, 10),
+                JoinedOn = new DateOnly(2026, 1, 10),
+                LeftOn = new DateOnly(2026, 2, 10),
                 LeaveReason = LeaveReason.Voluntary,
                 SecurityStamp = Guid.NewGuid().ToString("N"),
                 CreatedAtUtc = now,
@@ -97,14 +97,14 @@ public sealed class MemberLeaveTests(ITestOutputHelper output) : IAsyncLifetime
         await Expect(page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Cambiar la baja — Joan Baixa Cas" }))
             .ToBeVisibleAsync();
 
-        await page.GetByLabel("Fecha de baja").FillAsync("2027-03-15");
+        await page.GetByLabel("Fecha de baja").FillAsync("15/03/2026");
         await page.GetByLabel("Motivo de la baja")
             .SelectOptionAsync(new SelectOptionValue { Label = "Impago de cuotas" });
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Guardar" }).ClickAsync();
 
         await Expect(page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Ficha del socio" }))
             .ToBeVisibleAsync();
-        await Expect(page.GetByText("De baja desde el 15/3/2027")).ToBeVisibleAsync();
+        await Expect(page.GetByText("De baja desde el 15/03/2026")).ToBeVisibleAsync();
         await Expect(page.GetByText("Impago de cuotas").First).ToBeVisibleAsync();
         await Expect(page.GetByText("Baja modificada")).ToBeVisibleAsync();
     }

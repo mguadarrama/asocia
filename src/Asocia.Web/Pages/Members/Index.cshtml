@@ -83,7 +83,7 @@ else
                     <td>@m.Phone</td>
                     @if (Model.ShowLeaveColumn)
                     {
-                        <td>@(m.LeftOn?.ToString("d"))</td>
+                        <td>@(m.LeftOn is { } leftOn ? DateText.Format(leftOn) : "")</td>
                     }
                     <td>
                         <a asp-page="Details" asp-route-id="@m.Id">@L["Action_Details"]</a>

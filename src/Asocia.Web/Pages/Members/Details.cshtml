@@ -30,7 +30,7 @@ else
         <dd>@Model.Member.NationalId</dd>
         <dt>@L["Field_BirthDate"]</dt>
         <dd>
-            @Model.Member.BirthDate?.ToString("d")
+            @(Model.Member.BirthDate is { } birthDate ? DateText.Format(birthDate) : "")
             @if (Model.IsMinor)
             {
                 <span>(@L["Minor_Yes"])</span>
@@ -50,14 +50,14 @@ else
             }
             else
             {
-                @string.Format(L["Details_LeftInfo"], Model.Member.LeftOn?.ToString("d"), Model.LeaveReasonText)
+                @string.Format(L["Details_LeftInfo"], Model.Member.LeftOn is { } leftOn ? DateText.Format(leftOn) : "", Model.LeaveReasonText)
             }
         </dd>
         <dt>@L["Field_JoinedOn"]</dt>
-        <dd>@Model.Member.JoinedOn.ToString("d")</dd>
+        <dd>@DateText.Format(Model.Member.JoinedOn)</dd>
         <dt>@L["Field_LeftOn"]</dt>
         <dd>
-            @(Model.Member.LeftOn?.ToString("d") ?? "—")
+            @(Model.Member.LeftOn is { } memberLeftOn ? DateText.Format(memberLeftOn) : "—")
             @if (canManage && Model.Member.LeftOn.HasValue)
             {
                 <text> · </text>
@@ -116,7 +116,7 @@ else
         <ul>
             @foreach (var h in Model.History)
             {
-                <li>@Model.Clock.ToLocal(h.OccurredAtUtc).ToString("g") — @L[$"History_{h.Kind}"]@(!string.IsNullOrEmpty(h.Details) ? $" ({h.Details})" : "")</li>
+                <li>@DateText.Format(Model.Clock.ToLocal(h.OccurredAtUtc)) — @L[$"History_{h.Kind}"]@(!string.IsNullOrEmpty(h.Details) ? $" ({h.Details})" : "")</li>
             }
         </ul>
     }

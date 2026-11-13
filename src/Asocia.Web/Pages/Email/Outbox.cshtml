@@ -46,7 +46,7 @@ else
                     <td>@row.Subject</td>
                     <td>@row.Attempts</td>
                     <td>@row.LastError</td>
-                    <td>@Model.Clock.ToLocal(row.CreatedAtUtc).ToString("u")</td>
+                    <td>@DateText.Format(Model.Clock.ToLocal(row.CreatedAtUtc))</td>
                 </tr>
             }
         </tbody>
