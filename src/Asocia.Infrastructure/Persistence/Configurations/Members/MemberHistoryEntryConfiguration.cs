@@ -15,5 +15,9 @@ public sealed class MemberHistoryEntryConfiguration : IEntityTypeConfiguration<M
         builder.HasOne(e => e.Member)
             .WithMany()
             .HasForeignKey(e => e.MemberId);
+        builder.HasOne<Member>()
+            .WithMany()
+            .HasForeignKey(e => e.ByMemberId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

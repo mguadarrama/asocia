@@ -1,0 +1,84 @@
+using Asocia.Core.Settings;
+using Asocia.Infrastructure.Persistence;
+using Asocia.Tests.Support;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.Options;
+
+namespace Asocia.Tests.Persistence;
+
+// La cadena de migraciones llega hasta AddMissingForeignKeys, y una base de
+// datos creada solo con Initial migra sin perder datos.
+public sealed class MigrationChainTests : IDisposable
+{
+    private readonly TempDataPath _data = new();
+
+    public void Dispose() => _data.Dispose();
+
+    [Fact]
+    public async Task EmptyDatabase_MigratesToAddMissingForeignKeys_AndModelIsCurrent()
+    {
+        var options = new DbContextOptionsBuilder<AsociaDbContext>()
+            .UseSqlite($"Data Source={Path.Combine(_data.Path, "app.db")}")
+            .Options;
+
+        using var db = new AsociaDbContext(options);
+        var initializer = new DatabaseInitializer(
+            Options.Create(new AsociaOptions { DataPath = _data.Path }),
+            TimeProvider.System);
+
+        await initializer.InitializeAsync(db);
+
+        var applied = await db.Database.GetAppliedMigrationsAsync();
+        Assert.EndsWith("_AddMissingForeignKeys", applied.Last(), StringComparison.Ordinal);
+        Assert.False(db.Database.HasPendingModelChanges(), "el modelo no tiene cambios pendientes");
+    }
+
+    [Fact]
+    public async Task DatabaseOnInitial_WithData_MigratesWithoutLosingData()
+    {
+        var options = new DbContextOptionsBuilder<AsociaDbContext>()
+            .UseSqlite($"Data Source={Path.Combine(_data.Path, "app.db")}")
+            .Options;
+
+        using (var db = new AsociaDbContext(options))
+        {
+            await db.GetService<IMigrator>().MigrateAsync("Initial");
+
+            var member = TestData.Member();
+            db.Members.Add(member);
+            var feeType = TestData.FeeType();
+            db.FeeTypes.Add(feeType);
+            await db.SaveChangesAsync();
+
+            var charge = TestData.FeeCharge(member.Id, feeType.Id);
+            db.FeeCharges.Add(charge);
+            await db.SaveChangesAsync();
+
+            db.FeePayments.Add(TestData.FeePayment(charge.Id, charge.Amount));
+            await db.SaveChangesAsync();
+        }
+
+        SqliteConnection.ClearAllPools();
+
+        using (var db = new AsociaDbContext(options))
+        {
+            var initializer = new DatabaseInitializer(
+                Options.Create(new AsociaOptions { DataPath = _data.Path }),
+                TimeProvider.System);
+
+            await initializer.InitializeAsync(db);
+
+            var applied = await db.Database.GetAppliedMigrationsAsync();
+            Assert.Contains(applied, id => id.EndsWith("_AddMissingForeignKeys", StringComparison.Ordinal));
+
+            var member = await db.Members.SingleAsync();
+            Assert.Equal("Marta Puig Soler", member.FullName);
+            var payment = await db.FeePayments.SingleAsync();
+            Assert.Equal(60, payment.Amount);
+            Assert.Null(payment.BankTransactionId);
+        }
+    }
+}
