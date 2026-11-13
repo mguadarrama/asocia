@@ -82,7 +82,7 @@ else
                     <td class="num">@ChargePresentation.Money(row.Charge.Amount)</td>
                     <td class="num">@ChargePresentation.Money(row.Paid)</td>
                     <td class="num">@ChargePresentation.Money(row.Pending)</td>
-                    <td>@row.Charge.DueDate.ToString("d")</td>
+                    <td>@DateText.Format(row.Charge.DueDate)</td>
                     <td>
                         @if (row.Overdue)
                         {

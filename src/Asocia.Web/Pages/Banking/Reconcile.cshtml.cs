@@ -6,6 +6,7 @@ using Asocia.Core.Fees;
 using Asocia.Infrastructure.Banking.Reconciliation;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
+using Asocia.Web.Infrastructure.Web;
 using Asocia.Web.Pages.Fees;
 using Asocia.Web.Pages.Fees.Charges;
 using Asocia.Web.Resources.Banking;
@@ -816,7 +817,7 @@ public sealed class ReconcileModel(
         }
 
         DateOnly month;
-        if (chosenMonth is not null && DateOnly.TryParse(chosenMonth, out var parsed))
+        if (chosenMonth is not null && DateText.TryParse(chosenMonth, out var parsed))
         {
             month = new DateOnly(parsed.Year, parsed.Month, 1);
         }

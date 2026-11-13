@@ -66,7 +66,7 @@ else
             @foreach (var row in Model.Rows)
             {
                 <tr>
-                    <td>@row.Transaction.BookingDate.ToString("d")</td>
+                    <td>@DateText.Format(row.Transaction.BookingDate)</td>
                     <td>@row.Transaction.Movement<br />@row.Transaction.Details</td>
                     <td class="num">
                         <span class="@(row.Transaction.Amount < 0 ? "amount-negative" : null)">@ChargePresentation.Money(row.Transaction.Amount)</span>

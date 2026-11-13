@@ -404,8 +404,8 @@ input[type="file"] {
   text-overflow: ellipsis;
 }
 
-.filters input[type="date"] {
-  width: 9rem;
+.filters .date-input {
+  width: 7rem;
 }
 
 .filters__search {

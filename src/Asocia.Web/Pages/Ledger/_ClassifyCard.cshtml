@@ -12,7 +12,7 @@
 <article class="card tx-card" id="@rowId">
     <header class="tx-head">
         <div>
-            <p class="tx-date"><time>@Model.Transaction.BookingDate.ToString("d")</time></p>
+            <p class="tx-date"><time>@DateText.Format(Model.Transaction.BookingDate)</time></p>
             <p class="tx-bank muted">@Model.Transaction.Movement<br />@Model.Transaction.Details</p>
         </div>
         @if (Model.Transaction.Amount < 0)
