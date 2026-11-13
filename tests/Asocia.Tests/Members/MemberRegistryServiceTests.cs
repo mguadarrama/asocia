@@ -1,4 +1,5 @@
 using Asocia.Core.Members;
+using Asocia.Core.Settings;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Tests.Support;
 using Microsoft.EntityFrameworkCore;
@@ -264,6 +265,31 @@ public sealed class MemberRegistryServiceTests : IDisposable
             Assert.Null(error);
             db.ChangeTracker.Clear();
             Assert.Equal(today, (await db.Members.FindAsync(first.Id))!.LeftOn);
+        }
+    }
+
+    [Fact]
+    public async Task LeaveAsync_InactiveAdmin_DoesNotCount_AsActiveAdmin_InEitherPath()
+    {
+        using var factory = Boot(out var scope, out var registry);
+        using (scope)
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var first = await registry.CreateAsync(NewMember(number: 41, email: "admin1@example.org"));
+            var second = await registry.CreateAsync(NewMember(number: 42, email: "admin2@example.org"));
+            db.MemberRoles.Add(new MemberRole { MemberId = first.Id, Role = AppRole.Admin });
+            db.MemberRoles.Add(new MemberRole { MemberId = second.Id, Role = AppRole.Admin });
+            await db.SaveChangesAsync();
+            var today = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
+
+            // El primero se da de baja: queda como Admin inactivo.
+            Assert.Null(await registry.LeaveAsync(first.Id, today, LeaveReason.Voluntary));
+
+            // Ninguno de los dos caminos lo cuenta como activo: el
+            // segundo es ahora el ultimo administrador activo.
+            var roles = scope.ServiceProvider.GetRequiredService<IRoleAssignmentService>();
+            Assert.True(await roles.IsLastActiveAdminAsync(second.Id));
+            Assert.Equal(MemberRuleCode.LastActiveAdmin, await registry.LeaveAsync(second.Id, today, LeaveReason.Voluntary));
         }
     }
 
