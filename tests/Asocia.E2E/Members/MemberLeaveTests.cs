@@ -17,6 +17,7 @@ public sealed class MemberLeaveTests(ITestOutputHelper output) : IAsyncLifetime
     private string _baseUrl = "";
     private int _secretaryId;
     private int _memberId;
+    private int _activeMemberId;
 
     public async Task InitializeAsync()
     {
@@ -54,13 +55,25 @@ public sealed class MemberLeaveTests(ITestOutputHelper output) : IAsyncLifetime
                 CreatedAtUtc = now,
                 UpdatedAtUtc = now,
             };
-            db.Members.AddRange(secretary, member);
+            var active = new Member
+            {
+                MemberNumber = 3,
+                FirstName = "Anna",
+                LastName = "Activa Cas",
+                Email = "anna@example.org",
+                JoinedOn = new DateOnly(2026, 1, 10),
+                SecurityStamp = Guid.NewGuid().ToString("N"),
+                CreatedAtUtc = now,
+                UpdatedAtUtc = now,
+            };
+            db.Members.AddRange(secretary, member, active);
             await db.SaveChangesAsync();
             db.MemberRoles.Add(new MemberRole { MemberId = secretary.Id, Role = AppRole.Secretary });
             await db.SaveChangesAsync();
 
             _secretaryId = secretary.Id;
             _memberId = member.Id;
+            _activeMemberId = active.Id;
         }
 
         _playwright = await Playwright.CreateAsync();
@@ -107,5 +120,27 @@ public sealed class MemberLeaveTests(ITestOutputHelper output) : IAsyncLifetime
         await Expect(page.GetByText("De baja desde el 15/03/2026")).ToBeVisibleAsync();
         await Expect(page.GetByText("Impago de cuotas").First).ToBeVisibleAsync();
         await Expect(page.GetByText("Baja modificada")).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task Secretary_LeavesMember_WritingTheDateAsDayMonthYear()
+    {
+        var page = await _browser!.NewPageAsync();
+        await using var trace = await PlaywrightTrace.StartAsync(
+            page.Context, nameof(Secretary_LeavesMember_WritingTheDateAsDayMonthYear));
+        await Login.LoginAsAsync(page, _secretaryId);
+        await page.GotoAsync($"{_baseUrl}Members/Details/{_activeMemberId}");
+
+        await page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Dar de baja" }).ClickAsync();
+        await page.GetByLabel("Fecha de baja").FillAsync("15/03/2026");
+        await page.GetByLabel("Motivo de la baja")
+            .SelectOptionAsync(new SelectOptionValue { Label = "Voluntaria" });
+        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Confirmar baja" }).ClickAsync();
+
+        await Expect(page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Ficha del socio" }))
+            .ToBeVisibleAsync();
+        await Expect(page.GetByText("De baja desde el 15/03/2026")).ToBeVisibleAsync();
+
+        trace.MarkPassed();
     }
 }
