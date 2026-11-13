@@ -1,0 +1,8 @@
+@using Microsoft.Extensions.Localization
+@using Asocia.Web.Resources.Auth
+@inject IStringLocalizer<AuthText> L
+@model string
+<span class="member-name">@Model</span>
+<form asp-page="/Auth/Logout" method="post" class="logout-form">
+    <button type="submit">@L["Logout_Submit"]</button>
+</form>

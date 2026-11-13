@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.Repositories;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -68,6 +69,22 @@ public static class PlatformModule
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentMember, HttpCurrentMember>();
 
+        // Detras de Caddy, la app solo ve la IP del proxy: sin cabeceras
+        // reenviadas, el limite de peticiones por IP seria una cuota global
+        // para toda la asociacion. Se confia en cualquier proxy, asi que el
+        // puerto de la app no puede estar expuesto a internet (solo Caddy,
+        // en la red interna de Docker).
+        if (configuration.GetValue<bool>("Asocia:BehindProxy", false))
+        {
+            services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders =
+                    ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                options.KnownIPNetworks.Clear();
+                options.KnownProxies.Clear();
+            });
+        }
+
         // Stubs de la tarea 001. Las tareas 010 y 011 los sustituyen
         // por la version real registrandola en su propio AddXxx.
         services.AddSingleton<IAssociationSettingsProvider, DefaultAssociationSettingsProvider>();
@@ -122,6 +139,12 @@ public static class PlatformModule
 
     public static async Task UsePlatformAsync(this WebApplication app)
     {
+        // Primera: tiene que ver la peticion original antes que nadie.
+        if (app.Configuration.GetValue<bool>("Asocia:BehindProxy", false))
+        {
+            app.UseForwardedHeaders();
+        }
+
         app.UseRequestLocalization();
         app.UseStaticFiles();
         app.UseRouting();

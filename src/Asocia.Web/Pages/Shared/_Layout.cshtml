@@ -44,6 +44,7 @@
                 <button type="submit" name="culture" value="ca" disabled="@(currentLanguage == "ca")">@L["Language_Catalan"]</button>
             </span>
         </form>
+        @await Component.InvokeAsync("LoginStatus")
     </header>
     <main class="content">
         @RenderBody()

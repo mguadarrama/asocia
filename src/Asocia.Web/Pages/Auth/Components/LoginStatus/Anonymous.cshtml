@@ -1,0 +1,4 @@
+@using Microsoft.Extensions.Localization
+@using Asocia.Web.Resources.Auth
+@inject IStringLocalizer<AuthText> L
+<a asp-page="/Auth/Login">@L["LoginStatus_Login"]</a>
