@@ -1,0 +1,133 @@
+@page
+@using Asocia.Web.Pages.Fees.Charges
+@model Asocia.Web.Pages.Ledger.MovementsModel
+@{
+    ViewData["Title"] = Model.L["Movements_Title"];
+}
+<h1>@Model.L["Movements_Title"]</h1>
+
+<partial name="_LedgerNav" />
+
+@if (Model.StatusMessage is not null)
+{
+    <p role="status">@Model.StatusMessage</p>
+}
+
+@if (Model.ErrorMessage is not null)
+{
+    <p role="alert">@Model.ErrorMessage</p>
+}
+
+<div class="card">
+    <form method="get">
+        <div>
+            <label for="year">@Model.L["Movements_Year"]</label>
+            <select id="year" name="year">
+                @foreach (var year in Model.Years)
+                {
+                    <option value="@year" selected="@(year == Model.Year)">@year</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label for="categoryId">@Model.L["Movements_Category"]</label>
+            <select id="categoryId" name="categoryId">
+                <option value="" selected="@(Model.CategoryId is null)">@Model.L["Movements_AllCategories"]</option>
+                @foreach (var category in Model.Categories)
+                {
+                    <option value="@category.Id" selected="@(category.Id == Model.CategoryId)">@category.Name</option>
+                }
+            </select>
+        </div>
+        <button type="submit">@Model.L["Action_Filter"]</button>
+    </form>
+</div>
+
+@if (Model.Rows.Count == 0)
+{
+    <p>@Model.L["Movements_Empty"]</p>
+}
+else
+{
+    <div class="table-scroll">
+    <table>
+        <thead>
+            <tr>
+                <th>@Model.L["Movements_Column_Date"]</th>
+                <th>@Model.L["Movements_Column_Text"]</th>
+                <th class="num">@Model.L["Movements_Column_Amount"]</th>
+                <th>@Model.L["Movements_Column_Category"]</th>
+                <th>@Model.L["Movements_Column_Actions"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr>
+                    <td>@row.Transaction.BookingDate.ToString("d")</td>
+                    <td>@row.Transaction.Movement<br />@row.Transaction.Details</td>
+                    <td class="num">
+                        <span class="@(row.Transaction.Amount < 0 ? "amount-negative" : null)">@ChargePresentation.Money(row.Transaction.Amount)</span>
+                    </td>
+                    <td>@row.Category?.Name</td>
+                    <td>
+                        @if (row.Options.Count > 0)
+                        {
+                            <form method="post" asp-page-handler="ChangeCategory">
+                                <input type="hidden" name="transactionId" value="@row.Transaction.Id" />
+                                <input type="hidden" name="year" value="@Model.Year" />
+                                <input type="hidden" name="categoryId" value="@Model.CategoryId" />
+                                <label for="@($"change-{row.Transaction.Id}")">@Model.L["Action_ChangeCategory"]</label>
+                                <select id="@($"change-{row.Transaction.Id}")" name="newCategoryId">
+                                    @foreach (var option in row.Options)
+                                    {
+                                        <option value="@option.Id" selected="@(option.Id == row.Transaction.CategoryId)">@option.Name</option>
+                                    }
+                                </select>
+                                <button type="submit" class="secondary">@Model.L["Action_ChangeCategory"]</button>
+                            </form>
+                        }
+                        <form method="post" asp-page-handler="RemoveCategory">
+                            <input type="hidden" name="transactionId" value="@row.Transaction.Id" />
+                            <input type="hidden" name="year" value="@Model.Year" />
+                            <input type="hidden" name="categoryId" value="@Model.CategoryId" />
+                            <button type="submit" class="secondary">@Model.L["Action_Remove"]</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    </div>
+}
+
+<h2>@Model.L["Movements_Totals_Title"]</h2>
+<div class="table-scroll">
+<table>
+    <thead>
+        <tr>
+            <th>@Model.L["Movements_Totals_Category"]</th>
+            <th class="num">@Model.L["Movements_Totals_Expenses"]</th>
+            <th class="num">@Model.L["Movements_Totals_Incomes"]</th>
+            <th class="num">@Model.L["Movements_Totals_Balance"]</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var total in Model.Totals)
+        {
+            <tr>
+                <td>@total.CategoryName</td>
+                <td class="num">@ChargePresentation.Money(total.Expenses)</td>
+                <td class="num">@ChargePresentation.Money(total.Incomes)</td>
+                <td class="num">@ChargePresentation.Money(total.Balance)</td>
+            </tr>
+        }
+        <tr>
+            <th>@Model.L["Movements_Totals_Total"]</th>
+            <th class="num">@ChargePresentation.Money(Model.TotalExpenses)</th>
+            <th class="num">@ChargePresentation.Money(Model.TotalIncomes)</th>
+            <th class="num">@ChargePresentation.Money(Model.TotalBalance)</th>
+        </tr>
+    </tbody>
+</table>
+</div>

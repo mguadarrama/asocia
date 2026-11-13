@@ -1,0 +1,9 @@
+@using Asocia.Web.Resources.Ledger
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<LedgerText> L
+<nav aria-label="@L["Nav_Ledger"]">
+    <a asp-page="/Ledger/Classify">@L["Link_Classify"]</a> |
+    <a asp-page="/Ledger/Movements">@L["Link_Movements"]</a> |
+    <a asp-page="/Ledger/Rules">@L["Link_Rules"]</a> |
+    <a asp-page="/Ledger/Categories/Index">@L["Link_Categories"]</a>
+</nav>

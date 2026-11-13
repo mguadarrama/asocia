@@ -148,6 +148,9 @@
   <data name="Status_Ignored" xml:space="preserve">
     <value>Ignorado</value>
   </data>
+  <data name="Status_Categorized" xml:space="preserve">
+    <value>Clasificado</value>
+  </data>
   <data name="Column_BookingDate" xml:space="preserve">
     <value>Fecha</value>
   </data>
@@ -394,6 +397,9 @@
   <data name="Reconcile_NotAFeeSummary" xml:space="preserve">
     <value>Marcado como no cuota.</value>
   </data>
+  <data name="Reconcile_LinkClassify" xml:space="preserve">
+    <value>Clasificar</value>
+  </data>
   <data name="Reconcile_IgnoredSummary" xml:space="preserve">
     <value>Ignorado.</value>
   </data>
@@ -420,6 +426,9 @@
   </data>
   <data name="Reconcile_Error_AlreadyReviewed" xml:space="preserve">
     <value>El movimiento ya está revisado.</value>
+  </data>
+  <data name="Reconcile_Error_AlreadyCategorized" xml:space="preserve">
+    <value>Este movimiento ya está clasificado. Quita la categoría en Contabilidad antes de deshacerlo.</value>
   </data>
   <data name="Reconcile_Error_NotIncome" xml:space="preserve">
     <value>El movimiento no es un ingreso y no se puede emparejar.</value>

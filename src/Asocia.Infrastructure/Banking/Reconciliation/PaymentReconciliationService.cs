@@ -177,6 +177,16 @@ public sealed class PaymentReconciliationService(
                     ReconciliationErrorCode.TransactionNotFound,
                     $"No existe el movimiento {transactionId}.");
 
+            // Un movimiento clasificado no se puede devolver a Unreviewed
+            // sin quitarle antes la categoria: quedaria sin revisar y con
+            // categoria a la vez. Se quita primero desde Contabilidad.
+            if (transaction.Status == BankTransactionStatus.Categorized)
+            {
+                throw new ReconciliationException(
+                    ReconciliationErrorCode.AlreadyCategorized,
+                    $"El movimiento {transactionId} ya esta clasificado; quita la categoria antes de deshacerlo.");
+            }
+
             // Los pagos se quitan directamente en el DbContext: es la única
             // vía legítima para pagos bancarios (solo para la conciliación).
             // IFeeChargeService.RemovePaymentAsync los rechaza para que no

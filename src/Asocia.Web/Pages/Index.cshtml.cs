@@ -20,6 +20,8 @@ public sealed class IndexModel(
 
     public int PendingCount { get; private set; }
 
+    public int ClassifyPendingCount { get; private set; }
+
     public async Task OnGetAsync(CancellationToken ct)
     {
         IsTreasurer = (await authorization.AuthorizeAsync(User, Policies.Treasury)).Succeeded;
@@ -30,5 +32,9 @@ public sealed class IndexModel(
 
         PendingCount = await db.BankTransactions.CountAsync(
             t => t.Status == BankTransactionStatus.Unreviewed && t.Amount > 0, ct);
+
+        ClassifyPendingCount = await db.BankTransactions.CountAsync(
+            t => (t.Status == BankTransactionStatus.Unreviewed && t.Amount < 0)
+                || (t.Status == BankTransactionStatus.NotAFee && t.Amount > 0), ct);
     }
 }

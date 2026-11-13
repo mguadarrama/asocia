@@ -148,6 +148,9 @@
   <data name="Status_Ignored" xml:space="preserve">
     <value>Ignorat</value>
   </data>
+  <data name="Status_Categorized" xml:space="preserve">
+    <value>Classificat</value>
+  </data>
   <data name="Column_BookingDate" xml:space="preserve">
     <value>Data</value>
   </data>
@@ -394,6 +397,9 @@
   <data name="Reconcile_NotAFeeSummary" xml:space="preserve">
     <value>Marcat com a no quota.</value>
   </data>
+  <data name="Reconcile_LinkClassify" xml:space="preserve">
+    <value>Classificar</value>
+  </data>
   <data name="Reconcile_IgnoredSummary" xml:space="preserve">
     <value>Ignorat.</value>
   </data>
@@ -420,6 +426,9 @@
   </data>
   <data name="Reconcile_Error_AlreadyReviewed" xml:space="preserve">
     <value>El moviment ja està revisat.</value>
+  </data>
+  <data name="Reconcile_Error_AlreadyCategorized" xml:space="preserve">
+    <value>Aquest moviment ja està classificat. Treu la categoria a Comptabilitat abans de desfer-lo.</value>
   </data>
   <data name="Reconcile_Error_NotIncome" xml:space="preserve">
     <value>El moviment no és un ingrés i no es pot assignar.</value>

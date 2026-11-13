@@ -2,6 +2,7 @@ using Asocia.Core.Auth;
 using Asocia.Core.Banking;
 using Asocia.Core.Email;
 using Asocia.Core.Fees;
+using Asocia.Core.Ledger;
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
 using Microsoft.EntityFrameworkCore;
@@ -36,6 +37,10 @@ public class AsociaDbContext(DbContextOptions<AsociaDbContext> options) : DbCont
     public DbSet<BankStatementImport> BankStatementImports => Set<BankStatementImport>();
 
     public DbSet<BankTransaction> BankTransactions => Set<BankTransaction>();
+
+    public DbSet<LedgerCategory> LedgerCategories => Set<LedgerCategory>();
+
+    public DbSet<CategoryRule> CategoryRules => Set<CategoryRule>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

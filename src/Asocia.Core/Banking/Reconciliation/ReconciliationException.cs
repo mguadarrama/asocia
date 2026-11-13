@@ -16,6 +16,10 @@ public enum ReconciliationErrorCode
     ChargeCancelled,
     ChargeAlreadyPaid,
     ChargesExceedAmount,
+
+    // El movimiento ya tiene categoria del libro de caja: deshacer la
+    // conciliacion lo dejaria con categoria y sin revisar.
+    AlreadyCategorized,
 }
 
 // Error de validación de una conciliación. Extiende InvalidOperationException

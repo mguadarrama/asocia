@@ -1,4 +1,5 @@
 using Asocia.Core.Banking;
+using Asocia.Core.Ledger;
 using Asocia.Core.Members;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -16,6 +17,7 @@ public sealed class BankTransactionConfiguration : IEntityTypeConfiguration<Bank
 
         builder.HasIndex(e => new { e.BankAccountId, e.Fingerprint }).IsUnique();
         builder.HasIndex(e => e.ImportId);
+        builder.HasIndex(e => e.CategoryId);
 
         builder.HasOne(e => e.BankAccount)
             .WithMany(e => e.Transactions)
@@ -23,6 +25,10 @@ public sealed class BankTransactionConfiguration : IEntityTypeConfiguration<Bank
         builder.HasOne<Member>()
             .WithMany()
             .HasForeignKey(e => e.ReviewedByMemberId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<LedgerCategory>()
+            .WithMany()
+            .HasForeignKey(e => e.CategoryId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
