@@ -546,4 +546,157 @@
   <data name="Cash_Error_Unexpected" xml:space="preserve">
     <value>No s'ha pogut desar l'apunt.</value>
   </data>
+  <data name="Link_Statement" xml:space="preserve">
+    <value>Estat de comptes</value>
+  </data>
+  <data name="Statement_Title" xml:space="preserve">
+    <value>Estat de comptes</value>
+  </data>
+  <data name="Statement_Period" xml:space="preserve">
+    <value>Del {0} al {1}</value>
+  </data>
+  <data name="Statement_Filter_From" xml:space="preserve">
+    <value>Des de</value>
+  </data>
+  <data name="Statement_Filter_To" xml:space="preserve">
+    <value>Fins a</value>
+  </data>
+  <data name="Statement_Action_View" xml:space="preserve">
+    <value>Veure</value>
+  </data>
+  <data name="Statement_Action_Print" xml:space="preserve">
+    <value>Imprimir / PDF</value>
+  </data>
+  <data name="Statement_Range_ThisYear" xml:space="preserve">
+    <value>Aquest any</value>
+  </data>
+  <data name="Statement_Range_PreviousYear" xml:space="preserve">
+    <value>Any anterior</value>
+  </data>
+  <data name="Statement_Range_Last12Months" xml:space="preserve">
+    <value>Últims 12 mesos</value>
+  </data>
+  <data name="Statement_Balances_Title" xml:space="preserve">
+    <value>Saldos</value>
+  </data>
+  <data name="Statement_Balances_Bank" xml:space="preserve">
+    <value>Banc</value>
+  </data>
+  <data name="Statement_Balances_Cash" xml:space="preserve">
+    <value>Caixa</value>
+  </data>
+  <data name="Statement_Balances_Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Statement_Balances_Account" xml:space="preserve">
+    <value>Compte</value>
+  </data>
+  <data name="Statement_Balances_Opening" xml:space="preserve">
+    <value>Saldo inicial</value>
+  </data>
+  <data name="Statement_Balances_Closing" xml:space="preserve">
+    <value>Saldo final</value>
+  </data>
+  <data name="Statement_Balances_TotalRow" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Statement_Monthly_Title" xml:space="preserve">
+    <value>Resum mensual</value>
+  </data>
+  <data name="Statement_Monthly_Month" xml:space="preserve">
+    <value>Mes</value>
+  </data>
+  <data name="Statement_Monthly_Incomes" xml:space="preserve">
+    <value>Ingressos</value>
+  </data>
+  <data name="Statement_Monthly_Expenses" xml:space="preserve">
+    <value>Despeses</value>
+  </data>
+  <data name="Statement_Monthly_Transfers" xml:space="preserve">
+    <value>Traspàs</value>
+  </data>
+  <data name="Statement_Monthly_Balance" xml:space="preserve">
+    <value>Saldo</value>
+  </data>
+  <data name="Statement_Monthly_TotalBalance" xml:space="preserve">
+    <value>Saldo total</value>
+  </data>
+  <data name="Statement_Monthly_Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Statement_Categories_Title" xml:space="preserve">
+    <value>Totals per categoria</value>
+  </data>
+  <data name="Statement_Categories_Income" xml:space="preserve">
+    <value>Ingressos per categoria</value>
+  </data>
+  <data name="Statement_Categories_Expense" xml:space="preserve">
+    <value>Despeses per categoria</value>
+  </data>
+  <data name="Statement_Categories_Category" xml:space="preserve">
+    <value>Categoria</value>
+  </data>
+  <data name="Statement_Categories_Amount" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Statement_Categories_MemberFees" xml:space="preserve">
+    <value>Quotes de socis</value>
+  </data>
+  <data name="Statement_Categories_Unclassified" xml:space="preserve">
+    <value>Sense classificar</value>
+  </data>
+  <data name="Statement_Categories_Transfers" xml:space="preserve">
+    <value>Traspàs</value>
+  </data>
+  <data name="Statement_Categories_Empty" xml:space="preserve">
+    <value>Sense dades al període.</value>
+  </data>
+  <data name="Statement_Details_Title" xml:space="preserve">
+    <value>Detall per mes</value>
+  </data>
+  <data name="Statement_Details_Open" xml:space="preserve">
+    <value>Veure moviments</value>
+  </data>
+  <data name="Statement_Details_Bank" xml:space="preserve">
+    <value>Moviments del banc</value>
+  </data>
+  <data name="Statement_Details_Cash" xml:space="preserve">
+    <value>Apunts de caixa</value>
+  </data>
+  <data name="Statement_Details_Date" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Statement_Details_Movement" xml:space="preserve">
+    <value>Concepte</value>
+  </data>
+  <data name="Statement_Details_Description" xml:space="preserve">
+    <value>Descripció</value>
+  </data>
+  <data name="Statement_Details_Amount" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Statement_Details_AssignedTo" xml:space="preserve">
+    <value>Assignat a</value>
+  </data>
+  <data name="Statement_Details_CategoryOrMember" xml:space="preserve">
+    <value>Categoria o soci</value>
+  </data>
+  <data name="Statement_Details_MemberFee" xml:space="preserve">
+    <value>Cobrament de quota</value>
+  </data>
+  <data name="Statement_Details_Empty" xml:space="preserve">
+    <value>Sense moviments en aquest mes.</value>
+  </data>
+  <data name="Statement_Footer_Generated" xml:space="preserve">
+    <value>Generat el {0}</value>
+  </data>
+  <data name="Statement_Warning_Title" xml:space="preserve">
+    <value>Avisos</value>
+  </data>
+  <data name="Statement_Warning_BankChain" xml:space="preserve">
+    <value>Compte {0}: no s'ha pogut reconstruir l'ordre dels moviments d'un mateix dia amb el saldo; s'ha fet servir l'ordre d'importació.</value>
+  </data>
+  <data name="Statement_Warning_BankBalance" xml:space="preserve">
+    <value>Compte {0}: hi ha moviments sense saldo; els saldos calculats poden no ser exactes.</value>
+  </data>
 </root>

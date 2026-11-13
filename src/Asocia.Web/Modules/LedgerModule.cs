@@ -12,6 +12,7 @@ public static class LedgerModule
     {
         services.AddScoped<ICategorizationService, CategorizationService>();
         services.AddScoped<ICashBookService, CashBookService>();
+        services.AddScoped<IAccountStatementReport, AccountStatementReportService>();
         services.AddSingleton(new NavigationItem("/Ledger/Classify", typeof(LedgerText), "Nav_Ledger", Policies.Treasury, Order: 40));
         return services;
     }

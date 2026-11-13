@@ -546,4 +546,157 @@
   <data name="Cash_Error_Unexpected" xml:space="preserve">
     <value>No se ha podido guardar el apunte.</value>
   </data>
+  <data name="Link_Statement" xml:space="preserve">
+    <value>Estado de cuentas</value>
+  </data>
+  <data name="Statement_Title" xml:space="preserve">
+    <value>Estado de cuentas</value>
+  </data>
+  <data name="Statement_Period" xml:space="preserve">
+    <value>Del {0} al {1}</value>
+  </data>
+  <data name="Statement_Filter_From" xml:space="preserve">
+    <value>Desde</value>
+  </data>
+  <data name="Statement_Filter_To" xml:space="preserve">
+    <value>Hasta</value>
+  </data>
+  <data name="Statement_Action_View" xml:space="preserve">
+    <value>Ver</value>
+  </data>
+  <data name="Statement_Action_Print" xml:space="preserve">
+    <value>Imprimir / PDF</value>
+  </data>
+  <data name="Statement_Range_ThisYear" xml:space="preserve">
+    <value>Este año</value>
+  </data>
+  <data name="Statement_Range_PreviousYear" xml:space="preserve">
+    <value>Año anterior</value>
+  </data>
+  <data name="Statement_Range_Last12Months" xml:space="preserve">
+    <value>Últimos 12 meses</value>
+  </data>
+  <data name="Statement_Balances_Title" xml:space="preserve">
+    <value>Saldos</value>
+  </data>
+  <data name="Statement_Balances_Bank" xml:space="preserve">
+    <value>Banco</value>
+  </data>
+  <data name="Statement_Balances_Cash" xml:space="preserve">
+    <value>Caja</value>
+  </data>
+  <data name="Statement_Balances_Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Statement_Balances_Account" xml:space="preserve">
+    <value>Cuenta</value>
+  </data>
+  <data name="Statement_Balances_Opening" xml:space="preserve">
+    <value>Saldo inicial</value>
+  </data>
+  <data name="Statement_Balances_Closing" xml:space="preserve">
+    <value>Saldo final</value>
+  </data>
+  <data name="Statement_Balances_TotalRow" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Statement_Monthly_Title" xml:space="preserve">
+    <value>Resumen mensual</value>
+  </data>
+  <data name="Statement_Monthly_Month" xml:space="preserve">
+    <value>Mes</value>
+  </data>
+  <data name="Statement_Monthly_Incomes" xml:space="preserve">
+    <value>Ingresos</value>
+  </data>
+  <data name="Statement_Monthly_Expenses" xml:space="preserve">
+    <value>Gastos</value>
+  </data>
+  <data name="Statement_Monthly_Transfers" xml:space="preserve">
+    <value>Traspasos</value>
+  </data>
+  <data name="Statement_Monthly_Balance" xml:space="preserve">
+    <value>Saldo</value>
+  </data>
+  <data name="Statement_Monthly_TotalBalance" xml:space="preserve">
+    <value>Saldo total</value>
+  </data>
+  <data name="Statement_Monthly_Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Statement_Categories_Title" xml:space="preserve">
+    <value>Totales por categoría</value>
+  </data>
+  <data name="Statement_Categories_Income" xml:space="preserve">
+    <value>Ingresos por categoría</value>
+  </data>
+  <data name="Statement_Categories_Expense" xml:space="preserve">
+    <value>Gastos por categoría</value>
+  </data>
+  <data name="Statement_Categories_Category" xml:space="preserve">
+    <value>Categoría</value>
+  </data>
+  <data name="Statement_Categories_Amount" xml:space="preserve">
+    <value>Importe</value>
+  </data>
+  <data name="Statement_Categories_MemberFees" xml:space="preserve">
+    <value>Cuotas de socios</value>
+  </data>
+  <data name="Statement_Categories_Unclassified" xml:space="preserve">
+    <value>Sin clasificar</value>
+  </data>
+  <data name="Statement_Categories_Transfers" xml:space="preserve">
+    <value>Traspasos</value>
+  </data>
+  <data name="Statement_Categories_Empty" xml:space="preserve">
+    <value>Sin datos en el periodo.</value>
+  </data>
+  <data name="Statement_Details_Title" xml:space="preserve">
+    <value>Detalle por mes</value>
+  </data>
+  <data name="Statement_Details_Open" xml:space="preserve">
+    <value>Ver movimientos</value>
+  </data>
+  <data name="Statement_Details_Bank" xml:space="preserve">
+    <value>Movimientos del banco</value>
+  </data>
+  <data name="Statement_Details_Cash" xml:space="preserve">
+    <value>Apuntes de caja</value>
+  </data>
+  <data name="Statement_Details_Date" xml:space="preserve">
+    <value>Fecha</value>
+  </data>
+  <data name="Statement_Details_Movement" xml:space="preserve">
+    <value>Concepto</value>
+  </data>
+  <data name="Statement_Details_Description" xml:space="preserve">
+    <value>Descripción</value>
+  </data>
+  <data name="Statement_Details_Amount" xml:space="preserve">
+    <value>Importe</value>
+  </data>
+  <data name="Statement_Details_AssignedTo" xml:space="preserve">
+    <value>Asignado a</value>
+  </data>
+  <data name="Statement_Details_CategoryOrMember" xml:space="preserve">
+    <value>Categoría o socio</value>
+  </data>
+  <data name="Statement_Details_MemberFee" xml:space="preserve">
+    <value>Cobro de cuota</value>
+  </data>
+  <data name="Statement_Details_Empty" xml:space="preserve">
+    <value>Sin movimientos en este mes.</value>
+  </data>
+  <data name="Statement_Footer_Generated" xml:space="preserve">
+    <value>Generado el {0}</value>
+  </data>
+  <data name="Statement_Warning_Title" xml:space="preserve">
+    <value>Avisos</value>
+  </data>
+  <data name="Statement_Warning_BankChain" xml:space="preserve">
+    <value>Cuenta {0}: no se ha podido reconstruir el orden de los movimientos de un mismo día con el saldo; se ha usado el orden de importación.</value>
+  </data>
+  <data name="Statement_Warning_BankBalance" xml:space="preserve">
+    <value>Cuenta {0}: hay movimientos sin saldo; los saldos calculados pueden no ser exactos.</value>
+  </data>
 </root>
