@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -42,13 +43,24 @@ public static class PlatformModule
             });
 
         services.AddLocalization();
-        services.AddOptions<RequestLocalizationOptions>().Configure<IOptions<AsociaOptions>>((localization, app) =>
-        {
-            var cultures = new[] { new CultureInfo("es"), new CultureInfo("ca") };
-            localization.DefaultRequestCulture = new RequestCulture(app.Value.DefaultCulture);
-            localization.SupportedCultures = cultures;
-            localization.SupportedUICultures = cultures;
-        });
+        services.AddOptions<RequestLocalizationOptions>()
+            .Configure<IOptions<AsociaOptions>, IAssociationSettingsProvider>((localization, app, settings) =>
+            {
+                var cultures = new[] { new CultureInfo("es"), new CultureInfo("ca") };
+                localization.DefaultRequestCulture = new RequestCulture(app.Value.DefaultCulture);
+                localization.SupportedCultures = cultures;
+                localization.SupportedUICultures = cultures;
+
+                // Orden: query, cookie y cultura por defecto de la asociacion.
+                // Sin Accept-Language: la cabecera del navegador no puede
+                // imponerse a la lengua elegida por la asociacion.
+                localization.RequestCultureProviders = new List<IRequestCultureProvider>
+                {
+                    new QueryStringRequestCultureProvider(),
+                    new CookieRequestCultureProvider(),
+                    new AssociationSettingsCultureProvider(settings),
+                };
+            });
 
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<DatabaseInitializer>();
@@ -61,17 +73,21 @@ public static class PlatformModule
         services.AddSingleton<IAssociationSettingsProvider, DefaultAssociationSettingsProvider>();
         services.AddSingleton<IEmailQueue, LoggingEmailQueue>();
 
-        var sessionDays = configuration.GetValue<int?>("Auth:SessionDays") ?? 30;
         services.AddAuthentication(AuthSchemes.Cookie)
             .AddCookie(AuthSchemes.Cookie, options =>
             {
                 options.LoginPath = AuthSchemes.LoginPath;
-                options.ExpireTimeSpan = TimeSpan.FromDays(sessionDays);
                 options.SlidingExpiration = true;
                 options.Cookie.HttpOnly = true;
                 options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
                 options.Cookie.SameSite = SameSiteMode.Lax;
             });
+
+        // Con Configure<IConfiguration> en lugar de leer configuration aqui:
+        // la lectura es perezosa y los tests pueden cambiarlo con UseSetting.
+        services.AddOptions<CookieAuthenticationOptions>(AuthSchemes.Cookie)
+            .Configure<IConfiguration>((options, configuration) =>
+                options.ExpireTimeSpan = TimeSpan.FromDays(configuration.GetValue<int>("Auth:SessionDays", 30)));
 
         services.AddAuthorization(options =>
         {
@@ -100,12 +116,6 @@ public static class PlatformModule
             options.Conventions.AllowAnonymousToPage("/Error");
             options.Conventions.AllowAnonymousToFolder("/Auth");
         });
-
-        // La cultura por defecto de la asociacion es el ultimo recurso,
-        // detras de la query, la cookie y la cabecera del navegador.
-        services.AddOptions<RequestLocalizationOptions>()
-            .Configure<IAssociationSettingsProvider>((localization, provider) =>
-                localization.RequestCultureProviders?.Add(new AssociationSettingsCultureProvider(provider)));
 
         return services;
     }

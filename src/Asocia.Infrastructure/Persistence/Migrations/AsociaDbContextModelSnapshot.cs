@@ -216,9 +216,8 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("NotBeforeUtc")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Priority")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
+                    b.Property<int>("Priority")
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("SentAtUtc")
                         .HasColumnType("TEXT");

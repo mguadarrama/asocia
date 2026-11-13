@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Asocia.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(AsociaDbContext))]
-    [Migration("20261112235533_Initial")]
+    [Migration("20261113003239_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -219,9 +219,8 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("NotBeforeUtc")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Priority")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
+                    b.Property<int>("Priority")
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("SentAtUtc")
                         .HasColumnType("TEXT");

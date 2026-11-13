@@ -12,7 +12,9 @@ public sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outbox
         builder.Property(e => e.ToName).HasMaxLength(200);
         builder.Property(e => e.Subject).HasMaxLength(300).IsRequired();
         builder.Property(e => e.Category).HasMaxLength(50).IsRequired();
-        builder.Property(e => e.Priority).HasConversion<string>().IsRequired();
+        // Priority se guarda como entero a proposito (ver EmailPriority):
+        // la cola ordena por Priority en SQL.
+        builder.Property(e => e.Priority).IsRequired();
         builder.Property(e => e.Status).HasConversion<string>().IsRequired();
         builder.Property(e => e.LastError).HasMaxLength(2000);
 

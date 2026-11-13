@@ -1,4 +1,5 @@
 using Asocia.Core.Banking;
+using Asocia.Core.Email;
 using Asocia.Core.Fees;
 using Asocia.Core.Members;
 
@@ -95,4 +96,21 @@ public static class TestData
             ParserKey = parserKey,
             CreatedAtUtc = (time ?? TimeProvider.System).GetUtcNow().UtcDateTime,
         };
+
+    public static OutboxMessage Outbox(EmailPriority priority, TimeProvider? time = null)
+    {
+        var now = (time ?? TimeProvider.System).GetUtcNow().UtcDateTime;
+        return new OutboxMessage
+        {
+            ToAddress = "socia@example.org",
+            Subject = "Asunto de prueba",
+            HtmlBody = "<p>Hola</p>",
+            TextBody = "Hola",
+            Priority = priority,
+            Status = OutboxStatus.Pending,
+            NotBeforeUtc = now,
+            CreatedAtUtc = now,
+            Category = "notice",
+        };
+    }
 }

@@ -41,6 +41,44 @@ public class AsociaDbContext(DbContextOptions<AsociaDbContext> options) : DbCont
     {
         configurationBuilder.Properties<decimal>().HaveConversion<MoneyCentsConverter>();
         configurationBuilder.Properties<decimal?>().HaveConversion<NullableMoneyCentsConverter>();
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+        configurationBuilder.Properties<DateTime?>().HaveConversion<NullableUtcDateTimeConverter>();
+    }
+
+    public override int SaveChanges()
+    {
+        RejectLocalDates();
+        return base.SaveChanges();
+    }
+
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        RejectLocalDates();
+        return base.SaveChangesAsync(cancellationToken);
+    }
+
+    // Los instantes se guardan en UTC. Un DateTime Local es un error de
+    // programacion: se rechaza en lugar de guardar una hora ambigua.
+    private void RejectLocalDates()
+    {
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            foreach (var property in entry.Properties)
+            {
+                var type = property.Metadata.ClrType;
+                if (type != typeof(DateTime) && type != typeof(DateTime?))
+                {
+                    continue;
+                }
+
+                if (property.CurrentValue is DateTime value && value.Kind == DateTimeKind.Local)
+                {
+                    throw new ArgumentException(
+                        $"La propiedad {property.Metadata.Name} tiene Kind = Local; los instantes se guardan en UTC.",
+                        nameof(value));
+                }
+            }
+        }
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

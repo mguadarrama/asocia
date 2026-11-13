@@ -104,7 +104,7 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                     Subject = table.Column<string>(type: "TEXT", maxLength: 300, nullable: false),
                     HtmlBody = table.Column<string>(type: "TEXT", nullable: false),
                     TextBody = table.Column<string>(type: "TEXT", nullable: false),
-                    Priority = table.Column<string>(type: "TEXT", nullable: false),
+                    Priority = table.Column<int>(type: "INTEGER", nullable: false),
                     Status = table.Column<string>(type: "TEXT", nullable: false),
                     Attempts = table.Column<int>(type: "INTEGER", nullable: false),
                     NotBeforeUtc = table.Column<DateTime>(type: "TEXT", nullable: false),

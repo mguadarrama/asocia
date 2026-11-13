@@ -70,6 +70,41 @@ public sealed class MoneyConversionTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task Sum_TranslatesToSql()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        factory.CreateClient();
+
+        int chargeId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var member = TestData.Member();
+            var feeType = TestData.FeeType();
+            db.Members.Add(member);
+            db.FeeTypes.Add(feeType);
+            await db.SaveChangesAsync();
+
+            var charge = TestData.FeeCharge(member.Id, feeType.Id);
+            db.FeeCharges.Add(charge);
+            await db.SaveChangesAsync();
+            chargeId = charge.Id;
+
+            db.FeePayments.Add(TestData.FeePayment(chargeId, 12.34m));
+            db.FeePayments.Add(TestData.FeePayment(chargeId, 0.66m));
+            db.FeePayments.Add(TestData.FeePayment(chargeId, 100m));
+            await db.SaveChangesAsync();
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var total = await db.FeePayments.Where(p => p.FeeChargeId == chargeId).SumAsync(p => p.Amount);
+            Assert.Equal(113.00m, total);
+        }
+    }
+
     private static async Task<object?> RawAsync(string dbFile, string sql)
     {
         using var connection = new SqliteConnection($"Data Source={dbFile}");
