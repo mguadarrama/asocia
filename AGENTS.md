@@ -166,6 +166,7 @@ Como la app guarda datos personales, aplica el **RGPD**: guardar solo los datos 
     Asocia.E2E/<Modulo>/     Playwright
   ```
   Nombres de módulo (en inglés): `Settings`, `Email`, `Members`, `Auth`, `Fees`, `Banking`. Las fases siguientes añadirán `Ledger`, `Invoices`, `Reports`, `Board`, `Documents`, `Assemblies`, `PublicSite`…
+- **Páginas y servicios:** las páginas de un CRUD sencillo pueden usar `AsociaDbContext` directamente. La lógica que reutiliza otro módulo, la que reparte dinero o cambia estados, y las reglas que haya que probar sin interfaz, van en un servicio (interfaz en `Core/<Modulo>`, implementación en `Infrastructure/<Modulo>`).
 - **Dinero:** `decimal` en el dominio. En la base de datos se guarda como céntimos (`INTEGER`) con un conversor global, porque SQLite no suma ni ordena bien los `decimal`.
 - **Fechas:** `DateOnly` para fechas sin hora. Los instantes se guardan como `DateTime` en UTC, con sufijo `Utc` en el nombre (`CreatedAtUtc`). La hora actual se obtiene siempre de `TimeProvider`, nunca de `DateTime.Now`, para poder controlarla en los tests.
 - **Genérico:** el código vale para cualquier asociación. Ningún nombre, importe, texto, IBAN ni regla de una asociación concreta va en el código ni en los tests. Los datos de prueba son inventados.
