@@ -7,12 +7,17 @@ namespace Asocia.Core.Members;
 // Excel en espanol lo abra bien (columnas separadas y acentos correctos).
 public static class MemberCsvExporter
 {
+    // La exportación añade Alias al final; la importación sigue aceptando
+    // ficheros sin esa columna (ExpectedHeaders no cambia).
+    public static readonly string[] ExportHeaders =
+        [.. MemberCsvParser.ExpectedHeaders, "Alias"];
+
     public static byte[] Export(IEnumerable<Member> members)
     {
         ArgumentNullException.ThrowIfNull(members);
 
         var body = new StringBuilder();
-        body.AppendLine(string.Join(";", MemberCsvParser.ExpectedHeaders));
+        body.AppendLine(string.Join(";", ExportHeaders));
 
         foreach (var member in members)
         {
@@ -27,6 +32,7 @@ public static class MemberCsvExporter
                 Escape(member.BirthDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? ""),
                 Escape(member.Address?.ReplaceLineEndings(" ") ?? ""),
                 Escape(member.JoinedOn.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)),
+                Escape(member.Alias ?? ""),
             }));
         }
 

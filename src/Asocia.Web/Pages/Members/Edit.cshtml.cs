@@ -43,6 +43,7 @@ public sealed class EditModel(
             NationalId = member.NationalId,
             BirthDate = member.BirthDate,
             Address = member.Address,
+            Alias = member.Alias,
             JoinedOn = member.JoinedOn,
         };
         return Page();

@@ -101,6 +101,7 @@ public sealed class MemberRegistryService(
         member.NationalId = values.NationalId;
         member.BirthDate = values.BirthDate;
         member.Address = values.Address;
+        member.Alias = values.Alias;
         member.JoinedOn = values.JoinedOn;
         var now = time.GetUtcNow().UtcDateTime;
         member.UpdatedAtUtc = now;
@@ -377,6 +378,7 @@ public sealed class MemberRegistryService(
         member.Phone = BlankToNull(member.Phone);
         member.NationalId = BlankToNull(member.NationalId);
         member.Address = BlankToNull(member.Address);
+        member.Alias = BlankToNull(member.Alias);
     }
 
     private static string? BlankToNull(string? value) =>

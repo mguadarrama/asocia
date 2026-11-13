@@ -54,7 +54,10 @@
                 <p role="note"><strong>@L["Reconcile_Ambiguous"]</strong></p>
             }
             <p>
-                <strong>@best.MemberName (@best.MemberNumber)</strong><br />
+                <strong>@best.MemberName (@best.MemberNumber)@if (!string.IsNullOrEmpty(best.MemberAlias))
+                {
+                    <text> — @best.MemberAlias</text>
+                }</strong><br />
                 @string.Join(", ", best.Charges.Select(c => $"{c.Concept} · {ChargePresentation.Money(c.Pending)}"))<br />
                 @string.Format(L["Reconcile_Score"], best.Suggestion.Score)
                 @foreach (var reason in best.Suggestion.Reasons)
@@ -103,7 +106,10 @@
                                 @L["Reconcile_LearnAlias"]
                             </label>
                             <button type="submit">
-                                @L["Reconcile_Action_Confirm"]: @other.MemberName (@other.MemberNumber) ·
+                                @L["Reconcile_Action_Confirm"]: @other.MemberName (@other.MemberNumber)@if (!string.IsNullOrEmpty(other.MemberAlias))
+                                {
+                                    <text> — @other.MemberAlias</text>
+                                } ·
                                 @string.Join(", ", other.Charges.Select(c => c.Concept))
                             </button>
                         </form>

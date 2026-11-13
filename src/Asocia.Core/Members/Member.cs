@@ -29,6 +29,16 @@ public sealed class Member
 
     public string? PreferredCulture { get; set; }
 
+    private string? _alias;
+
+    // Nombre libre con el que el tesorero reconoce al socio (por ejemplo,
+    // la pareja que paga por él). Se guarda recortado; vacío es null.
+    public string? Alias
+    {
+        get => _alias;
+        set => _alias = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
+
     public DateOnly JoinedOn { get; set; }
 
     public DateOnly? LeftOn { get; set; }

@@ -59,7 +59,10 @@ else
             {
                 <tr>
                     <td>@m.MemberNumber</td>
-                    <td>@m.FullName</td>
+                    <td>@m.FullName@if (!string.IsNullOrEmpty(m.Alias))
+                    {
+                        <text> (@m.Alias)</text>
+                    }</td>
                     <td>@m.Email</td>
                     <td>@(m.IsActive ? L["Status_Active"] : L["Status_Left"])</td>
                     <td>@m.JoinedOn.ToString("d")</td>
