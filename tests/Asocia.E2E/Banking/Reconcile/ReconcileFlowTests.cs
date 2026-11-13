@@ -69,7 +69,7 @@ public sealed class ReconcileFlowTests(ITestOutputHelper output) : IAsyncLifetim
         await ImportStatementAsync(page);
 
         await page.GotoAsync($"{_baseUrl}Banking/Reconcile");
-        var row = page.Locator("tr", new PageLocatorOptions { HasText = "MARTA PUIG SOLER" });
+        var row = page.Locator("article", new PageLocatorOptions { HasText = "MARTA PUIG SOLER" });
         await row.GetByText("Marta Puig Soler").First.WaitForAsync();
 
         var urlBefore = page.Url;
@@ -104,12 +104,12 @@ public sealed class ReconcileFlowTests(ITestOutputHelper output) : IAsyncLifetim
         await ImportStatementAsync(page);
 
         await page.GotoAsync($"{_baseUrl}Banking/Reconcile");
-        var row = page.Locator("tr", new PageLocatorOptions { HasText = "MARTA PUIG SOLER" });
+        var row = page.Locator("article", new PageLocatorOptions { HasText = "MARTA PUIG SOLER" });
         await row.GetByText("Marta Puig Soler").First.WaitForAsync();
         await row.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Confirmar", Exact = true }).ClickAsync();
 
         await page.WaitForURLAsync("**/Banking/Reconcile**");
-        Assert.Equal(0, await page.Locator("tr", new PageLocatorOptions { HasText = "MARTA PUIG SOLER" }).CountAsync());
+        Assert.Equal(0, await page.Locator("article", new PageLocatorOptions { HasText = "MARTA PUIG SOLER" }).CountAsync());
 
         await page.GotoAsync($"{_baseUrl}Fees/Charges/ByMember?memberId={_martaId}");
         Assert.Contains("Pagada", await page.ContentAsync(), StringComparison.Ordinal);
@@ -135,21 +135,21 @@ public sealed class ReconcileFlowTests(ITestOutputHelper output) : IAsyncLifetim
 
         await page.GotoAsync($"{_baseUrl}Banking/Reconcile");
         // El extracto trae «QUOTA 2027 SOCI 112» dos veces: se usa la primera.
-        var row = page.Locator("tr", new PageLocatorOptions { HasText = "QUOTA 2027 SOCI 112" }).First;
+        var row = page.Locator("article", new PageLocatorOptions { HasText = "QUOTA 2027 SOCI 112" }).First;
         await row.GetByText("Sin sugerencia").First.WaitForAsync();
 
-        await row.GetByText("Asignar a mano").ClickAsync();
+        // Sin sugerencia el buscador «Otro socio» ya viene abierto.
         await row.GetByLabel("Buscar socio").FillAsync("Marta");
         await row.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Buscar socio", Exact = true }).ClickAsync();
 
         await page.WaitForURLAsync("**/Banking/Reconcile**handler=SearchMembers**");
-        var searched = page.Locator("tr", new PageLocatorOptions { HasText = "QUOTA 2027 SOCI 112" }).First;
+        var searched = page.Locator("article", new PageLocatorOptions { HasText = "QUOTA 2027 SOCI 112" }).First;
         await searched.GetByText("Marta Puig Soler").First.WaitForAsync();
-        await searched.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Confirmar", Exact = true }).ClickAsync();
+        await searched.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Asignar", Exact = true }).ClickAsync();
 
         await page.WaitForURLAsync("**/Banking/Reconcile?**");
         // Había dos filas iguales y se confirmó la primera: queda una.
-        Assert.Equal(1, await page.Locator("tr", new PageLocatorOptions { HasText = "QUOTA 2027 SOCI 112" }).CountAsync());
+        Assert.Equal(1, await page.Locator("article", new PageLocatorOptions { HasText = "QUOTA 2027 SOCI 112" }).CountAsync());
 
         await page.GotoAsync($"{_baseUrl}Fees/Charges/ByMember?memberId={_martaId}");
         Assert.Contains("Pagada", await page.ContentAsync(), StringComparison.Ordinal);

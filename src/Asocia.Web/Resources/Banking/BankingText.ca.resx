@@ -442,4 +442,25 @@
   <data name="Error_Overpayment_Remaining" xml:space="preserve">
     <value>sobren {0} sense deute on assignar-los</value>
   </data>
+  <data name="Reconcile_PendingCount" xml:space="preserve">
+    <value>{0} moviments pendents.</value>
+  </data>
+  <data name="Reconcile_Confidence_High" xml:space="preserve">
+    <value>Molt probable</value>
+  </data>
+  <data name="Reconcile_Confidence_Medium" xml:space="preserve">
+    <value>Probable</value>
+  </data>
+  <data name="Reconcile_Confidence_Low" xml:space="preserve">
+    <value>Dubtesa</value>
+  </data>
+  <data name="Reconcile_MoreOptions" xml:space="preserve">
+    <value>Més opcions</value>
+  </data>
+  <data name="Reconcile_Action_AssignOther" xml:space="preserve">
+    <value>Un altre soci</value>
+  </data>
+  <data name="Reconcile_Action_Assign" xml:space="preserve">
+    <value>Assignar</value>
+  </data>
 </root>

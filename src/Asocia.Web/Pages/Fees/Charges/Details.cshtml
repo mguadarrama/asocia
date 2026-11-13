@@ -26,7 +26,7 @@
         <dd>
             @if (row.Overdue)
             {
-                <strong style="color: red;">@ChargePresentation.StatusLabel(Model.L, row)</strong>
+                <strong class="overdue">@ChargePresentation.StatusLabel(Model.L, row)</strong>
             }
             else
             {
@@ -55,11 +55,12 @@
     }
     else
     {
+        <div class="table-scroll">
         <table>
             <thead>
                 <tr>
                     <th>@Model.L["Charges_Column_Date"]</th>
-                    <th>@Model.L["Charges_Column_Amount"]</th>
+                    <th class="num">@Model.L["Charges_Column_Amount"]</th>
                     <th>@Model.L["Charges_Column_Method"]</th>
                     <th>@Model.L["Charges_Column_Notes"]</th>
                     <th>@Model.L["Charges_Column_Actions"]</th>
@@ -70,7 +71,7 @@
                 {
                     <tr>
                         <td>@payment.PaidOn.ToString("d")</td>
-                        <td>@ChargePresentation.Money(payment.Amount)</td>
+                        <td class="num">@ChargePresentation.Money(payment.Amount)</td>
                         <td>@Model.L[$"Method_{payment.Method}"]</td>
                         <td>@payment.Notes</td>
                         <td>
@@ -91,6 +92,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 
     @if (row.Status != Asocia.Core.Fees.FeeChargeStatus.Cancelled)

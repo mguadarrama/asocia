@@ -58,14 +58,15 @@
 }
 else
 {
+    <div class="table-scroll">
     <table>
         <thead>
             <tr>
                 <th>@Model.L["Charges_Column_Member"]</th>
                 <th>@Model.L["Charges_Column_Concept"]</th>
-                <th>@Model.L["Charges_Column_Amount"]</th>
-                <th>@Model.L["Charges_Column_Paid"]</th>
-                <th>@Model.L["Charges_Column_Pending"]</th>
+                <th class="num">@Model.L["Charges_Column_Amount"]</th>
+                <th class="num">@Model.L["Charges_Column_Paid"]</th>
+                <th class="num">@Model.L["Charges_Column_Pending"]</th>
                 <th>@Model.L["Charges_Column_DueDate"]</th>
                 <th>@Model.L["Charges_Column_Status"]</th>
                 <th>@Model.L["Charges_Column_Actions"]</th>
@@ -77,14 +78,14 @@ else
                 <tr>
                     <td>@(row.Charge.Member?.FullName) (@(row.Charge.Member?.MemberNumber))</td>
                     <td>@row.Charge.Concept</td>
-                    <td>@ChargePresentation.Money(row.Charge.Amount)</td>
-                    <td>@ChargePresentation.Money(row.Paid)</td>
-                    <td>@ChargePresentation.Money(row.Pending)</td>
+                    <td class="num">@ChargePresentation.Money(row.Charge.Amount)</td>
+                    <td class="num">@ChargePresentation.Money(row.Paid)</td>
+                    <td class="num">@ChargePresentation.Money(row.Pending)</td>
                     <td>@row.Charge.DueDate.ToString("d")</td>
                     <td>
                         @if (row.Overdue)
                         {
-                            <strong style="color: red;">@ChargePresentation.StatusLabel(Model.L, row)</strong>
+                            <strong class="overdue">@ChargePresentation.StatusLabel(Model.L, row)</strong>
                         }
                         else
                         {
@@ -98,6 +99,7 @@ else
             }
         </tbody>
     </table>
+    </div>
 }
 
 <p>

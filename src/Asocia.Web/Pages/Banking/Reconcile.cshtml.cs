@@ -271,6 +271,13 @@ public sealed class ReconcileModel(
     public string FormatScore(double score) =>
         string.Format(localizer["Reconcile_Score"], score);
 
+    // Clase de la etiqueta de seguridad para la vista: la correspondencia
+    // entre clave y color vive aquí, no en números dentro del marcado.
+    public static string ConfidenceBadgeClass(string confidenceKey) =>
+        confidenceKey == "Reconcile_Confidence_High" ? "ok"
+        : confidenceKey == "Reconcile_Confidence_Medium" ? "info"
+        : "warn";
+
     public string ReasonLabel(MatchReason reason) => localizer[$"Reason_{reason}"];
 
     private async Task LoadAsync(int? accountId, CancellationToken ct)
@@ -329,11 +336,22 @@ public sealed class ReconcileModel(
                 $"{candidate.FirstName} {candidate.LastName}".Trim(),
                 candidate.MemberNumber,
                 charges,
-                string.IsNullOrWhiteSpace(alias) ? null : alias);
+                string.IsNullOrWhiteSpace(alias) ? null : alias,
+                ConfidenceKey(s.Score));
         }).ToList();
 
         return new PendingRow(transaction, rows, AccountId, MinScore, Ambiguous: ambiguous);
     }
+
+    // Etiqueta de seguridad de la sugerencia, con umbrales de la
+    // configuración que ya existe (sin números fijos en las vistas): a
+    // partir de la puntuación mínima de la página es «Muy probable» (es
+    // lo que confirmaría de golpe), por encima del umbral de nombre de
+    // MatchingWeights es «Probable» y si no «Dudosa».
+    private string ConfidenceKey(double score) =>
+        score >= MinScore ? "Reconcile_Confidence_High"
+        : score >= weights.NameThreshold ? "Reconcile_Confidence_Medium"
+        : "Reconcile_Confidence_Low";
 
     // El alias del socio es solo informativo: se carga aparte para no tocar
     // el emparejador ni su puntuación.
@@ -600,7 +618,8 @@ public sealed class ReconcileModel(
         string MemberName,
         int MemberNumber,
         List<DebtOption> Charges,
-        string? MemberAlias = null);
+        string? MemberAlias = null,
+        string ConfidenceKey = "Reconcile_Confidence_Low");
 
     public sealed record PendingRow(
         BankTransaction Transaction,

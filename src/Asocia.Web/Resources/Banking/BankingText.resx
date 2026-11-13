@@ -442,4 +442,25 @@
   <data name="Error_Overpayment_Remaining" xml:space="preserve">
     <value>sobran {0} sin deuda a la que asignarlos</value>
   </data>
+  <data name="Reconcile_PendingCount" xml:space="preserve">
+    <value>{0} movimientos pendientes.</value>
+  </data>
+  <data name="Reconcile_Confidence_High" xml:space="preserve">
+    <value>Muy probable</value>
+  </data>
+  <data name="Reconcile_Confidence_Medium" xml:space="preserve">
+    <value>Probable</value>
+  </data>
+  <data name="Reconcile_Confidence_Low" xml:space="preserve">
+    <value>Dudosa</value>
+  </data>
+  <data name="Reconcile_MoreOptions" xml:space="preserve">
+    <value>Más opciones</value>
+  </data>
+  <data name="Reconcile_Action_AssignOther" xml:space="preserve">
+    <value>Otro socio</value>
+  </data>
+  <data name="Reconcile_Action_Assign" xml:space="preserve">
+    <value>Asignar</value>
+  </data>
 </root>

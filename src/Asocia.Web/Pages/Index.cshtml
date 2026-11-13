@@ -5,3 +5,12 @@
 }
 <h1>@Model.Localizer["Welcome_Title"]</h1>
 <p>@Model.Localizer["Welcome_Body"]</p>
+
+@if (Model.IsTreasurer)
+{
+    <nav class="home-cards" aria-label="@Model.Localizer["Welcome_Title"]">
+        <a class="card" asp-page="/Banking/Import">@Model.Localizer["Home_Card_Import"]</a>
+        <a class="card" asp-page="/Banking/Reconcile">@string.Format(Model.Localizer["Home_Card_Reconcile"], Model.PendingCount)</a>
+        <a class="card" asp-page="/Fees/Charges/Index">@Model.Localizer["Home_Card_Debts"]</a>
+    </nav>
+}

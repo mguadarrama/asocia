@@ -22,13 +22,14 @@
 }
 else
 {
+    <div class="table-scroll">
     <table>
         <thead>
             <tr>
                 <th>@Model.L["Types_Column_Name"]</th>
                 <th>@Model.L["Types_Column_Kind"]</th>
                 <th>@Model.L["Types_Column_Period"]</th>
-                <th>@Model.L["Types_Column_Amount"]</th>
+                <th class="num">@Model.L["Types_Column_Amount"]</th>
                 <th>@Model.L["Types_Column_Status"]</th>
                 <th>@Model.L["Types_Column_Actions"]</th>
             </tr>
@@ -40,21 +41,22 @@ else
                     <td>@feeType.Name</td>
                     <td>@Model.L[$"Kind_{feeType.Kind}"]</td>
                     <td>@Model.L[$"Period_{feeType.Period}"]</td>
-                    <td>@(feeType.DefaultAmount.ToString("N2") + " €")</td>
+                    <td class="num">@(feeType.DefaultAmount.ToString("N2") + " €")</td>
                     <td>@(feeType.IsActive ? Model.L["Status_Active"] : Model.L["Status_Inactive"])</td>
                     <td>
                         <a asp-page="/Fees/Types/Edit" asp-route-id="@feeType.Id">@Model.L["Action_Edit"]</a>
                         <form method="post" asp-page-handler="ToggleActive" asp-route-id="@feeType.Id" asp-route-show="@(Model.ShowAll ? "all" : null)">
-                            <button type="submit">@(feeType.IsActive ? Model.L["Action_Deactivate"] : Model.L["Action_Activate"])</button>
+                            <button type="submit" class="secondary">@(feeType.IsActive ? Model.L["Action_Deactivate"] : Model.L["Action_Activate"])</button>
                         </form>
                         <form method="post" asp-page-handler="Delete" asp-route-id="@feeType.Id" asp-route-show="@(Model.ShowAll ? "all" : null)" onsubmit="return confirm('@Model.L["Confirm_Delete"]');">
-                            <button type="submit">@Model.L["Action_Delete"]</button>
+                            <button type="submit" class="danger">@Model.L["Action_Delete"]</button>
                         </form>
                     </td>
                 </tr>
             }
         </tbody>
     </table>
+    </div>
 }
 
 <p>

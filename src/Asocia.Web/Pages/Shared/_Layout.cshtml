@@ -1,13 +1,8 @@
 @using System.Globalization
-@using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Localization
 @using Microsoft.Extensions.Localization
-@using Asocia.Web.Navigation
 @using Asocia.Web.Resources.Shared
 @inject IStringLocalizer<SharedText> L
-@inject IEnumerable<NavigationItem> MenuItems
-@inject IAuthorizationService Authorization
-@inject IStringLocalizerFactory LocalizerFactory
 @{
     var currentLanguage = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
     var returnUrl = Context.Request.Path + Context.Request.QueryString;
@@ -22,31 +17,29 @@
     <script src="~/lib/htmx/htmx.min.js" defer></script>
 </head>
 <body>
+    <a class="skip-link" href="#main">@L["Skip_ToContent"]</a>
     <header class="site-header">
-        <a class="brand" asp-page="/Index">@L["App_Name"]</a>
-        @await Component.InvokeAsync("AssociationBrand")
-        <nav>
-            <a asp-page="/Index">@L["Nav_Home"]</a>
-            @foreach (var item in MenuItems.OrderBy(i => i.Order))
-            {
-                if (item.Policy is not null && !(await Authorization.AuthorizeAsync(User, item.Policy)).Succeeded)
-                {
-                    continue;
-                }
-                <a href="@item.Url">@LocalizerFactory.Create(item.ResourceType)[item.TextKey]</a>
-            }
-        </nav>
-        <form asp-page="/SetCulture" method="post" class="language-switcher">
-            <input type="hidden" name="returnUrl" value="@returnUrl" />
-            <span id="language-label">@L["Language_Label"]</span>
-            <span role="group" aria-labelledby="language-label">
-                <button type="submit" name="culture" value="es" disabled="@(currentLanguage == "es")">@L["Language_Spanish"]</button>
-                <button type="submit" name="culture" value="ca" disabled="@(currentLanguage == "ca")">@L["Language_Catalan"]</button>
-            </span>
-        </form>
-        @await Component.InvokeAsync("LoginStatus")
+        <div class="site-header__inner">
+            <a class="brand" asp-page="/Index">@L["App_Name"]</a>
+            @await Component.InvokeAsync("AssociationBrand")
+            <details class="site-nav">
+                <summary>@L["Nav_Menu"]</summary>
+                <partial name="_Menu" />
+            </details>
+            <div class="site-header__tools">
+                <form asp-page="/SetCulture" method="post" class="language-switcher">
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <span id="language-label">@L["Language_Label"]</span>
+                    <span role="group" aria-labelledby="language-label">
+                        <button type="submit" name="culture" value="es" disabled="@(currentLanguage == "es")">@L["Language_Spanish"]</button>
+                        <button type="submit" name="culture" value="ca" disabled="@(currentLanguage == "ca")">@L["Language_Catalan"]</button>
+                    </span>
+                </form>
+                @await Component.InvokeAsync("LoginStatus")
+            </div>
+        </div>
     </header>
-    <main class="content">
+    <main id="main" class="content">
         @RenderBody()
     </main>
     <footer class="site-footer">
