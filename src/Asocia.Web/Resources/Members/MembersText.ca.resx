@@ -86,7 +86,7 @@
     <value>Cercar</value>
   </data>
   <data name="Search_Placeholder" xml:space="preserve">
-    <value>Nom, cognoms, número o correu…</value>
+    <value>Nom, cognoms, àlies, número o correu…</value>
   </data>
   <data name="Search_Button" xml:space="preserve">
     <value>Cercar</value>
@@ -195,6 +195,12 @@
   </data>
   <data name="Field_Address" xml:space="preserve">
     <value>Adreça</value>
+  </data>
+  <data name="Field_Alias" xml:space="preserve">
+    <value>Àlies</value>
+  </data>
+  <data name="Leave_ImmediateInfo" xml:space="preserve">
+    <value>La baixa té efecte immediat: des que es confirma, el soci deixa d'estar actiu, encara que la data que escriguis es desa com a dada.</value>
   </data>
   <data name="Field_JoinedOn" xml:space="preserve">
     <value>Data d'alta</value>

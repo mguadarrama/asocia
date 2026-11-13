@@ -15,6 +15,7 @@ public sealed class MemberConfiguration : IEntityTypeConfiguration<Member>
         builder.Property(e => e.NationalId).HasMaxLength(20);
         builder.Property(e => e.Address).HasMaxLength(300);
         builder.Property(e => e.PreferredCulture).HasMaxLength(5);
+        builder.Property(e => e.Alias).HasMaxLength(100);
         builder.Property(e => e.LeaveReason).HasConversion<string>();
         builder.Property(e => e.Notes).HasMaxLength(2000);
         builder.Property(e => e.SecurityStamp).HasMaxLength(36).IsRequired();

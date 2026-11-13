@@ -51,6 +51,11 @@
         <span asp-validation-for="Input.Address"></span>
     </div>
     <div>
+        <label asp-for="Input.Alias">@L["Field_Alias"]</label>
+        <input asp-for="Input.Alias" maxlength="100" />
+        <span asp-validation-for="Input.Alias"></span>
+    </div>
+    <div>
         <label asp-for="Input.JoinedOn">@L["Field_JoinedOn"]</label>
         <input asp-for="Input.JoinedOn" type="date" />
         <span asp-validation-for="Input.JoinedOn"></span>

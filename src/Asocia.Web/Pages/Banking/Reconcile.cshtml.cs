@@ -249,7 +249,8 @@ public sealed class ReconcileModel(
 
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         var candidates = await ReconciliationCandidates.LoadAsync(db, today, ct);
-        var matches = ManualSearch(candidates, q).Take(8).ToList();
+        var aliases = await LoadMemberAliasesAsync(ct);
+        var matches = ManualSearch(candidates, q, aliases).Take(8).ToList();
         var picker = new MemberPicker(assign, matches, AccountId, MinScore);
 
         if (IsHtmx())
@@ -285,6 +286,7 @@ public sealed class ReconcileModel(
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         var candidates = await ReconciliationCandidates.LoadAsync(db, today, ct);
         var byMember = candidates.ToDictionary(c => c.MemberId);
+        var aliases = await LoadMemberAliasesAsync(ct);
 
         var transactions = await db.BankTransactions
             .AsNoTracking()
@@ -295,14 +297,17 @@ public sealed class ReconcileModel(
             .ThenBy(t => t.Id)
             .ToListAsync(ct);
 
-        Rows = transactions.Select(t => BuildRow(t, byMember)).ToList();
+        Rows = transactions.Select(t => BuildRow(t, byMember, aliases)).ToList();
         ConfirmableCount = Rows.Count(r =>
             !r.Ambiguous
             && r.Suggestions.Count > 0
             && r.Suggestions[0].Suggestion.Score >= MinScore);
     }
 
-    private PendingRow BuildRow(BankTransaction transaction, Dictionary<int, PaymentCandidate> byMember)
+    private PendingRow BuildRow(
+        BankTransaction transaction,
+        Dictionary<int, PaymentCandidate> byMember,
+        IReadOnlyDictionary<int, string?> aliases)
     {
         var suggestions = matcher.Suggest(transaction, byMember.Values.ToList());
         var top = suggestions.Take(2).ToList();
@@ -318,15 +323,25 @@ public sealed class ReconcileModel(
                 .Select(id => candidate.PendingCharges.First(c => c.ChargeId == id))
                 .Select(c => new DebtOption(c.ChargeId, c.Concept, c.PendingAmount))
                 .ToList();
+            aliases.TryGetValue(s.MemberId, out var alias);
             return new SuggestionRow(
                 s,
                 $"{candidate.FirstName} {candidate.LastName}".Trim(),
                 candidate.MemberNumber,
-                charges);
+                charges,
+                string.IsNullOrWhiteSpace(alias) ? null : alias);
         }).ToList();
 
         return new PendingRow(transaction, rows, AccountId, MinScore, Ambiguous: ambiguous);
     }
+
+    // El alias del socio es solo informativo: se carga aparte para no tocar
+    // el emparejador ni su puntuación.
+    private async Task<Dictionary<int, string?>> LoadMemberAliasesAsync(CancellationToken ct) =>
+        await db.Members
+            .AsNoTracking()
+            .Where(m => m.LeftOn == null)
+            .ToDictionaryAsync(m => m.Id, m => m.Alias, ct);
 
     private async Task<DoneRow> LoadDoneAsync(int transactionId, CancellationToken ct)
     {
@@ -517,7 +532,10 @@ public sealed class ReconcileModel(
     private static string FormatMinScore(double value) =>
         value.ToString("0.0", CultureInfo.InvariantCulture);
 
-    private static List<ManualMember> ManualSearch(List<PaymentCandidate> candidates, string? query)
+    private static List<ManualMember> ManualSearch(
+        List<PaymentCandidate> candidates,
+        string? query,
+        IReadOnlyDictionary<int, string?> aliases)
     {
         var clean = (query ?? "").Trim();
         if (clean.Length == 0)
@@ -534,19 +552,44 @@ public sealed class ReconcileModel(
                     return true;
                 }
 
+                aliases.TryGetValue(c.MemberId, out var alias);
+                if (!string.IsNullOrWhiteSpace(alias)
+                    && alias.Contains(clean, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+
+                if (!string.IsNullOrWhiteSpace(alias) && tokens.Count > 0)
+                {
+                    var aliasTokens = PayerTextNormalizer.Tokenize(alias);
+                    if (aliasTokens.Count > 0 && tokens.All(t =>
+                        aliasTokens.Any(n => string.Equals(n, t, StringComparison.Ordinal)
+                            || (n.Length >= 5 && t.Length >= 5
+                                && PayerTextNormalizer.EditDistanceCapped(n, t, 1) <= 1))))
+                    {
+                        return true;
+                    }
+                }
+
                 var name = PayerTextNormalizer.Tokenize(c.FirstName + " " + c.LastName);
                 return tokens.Count > 0 && tokens.All(t =>
                     name.Any(n => string.Equals(n, t, StringComparison.Ordinal)
                         || (n.Length >= 5 && t.Length >= 5
                             && PayerTextNormalizer.EditDistanceCapped(n, t, 1) <= 1)));
             })
-            .Select(c => new ManualMember(
-                c.MemberId,
-                $"{c.FirstName} {c.LastName}".Trim(),
-                c.MemberNumber,
-                c.PendingCharges
-                    .Select(p => new DebtOption(p.ChargeId, p.Concept, p.PendingAmount))
-                    .ToList()))
+            .Select(c =>
+            {
+                aliases.TryGetValue(c.MemberId, out var alias);
+                var cleanAlias = string.IsNullOrWhiteSpace(alias) ? null : alias;
+                return new ManualMember(
+                    c.MemberId,
+                    $"{c.FirstName} {c.LastName}".Trim(),
+                    c.MemberNumber,
+                    c.PendingCharges
+                        .Select(p => new DebtOption(p.ChargeId, p.Concept, p.PendingAmount))
+                        .ToList(),
+                    cleanAlias);
+            })
             .ToList();
     }
 
@@ -556,7 +599,8 @@ public sealed class ReconcileModel(
         PaymentSuggestion Suggestion,
         string MemberName,
         int MemberNumber,
-        List<DebtOption> Charges);
+        List<DebtOption> Charges,
+        string? MemberAlias = null);
 
     public sealed record PendingRow(
         BankTransaction Transaction,
@@ -586,7 +630,8 @@ public sealed class ReconcileModel(
         int MemberId,
         string MemberName,
         int MemberNumber,
-        List<DebtOption> Debts);
+        List<DebtOption> Debts,
+        string? MemberAlias = null);
 
     public sealed record MemberPicker(
         int TransactionId,

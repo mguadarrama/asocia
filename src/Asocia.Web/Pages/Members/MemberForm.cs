@@ -24,6 +24,8 @@ public sealed class MemberFormInput
 
     public string? Address { get; set; }
 
+    public string? Alias { get; set; }
+
     public DateOnly JoinedOn { get; set; }
 
     public Member ToMember() => new()
@@ -36,6 +38,7 @@ public sealed class MemberFormInput
         NationalId = NationalId,
         BirthDate = BirthDate,
         Address = Address,
+        Alias = Alias,
         JoinedOn = JoinedOn,
     };
 }
@@ -137,6 +140,7 @@ public static class MemberViolationText
         nameof(Member.Phone) => 30,
         nameof(Member.NationalId) => 20,
         nameof(Member.Address) => 300,
+        nameof(Member.Alias) => 100,
         _ => 0,
     };
 }

@@ -86,7 +86,7 @@
     <value>Buscar</value>
   </data>
   <data name="Search_Placeholder" xml:space="preserve">
-    <value>Nombre, apellidos, número o email…</value>
+    <value>Nombre, apellidos, alias, número o email…</value>
   </data>
   <data name="Search_Button" xml:space="preserve">
     <value>Buscar</value>
@@ -195,6 +195,12 @@
   </data>
   <data name="Field_Address" xml:space="preserve">
     <value>Dirección</value>
+  </data>
+  <data name="Field_Alias" xml:space="preserve">
+    <value>Alias</value>
+  </data>
+  <data name="Leave_ImmediateInfo" xml:space="preserve">
+    <value>La baja tiene efecto inmediato: desde que se confirma, el socio deja de estar activo, aunque la fecha que escribas se guarda como dato.</value>
   </data>
   <data name="Field_JoinedOn" xml:space="preserve">
     <value>Fecha de alta</value>

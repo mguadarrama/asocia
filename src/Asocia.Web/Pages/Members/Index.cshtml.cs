@@ -127,10 +127,12 @@ public sealed class IndexModel(
                     m.MemberNumber == number
                     || m.FirstName.Contains(term)
                     || m.LastName.Contains(term)
+                    || (m.Alias != null && m.Alias.Contains(term))
                     || (m.Email != null && m.Email.Contains(lower)))
                 : query.Where(m =>
                     m.FirstName.Contains(term)
                     || m.LastName.Contains(term)
+                    || (m.Alias != null && m.Alias.Contains(term))
                     || (m.Email != null && m.Email.Contains(lower)));
         }
 

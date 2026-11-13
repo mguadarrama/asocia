@@ -22,6 +22,7 @@ public static class MemberRules
         CheckOptional(violations, member.Phone, nameof(Member.Phone), 30);
         CheckOptional(violations, member.NationalId, nameof(Member.NationalId), 20);
         CheckOptional(violations, member.Address, nameof(Member.Address), 300);
+        CheckOptional(violations, member.Alias, nameof(Member.Alias), 100);
 
         if (member.Email is not null)
         {
