@@ -1,8 +1,13 @@
 @using System.Globalization
+@using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Localization
 @using Microsoft.Extensions.Localization
+@using Asocia.Web.Navigation
 @using Asocia.Web.Resources.Shared
 @inject IStringLocalizer<SharedText> L
+@inject IEnumerable<NavigationItem> MenuItems
+@inject IAuthorizationService Authorization
+@inject IStringLocalizerFactory LocalizerFactory
 @{
     var currentLanguage = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
     var returnUrl = Context.Request.Path + Context.Request.QueryString;
@@ -21,6 +26,14 @@
         <a class="brand" asp-page="/Index">@L["App_Name"]</a>
         <nav>
             <a asp-page="/Index">@L["Nav_Home"]</a>
+            @foreach (var item in MenuItems.OrderBy(i => i.Order))
+            {
+                if (item.Policy is not null && !(await Authorization.AuthorizeAsync(User, item.Policy)).Succeeded)
+                {
+                    continue;
+                }
+                <a href="@item.Url">@LocalizerFactory.Create(item.ResourceType)[item.TextKey]</a>
+            }
         </nav>
         <form asp-page="/SetCulture" method="post" class="language-switcher">
             <input type="hidden" name="returnUrl" value="@returnUrl" />
