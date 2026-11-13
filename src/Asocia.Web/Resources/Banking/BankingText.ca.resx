@@ -298,4 +298,145 @@
   <data name="Error_NameTooLong" xml:space="preserve">
     <value>El nom no pot tenir més de 100 caràcters.</value>
   </data>
+  <data name="Reconcile_Title" xml:space="preserve">
+    <value>Revisar ingressos</value>
+  </data>
+  <data name="Reconcile_Subtitle" xml:space="preserve">
+    <value>{0} per revisar a {1}.</value>
+  </data>
+  <data name="Reconcile_Link" xml:space="preserve">
+    <value>{0} ingressos per revisar</value>
+  </data>
+  <data name="Reconcile_Empty" xml:space="preserve">
+    <value>No hi ha ingressos per revisar en aquest compte.</value>
+  </data>
+  <data name="Reconcile_Column_Date" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Reconcile_Column_Movement" xml:space="preserve">
+    <value>Moviment</value>
+  </data>
+  <data name="Reconcile_Column_Amount" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Reconcile_Column_Suggestion" xml:space="preserve">
+    <value>Suggeriment</value>
+  </data>
+  <data name="Reconcile_Column_Actions" xml:space="preserve">
+    <value>Accions</value>
+  </data>
+  <data name="Reconcile_NoSuggestion" xml:space="preserve">
+    <value>Sense suggeriment: assigna a mà o marca què és.</value>
+  </data>
+  <data name="Reconcile_Score" xml:space="preserve">
+    <value>Puntuació {0:P0}</value>
+  </data>
+  <data name="Reconcile_OtherSuggestions" xml:space="preserve">
+    <value>Altres suggeriments</value>
+  </data>
+  <data name="Reconcile_Action_Confirm" xml:space="preserve">
+    <value>Confirmar</value>
+  </data>
+  <data name="Reconcile_Action_NotAFee" xml:space="preserve">
+    <value>No és quota</value>
+  </data>
+  <data name="Reconcile_Action_Ignore" xml:space="preserve">
+    <value>Ignorar</value>
+  </data>
+  <data name="Reconcile_Action_Undo" xml:space="preserve">
+    <value>Desfer</value>
+  </data>
+  <data name="Reconcile_Action_AssignManual" xml:space="preserve">
+    <value>Assignar a mà</value>
+  </data>
+  <data name="Reconcile_Action_ConfirmAll" xml:space="preserve">
+    <value>Confirmar totes amb puntuació igual o superior a {0}</value>
+  </data>
+  <data name="Reconcile_ConfirmAll_Count" xml:space="preserve">
+    <value>{0} suggeriments arriben a aquesta puntuació.</value>
+  </data>
+  <data name="Reconcile_ConfirmAll_Confirm" xml:space="preserve">
+    <value>Se confirmaran {0} ingressos. Continuar?</value>
+  </data>
+  <data name="Reconcile_ConfirmAll_Done" xml:space="preserve">
+    <value>S'han confirmat {0} ingressos i se n'han saltat {1}.</value>
+  </data>
+  <data name="Reconcile_MinScore" xml:space="preserve">
+    <value>Puntuació mínima</value>
+  </data>
+  <data name="Reconcile_LearnAlias" xml:space="preserve">
+    <value>Recordar aquest ordenant per a aquest soci</value>
+  </data>
+  <data name="Reconcile_SearchPlaceholder" xml:space="preserve">
+    <value>Nom o número del soci…</value>
+  </data>
+  <data name="Reconcile_Search" xml:space="preserve">
+    <value>Cercar soci</value>
+  </data>
+  <data name="Reconcile_NoMembersFound" xml:space="preserve">
+    <value>Cap soci coincideix amb aquesta cerca.</value>
+  </data>
+  <data name="Reconcile_MatchedSummary" xml:space="preserve">
+    <value>Assignat a {0} · {1}</value>
+  </data>
+  <data name="Reconcile_NotAFeeSummary" xml:space="preserve">
+    <value>Marcat com a no quota.</value>
+  </data>
+  <data name="Reconcile_IgnoredSummary" xml:space="preserve">
+    <value>Ignorat.</value>
+  </data>
+  <data name="Reconcile_DebtOption" xml:space="preserve">
+    <value>{0} · {1} pendents</value>
+  </data>
+  <data name="Reason_NameMatch" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="Reason_AliasMatch" xml:space="preserve">
+    <value>Ordenant conegut</value>
+  </data>
+  <data name="Reason_MemberNumberInText" xml:space="preserve">
+    <value>Número de soci</value>
+  </data>
+  <data name="Reason_AmountMatchesCharge" xml:space="preserve">
+    <value>Import igual al deute</value>
+  </data>
+  <data name="Reason_AmountMatchesSumOfCharges" xml:space="preserve">
+    <value>Import igual a la suma</value>
+  </data>
+  <data name="Reconcile_AllowOverpayment" xml:space="preserve">
+    <value>Acceptar el pagament de més en l'últim deute</value>
+  </data>
+  <data name="Reconcile_Error_AlreadyReviewed" xml:space="preserve">
+    <value>El moviment ja està revisat.</value>
+  </data>
+  <data name="Reconcile_Error_NotIncome" xml:space="preserve">
+    <value>El moviment no és un ingrés i no es pot assignar.</value>
+  </data>
+  <data name="Reconcile_Error_NotMemberDebt" xml:space="preserve">
+    <value>Un dels deutes no és d'aquest soci.</value>
+  </data>
+  <data name="Reconcile_Error_CancelledDebt" xml:space="preserve">
+    <value>Un dels deutes està anul·lat.</value>
+  </data>
+  <data name="Reconcile_Error_PaidDebt" xml:space="preserve">
+    <value>Un dels deutes ja està pagat.</value>
+  </data>
+  <data name="Reconcile_Error_TooManyDebts" xml:space="preserve">
+    <value>L'import no dóna per a tants deutes: sobren deutes a la llista.</value>
+  </data>
+  <data name="Reconcile_Error_NotFound" xml:space="preserve">
+    <value>No existeix el moviment, el soci o el deute.</value>
+  </data>
+  <data name="Reconcile_Error_NoDebts" xml:space="preserve">
+    <value>Cal indicar com a mínim un deute per assignar l'ingrés.</value>
+  </data>
+  <data name="Reconcile_Error_Unexpected" xml:space="preserve">
+    <value>No s'ha pogut revisar el moviment.</value>
+  </data>
+  <data name="Error_Confirm_Failed" xml:space="preserve">
+    <value>No s'ha pogut confirmar: {0}</value>
+  </data>
+  <data name="Error_Overpayment_Remaining" xml:space="preserve">
+    <value>sobren {0} sense deute on assignar-los</value>
+  </data>
 </root>

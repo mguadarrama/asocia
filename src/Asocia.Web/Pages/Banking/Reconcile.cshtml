@@ -1,0 +1,80 @@
+@page
+@using System.Globalization
+@model Asocia.Web.Pages.Banking.ReconcileModel
+@{
+    ViewData["Title"] = Model.L["Reconcile_Title"];
+}
+<h1>@Model.L["Reconcile_Title"]</h1>
+
+@if (Model.StatusMessage is not null)
+{
+    <p role="status">@Model.StatusMessage</p>
+}
+
+@if (Model.ErrorMessage is not null)
+{
+    <p role="alert">@Model.ErrorMessage</p>
+}
+
+@if (Model.Accounts.Count == 0)
+{
+    <p>@Model.L["Reconcile_Empty"]</p>
+}
+else
+{
+    <form method="get">
+        <div>
+            <label for="accountId">@Model.L["Filter_Account"]</label>
+            <select id="accountId" name="accountId">
+                @foreach (var account in Model.Accounts)
+                {
+                    <option value="@account.Id" selected="@(account.Id == Model.AccountId)">@account.DisplayName</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label for="minScore">@Model.L["Reconcile_MinScore"]</label>
+            <input id="minScore" name="minScore" type="text" inputmode="decimal" value="@Model.MinScore.ToString("0.0", CultureInfo.InvariantCulture)" />
+        </div>
+        <button type="submit">@Model.L["Action_Filter"]</button>
+    </form>
+
+    <p>@string.Format(Model.L["Reconcile_Subtitle"], Model.Rows.Count, Model.Accounts.FirstOrDefault(a => a.Id == Model.AccountId)?.DisplayName)</p>
+
+    @if (Model.Rows.Count > 0)
+    {
+        <form method="post" asp-page-handler="ConfirmAll"
+              onsubmit="return confirm('@string.Format(Model.L["Reconcile_ConfirmAll_Confirm"], Model.ConfirmableCount)')">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="accountId" value="@Model.AccountId" />
+            <input type="hidden" name="minScore" value="@Model.MinScore.ToString("0.0", CultureInfo.InvariantCulture)" />
+            <button type="submit">@string.Format(Model.L["Reconcile_Action_ConfirmAll"], Model.MinScore.ToString("0.0", CultureInfo.InvariantCulture)) (@string.Format(Model.L["Reconcile_ConfirmAll_Count"], Model.ConfirmableCount))</button>
+        </form>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>@Model.L["Reconcile_Column_Date"]</th>
+                    <th>@Model.L["Reconcile_Column_Movement"]</th>
+                    <th>@Model.L["Reconcile_Column_Amount"]</th>
+                    <th>@Model.L["Reconcile_Column_Suggestion"]</th>
+                    <th>@Model.L["Reconcile_Column_Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <partial name="_ReconcileRow" model="row" />
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <p>@Model.L["Reconcile_Empty"]</p>
+    }
+}
+
+<p>
+    <a asp-page="/Banking/Index">@Model.L["Action_Back"]</a>
+</p>

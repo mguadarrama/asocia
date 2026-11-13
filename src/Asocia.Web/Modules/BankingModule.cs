@@ -1,6 +1,9 @@
 using Asocia.Core.Banking;
+using Asocia.Core.Banking.Matching;
+using Asocia.Core.Banking.Reconciliation;
 using Asocia.Infrastructure.Banking;
 using Asocia.Infrastructure.Banking.Parsers;
+using Asocia.Infrastructure.Banking.Reconciliation;
 using Asocia.Web.Auth;
 using Asocia.Web.Navigation;
 using Asocia.Web.Resources.Banking;
@@ -13,6 +16,9 @@ public static class BankingModule
     {
         services.AddSingleton<IBankStatementParser, CaixaBankXlsParser>();
         services.AddScoped<IBankStatementImporter, BankStatementImporter>();
+        services.AddSingleton(new MatchingWeights());
+        services.AddSingleton<IPaymentMatcher, PaymentMatcher>();
+        services.AddScoped<IPaymentReconciliationService, PaymentReconciliationService>();
         services.AddSingleton(new NavigationItem("/Banking", typeof(BankingText), "Nav_Banking", Policies.Treasury, Order: 30));
         return services;
     }

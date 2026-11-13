@@ -1,0 +1,230 @@
+namespace Asocia.Core.Banking.Matching;
+
+// Compara el texto del movimiento (Moviment y Més dades juntos: el nombre
+// del ordenante puede estar en cualquiera de las dos columnas) con cada
+// candidato y propone como mucho las 3 mejores coincidencias.
+public sealed class PaymentMatcher(MatchingWeights weights) : IPaymentMatcher
+{
+    private readonly MatchingWeights _weights = weights;
+
+    public IReadOnlyList<PaymentSuggestion> Suggest(
+        BankTransaction transaction,
+        IReadOnlyList<PaymentCandidate> candidates)
+    {
+        ArgumentNullException.ThrowIfNull(transaction);
+        ArgumentNullException.ThrowIfNull(candidates);
+
+        var text = transaction.Movement + " " + transaction.Details;
+        var tokens = PayerTextNormalizer.Tokenize(text);
+        var tokenSet = new HashSet<string>(tokens, StringComparer.Ordinal);
+        var significant = PayerTextNormalizer.SignificantTokens(text);
+        var numberedMembers = NumberedMembers(significant);
+
+        var suggestions = new List<PaymentSuggestion>();
+        foreach (var candidate in candidates)
+        {
+            var suggestion = SuggestFor(transaction.Amount, candidate, tokenSet, significant, numberedMembers);
+            if (suggestion is not null)
+            {
+                suggestions.Add(suggestion);
+            }
+        }
+
+        return suggestions
+            .OrderByDescending(s => s.Score)
+            .ThenBy(s => s.MemberId)
+            .Take(_weights.MaxSuggestions)
+            .ToList();
+    }
+
+    private PaymentSuggestion? SuggestFor(
+        decimal amount,
+        PaymentCandidate candidate,
+        HashSet<string> tokenSet,
+        IReadOnlyList<string> significant,
+        HashSet<int> numberedMembers)
+    {
+        var ordered = candidate.PendingCharges
+            .OrderBy(c => c.DueDate)
+            .ThenBy(c => c.ChargeId)
+            .ToList();
+        if (ordered.Count == 0)
+        {
+            return null;
+        }
+
+        var reasons = new List<MatchReason>();
+        double identity = 0;
+
+        var nameScore = NameScore(candidate, tokenSet);
+        if (nameScore >= _weights.NameThreshold)
+        {
+            reasons.Add(MatchReason.NameMatch);
+            identity = Math.Max(identity, nameScore * _weights.Name);
+        }
+
+        if (candidate.Aliases.Any(a => AliasMatches(a, significant)))
+        {
+            reasons.Add(MatchReason.AliasMatch);
+            identity = Math.Max(identity, _weights.Alias);
+        }
+
+        if (numberedMembers.Contains(candidate.MemberNumber))
+        {
+            reasons.Add(MatchReason.MemberNumberInText);
+            identity += _weights.MemberNumber;
+        }
+
+        // Sin nombre, alias ni número, coincidir en el importe no significa
+        // nada (casi todas las cuotas son iguales): no se sugiere.
+        if (identity <= 0)
+        {
+            return null;
+        }
+
+        var (chargeIds, amountBonus, amountReason) = MatchAmount(amount, ordered);
+        if (amountReason is not null)
+        {
+            reasons.Add(amountReason.Value);
+            identity += amountBonus;
+        }
+
+        var score = Math.Min(1, identity);
+        if (score < _weights.MinScore)
+        {
+            return null;
+        }
+
+        return new PaymentSuggestion(candidate.MemberId, chargeIds, score, reasons);
+    }
+
+    // Parte del nombre y los apellidos que aparece en el texto. El nombre
+    // de pila pesa casi la mitad: dos socios con los mismos apellidos no
+    // empatan si el nombre solo coincide con uno. Se acepta una errata
+    // (distancia 1) en tokens de 5 o más letras.
+    private double NameScore(PaymentCandidate candidate, HashSet<string> tokenSet)
+    {
+        var first = PayerTextNormalizer.Tokenize(candidate.FirstName);
+        var last = PayerTextNormalizer.Tokenize(candidate.LastName);
+        var firstFrac = first.Count == 0 ? 1 : FractionFound(first, tokenSet);
+        var lastFrac = last.Count == 0 ? 1 : FractionFound(last, tokenSet);
+        return _weights.FirstNameShare * firstFrac + (1 - _weights.FirstNameShare) * lastFrac;
+    }
+
+    private static double FractionFound(IReadOnlyList<string> wanted, HashSet<string> tokenSet)
+    {
+        if (wanted.Count == 0)
+        {
+            return 1;
+        }
+
+        var found = wanted.Count(t => TokenMatches(t, tokenSet));
+        return (double)found / wanted.Count;
+    }
+
+    private static bool TokenMatches(string wanted, HashSet<string> tokenSet)
+    {
+        if (tokenSet.Contains(wanted))
+        {
+            return true;
+        }
+
+        if (wanted.Length < 5)
+        {
+            return false;
+        }
+
+        return tokenSet.Any(t =>
+            t.Length >= 5 && PayerTextNormalizer.EditDistanceCapped(wanted, t, 1) <= 1);
+    }
+
+    // El alias tiene que aparecer entero y seguido en el texto.
+    private static bool AliasMatches(string alias, IReadOnlyList<string> significant)
+    {
+        var wanted = PayerTextNormalizer.Tokenize(alias);
+        if (wanted.Count == 0 || wanted.Count > significant.Count)
+        {
+            return false;
+        }
+
+        for (var start = 0; start <= significant.Count - wanted.Count; start++)
+        {
+            var matches = true;
+            for (var i = 0; i < wanted.Count; i++)
+            {
+                if (!string.Equals(significant[start + i], wanted[i], StringComparison.Ordinal))
+                {
+                    matches = false;
+                    break;
+                }
+            }
+
+            if (matches)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private (IReadOnlyList<int> ChargeIds, double Bonus, MatchReason? Reason) MatchAmount(
+        decimal amount,
+        IReadOnlyList<CandidateCharge> ordered)
+    {
+        var single = ordered.FirstOrDefault(c => c.PendingAmount == amount);
+        if (single is not null)
+        {
+            return ([single.ChargeId], _weights.AmountSingle, MatchReason.AmountMatchesCharge);
+        }
+
+        var prefix = new List<int>();
+        var sum = 0m;
+        foreach (var charge in ordered)
+        {
+            sum += charge.PendingAmount;
+            prefix.Add(charge.ChargeId);
+            if (sum == amount && prefix.Count > 1)
+            {
+                return (prefix, _weights.AmountSum, MatchReason.AmountMatchesSumOfCharges);
+            }
+
+            if (sum >= amount)
+            {
+                break;
+            }
+        }
+
+        return ([ordered[0].ChargeId], 0, null);
+    }
+
+    // Números citados como "SOCI 12", "SOCIO 12", "SÒCIA 12" o "NUM 12":
+    // la palabra clave va seguida del número. Sin regex: los tokens ya
+    // vienen normalizados y partidos.
+    private static readonly HashSet<string> NumberKeywords = new(StringComparer.Ordinal)
+    {
+        "SOCI", "SOCIO", "SOCIA", "SOCIS", "SOCIES", "NUMERO", "NUM", "N",
+    };
+
+    private static HashSet<int> NumberedMembers(IReadOnlyList<string> significant)
+    {
+        var result = new HashSet<int>();
+        for (var i = 0; i + 1 < significant.Count; i++)
+        {
+            if (!NumberKeywords.Contains(significant[i]))
+            {
+                continue;
+            }
+
+            var digits = significant[i + 1];
+            if (digits.Length is >= 1 and <= 6
+                && digits.All(char.IsDigit)
+                && int.TryParse(digits, out var number))
+            {
+                result.Add(number);
+            }
+        }
+
+        return result;
+    }
+}

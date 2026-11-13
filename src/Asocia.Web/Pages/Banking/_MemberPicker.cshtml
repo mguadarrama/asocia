@@ -1,0 +1,38 @@
+@using Asocia.Web.Pages.Banking
+@using Asocia.Web.Pages.Fees.Charges
+@using Asocia.Web.Resources.Banking
+@using Microsoft.Extensions.Localization
+@model ReconcileModel.MemberPicker
+@inject IStringLocalizer<BankingText> L
+@if (Model.Members.Count == 0)
+{
+    <p>@L["Reconcile_NoMembersFound"]</p>
+}
+else
+{
+    @foreach (var member in Model.Members)
+    {
+        <form method="post" asp-page-handler="Confirm"
+              hx-post="@Url.Page("/Banking/Reconcile", "Confirm")"
+              hx-target="@($"#tx-{Model.TransactionId}")" hx-swap="outerHTML">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="transactionId" value="@Model.TransactionId" />
+            <input type="hidden" name="accountId" value="@Model.AccountId" />
+            <input type="hidden" name="memberId" value="@member.MemberId" />
+            <input type="hidden" name="minScore" value="@Model.MinScore.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" />
+            <p><strong>@member.MemberName (@member.MemberNumber)</strong></p>
+            @foreach (var debt in member.Debts)
+            {
+                <label>
+                    <input type="checkbox" name="chargeIds" value="@debt.ChargeId" checked />
+                    @string.Format(L["Reconcile_DebtOption"], debt.Concept, ChargePresentation.Money(debt.Pending))
+                </label>
+            }
+            <label>
+                <input type="checkbox" name="learnAlias" value="true" checked />
+                @L["Reconcile_LearnAlias"]
+            </label>
+            <button type="submit">@L["Reconcile_Action_Confirm"]</button>
+        </form>
+    }
+}
