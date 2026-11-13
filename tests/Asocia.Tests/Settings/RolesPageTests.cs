@@ -4,7 +4,6 @@ using Asocia.Infrastructure.Persistence;
 using Asocia.Tests.Settings.Support;
 using Asocia.Tests.Support;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Asocia.Tests.Settings;
@@ -69,43 +68,10 @@ public sealed class RolesPageTests : IDisposable
         Assert.Contains("Buscar socio", html, StringComparison.Ordinal);
     }
 
+    // La regla vive en el servicio (RoleAssignmentServiceTests); aquí solo
+    // se comprueba que la página muestra el error.
     [Fact]
-    public async Task ChangeRoles_UpdatesSecurityStamp_AndAddsHistory()
-    {
-        using var factory = CreateFactory();
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        var adminId = await AddMemberAsync(factory.Services, [AppRole.Admin], "Jordi", "Vidal Rius");
-        var martaId = await AddMemberAsync(factory.Services);
-
-        string stampBefore;
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            stampBefore = (await db.Members.FindAsync(martaId))!.SecurityStamp;
-        }
-
-        var tokens = await SettingsHttp.GetTokensAsync(client, "/Settings/Roles", adminId);
-        var post = await client.SendAsync(SettingsHttp.Post(
-            "/Settings/Roles", adminId, tokens, Form(tokens, martaId, nameof(AppRole.Treasurer))));
-
-        Assert.Equal(HttpStatusCode.Redirect, post.StatusCode);
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            var marta = (await db.Members.FindAsync(martaId))!;
-            Assert.NotEqual(stampBefore, marta.SecurityStamp);
-            Assert.True(await db.MemberRoles.AnyAsync(r => r.MemberId == martaId && r.Role == AppRole.Treasurer));
-            var entry = await db.MemberHistoryEntries
-                .Where(e => e.MemberId == martaId && e.Kind == MemberHistoryKind.RolesChanged)
-                .SingleOrDefaultAsync();
-            Assert.NotNull(entry);
-            Assert.Equal(adminId, entry.ByMemberId);
-        }
-    }
-
-    [Fact]
-    public async Task CannotRemoveAdmin_FromLastAdministrator()
+    public async Task RemoveLastAdmin_ShowsError()
     {
         using var factory = CreateFactory();
         var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
@@ -118,30 +84,6 @@ public sealed class RolesPageTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var html = await SettingsHttp.ReadHtmlAsync(response);
         Assert.Contains("último administrador", html, StringComparison.Ordinal);
-
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        Assert.True(await db.MemberRoles.AnyAsync(r => r.MemberId == adminId && r.Role == AppRole.Admin));
-    }
-
-    [Fact]
-    public async Task CanRemoveAdmin_WhenAnotherAdminExists()
-    {
-        using var factory = CreateFactory();
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        var adminId = await AddMemberAsync(factory.Services, [AppRole.Admin], "Jordi", "Vidal Rius");
-        var secondId = await AddMemberAsync(factory.Services, [AppRole.Admin], "Anna", "Roig Ferrer");
-
-        var tokens = await SettingsHttp.GetTokensAsync(client, "/Settings/Roles", adminId);
-        var post = await client.SendAsync(SettingsHttp.Post(
-            "/Settings/Roles", adminId, tokens, Form(tokens, secondId, nameof(AppRole.Secretary))));
-
-        Assert.Equal(HttpStatusCode.Redirect, post.StatusCode);
-
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        Assert.False(await db.MemberRoles.AnyAsync(r => r.MemberId == secondId && r.Role == AppRole.Admin));
-        Assert.True(await db.MemberRoles.AnyAsync(r => r.MemberId == secondId && r.Role == AppRole.Secretary));
     }
 
     [Fact]

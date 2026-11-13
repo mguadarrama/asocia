@@ -79,6 +79,8 @@ public sealed class AssociationLogoTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, logo.StatusCode);
         Assert.Equal("image/png", logo.Content.Headers.ContentType?.MediaType);
         Assert.Contains("max-age", logo.Headers.CacheControl?.ToString() ?? "", StringComparison.Ordinal);
+        Assert.True(logo.Headers.TryGetValues("X-Content-Type-Options", out var nosniff));
+        Assert.Contains("nosniff", string.Join(" ", nosniff), StringComparison.Ordinal);
         Assert.Equal(Png, await logo.Content.ReadAsByteArrayAsync());
 
         var home = await SettingsHttp.ReadHtmlAsync(await client.SendAsync(Get("/", adminId)));
@@ -86,7 +88,7 @@ public sealed class AssociationLogoTests : IDisposable
     }
 
     [Fact]
-    public async Task UploadSvg_IsServedWithoutScripts()
+    public async Task UploadSvg_IsServedSandboxed()
     {
         using var factory = CreateFactory();
         var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
@@ -102,8 +104,10 @@ public sealed class AssociationLogoTests : IDisposable
         var logo = await client.SendAsync(Get("/settings/logo", adminId));
         Assert.Equal(HttpStatusCode.OK, logo.StatusCode);
         Assert.Equal("image/svg+xml", logo.Content.Headers.ContentType?.MediaType);
+        Assert.True(logo.Headers.TryGetValues("X-Content-Type-Options", out var svgNosniff));
+        Assert.Contains("nosniff", string.Join(" ", svgNosniff), StringComparison.Ordinal);
         Assert.True(logo.Headers.TryGetValues("Content-Security-Policy", out var csp));
-        Assert.Contains("script-src 'none'", string.Join(" ", csp), StringComparison.Ordinal);
+        Assert.Equal("default-src 'none'; style-src 'unsafe-inline'; sandbox", string.Join(" ", csp));
     }
 
     [Fact]

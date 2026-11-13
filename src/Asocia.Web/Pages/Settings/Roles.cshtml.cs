@@ -1,4 +1,5 @@
 using Asocia.Core.Members;
+using Asocia.Core.Settings;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Resources.Settings;
@@ -13,7 +14,7 @@ namespace Asocia.Web.Pages.Settings;
 [Authorize(Policy = Policies.Admin)]
 public sealed class RolesModel(
     AsociaDbContext db,
-    TimeProvider timeProvider,
+    IRoleAssignmentService roles,
     ICurrentMember current,
     IStringLocalizer<SettingsText> localizer) : PageModel
 {
@@ -63,64 +64,22 @@ public sealed class RolesModel(
             .Select(name => Enum.TryParse<AppRole>(name, out var role) ? role : (AppRole?)null)
             .Where(role => role.HasValue)
             .Select(role => role!.Value)
-            .Distinct()
-            .OrderBy(role => role)
             .ToList();
 
-        var member = await db.Members
-            .Include(m => m.Roles)
-            .SingleOrDefaultAsync(m => m.Id == MemberId && m.LeftOn == null, ct);
+        var outcome = await roles.SetRolesAsync(MemberId, wanted, current.MemberId, ct);
+        if (outcome == RoleAssignmentResult.LastAdmin)
+        {
+            ModelState.AddModelError(string.Empty, localizer["Roles_LastAdmin_Error"]);
+            Members = await LoadAsync(Q, ct);
+            return Page();
+        }
 
-        if (member is null)
+        if (outcome == RoleAssignmentResult.MemberNotFound)
         {
             ModelState.AddModelError(string.Empty, localizer["Roles_Member_NotFound"]);
             Members = await LoadAsync(Q, ct);
             return Page();
         }
-
-        var hadAdmin = member.Roles.Any(r => r.Role == AppRole.Admin);
-        if (hadAdmin && !wanted.Contains(AppRole.Admin))
-        {
-            var otherAdmins = await db.MemberRoles
-                .AnyAsync(r => r.Role == AppRole.Admin && r.MemberId != member.Id
-                    && db.Members.Any(m => m.Id == r.MemberId && m.LeftOn == null), ct);
-            if (!otherAdmins)
-            {
-                ModelState.AddModelError(string.Empty, localizer["Roles_LastAdmin_Error"]);
-                Members = await LoadAsync(Q, ct);
-                return Page();
-            }
-        }
-
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        foreach (var existing in member.Roles.ToList())
-        {
-            if (!wanted.Contains(existing.Role))
-            {
-                db.MemberRoles.Remove(existing);
-            }
-        }
-
-        foreach (var role in wanted)
-        {
-            if (member.Roles.All(r => r.Role != role))
-            {
-                db.MemberRoles.Add(new MemberRole { MemberId = member.Id, Role = role });
-            }
-        }
-
-        member.SecurityStamp = Guid.NewGuid().ToString("N");
-        member.UpdatedAtUtc = now;
-        db.MemberHistoryEntries.Add(new MemberHistoryEntry
-        {
-            MemberId = member.Id,
-            OccurredAtUtc = now,
-            Kind = MemberHistoryKind.RolesChanged,
-            Details = "Roles: " + (wanted.Count == 0 ? "-" : string.Join(", ", wanted)),
-            ByMemberId = current.MemberId,
-        });
-
-        await db.SaveChangesAsync(ct);
 
         Saved = true;
         return RedirectToPage(new { q = Q });

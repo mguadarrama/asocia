@@ -15,6 +15,7 @@ public static class SettingsModule
         // Sustituye al stub de la tarea 001. Replace en lugar de Add para
         // que solo quede un IAssociationSettingsProvider, en singleton.
         services.Replace(ServiceDescriptor.Singleton<IAssociationSettingsProvider, DbAssociationSettingsProvider>());
+        services.AddScoped<IRoleAssignmentService, RoleAssignmentService>();
 
         services.AddSingleton(new NavigationItem("/Settings/Association", typeof(SettingsText), "Nav_Settings", Policies.Admin, 500));
         services.AddSingleton(new NavigationItem("/Settings/Roles", typeof(SettingsText), "Nav_Roles", Policies.Admin, 501));
@@ -61,10 +62,11 @@ public static class SettingsModule
 
             http.Response.Headers.CacheControl = "public,max-age=86400";
             http.Response.Headers.ETag = etag;
+            http.Response.Headers["X-Content-Type-Options"] = "nosniff";
             if (string.Equals(contentType, AssociationLogo.SvgContentType, StringComparison.Ordinal))
             {
-                // Un SVG se sirve sin scripts para evitar XSS a través de la imagen.
-                http.Response.Headers.ContentSecurityPolicy = "script-src 'none'";
+                // Un SVG se sirve aislado para evitar XSS a través de la imagen.
+                http.Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
             }
 
             var bytes = await File.ReadAllBytesAsync(path, ct);
