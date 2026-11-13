@@ -10,6 +10,7 @@ namespace Asocia.E2E.Ledger;
 // Criterio E2E de la tarea 100: crear una categoria, clasificar un gasto
 // recordando la regla, importar otro extracto inventado con el mismo texto,
 // ver la sugerencia y aplicarla en masa.
+[Collection("LedgerE2E")]
 public sealed class CategorizeFlowTests(ITestOutputHelper output) : IAsyncLifetime
 {
     private KestrelFactory? _factory;

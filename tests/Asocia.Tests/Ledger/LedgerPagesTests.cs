@@ -15,6 +15,7 @@ namespace Asocia.Tests.Ledger;
 
 // Paginas del libro de caja: autorizacion, antiforgery, XSS, sugerencias,
 // clasificacion y totales. Datos inventados.
+[Collection("LedgerTests")]
 public sealed class LedgerPagesTests : IDisposable
 {
     private readonly TempDataPath _data = new();
