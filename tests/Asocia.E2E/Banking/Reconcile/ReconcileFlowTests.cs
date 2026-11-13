@@ -117,6 +117,46 @@ public sealed class ReconcileFlowTests(ITestOutputHelper output) : IAsyncLifetim
         trace.MarkPassed();
     }
 
+    // Punto 7 de la revisión: sin JavaScript, «Asignar a mano» funciona con
+    // un GET (buscar socia, marcar su deuda y confirmar).
+    [Fact]
+    public async Task AssignManually_WithoutJavaScript_SearchesAndConfirms()
+    {
+        await using var context = await _browser!.NewContextAsync(new BrowserNewContextOptions
+        {
+            JavaScriptEnabled = false,
+        });
+        var page = await context.NewPageAsync();
+        await using var trace = await PlaywrightTrace.StartAsync(page.Context, nameof(AssignManually_WithoutJavaScript_SearchesAndConfirms));
+        await Login.LoginAsAsync(page, _treasurerId);
+
+        await GenerateDebtsAsync(page);
+        await ImportStatementAsync(page);
+
+        await page.GotoAsync($"{_baseUrl}Banking/Reconcile");
+        // El extracto trae «QUOTA 2027 SOCI 112» dos veces: se usa la primera.
+        var row = page.Locator("tr", new PageLocatorOptions { HasText = "QUOTA 2027 SOCI 112" }).First;
+        await row.GetByText("Sin sugerencia").First.WaitForAsync();
+
+        await row.GetByText("Asignar a mano").ClickAsync();
+        await row.GetByLabel("Buscar socio").FillAsync("Marta");
+        await row.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Buscar socio", Exact = true }).ClickAsync();
+
+        await page.WaitForURLAsync("**/Banking/Reconcile**handler=SearchMembers**");
+        var searched = page.Locator("tr", new PageLocatorOptions { HasText = "QUOTA 2027 SOCI 112" }).First;
+        await searched.GetByText("Marta Puig Soler").First.WaitForAsync();
+        await searched.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Confirmar", Exact = true }).ClickAsync();
+
+        await page.WaitForURLAsync("**/Banking/Reconcile?**");
+        // Había dos filas iguales y se confirmó la primera: queda una.
+        Assert.Equal(1, await page.Locator("tr", new PageLocatorOptions { HasText = "QUOTA 2027 SOCI 112" }).CountAsync());
+
+        await page.GotoAsync($"{_baseUrl}Fees/Charges/ByMember?memberId={_martaId}");
+        Assert.Contains("Pagada", await page.ContentAsync(), StringComparison.Ordinal);
+
+        trace.MarkPassed();
+    }
+
     private async Task GenerateDebtsAsync(IPage page)
     {
         await page.GotoAsync($"{_baseUrl}Fees/Charges/Generate");

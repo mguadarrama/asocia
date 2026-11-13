@@ -1,4 +1,6 @@
+using Asocia.Core.Banking.Reconciliation;
 using Asocia.Core.Fees;
+using Asocia.Infrastructure.Banking.Reconciliation;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Resources.Fees;
@@ -16,6 +18,7 @@ public sealed class DetailsModel(
     AsociaDbContext db,
     TimeProvider timeProvider,
     IFeeChargeService charges,
+    IPaymentReconciliationService reconciliation,
     IStringLocalizer<FeesText> localizer) : PageModel
 {
     [BindProperty]
@@ -47,6 +50,46 @@ public sealed class DetailsModel(
         catch (KeyNotFoundException)
         {
             // Ya no existe: el estado deseado. Se sigue a la ficha.
+        }
+        catch (BankPaymentRemovalException)
+        {
+            // Viene del banco: no se borra suelto. Se enseña el error
+            // traducido (sin comparar mensajes) y cómo deshacerlo.
+            ModelState.AddModelError(string.Empty, localizer["Details_Error_BankPayment"]);
+            var charge = await LoadAsync(id, ct);
+            if (charge is null)
+            {
+                return NotFound();
+            }
+
+            var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+            Row = ChargePresentation.ToRow(charge, today);
+            return Page();
+        }
+
+        return RedirectToPage("Details", new { id });
+    }
+
+    // Deshace la conciliación entera del movimiento que generó este pago
+    // (todos sus pagos, aunque se repartieran entre varias deudas) y vuelve
+    // a la deuda. POST con antiforgery, como el resto de la ficha.
+    public async Task<IActionResult> OnPostUndoReconciliationAsync(int id, int paymentId, CancellationToken ct)
+    {
+        var payment = await db.FeePayments
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == paymentId, ct);
+        if (payment?.BankTransactionId is null)
+        {
+            return NotFound();
+        }
+
+        try
+        {
+            await reconciliation.UndoAsync(payment.BankTransactionId.Value, ct);
+        }
+        catch (ReconciliationException)
+        {
+            return NotFound();
         }
 
         return RedirectToPage("Details", new { id });

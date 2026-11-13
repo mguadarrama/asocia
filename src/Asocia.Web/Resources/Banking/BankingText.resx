@@ -433,6 +433,9 @@
   <data name="Reconcile_Error_Unexpected" xml:space="preserve">
     <value>No se ha podido revisar el movimiento.</value>
   </data>
+  <data name="Reconcile_Ambiguous" xml:space="preserve">
+    <value>Hay varios socios posibles: elige a mano.</value>
+  </data>
   <data name="Error_Confirm_Failed" xml:space="preserve">
     <value>No se ha podido confirmar: {0}</value>
   </data>

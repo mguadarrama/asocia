@@ -25,6 +25,7 @@ namespace Asocia.Web.Pages.Banking;
 public sealed class ReconcileModel(
     AsociaDbContext db,
     IPaymentMatcher matcher,
+    MatchingWeights weights,
     IPaymentReconciliationService reconciliation,
     ICurrentMember current,
     TimeProvider timeProvider,
@@ -199,7 +200,7 @@ public sealed class ReconcileModel(
     }
 
     // Confirma de golpe los ingresos cuya mejor sugerencia llega a la
-    // puntuación mínima. Siempre redirige (la lista entera cambia).
+    // puntuación mínima y decide por sí sola. Siempre redirige.
     public async Task<IActionResult> OnPostConfirmAllAsync(
         int? accountId, string? minScore, CancellationToken ct)
     {
@@ -209,6 +210,9 @@ public sealed class ReconcileModel(
             return Challenge();
         }
 
+        // El umbral viene del formulario: se valida (0,5-1,0) y se pasa al
+        // servicio. Sin esto se ignoraba y se usaba siempre el 0,9.
+        MinScore = Math.Clamp(ParseMinScore(minScore), 0.5, 1.0);
         await LoadAsync(accountId, ct);
         if (AccountId is null)
         {
@@ -235,29 +239,32 @@ public sealed class ReconcileModel(
     }
 
     // Buscador de socios para asignar a mano. Con htmx devuelve solo los
-    // resultados; sin JavaScript redirige a la página (la búsqueda manual
-    // necesita JS, pero confirmar sugerencias funciona sin él).
-    public async Task<IActionResult> OnPostSearchMembersAsync(
-        int transactionId, int? accountId, string? query, string? minScore, CancellationToken ct)
+    // resultados; sin la cabecera HX-Request renderiza la página completa
+    // con los resultados y las casillas de esa fila (también sin JS).
+    public async Task<IActionResult> OnGetSearchMembersAsync(
+        int assign, string? q, int? accountId, string? minScore, CancellationToken ct)
     {
-        if (!IsHtmx())
+        MinScore = ParseMinScore(minScore);
+        await LoadAsync(accountId, ct);
+
+        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var candidates = await ReconciliationCandidates.LoadAsync(db, today, ct);
+        var matches = ManualSearch(candidates, q).Take(8).ToList();
+        var picker = new MemberPicker(assign, matches, AccountId, MinScore);
+
+        if (IsHtmx())
         {
-            return RedirectToPage(new { accountId, minScore = FormatMinScore(ParseMinScore(minScore)) });
+            return Partial("_MemberPicker", picker);
         }
 
-        var transaction = await db.BankTransactions
-            .AsNoTracking()
-            .FirstOrDefaultAsync(t => t.Id == transactionId, ct);
-        if (transaction is null)
+        var row = Rows.FirstOrDefault(r => r.Transaction.Id == assign);
+        if (row is null)
         {
             return NotFound();
         }
 
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
-        var candidates = await ReconciliationCandidates.LoadAsync(db, today, ct);
-        var matches = ManualSearch(candidates, query).Take(8).ToList();
-
-        return Partial("_MemberPicker", new MemberPicker(transactionId, matches, accountId, ParseMinScore(minScore)));
+        Rows[Rows.IndexOf(row)] = row with { Picker = picker };
+        return Page();
     }
 
     public string FormatScore(double score) =>
@@ -290,12 +297,20 @@ public sealed class ReconcileModel(
 
         Rows = transactions.Select(t => BuildRow(t, byMember)).ToList();
         ConfirmableCount = Rows.Count(r =>
-            r.Suggestions.Count > 0 && r.Suggestions[0].Suggestion.Score >= MinScore);
+            !r.Ambiguous
+            && r.Suggestions.Count > 0
+            && r.Suggestions[0].Suggestion.Score >= MinScore);
     }
 
     private PendingRow BuildRow(BankTransaction transaction, Dictionary<int, PaymentCandidate> byMember)
     {
         var suggestions = matcher.Suggest(transaction, byMember.Values.ToList());
+        var top = suggestions.Take(2).ToList();
+        var ambiguous = top.Count == 0
+            || !BulkConfirmationRules.IsDecisive(
+                top[0],
+                top.Count > 1 ? top[1] : null,
+                weights);
         var rows = suggestions.Select(s =>
         {
             var candidate = byMember[s.MemberId];
@@ -310,7 +325,7 @@ public sealed class ReconcileModel(
                 charges);
         }).ToList();
 
-        return new PendingRow(transaction, rows, AccountId, MinScore);
+        return new PendingRow(transaction, rows, AccountId, MinScore, Ambiguous: ambiguous);
     }
 
     private async Task<DoneRow> LoadDoneAsync(int transactionId, CancellationToken ct)
@@ -549,7 +564,9 @@ public sealed class ReconcileModel(
         int? AccountId,
         double MinScore,
         string? Error = null,
-        OverpaymentRetry? Retry = null);
+        OverpaymentRetry? Retry = null,
+        MemberPicker? Picker = null,
+        bool Ambiguous = false);
 
     public sealed record OverpaymentRetry(
         int MemberId,

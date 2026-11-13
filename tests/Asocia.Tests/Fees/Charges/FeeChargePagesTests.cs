@@ -1,4 +1,6 @@
 using System.Net;
+using Asocia.Core.Banking;
+using Asocia.Core.Banking.Reconciliation;
 using Asocia.Core.Fees;
 using Asocia.Core.Members;
 using Asocia.Infrastructure.Persistence;
@@ -351,6 +353,86 @@ public sealed class FeeChargePagesTests : IDisposable
         Assert.Contains("Cuota de ingreso", details, StringComparison.Ordinal);
     }
 
+    // Punto 3 de la revisión: un pago que viene del banco no se puede
+    // eliminar suelto; la ficha lo dice con texto traducido y ofrece
+    // deshacer la conciliación entera.
+    [Fact]
+    public async Task Details_BankPayment_ShowsUndo_AndRemoveShowsTranslatedError()
+    {
+        using var factory = CreateFactory();
+        var client = NoRedirectClient(factory);
+        var treasurerId = await SeedTreasurerAsync(factory);
+        var feeTypeId = await SeedAnnualAsync(factory.Services);
+        var memberId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "deudora@example.org", number: 21, joinedOn: new DateOnly(2026, 12, 1));
+        await GenerateViaPostAsync(client, treasurerId, feeTypeId);
+
+        var chargeId = await MemberChargeIdAsync(factory.Services, memberId);
+        var (paymentId, _) = await ConfirmBankPaymentAsync(
+            factory.Services, treasurerId, memberId, [chargeId], amount: 60);
+
+        var html = await ChargesTestHelper.GetStringAsync(client, treasurerId, $"/Fees/Charges/Details?id={chargeId}");
+        Assert.Contains("Deshacer conciliación", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Eliminar pago", html, StringComparison.Ordinal);
+
+        var remove = await ChargesTestHelper.PostFormAsync(
+            client,
+            treasurerId,
+            $"/Fees/Charges/Details?id={chargeId}&handler=RemovePayment",
+            new Dictionary<string, string?> { ["paymentId"] = paymentId.ToString() },
+            getUrl: $"/Fees/Charges/Details?id={chargeId}");
+
+        Assert.Equal(HttpStatusCode.OK, remove.StatusCode);
+        Assert.Contains("no se puede eliminar suelto", await ChargesTestHelper.ReadHtmlAsync(remove), StringComparison.Ordinal);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        Assert.Equal(1, await db.FeePayments.CountAsync());
+    }
+
+    // Punto 3 de la revisión: deshacer desde la ficha quita todos los pagos
+    // del movimiento (aunque se repartieran entre varias deudas) y lo deja
+    // sin revisar.
+    [Fact]
+    public async Task Details_UndoReconciliation_RestoresBothDebts()
+    {
+        using var factory = CreateFactory();
+        var client = NoRedirectClient(factory);
+        var treasurerId = await SeedTreasurerAsync(factory);
+        var feeTypeId = await SeedAnnualAsync(factory.Services);
+        var memberId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "deudora@example.org", number: 21, joinedOn: new DateOnly(2026, 12, 1));
+        await GenerateViaPostAsync(client, treasurerId, feeTypeId);
+
+        var firstId = await MemberChargeIdAsync(factory.Services, memberId);
+        var secondId = await CreateSingleChargeAsync(factory.Services, memberId, feeTypeId, amount: 60);
+        var (paymentId, transactionId) = await ConfirmBankPaymentAsync(
+            factory.Services, treasurerId, memberId, [firstId, secondId], amount: 120);
+
+        var undo = await ChargesTestHelper.PostFormAsync(
+            client,
+            treasurerId,
+            $"/Fees/Charges/Details?id={firstId}&handler=UndoReconciliation",
+            new Dictionary<string, string?> { ["paymentId"] = paymentId.ToString() },
+            getUrl: $"/Fees/Charges/Details?id={firstId}");
+
+        Assert.Equal(HttpStatusCode.Redirect, undo.StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        Assert.Equal(0, await db.FeePayments.CountAsync());
+        Assert.Equal(
+            BankTransactionStatus.Unreviewed,
+            await db.BankTransactions.Where(t => t.Id == transactionId).Select(t => t.Status).SingleAsync());
+        foreach (var chargeId in new[] { firstId, secondId })
+        {
+            var charge = await db.FeeCharges.Include(c => c.Payments).SingleAsync(c => c.Id == chargeId);
+            var state = FeeChargeStatusCalculator.Compute(charge, charge.Payments, new DateOnly(2027, 4, 1));
+            Assert.Equal(FeeChargeStatus.Pending, state.Status);
+            Assert.Equal(60, state.PendingAmount);
+        }
+    }
+
     private static async Task<int> SeedTreasurerAsync(AsociaWebFactory factory) =>
         await MembersTestHelper.SeedMemberAsync(
             factory.Services, email: "tresorera@example.org", number: 99,
@@ -403,5 +485,77 @@ public sealed class FeeChargePagesTests : IDisposable
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
         return await db.FeePayments.OrderBy(p => p.Id).Select(p => p.Id).FirstAsync();
+    }
+
+    private static async Task<int> MemberChargeIdAsync(IServiceProvider services, int memberId)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        return await db.FeeCharges
+            .Where(c => c.MemberId == memberId)
+            .OrderBy(c => c.Id)
+            .Select(c => c.Id)
+            .FirstAsync();
+    }
+
+    private static async Task<int> CreateSingleChargeAsync(
+        IServiceProvider services, int memberId, int feeTypeId, decimal amount)
+    {
+        using var scope = services.CreateScope();
+        var charges = scope.ServiceProvider.GetRequiredService<IFeeChargeService>();
+        var charge = await charges.CreateSingleAsync(
+            memberId, feeTypeId, amount, new DateOnly(2027, 3, 31), "Cuota anual 2027");
+        return charge.Id;
+    }
+
+    // Confirma un ingreso bancario con la conciliación y devuelve el primer
+    // pago creado y el movimiento.
+    private static async Task<(int PaymentId, int TransactionId)> ConfirmBankPaymentAsync(
+        IServiceProvider services, int treasurerId, int memberId, int[] chargeIds, decimal amount)
+    {
+        int accountId;
+        using (var scope = services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var account = TestData.BankAccount();
+            db.BankAccounts.Add(account);
+            await db.SaveChangesAsync();
+            var import = new BankStatementImport
+            {
+                BankAccountId = account.Id,
+                OriginalFileName = "moviments.xls",
+                FileSha256 = Guid.NewGuid().ToString("N"),
+                ImportedAtUtc = new DateTime(2027, 4, 1, 12, 0, 0, DateTimeKind.Utc),
+            };
+            db.BankStatementImports.Add(import);
+            await db.SaveChangesAsync();
+            var transaction = new BankTransaction
+            {
+                BankAccountId = account.Id,
+                ImportId = import.Id,
+                BookingDate = new DateOnly(2027, 2, 20),
+                ValueDate = new DateOnly(2027, 2, 20),
+                Movement = "TRANSF AL SEU FAVOR",
+                Details = "MARTA PUIG SOLER",
+                Amount = amount,
+                Fingerprint = Guid.NewGuid().ToString("N"),
+                Status = BankTransactionStatus.Unreviewed,
+            };
+            db.BankTransactions.Add(transaction);
+            await db.SaveChangesAsync();
+            accountId = transaction.Id;
+        }
+
+        int paymentId;
+        using (var scope = services.CreateScope())
+        {
+            var reconciliation = scope.ServiceProvider.GetRequiredService<IPaymentReconciliationService>();
+            await reconciliation.ConfirmAsync(
+                accountId, memberId, chargeIds, learnAlias: false, treasurerId);
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            paymentId = await db.FeePayments.OrderBy(p => p.Id).Select(p => p.Id).FirstAsync();
+        }
+
+        return (paymentId, accountId);
     }
 }

@@ -13,7 +13,12 @@ namespace Asocia.Web.Pages.Banking;
 
 // Subida de un extracto bancario. El fichero no se guarda en el disco:
 // se procesa en memoria y el resultado se muestra en esta misma pagina.
+// Los límites suben el tope de buffering a memoria (nunca disco) y el
+// tamaño máximo absoluto; el tope de negocio (5 MB, con error traducido)
+// lo comprueba el handler con Upload.Length.
 [Authorize(Policy = Policies.Treasury)]
+[RequestSizeLimit(8 * 1024 * 1024)]
+[RequestFormLimits(MultipartBodyLengthLimit = 8 * 1024 * 1024, MemoryBufferThreshold = 8 * 1024 * 1024)]
 public sealed class ImportModel(
     AsociaDbContext db,
     IBankStatementImporter importer,

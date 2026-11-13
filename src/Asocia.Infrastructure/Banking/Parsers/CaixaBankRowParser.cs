@@ -5,8 +5,10 @@ using Asocia.Core.Banking;
 namespace Asocia.Infrastructure.Banking.Parsers;
 
 // Parses CaixaBank statement rows already read from the .xls file.
-// The .xls reading itself lives in CaixaBankXlsParser; this class only sees
-// plain cell values so it can be unit tested without files.
+// Rows arrive streaming (IEnumerable): the reader stops at the logical end
+// of the statement, so huge files are never fully materialized.
+// Limits (BankStatementErrorCode.Other, with a translatable message):
+// at most 50.000 movements and 64 columns per row.
 //
 // File layout (1-based row numbers, which are reported in errors):
 //   Row 1: "Moviments del compte <IBAN> (CCC: ...)"
@@ -15,47 +17,99 @@ namespace Asocia.Infrastructure.Banking.Parsers;
 //   Row 4+: movements, newest first, until the first empty row.
 public sealed class CaixaBankRowParser
 {
+    public const int MaxMovements = 50_000;
+
+    public const int MaxColumns = 64;
     private const string TitlePrefix = "Moviments del compte";
 
     private static readonly string[] DateTextFormats = ["dd/MM/yyyy", "d/M/yyyy", "dd-MM-yyyy", "d-M-yyyy", "yyyy-MM-dd"];
 
     private static readonly CultureInfo SpanishCulture = new("es-ES");
 
-    public ParsedStatement Parse(IReadOnlyList<object?[]> rows)
+    public ParsedStatement Parse(IEnumerable<object?[]> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
 
-        if (rows.Count == 0)
+        using var enumerator = rows.GetEnumerator();
+        if (!enumerator.MoveNext())
         {
             throw new BankStatementFormatException(
                 BankStatementErrorCode.EmptyStatement,
                 "The statement has no rows.");
         }
 
-        var iban = ParseIban(Cell(rows[0], 0));
+        var title = enumerator.Current;
+        if (title.Length > MaxColumns)
+        {
+            throw TooWide(1);
+        }
 
-        if (rows.Count < 3)
+        var iban = ParseIban(Cell(title, 0));
+
+        if (!enumerator.MoveNext())
         {
             throw new BankStatementFormatException(
                 BankStatementErrorCode.EmptyStatement,
                 "The statement has no header row.");
         }
 
-        var columns = ParseHeaders(rows[2]);
+        if (!enumerator.MoveNext())
+        {
+            throw new BankStatementFormatException(
+                BankStatementErrorCode.EmptyStatement,
+                "The statement has no header row.");
+        }
+
+        var headers = enumerator.Current;
+        if (headers.Length > MaxColumns)
+        {
+            throw TooWide(3);
+        }
+
+        var columns = ParseHeaders(headers);
 
         var transactions = new List<ParsedTransaction>();
-        for (var i = 3; i < rows.Count; i++)
+        var rowNumber = 4;
+        foreach (var row in Remaining(enumerator))
         {
-            if (IsEmptyRow(rows[i]))
+            if (IsEmptyRow(row))
             {
                 break;
             }
 
-            transactions.Add(ParseRow(rows[i], i + 1, columns));
+            if (row.Length > MaxColumns)
+            {
+                throw TooWide(rowNumber);
+            }
+
+            transactions.Add(ParseRow(row, rowNumber, columns));
+            rowNumber++;
+            if (transactions.Count > MaxMovements)
+            {
+                throw new BankStatementFormatException(
+                    BankStatementErrorCode.Other,
+                    $"The statement has more than {MaxMovements} movements.");
+            }
         }
 
         return new ParsedStatement(iban, transactions);
     }
+
+    private static IEnumerable<object?[]> Remaining(IEnumerator<object?[]> enumerator)
+    {
+        while (enumerator.MoveNext())
+        {
+            yield return enumerator.Current;
+        }
+    }
+
+    internal static bool IsEmptyRow(object?[] row) => row.All(IsBlank);
+
+    private static BankStatementFormatException TooWide(int rowNumber) =>
+        new(
+            BankStatementErrorCode.Other,
+            $"Row {rowNumber} has more than {MaxColumns} columns.",
+            rowNumber);
 
     private sealed record ColumnMap(int BookingDate, int ValueDate, int Movement, int Details, int Amount, int Balance);
 
@@ -254,8 +308,6 @@ public sealed class CaixaBankRowParser
 
     private static bool IsBlank(object? value) =>
         value is null or DBNull || (value is string text && string.IsNullOrWhiteSpace(text));
-
-    private static bool IsEmptyRow(object?[] row) => row.All(IsBlank);
 
     private static object? Cell(object?[] row, int index) =>
         index < 0 || index >= row.Length ? null : row[index] is DBNull ? null : row[index];

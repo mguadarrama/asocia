@@ -424,6 +424,12 @@
   <data name="Details_Remove_Confirm" xml:space="preserve">
     <value>Segur que vols eliminar aquest pagament?</value>
   </data>
+  <data name="Details_Action_UndoReconciliation" xml:space="preserve">
+    <value>Desfer la conciliació</value>
+  </data>
+  <data name="Details_Error_BankPayment" xml:space="preserve">
+    <value>Aquest pagament ve del banc: no es pot eliminar tot sol. Desfés la conciliació sencera per treure'l.</value>
+  </data>
   <data name="RecordPayment_Title" xml:space="preserve">
     <value>Registrar pagament</value>
   </data>
