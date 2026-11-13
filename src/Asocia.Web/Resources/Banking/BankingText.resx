@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Nav_Banking" xml:space="preserve">
+    <value>Banco</value>
+  </data>
+  <data name="Link_Movements" xml:space="preserve">
+    <value>Movimientos</value>
+  </data>
+  <data name="Link_Import" xml:space="preserve">
+    <value>Importar extracto</value>
+  </data>
+  <data name="Link_Imports" xml:space="preserve">
+    <value>Historial de importaciones</value>
+  </data>
+  <data name="Link_Accounts" xml:space="preserve">
+    <value>Cuentas</value>
+  </data>
+  <data name="Action_Back" xml:space="preserve">
+    <value>Volver</value>
+  </data>
+  <data name="Action_Filter" xml:space="preserve">
+    <value>Filtrar</value>
+  </data>
+  <data name="Action_Previous" xml:space="preserve">
+    <value>Anterior</value>
+  </data>
+  <data name="Action_Next" xml:space="preserve">
+    <value>Siguiente</value>
+  </data>
+  <data name="Action_Save" xml:space="preserve">
+    <value>Guardar</value>
+  </data>
+  <data name="Action_Import" xml:space="preserve">
+    <value>Importar</value>
+  </data>
+  <data name="Action_View" xml:space="preserve">
+    <value>Ver ficha</value>
+  </data>
+  <data name="Action_Rename" xml:space="preserve">
+    <value>Cambiar nombre</value>
+  </data>
+  <data name="Movements_Title" xml:space="preserve">
+    <value>Movimientos bancarios</value>
+  </data>
+  <data name="Movements_Empty" xml:space="preserve">
+    <value>No hay movimientos con estos filtros.</value>
+  </data>
+  <data name="Movements_NoAccounts" xml:space="preserve">
+    <value>Todavía no hay ninguna cuenta. Importa un extracto para crear una.</value>
+  </data>
+  <data name="Filter_Account" xml:space="preserve">
+    <value>Cuenta</value>
+  </data>
+  <data name="Filter_From" xml:space="preserve">
+    <value>Desde</value>
+  </data>
+  <data name="Filter_To" xml:space="preserve">
+    <value>Hasta</value>
+  </data>
+  <data name="Filter_Kind" xml:space="preserve">
+    <value>Tipo</value>
+  </data>
+  <data name="Filter_Status" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="Filter_Search" xml:space="preserve">
+    <value>Buscar</value>
+  </data>
+  <data name="Kind_All" xml:space="preserve">
+    <value>Todos</value>
+  </data>
+  <data name="Kind_Income" xml:space="preserve">
+    <value>Ingresos</value>
+  </data>
+  <data name="Kind_Expense" xml:space="preserve">
+    <value>Gastos</value>
+  </data>
+  <data name="Status_All" xml:space="preserve">
+    <value>Todos</value>
+  </data>
+  <data name="Status_Unreviewed" xml:space="preserve">
+    <value>Sin revisar</value>
+  </data>
+  <data name="Status_Matched" xml:space="preserve">
+    <value>Asignado</value>
+  </data>
+  <data name="Status_NotAFee" xml:space="preserve">
+    <value>No es cuota</value>
+  </data>
+  <data name="Status_Ignored" xml:space="preserve">
+    <value>Ignorado</value>
+  </data>
+  <data name="Column_BookingDate" xml:space="preserve">
+    <value>Fecha</value>
+  </data>
+  <data name="Column_ValueDate" xml:space="preserve">
+    <value>Fecha valor</value>
+  </data>
+  <data name="Column_Movement" xml:space="preserve">
+    <value>Movimiento</value>
+  </data>
+  <data name="Column_Details" xml:space="preserve">
+    <value>Detalle</value>
+  </data>
+  <data name="Column_Amount" xml:space="preserve">
+    <value>Importe</value>
+  </data>
+  <data name="Column_Balance" xml:space="preserve">
+    <value>Saldo</value>
+  </data>
+  <data name="Column_Status" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="Paging_Page" xml:space="preserve">
+    <value>Página {0} de {1}</value>
+  </data>
+  <data name="Import_Title" xml:space="preserve">
+    <value>Importar extracto</value>
+  </data>
+  <data name="Import_File" xml:space="preserve">
+    <value>Fichero</value>
+  </data>
+  <data name="Import_File_Hint" xml:space="preserve">
+    <value>Extracto .xls de CaixaBank (máx. 5 MB). El fichero no se guarda: solo se lee en memoria.</value>
+  </data>
+  <data name="Import_Account" xml:space="preserve">
+    <value>Cuenta</value>
+  </data>
+  <data name="Import_Account_Hint" xml:space="preserve">
+    <value>Solo hace falta si el fichero no indica la cuenta.</value>
+  </data>
+  <data name="Import_Account_Auto" xml:space="preserve">
+    <value>Detectar del fichero</value>
+  </data>
+  <data name="Result_NewAndDuplicates" xml:space="preserve">
+    <value>{0} nuevos, {1} duplicados.</value>
+  </data>
+  <data name="Result_Account" xml:space="preserve">
+    <value>Cuenta: {0}.</value>
+  </data>
+  <data name="Result_Range" xml:space="preserve">
+    <value>Del {0} al {1}.</value>
+  </data>
+  <data name="Result_AlreadyImported" xml:space="preserve">
+    <value>Este fichero ya se importó el {0} y no se ha creado nada.</value>
+  </data>
+  <data name="Result_BalanceWarning" xml:space="preserve">
+    <value>Aviso: los saldos no cuadran a partir de la fila {0}. La importación ha seguido igual.</value>
+  </data>
+  <data name="Error_NoFile" xml:space="preserve">
+    <value>Elige un fichero para importar.</value>
+  </data>
+  <data name="Error_TooBig" xml:space="preserve">
+    <value>El fichero no puede superar los 5 MB.</value>
+  </data>
+  <data name="Error_BadExtension" xml:space="preserve">
+    <value>El fichero tiene que ser .xls, .xlsx o .csv.</value>
+  </data>
+  <data name="Error_AccountRequired" xml:space="preserve">
+    <value>El fichero no indica ninguna cuenta: elige una cuenta en el formulario.</value>
+  </data>
+  <data name="Error_Format" xml:space="preserve">
+    <value>Fila {0}: {1}.</value>
+  </data>
+  <data name="Error_Format_InvalidDate" xml:space="preserve">
+    <value>fecha no válida</value>
+  </data>
+  <data name="Error_Format_InvalidAmount" xml:space="preserve">
+    <value>importe no válido</value>
+  </data>
+  <data name="Error_Format_MissingColumn" xml:space="preserve">
+    <value>falta una columna de la cabecera</value>
+  </data>
+  <data name="Error_Format_EmptyStatement" xml:space="preserve">
+    <value>el extracto no tiene movimientos</value>
+  </data>
+  <data name="Error_Format_Other" xml:space="preserve">
+    <value>fichero no válido</value>
+  </data>
+  <data name="Error_Format_NotRecognized" xml:space="preserve">
+    <value>formato no reconocido: no es un extracto bancario</value>
+  </data>
+  <data name="Imports_Title" xml:space="preserve">
+    <value>Historial de importaciones</value>
+  </data>
+  <data name="Imports_Empty" xml:space="preserve">
+    <value>Todavía no hay ninguna importación.</value>
+  </data>
+  <data name="Column_ImportedAt" xml:space="preserve">
+    <value>Fecha</value>
+  </data>
+  <data name="Column_File" xml:space="preserve">
+    <value>Fichero</value>
+  </data>
+  <data name="Column_ImportedBy" xml:space="preserve">
+    <value>Importado por</value>
+  </data>
+  <data name="Column_TotalRows" xml:space="preserve">
+    <value>Filas</value>
+  </data>
+  <data name="Column_NewRows" xml:space="preserve">
+    <value>Nuevos</value>
+  </data>
+  <data name="Column_DuplicateRows" xml:space="preserve">
+    <value>Duplicados</value>
+  </data>
+  <data name="ImportedBy_Unknown" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="Accounts_Title" xml:space="preserve">
+    <value>Cuentas bancarias</value>
+  </data>
+  <data name="Accounts_Empty" xml:space="preserve">
+    <value>Todavía no hay ninguna cuenta.</value>
+  </data>
+  <data name="Column_DisplayName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Column_Iban" xml:space="preserve">
+    <value>IBAN</value>
+  </data>
+  <data name="Column_Actions" xml:space="preserve">
+    <value>Acciones</value>
+  </data>
+  <data name="Account_Title" xml:space="preserve">
+    <value>Cuenta {0}</value>
+  </data>
+  <data name="Account_FullIban" xml:space="preserve">
+    <value>IBAN completo</value>
+  </data>
+  <data name="Account_Parser" xml:space="preserve">
+    <value>Formato</value>
+  </data>
+  <data name="Account_CreatedAt" xml:space="preserve">
+    <value>Creada el</value>
+  </data>
+  <data name="Error_NameRequired" xml:space="preserve">
+    <value>El nombre es obligatorio.</value>
+  </data>
+  <data name="Error_NameTooLong" xml:space="preserve">
+    <value>El nombre no puede tener más de 100 caracteres.</value>
+  </data>
+</root>

@@ -1,0 +1,23 @@
+@page
+@model Asocia.Web.Pages.Banking.AccountModel
+@{
+    ViewData["Title"] = string.Format(Model.L["Account_Title"], Model.Account?.DisplayName);
+}
+<h1>@string.Format(Model.L["Account_Title"], Model.Account?.DisplayName)</h1>
+
+<dl>
+    <dt>@Model.L["Column_DisplayName"]</dt>
+    <dd>@Model.Account?.DisplayName</dd>
+    <dt>@Model.L["Account_FullIban"]</dt>
+    <dd>@Model.Account?.Iban</dd>
+    <dt>@Model.L["Account_Parser"]</dt>
+    <dd>@Model.Account?.ParserKey</dd>
+    <dt>@Model.L["Account_CreatedAt"]</dt>
+    <dd>@Model.Account?.CreatedAtUtc.ToString("d")</dd>
+</dl>
+
+<p>
+    <a asp-page="/Banking/Index" asp-route-accountId="@Model.Account?.Id">@Model.L["Link_Movements"]</a>
+    |
+    <a asp-page="/Banking/Accounts">@Model.L["Link_Accounts"]</a>
+</p>
