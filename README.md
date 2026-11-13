@@ -1,5 +1,7 @@
 # Asocia
 
+[![CI](https://github.com/mguadarrama/asocia/actions/workflows/ci.yml/badge.svg)](https://github.com/mguadarrama/asocia/actions/workflows/ci.yml)
+
 **La web gratuita y de código abierto para tu asociación.**
 *El web gratuït i de codi obert per a la teva associació.*
 
