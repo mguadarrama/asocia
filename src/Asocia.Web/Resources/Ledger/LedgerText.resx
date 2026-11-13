@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Nav_Ledger" xml:space="preserve">
+    <value>Contabilidad</value>
+  </data>
+  <data name="Action_Back" xml:space="preserve">
+    <value>Volver</value>
+  </data>
+  <data name="Action_Filter" xml:space="preserve">
+    <value>Filtrar</value>
+  </data>
+  <data name="Action_Save" xml:space="preserve">
+    <value>Guardar</value>
+  </data>
+  <data name="Action_Create" xml:space="preserve">
+    <value>Nueva categoría</value>
+  </data>
+  <data name="Action_Edit" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="Action_Activate" xml:space="preserve">
+    <value>Activar</value>
+  </data>
+  <data name="Action_Deactivate" xml:space="preserve">
+    <value>Desactivar</value>
+  </data>
+  <data name="Action_Delete" xml:space="preserve">
+    <value>Borrar</value>
+  </data>
+  <data name="Action_Undo" xml:space="preserve">
+    <value>Deshacer</value>
+  </data>
+  <data name="Action_Classify" xml:space="preserve">
+    <value>Clasificar</value>
+  </data>
+  <data name="Action_Remove" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+  <data name="Action_ChangeCategory" xml:space="preserve">
+    <value>Cambiar categoría</value>
+  </data>
+  <data name="Action_Previous" xml:space="preserve">
+    <value>Anterior</value>
+  </data>
+  <data name="Action_Next" xml:space="preserve">
+    <value>Siguiente</value>
+  </data>
+  <data name="Confirm_Delete" xml:space="preserve">
+    <value>¿Seguro que lo quieres borrar?</value>
+  </data>
+  <data name="Paging_Page" xml:space="preserve">
+    <value>Página {0} de {1}</value>
+  </data>
+  <data name="Kind_All" xml:space="preserve">
+    <value>Todos</value>
+  </data>
+  <data name="Kind_Expense" xml:space="preserve">
+    <value>Gasto</value>
+  </data>
+  <data name="Kind_Income" xml:space="preserve">
+    <value>Ingreso</value>
+  </data>
+  <data name="Status_Active" xml:space="preserve">
+    <value>Activa</value>
+  </data>
+  <data name="Status_Inactive" xml:space="preserve">
+    <value>Inactiva</value>
+  </data>
+  <data name="Link_Categories" xml:space="preserve">
+    <value>Categorías</value>
+  </data>
+  <data name="Link_Classify" xml:space="preserve">
+    <value>Clasificar movimientos</value>
+  </data>
+  <data name="Link_Movements" xml:space="preserve">
+    <value>Movimientos clasificados</value>
+  </data>
+  <data name="Link_Rules" xml:space="preserve">
+    <value>Reglas</value>
+  </data>
+  <data name="Categories_Title" xml:space="preserve">
+    <value>Categorías</value>
+  </data>
+  <data name="Categories_Empty" xml:space="preserve">
+    <value>Todavía no hay categorías. Crea la primera para poder clasificar movimientos.</value>
+  </data>
+  <data name="Categories_Column_Name" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Categories_Column_Kind" xml:space="preserve">
+    <value>Tipo</value>
+  </data>
+  <data name="Categories_Column_SortOrder" xml:space="preserve">
+    <value>Orden</value>
+  </data>
+  <data name="Categories_Column_Status" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="Categories_Column_Actions" xml:space="preserve">
+    <value>Acciones</value>
+  </data>
+  <data name="Categories_Create_Title" xml:space="preserve">
+    <value>Nueva categoría</value>
+  </data>
+  <data name="Categories_Edit_Title" xml:space="preserve">
+    <value>Editar categoría</value>
+  </data>
+  <data name="Categories_Form_Name" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Categories_Form_Kind" xml:space="preserve">
+    <value>Tipo</value>
+  </data>
+  <data name="Categories_Form_SortOrder" xml:space="preserve">
+    <value>Orden</value>
+  </data>
+  <data name="Categories_Form_IsActive" xml:space="preserve">
+    <value>Activa</value>
+  </data>
+  <data name="Categories_Created" xml:space="preserve">
+    <value>Categoría creada.</value>
+  </data>
+  <data name="Categories_Updated" xml:space="preserve">
+    <value>Categoría guardada.</value>
+  </data>
+  <data name="Categories_Toggled" xml:space="preserve">
+    <value>Categoría actualizada.</value>
+  </data>
+  <data name="Error_NameRequired" xml:space="preserve">
+    <value>El nombre es obligatorio.</value>
+  </data>
+  <data name="Error_NameTooLong" xml:space="preserve">
+    <value>El nombre puede tener como máximo 100 caracteres.</value>
+  </data>
+  <data name="Error_NameDuplicate" xml:space="preserve">
+    <value>Ya existe una categoría con ese nombre.</value>
+  </data>
+  <data name="Classify_Title" xml:space="preserve">
+    <value>Clasificar movimientos</value>
+  </data>
+  <data name="Classify_PendingCount" xml:space="preserve">
+    <value>{0} movimientos por clasificar</value>
+  </data>
+  <data name="Classify_ApplyAll" xml:space="preserve">
+    <value>Aplicar todas las sugerencias ({0})</value>
+  </data>
+  <data name="Classify_ApplyAll_Confirm" xml:space="preserve">
+    <value>Se clasificarán {0} movimientos con su categoría sugerida. ¿Continuar?</value>
+  </data>
+  <data name="Classify_ApplyAll_Done" xml:space="preserve">
+    <value>Se han clasificado {0} movimientos.</value>
+  </data>
+  <data name="Classify_Empty" xml:space="preserve">
+    <value>No hay movimientos por clasificar.</value>
+  </data>
+  <data name="Classify_NoAccounts" xml:space="preserve">
+    <value>Todavía no hay ninguna cuenta. Importa un extracto para crear una.</value>
+  </data>
+  <data name="Classify_SelectCategory" xml:space="preserve">
+    <value>Categoría</value>
+  </data>
+  <data name="Classify_MoreOptions" xml:space="preserve">
+    <value>Más opciones</value>
+  </data>
+  <data name="Classify_Remember" xml:space="preserve">
+    <value>Recordar para la próxima vez</value>
+  </data>
+  <data name="Classify_Scope_Both" xml:space="preserve">
+    <value>Mismo Moviment y Més dades</value>
+  </data>
+  <data name="Classify_Scope_Movement" xml:space="preserve">
+    <value>Solo Moviment</value>
+  </data>
+  <data name="Classify_Scope_None" xml:space="preserve">
+    <value>No recordar</value>
+  </data>
+  <data name="Classify_Badge_Suggested" xml:space="preserve">
+    <value>Sugerida por regla</value>
+  </data>
+  <data name="Classify_Done" xml:space="preserve">
+    <value>Clasificado como {0}</value>
+  </data>
+  <data name="Classify_NoCategories" xml:space="preserve">
+    <value>No hay categorías de este tipo. Crea una en «Categorías».</value>
+  </data>
+  <data name="Classify_Filter_Kind" xml:space="preserve">
+    <value>Tipo</value>
+  </data>
+  <data name="Classify_Filter_Account" xml:space="preserve">
+    <value>Cuenta</value>
+  </data>
+  <data name="Classify_Error_NotClassifiable" xml:space="preserve">
+    <value>Este movimiento ya no se puede clasificar.</value>
+  </data>
+  <data name="Classify_Error_KindMismatch" xml:space="preserve">
+    <value>La categoría no es del tipo del movimiento.</value>
+  </data>
+  <data name="Classify_Error_Inactive" xml:space="preserve">
+    <value>La categoría está desactivada.</value>
+  </data>
+  <data name="Classify_Error_NotFound" xml:space="preserve">
+    <value>No se ha encontrado el movimiento o la categoría.</value>
+  </data>
+  <data name="Classify_Error_Unexpected" xml:space="preserve">
+    <value>No se ha podido clasificar el movimiento.</value>
+  </data>
+  <data name="Movements_Title" xml:space="preserve">
+    <value>Movimientos clasificados</value>
+  </data>
+  <data name="Movements_Empty" xml:space="preserve">
+    <value>No hay movimientos clasificados con estos filtros.</value>
+  </data>
+  <data name="Movements_Year" xml:space="preserve">
+    <value>Año</value>
+  </data>
+  <data name="Movements_Category" xml:space="preserve">
+    <value>Categoría</value>
+  </data>
+  <data name="Movements_AllCategories" xml:space="preserve">
+    <value>Todas</value>
+  </data>
+  <data name="Movements_Column_Date" xml:space="preserve">
+    <value>Fecha</value>
+  </data>
+  <data name="Movements_Column_Text" xml:space="preserve">
+    <value>Texto</value>
+  </data>
+  <data name="Movements_Column_Amount" xml:space="preserve">
+    <value>Importe</value>
+  </data>
+  <data name="Movements_Column_Category" xml:space="preserve">
+    <value>Categoría</value>
+  </data>
+  <data name="Movements_Column_Actions" xml:space="preserve">
+    <value>Acciones</value>
+  </data>
+  <data name="Movements_Totals_Title" xml:space="preserve">
+    <value>Totales por categoría</value>
+  </data>
+  <data name="Movements_Totals_Category" xml:space="preserve">
+    <value>Categoría</value>
+  </data>
+  <data name="Movements_Totals_Expenses" xml:space="preserve">
+    <value>Gastos</value>
+  </data>
+  <data name="Movements_Totals_Incomes" xml:space="preserve">
+    <value>Ingresos</value>
+  </data>
+  <data name="Movements_Totals_Balance" xml:space="preserve">
+    <value>Saldo</value>
+  </data>
+  <data name="Movements_Totals_Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Movements_Changed" xml:space="preserve">
+    <value>Categoría del movimiento cambiada.</value>
+  </data>
+  <data name="Movements_Removed" xml:space="preserve">
+    <value>Categoría quitada al movimiento.</value>
+  </data>
+  <data name="Rules_Title" xml:space="preserve">
+    <value>Reglas</value>
+  </data>
+  <data name="Rules_Empty" xml:space="preserve">
+    <value>Todavía no hay reglas. Se aprenden al clasificar movimientos.</value>
+  </data>
+  <data name="Rules_Column_Movement" xml:space="preserve">
+    <value>Moviment</value>
+  </data>
+  <data name="Rules_Column_Details" xml:space="preserve">
+    <value>Més dades</value>
+  </data>
+  <data name="Rules_Column_Category" xml:space="preserve">
+    <value>Categoría</value>
+  </data>
+  <data name="Rules_Column_Actions" xml:space="preserve">
+    <value>Acciones</value>
+  </data>
+  <data name="Rules_AnyDetails" xml:space="preserve">
+    <value>(solo Moviment)</value>
+  </data>
+  <data name="Rules_Changed" xml:space="preserve">
+    <value>Regla actualizada.</value>
+  </data>
+  <data name="Rules_Deleted" xml:space="preserve">
+    <value>Regla borrada.</value>
+  </data>
+</root>

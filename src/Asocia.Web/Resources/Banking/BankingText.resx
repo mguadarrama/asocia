@@ -148,6 +148,9 @@
   <data name="Status_Ignored" xml:space="preserve">
     <value>Ignorado</value>
   </data>
+  <data name="Status_Categorized" xml:space="preserve">
+    <value>Clasificado</value>
+  </data>
   <data name="Column_BookingDate" xml:space="preserve">
     <value>Fecha</value>
   </data>
@@ -393,6 +396,9 @@
   </data>
   <data name="Reconcile_NotAFeeSummary" xml:space="preserve">
     <value>Marcado como no cuota.</value>
+  </data>
+  <data name="Reconcile_LinkClassify" xml:space="preserve">
+    <value>Clasificar</value>
   </data>
   <data name="Reconcile_IgnoredSummary" xml:space="preserve">
     <value>Ignorado.</value>

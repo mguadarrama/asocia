@@ -97,4 +97,7 @@
   <data name="Home_Card_Debts" xml:space="preserve">
     <value>Qui deu què</value>
   </data>
+  <data name="Home_Card_Classify" xml:space="preserve">
+    <value>Classificar moviments ({0})</value>
+  </data>
 </root>

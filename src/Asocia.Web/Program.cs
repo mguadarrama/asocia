@@ -10,7 +10,8 @@ builder.Services
     .AddMembers(builder.Configuration)
     .AddAuth(builder.Configuration)
     .AddFees(builder.Configuration)
-    .AddBanking(builder.Configuration);
+    .AddBanking(builder.Configuration)
+    .AddLedger(builder.Configuration);
 
 var app = builder.Build();
 
@@ -21,7 +22,8 @@ app.MapSettings()
     .MapMembers()
     .MapAuth()
     .MapFees()
-    .MapBanking();
+    .MapBanking()
+    .MapLedger();
 
 app.Run();
 
