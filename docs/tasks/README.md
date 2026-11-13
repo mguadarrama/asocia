@@ -90,3 +90,14 @@ Ola 3
 - **Implementadores** (OpenCode): cada uno en su propio worktree de Orca, con la rama `task/NNN-nombre` sacada de **`fase-1`**.
 - **Integración:** el orquestador revisa cada rama (diff, sección 6 del `AGENTS.md`, sección 4) y la integra en `fase-1`. **El merge de `fase-1` a `main` lo aprueba una persona.** Nadie hace push.
 - Si un implementador se bloquea (contrato que no encaja, paquete que falta, duda de dominio), pregunta al orquestador con `ask` de Orca y espera. No improvisa.
+
+## Decisiones para las fases siguientes
+
+Acordadas con la persona responsable. Hay que tenerlas en cuenta al escribir las tareas de cada fase.
+
+- **Permisos y cargos van por separado.** Los roles de la fase 1 (socio, tesorero, secretario, presidente, administrador) son permisos. Los cargos de la Junta (presidente, vicepresidente, secretario, tesorero, vocal), con sus mandatos, llegan en la fase 3.
+- **Vicepresidente:** es un cargo propio que consta en el registro y en las actas, con los mismos permisos que el presidente. No se crea un permiso nuevo.
+- **Vocal:** es un cargo sin permisos especiales de gestión. Lo único que le distingue es que vota en las decisiones de la Junta.
+- **No hay votación online** en la primera versión (sección 2 del `AGENTS.md`):
+  - En la fase 4, las votaciones de la Junta se registran en su acta: quién vota qué y el resultado. No se vota en la web.
+  - En la asamblea, el voto de todos los socios vale igual. Se registran la asistencia, las delegaciones y el resultado.
