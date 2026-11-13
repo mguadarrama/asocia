@@ -15,6 +15,9 @@ public sealed class CaixaBankRealStatementTests(ITestOutputHelper output)
         var path = Environment.GetEnvironmentVariable("ASOCIA_REAL_STATEMENT");
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
         {
+            // xUnit v2 has no dynamic skip without an extra package
+            // (SkipException only takes effect in v3), so without the file
+            // the test passes without doing anything.
             output.WriteLine("OMITIDO: define ASOCIA_REAL_STATEMENT con la ruta del extracto para ejecutar este test.");
             return;
         }
@@ -30,19 +33,10 @@ public sealed class CaixaBankRealStatementTests(ITestOutputHelper output)
         var debits = parsed.Transactions.Count(t => t.Amount < 0);
         var first = parsed.Transactions.Min(t => t.BookingDate);
         var last = parsed.Transactions.Max(t => t.BookingDate);
-
-        // Balance coherence, newest to oldest.
-        var ordered = parsed.Transactions.OrderByDescending(t => t.RowNumber).ToList();
-        var coherent = true;
-        for (var i = 0; i + 1 < ordered.Count && coherent; i++)
-        {
-            coherent = ordered[i].Balance is null
-                || ordered[i + 1].Balance is null
-                || ordered[i].Balance == ordered[i + 1].Balance + ordered[i].Amount;
-        }
+        var incoherent = BalanceChecker.FirstIncoherentRow(parsed.Transactions);
 
         output.WriteLine($"filas={parsed.Transactions.Count} ingresos={credits} gastos={debits}");
         output.WriteLine($"desde={first:yyyy-MM-dd} hasta={last:yyyy-MM-dd}");
-        output.WriteLine($"iban={(parsed.AccountIban is null ? "no" : "si")} saldos_coherentes={(coherent ? "si" : "no")}");
+        output.WriteLine($"iban={(parsed.AccountIban is null ? "no" : "si")} primera_incoherente={(incoherent?.ToString() ?? "ninguna")}");
     }
 }

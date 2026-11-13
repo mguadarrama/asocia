@@ -72,14 +72,7 @@ public sealed class CaixaBankXlsParserTests : IDisposable
     {
         var parsed = ParseSample();
 
-        // The file goes from newest to oldest: the balance of the previous
-        // (older) row plus the current amount must equal the current balance.
-        for (var i = 0; i < parsed.Transactions.Count - 1; i++)
-        {
-            var current = parsed.Transactions[i];
-            var older = parsed.Transactions[i + 1];
-            Assert.Equal(current.Balance, older.Balance + current.Amount);
-        }
+        Assert.Null(BalanceChecker.FirstIncoherentRow(parsed.Transactions));
     }
 
     [Fact]
