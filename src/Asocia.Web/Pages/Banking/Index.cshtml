@@ -1,0 +1,115 @@
+@page
+@using Asocia.Core.Banking
+@model Asocia.Web.Pages.Banking.IndexModel
+@{
+    ViewData["Title"] = Model.L["Movements_Title"];
+}
+<h1>@Model.L["Movements_Title"]</h1>
+
+<p>
+    <a asp-page="/Banking/Import">@Model.L["Link_Import"]</a>
+    |
+    <a asp-page="/Banking/Imports">@Model.L["Link_Imports"]</a>
+    |
+    <a asp-page="/Banking/Accounts">@Model.L["Link_Accounts"]</a>
+</p>
+
+@if (Model.Accounts.Count == 0)
+{
+    <p>@Model.L["Movements_NoAccounts"]</p>
+}
+else
+{
+    <form method="get">
+        <div>
+            <label for="accountId">@Model.L["Filter_Account"]</label>
+            <select id="accountId" name="accountId">
+                @foreach (var account in Model.Accounts)
+                {
+                    <option value="@account.Id" selected="@(account.Id == Model.AccountId)">@account.DisplayName (@BankAccountDisplay.MaskIban(account.Iban))</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label for="from">@Model.L["Filter_From"]</label>
+            <input id="from" name="from" type="date" value="@Model.From" />
+        </div>
+        <div>
+            <label for="to">@Model.L["Filter_To"]</label>
+            <input id="to" name="to" type="date" value="@Model.To" />
+        </div>
+        <div>
+            <label for="kind">@Model.L["Filter_Kind"]</label>
+            <select id="kind" name="kind">
+                <option value="all" selected="@(Model.Kind == "all")">@Model.L["Kind_All"]</option>
+                <option value="income" selected="@(Model.Kind == "income")">@Model.L["Kind_Income"]</option>
+                <option value="expense" selected="@(Model.Kind == "expense")">@Model.L["Kind_Expense"]</option>
+            </select>
+        </div>
+        <div>
+            <label for="status">@Model.L["Filter_Status"]</label>
+            <select id="status" name="status">
+                <option value="" selected="@(Model.Status is null)">@Model.L["Status_All"]</option>
+                @foreach (var status in Enum.GetValues<BankTransactionStatus>())
+                {
+                    <option value="@status" selected="@(Model.Status == status.ToString())">@Model.L[$"Status_{status}"]</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label for="q">@Model.L["Filter_Search"]</label>
+            <input id="q" name="q" type="search" value="@Model.Query" />
+        </div>
+        <button type="submit">@Model.L["Action_Filter"]</button>
+    </form>
+
+    @if (Model.Transactions.Count == 0)
+    {
+        <p>@Model.L["Movements_Empty"]</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>@Model.L["Column_BookingDate"]</th>
+                    <th>@Model.L["Column_ValueDate"]</th>
+                    <th>@Model.L["Column_Movement"]</th>
+                    <th>@Model.L["Column_Details"]</th>
+                    <th>@Model.L["Column_Amount"]</th>
+                    <th>@Model.L["Column_Balance"]</th>
+                    <th>@Model.L["Column_Status"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var transaction in Model.Transactions)
+                {
+                    <tr>
+                        <td>@transaction.BookingDate.ToString("d")</td>
+                        <td>@transaction.ValueDate.ToString("d")</td>
+                        <td>@transaction.Movement</td>
+                        <td>@transaction.Details</td>
+                        <td class="@(transaction.Amount < 0 ? "amount-negative" : null)">@(transaction.Amount.ToString("N2") + " €")</td>
+                        <td>@(transaction.Balance.HasValue ? transaction.Balance.Value.ToString("N2") + " €" : "—")</td>
+                        <td>@Model.L[$"Status_{transaction.Status}"]</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        @if (Model.PageCount > 1)
+        {
+            <p>@string.Format(Model.L["Paging_Page"], Model.PageNumber, Model.PageCount)</p>
+            <p>
+                @if (Model.PageNumber > 1)
+                {
+                    <a asp-page="/Banking/Index" asp-route-accountId="@Model.AccountId" asp-route-from="@Model.From" asp-route-to="@Model.To" asp-route-kind="@Model.Kind" asp-route-status="@Model.Status" asp-route-q="@Model.Query" asp-route-page="@(Model.PageNumber - 1)">@Model.L["Action_Previous"]</a>
+                }
+                @if (Model.PageNumber < Model.PageCount)
+                {
+                    <a asp-page="/Banking/Index" asp-route-accountId="@Model.AccountId" asp-route-from="@Model.From" asp-route-to="@Model.To" asp-route-kind="@Model.Kind" asp-route-status="@Model.Status" asp-route-q="@Model.Query" asp-route-page="@(Model.PageNumber + 1)">@Model.L["Action_Next"]</a>
+                }
+            </p>
+        }
+    }
+}
