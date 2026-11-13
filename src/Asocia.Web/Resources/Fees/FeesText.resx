@@ -430,6 +430,9 @@
   <data name="Details_Error_BankPayment" xml:space="preserve">
     <value>Este pago viene del banco: no se puede eliminar suelto. Deshaz la conciliación entera para quitarlo.</value>
   </data>
+  <data name="Details_Error_CashPayment" xml:space="preserve">
+    <value>Este pago es un apunte de caja: bórralo desde Contabilidad → Caja.</value>
+  </data>
   <data name="RecordPayment_Title" xml:space="preserve">
     <value>Registrar pago</value>
   </data>

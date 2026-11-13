@@ -175,6 +175,13 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
                 throw new BankPaymentRemovalException(payment.Id, payment.BankTransactionId.Value);
             }
 
+            // Los cobros en efectivo tienen su apunte de caja enlazado: se
+            // borran desde la caja (apunte y pago a la vez).
+            if (await db.CashEntries.AnyAsync(e => e.FeePaymentId == payment.Id, token))
+            {
+                throw new CashPaymentRemovalException(payment.Id);
+            }
+
             db.FeePayments.Remove(payment);
             await db.SaveChangesAsync(token);
             return true;
