@@ -297,4 +297,253 @@
   <data name="Rules_Deleted" xml:space="preserve">
     <value>Regla esborrada.</value>
   </data>
+  <data name="Nav_Cash" xml:space="preserve">
+    <value>Caixa</value>
+  </data>
+  <data name="Link_Cash" xml:space="preserve">
+    <value>Caixa</value>
+  </data>
+  <data name="Link_CashAccounts" xml:space="preserve">
+    <value>Caixes d'efectiu</value>
+  </data>
+  <data name="Kind_Transfer" xml:space="preserve">
+    <value>Traspàs</value>
+  </data>
+  <data name="CashAccounts_Title" xml:space="preserve">
+    <value>Caixes d'efectiu</value>
+  </data>
+  <data name="CashAccounts_Empty" xml:space="preserve">
+    <value>Encara no hi ha cap caixa d'efectiu. Crea la primera amb el seu saldo inicial.</value>
+  </data>
+  <data name="CashAccounts_Column_Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="CashAccounts_Column_OpeningBalance" xml:space="preserve">
+    <value>Saldo inicial</value>
+  </data>
+  <data name="CashAccounts_Column_OpeningDate" xml:space="preserve">
+    <value>Data inicial</value>
+  </data>
+  <data name="CashAccounts_Column_Balance" xml:space="preserve">
+    <value>Saldo actual</value>
+  </data>
+  <data name="CashAccounts_Column_Status" xml:space="preserve">
+    <value>Estat</value>
+  </data>
+  <data name="CashAccounts_Column_Actions" xml:space="preserve">
+    <value>Accions</value>
+  </data>
+  <data name="CashAccounts_Create_Title" xml:space="preserve">
+    <value>Nova caixa d'efectiu</value>
+  </data>
+  <data name="CashAccounts_Edit_Title" xml:space="preserve">
+    <value>Editar caixa d'efectiu</value>
+  </data>
+  <data name="CashAccounts_Form_Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="CashAccounts_Form_OpeningBalance" xml:space="preserve">
+    <value>Saldo inicial</value>
+  </data>
+  <data name="CashAccounts_Form_OpeningDate" xml:space="preserve">
+    <value>Data del saldo inicial</value>
+  </data>
+  <data name="CashAccounts_Form_IsActive" xml:space="preserve">
+    <value>Activa</value>
+  </data>
+  <data name="CashAccounts_Created" xml:space="preserve">
+    <value>Caixa creada.</value>
+  </data>
+  <data name="CashAccounts_Updated" xml:space="preserve">
+    <value>Caixa desada.</value>
+  </data>
+  <data name="CashAccounts_Toggled" xml:space="preserve">
+    <value>Caixa actualitzada.</value>
+  </data>
+  <data name="CashAccounts_Error_OpeningBalanceRequired" xml:space="preserve">
+    <value>El saldo inicial és obligatori.</value>
+  </data>
+  <data name="CashAccounts_Error_OpeningBalanceInvalid" xml:space="preserve">
+    <value>El saldo inicial no és un import vàlid.</value>
+  </data>
+  <data name="CashAccounts_Error_OpeningBalanceDecimals" xml:space="preserve">
+    <value>El saldo inicial pot tenir com a màxim dos decimals.</value>
+  </data>
+  <data name="CashAccounts_Error_OpeningDateRequired" xml:space="preserve">
+    <value>La data del saldo inicial és obligatòria.</value>
+  </data>
+  <data name="Cash_Title" xml:space="preserve">
+    <value>Caixa</value>
+  </data>
+  <data name="Cash_NoAccounts" xml:space="preserve">
+    <value>Encara no hi ha cap caixa d'efectiu.</value>
+  </data>
+  <data name="Cash_CurrentBalance" xml:space="preserve">
+    <value>Saldo actual</value>
+  </data>
+  <data name="Cash_NewEntry" xml:space="preserve">
+    <value>Nou apunt</value>
+  </data>
+  <data name="Cash_Form_Date" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Cash_Form_Description" xml:space="preserve">
+    <value>Descripció</value>
+  </data>
+  <data name="Cash_Form_Type" xml:space="preserve">
+    <value>Tipus</value>
+  </data>
+  <data name="Cash_Form_Amount" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Cash_Form_Category" xml:space="preserve">
+    <value>Categoria</value>
+  </data>
+  <data name="Cash_Form_NoCategory" xml:space="preserve">
+    <value>Sense categoria</value>
+  </data>
+  <data name="Cash_Type_In" xml:space="preserve">
+    <value>Entrada</value>
+  </data>
+  <data name="Cash_Type_Out" xml:space="preserve">
+    <value>Sortida</value>
+  </data>
+  <data name="Cash_Action_Add" xml:space="preserve">
+    <value>Afegir apunt</value>
+  </data>
+  <data name="Cash_Action_RecordFee" xml:space="preserve">
+    <value>Cobrament de quota en efectiu</value>
+  </data>
+  <data name="Cash_Fee_Search" xml:space="preserve">
+    <value>Cercar soci</value>
+  </data>
+  <data name="Cash_Fee_SearchPlaceholder" xml:space="preserve">
+    <value>Nom, àlies o número de soci</value>
+  </data>
+  <data name="Cash_Fee_NoMembers" xml:space="preserve">
+    <value>No s'ha trobat cap soci.</value>
+  </data>
+  <data name="Cash_Fee_NoMonthlyFee" xml:space="preserve">
+    <value>Aquest soci no té quota mensual assignada.</value>
+  </data>
+  <data name="Cash_Fee_Month" xml:space="preserve">
+    <value>Mes</value>
+  </data>
+  <data name="Cash_Fee_MonthPaid" xml:space="preserve">
+    <value>(pagat)</value>
+  </data>
+  <data name="Cash_Fee_Amount" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Cash_Fee_Date" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Cash_Fee_Record" xml:space="preserve">
+    <value>Registrar cobrament</value>
+  </data>
+  <data name="Cash_Fee_Recorded" xml:space="preserve">
+    <value>Cobrament registrat.</value>
+  </data>
+  <data name="Cash_Fee_Badge" xml:space="preserve">
+    <value>Cobrament de quota</value>
+  </data>
+  <data name="Cash_Fee_Error_MonthRequired" xml:space="preserve">
+    <value>Tria el mes de la quota.</value>
+  </data>
+  <data name="Cash_Fee_Error_Overpayment" xml:space="preserve">
+    <value>L'import supera el que queda pendent del mes.</value>
+  </data>
+  <data name="Cash_Filter_Account" xml:space="preserve">
+    <value>Caixa</value>
+  </data>
+  <data name="Cash_Filter_Month" xml:space="preserve">
+    <value>Mes</value>
+  </data>
+  <data name="Cash_Filter_AllMonths" xml:space="preserve">
+    <value>Tots</value>
+  </data>
+  <data name="Cash_Filter_Category" xml:space="preserve">
+    <value>Categoria</value>
+  </data>
+  <data name="Cash_Filter_AllCategories" xml:space="preserve">
+    <value>Totes</value>
+  </data>
+  <data name="Cash_Filter_More" xml:space="preserve">
+    <value>Més filtres</value>
+  </data>
+  <data name="Cash_Filter_From" xml:space="preserve">
+    <value>Des de</value>
+  </data>
+  <data name="Cash_Filter_To" xml:space="preserve">
+    <value>Fins a</value>
+  </data>
+  <data name="Cash_Filter_Clear" xml:space="preserve">
+    <value>Netejar</value>
+  </data>
+  <data name="Cash_Column_Date" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Cash_Column_Description" xml:space="preserve">
+    <value>Descripció</value>
+  </data>
+  <data name="Cash_Column_CategoryOrMember" xml:space="preserve">
+    <value>Categoria o soci</value>
+  </data>
+  <data name="Cash_Column_In" xml:space="preserve">
+    <value>Entrada</value>
+  </data>
+  <data name="Cash_Column_Out" xml:space="preserve">
+    <value>Sortida</value>
+  </data>
+  <data name="Cash_Column_Balance" xml:space="preserve">
+    <value>Saldo</value>
+  </data>
+  <data name="Cash_Column_Actions" xml:space="preserve">
+    <value>Accions</value>
+  </data>
+  <data name="Cash_Totals_Title" xml:space="preserve">
+    <value>Totals del filtre</value>
+  </data>
+  <data name="Cash_Totals_Incomes" xml:space="preserve">
+    <value>Entrades</value>
+  </data>
+  <data name="Cash_Totals_Expenses" xml:space="preserve">
+    <value>Sortides</value>
+  </data>
+  <data name="Cash_Totals_Net" xml:space="preserve">
+    <value>Net</value>
+  </data>
+  <data name="Cash_Empty" xml:space="preserve">
+    <value>No hi ha apunts amb aquests filtres.</value>
+  </data>
+  <data name="Cash_EntryCreated" xml:space="preserve">
+    <value>Apunt afegit.</value>
+  </data>
+  <data name="Cash_EntryUpdated" xml:space="preserve">
+    <value>Apunt desat.</value>
+  </data>
+  <data name="Cash_EntryDeleted" xml:space="preserve">
+    <value>Apunt esborrat.</value>
+  </data>
+  <data name="Cash_Edit_Title" xml:space="preserve">
+    <value>Editar apunt</value>
+  </data>
+  <data name="Cash_Edit_FeeLocked" xml:space="preserve">
+    <value>Aquest apunt és un cobrament de quota: per canviar l'import o la data, esborra'l (també s'esborrarà el pagament i el mes tornarà a estar pendent).</value>
+  </data>
+  <data name="Cash_Error_AmountInvalid" xml:space="preserve">
+    <value>L'import ha de ser un número més gran que zero.</value>
+  </data>
+  <data name="Cash_Error_DateRequired" xml:space="preserve">
+    <value>La data és obligatòria.</value>
+  </data>
+  <data name="Cash_Error_InvalidData" xml:space="preserve">
+    <value>No s'ha pogut desar: revisa la descripció i la categoria.</value>
+  </data>
+  <data name="Cash_Error_NotFound" xml:space="preserve">
+    <value>No s'ha trobat la caixa o l'apunt.</value>
+  </data>
+  <data name="Cash_Error_Unexpected" xml:space="preserve">
+    <value>No s'ha pogut desar l'apunt.</value>
+  </data>
 </root>

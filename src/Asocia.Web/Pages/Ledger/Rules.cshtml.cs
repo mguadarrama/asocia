@@ -44,8 +44,13 @@ public sealed class RulesModel(AsociaDbContext db, IStringLocalizer<LedgerText> 
         }
 
         // Una regla de gastos no puede apuntar a una categoria de ingresos
-        // (ni al reves): la categoria tiene que ser del tipo aprendido.
-        if (rule.Category is not null && category.Kind != rule.Category.Kind)
+        // (ni al reves): la categoria tiene que ser del tipo aprendido o de
+        // traspaso, que vale para los dos signos. Una regla de traspaso
+        // puede pasar a gasto o a ingreso.
+        if (rule.Category is not null
+            && rule.Category.Kind != LedgerCategoryKind.Transfer
+            && category.Kind != rule.Category.Kind
+            && category.Kind != LedgerCategoryKind.Transfer)
         {
             ErrorMessage = L["Classify_Error_KindMismatch"];
             return RedirectToPage("/Ledger/Rules");
@@ -97,7 +102,11 @@ public sealed class RulesModel(AsociaDbContext db, IStringLocalizer<LedgerText> 
                 rule,
                 rule.Category is null
                     ? []
-                    : categories.Where(c => c.Kind == rule.Category.Kind).ToList()))
+                    : categories
+                        .Where(c => rule.Category.Kind == LedgerCategoryKind.Transfer
+                            || c.Kind == rule.Category.Kind
+                            || c.Kind == LedgerCategoryKind.Transfer)
+                        .ToList()))
             .ToList();
     }
 

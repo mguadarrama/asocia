@@ -42,6 +42,10 @@ public class AsociaDbContext(DbContextOptions<AsociaDbContext> options) : DbCont
 
     public DbSet<CategoryRule> CategoryRules => Set<CategoryRule>();
 
+    public DbSet<CashAccount> CashAccounts => Set<CashAccount>();
+
+    public DbSet<CashEntry> CashEntries => Set<CashEntry>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder.Properties<decimal>().HaveConversion<MoneyCentsConverter>();
