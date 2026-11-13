@@ -12,6 +12,10 @@ datos-reales/
 # Datos locales de desarrollo
 .data/
 
+# Resultados de tests (.trx) y trazas de Playwright: los genera cada
+# ejecución y el CI los sube como artifacts, no van al repo.
+TestResults/
+
 # Secretos
 .env
 *.env

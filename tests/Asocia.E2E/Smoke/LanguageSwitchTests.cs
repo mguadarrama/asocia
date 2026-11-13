@@ -48,6 +48,9 @@ public sealed class LanguageSwitchTests(ITestOutputHelper output) : IAsyncLifeti
     public async Task SwitchingLanguage_ChangesText_AndPersistsOnReload()
     {
         var page = await _browser!.NewPageAsync();
+        await using var trace = await PlaywrightTrace.StartAsync(
+            page.Context,
+            nameof(SwitchingLanguage_ChangesText_AndPersistsOnReload));
         await page.GotoAsync(_baseUrl);
 
         await page
@@ -65,5 +68,7 @@ public sealed class LanguageSwitchTests(ITestOutputHelper output) : IAsyncLifeti
         await page
             .GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Et donem la benvinguda a Asocia" })
             .WaitForAsync();
+
+        trace.MarkPassed();
     }
 }
