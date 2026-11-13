@@ -3,13 +3,149 @@ using Asocia.Core.Auth;
 using Asocia.Core.Email;
 using Asocia.Core.Members;
 using Asocia.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Asocia.Tests.Auth;
 
 public sealed class MagicLinkTests
 {
+    // Sonda solo para tests: devuelve el esquema que ve la app.
+    private sealed class SchemeProbeFilter : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            next(app);
+            app.UseEndpoints(endpoints =>
+                endpoints.MapGet(
+                    "/__test/scheme",
+                    (HttpContext context) => Results.Text(
+                        context.Request.IsHttps.ToString(),
+                        "text/plain")));
+        };
+    }
+
+    private static Dictionary<string, string?> BehindProxySettings()
+    {
+        var settings = AuthFixture.Settings();
+        settings["Asocia:BehindProxy"] = "true";
+        return settings;
+    }
+
+    // Las factorias de test arrancan en Development: la cookie se emite
+    // segun el esquema de la peticion y el login por HTTP funciona.
+    [Fact]
+    public void DefaultTestEnvironment_IsDevelopment()
+    {
+        using var fixture = new AuthFixture();
+
+        var env = fixture.Services.GetRequiredService<IHostEnvironment>();
+
+        Assert.Equal(Environments.Development, env.EnvironmentName);
+    }
+
+    // Revisión [ALTA]: con entorno Production la cookie lleva Secure.
+    [Fact]
+    public async Task ProductionCookie_IsSecure()
+    {
+        using var fixture = new AuthFixture(AuthFixture.Settings(), environment: "Production");
+        var member = await AuthFixture.AddMemberAsync(fixture.Services, "segura@example.org");
+
+        var raw = await RequestLinkAsync(fixture, member.Email!);
+        var login = await ConsumeAsync(fixture, raw);
+
+        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        var setCookie = login.Headers.GetValues("Set-Cookie")
+            .FirstOrDefault(v => v.Contains("Asocia.Auth=", StringComparison.Ordinal));
+        Assert.NotNull(setCookie);
+        Assert.Contains("secure", setCookie, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Revisión [ALTA]: con BehindProxy, dos IP (X-Forwarded-For) tienen
+    // cuotas separadas. Sin token antiforgery: aceptada = 400, limitada =
+    // 302 a /Auth/Login?sent=1.
+    [Fact]
+    public async Task RateLimit_IsPerForwardedIp()
+    {
+        using var fixture = new AuthFixture(BehindProxySettings());
+
+        static HttpRequestMessage LoginAs(string ip)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, "/Auth/Login")
+            {
+                Content = new FormUrlEncodedContent(new Dictionary<string, string>()),
+            };
+            request.Headers.Add("X-Forwarded-For", ip);
+            return request;
+        }
+
+        for (var i = 0; i < 10; i++)
+        {
+            var accepted = await fixture.Client.SendAsync(LoginAs("10.0.0.1"));
+            Assert.Equal(HttpStatusCode.BadRequest, accepted.StatusCode);
+        }
+
+        var limited = await fixture.Client.SendAsync(LoginAs("10.0.0.1"));
+        Assert.Equal(HttpStatusCode.Redirect, limited.StatusCode);
+        Assert.Contains("sent=1", limited.Headers.Location?.ToString() ?? "", StringComparison.Ordinal);
+
+        var other = await fixture.Client.SendAsync(LoginAs("10.0.0.2"));
+        Assert.Equal(HttpStatusCode.BadRequest, other.StatusCode);
+    }
+
+    // Revisión [ALTA]: con X-Forwarded-Proto: https la app ve HTTPS.
+    [Fact]
+    public async Task ForwardedProto_UpdatesScheme()
+    {
+        using var fixture = new AuthFixture(
+            BehindProxySettings(),
+            configure: services => services.AddSingleton<IStartupFilter, SchemeProbeFilter>());
+
+        var forwarded = new HttpRequestMessage(HttpMethod.Get, "/__test/scheme");
+        forwarded.Headers.Add("X-Forwarded-Proto", "https");
+        var https = await fixture.Client.SendAsync(forwarded);
+        Assert.Equal("True", await https.Content.ReadAsStringAsync());
+
+        var direct = await fixture.Client.GetAsync("/__test/scheme");
+        Assert.Equal("False", await direct.Content.ReadAsStringAsync());
+    }
+
+    // Revisión [MEDIA]: dos consumos con lectura previa al primero solo
+    // dejan entrar al primero. El segundo ambito lee el token (valido) con
+    // su propio DbContext antes de que el primero consuma, asi que su
+    // prechequeo pasa con datos obsoletos y solo el UPDATE atomico lo para.
+    [Fact]
+    public async Task ConcurrentConsume_OnlyFirstSucceeds()
+    {
+        using var fixture = new AuthFixture(AuthFixture.Settings());
+        var member = await AuthFixture.AddMemberAsync(fixture.Services, "carrera@example.org");
+        var raw = await RequestLinkAsync(fixture, member.Email!);
+
+        MagicLinkValidationResult first;
+        MagicLinkValidationResult second;
+        using (var scope1 = fixture.Services.CreateScope())
+        using (var scope2 = fixture.Services.CreateScope())
+        {
+            var service1 = scope1.ServiceProvider.GetRequiredService<IMagicLinkService>();
+            var service2 = scope2.ServiceProvider.GetRequiredService<IMagicLinkService>();
+
+            var stale = await service2.ValidateAsync(raw);
+            Assert.True(stale.IsValid);
+
+            first = await service1.ConsumeAsync(raw);
+            second = await service2.ConsumeAsync(raw);
+        }
+
+        Assert.True(first.IsValid);
+        Assert.False(second.IsValid);
+        Assert.Equal(MagicLinkFailure.Used, second.Failure);
+    }
+
     // Criterio 2: un email desconocido muestra el mismo mensaje y no encola nada.
     [Fact]
     public async Task UnknownEmail_ShowsSameMessage_AndEnqueuesNothing()

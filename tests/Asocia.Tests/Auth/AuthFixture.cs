@@ -3,6 +3,7 @@ using Asocia.Core.Members;
 using Asocia.Infrastructure.Email;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Tests.Support;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -25,11 +26,19 @@ internal sealed class AuthFixture : IDisposable
 
     internal IServiceProvider Services => _factory.Services;
 
-    internal AuthFixture(IDictionary<string, string?>? settings = null)
+    internal AuthFixture(
+        IDictionary<string, string?>? settings = null,
+        string? environment = null,
+        Action<IServiceCollection>? configure = null)
     {
         _inner = new AsociaWebFactory(_data.Path) { UseRealAuthentication = true };
         _factory = _inner.WithWebHostBuilder(builder =>
         {
+            if (environment is not null)
+            {
+                builder.UseEnvironment(environment);
+            }
+
             foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
             {
                 builder.UseSetting(key, value);
@@ -42,6 +51,8 @@ internal sealed class AuthFixture : IDisposable
                 {
                     services.Remove(hosted);
                 }
+
+                configure?.Invoke(services);
             });
         });
         Client = _factory.CreateClient(

@@ -86,8 +86,22 @@ public sealed class MagicLinkService(
             return result;
         }
 
-        row.UsedAtUtc = time.GetUtcNow().UtcDateTime;
-        await db.SaveChangesAsync(ct);
+        // Consumo atomico: el UPDATE condicional solo marca una fila si
+        // UsedAtUtc sigue a null. Dos POST simultaneos serializan en el
+        // escritor de SQLite y solo uno ve 1 fila afectada: el otro recibe
+        // Used aunque su lectura previa viera el token libre.
+        var now = time.GetUtcNow().UtcDateTime;
+        var claimed = await db.MagicLinkTokens
+            .Where(t => t.Id == row.Id && t.UsedAtUtc == null)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(t => t.UsedAtUtc, now),
+                ct);
+        if (claimed != 1)
+        {
+            return new MagicLinkValidationResult(false, null, MagicLinkFailure.Used);
+        }
+
+        row.UsedAtUtc = now;
         return new MagicLinkValidationResult(true, row.Member, null);
     }
 

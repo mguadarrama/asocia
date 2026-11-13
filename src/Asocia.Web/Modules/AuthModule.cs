@@ -14,6 +14,10 @@ public static class AuthModule
     // contado en la base de datos) lo aplica MagicLinkService.
     public const string MagicLinkPolicy = "magic-link";
 
+    // Nombre del entorno de tests, para emitir la cookie sin Secure
+    // (igual que en desarrollo).
+    private const string TestingEnvironment = "Testing";
+
     public static IServiceCollection AddAuth(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<AuthOptions>(configuration.GetSection(AuthOptions.SectionName));
@@ -24,14 +28,18 @@ public static class AuthModule
         services.AddHostedService<ExpiredTokenCleanupService>();
 
         // La cookie Asocia.Auth se declara en PlatformModule (no se toca):
-        // aqui solo se anade lo que necesita este modulo. SameAsRequest
-        // porque en desarrollo y en tests la app va por HTTP y en
-        // produccion Caddy termina el HTTPS.
+        // aqui solo se anade lo que necesita este modulo. En produccion
+        // Caddy termina el HTTPS y la app recibe HTTP: la cookie siempre
+        // lleva Secure. Solo en desarrollo y en tests (HTTP directo) se
+        // emite segun el esquema de la peticion.
         services
             .AddOptions<CookieAuthenticationOptions>(AuthSchemes.Cookie)
-            .PostConfigure(options =>
+            .PostConfigure<IHostEnvironment>((options, env) =>
             {
-                options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                options.Cookie.SecurePolicy =
+                    env.IsDevelopment() || env.IsEnvironment(TestingEnvironment)
+                        ? CookieSecurePolicy.SameAsRequest
+                        : CookieSecurePolicy.Always;
                 options.Events ??= new CookieAuthenticationEvents();
                 options.Events.OnValidatePrincipal = context =>
                 {
