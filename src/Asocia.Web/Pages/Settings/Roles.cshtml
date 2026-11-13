@@ -1,0 +1,34 @@
+@page
+@model Asocia.Web.Pages.Settings.RolesModel
+@{
+    ViewData["Title"] = Model.L["Roles_Title"];
+}
+<h1>@Model.L["Roles_Title"]</h1>
+@if (Model.Saved)
+{
+    <p class="success" role="status">@Model.L["Roles_Saved"]</p>
+}
+<form method="get" role="search">
+    <label for="q">@Model.L["Roles_Search_Label"]</label>
+    <input type="search" id="q" name="q" value="@Model.Q" placeholder="@Model.L["Roles_Search_Placeholder"]" />
+    <button type="submit">@Model.L["Roles_Search_Button"]</button>
+</form>
+<div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+@if (Model.Members.Count == 0)
+{
+    <p>@(string.IsNullOrWhiteSpace(Model.Q) ? Model.L["Roles_NoRoleHolders"] : Model.L["Roles_NoResults"])</p>
+}
+@foreach (var row in Model.Members)
+{
+    <form method="post" class="member-roles">
+        <input type="hidden" name="MemberId" value="@row.MemberId" />
+        <span class="member-number">@Model.L["Roles_Number"]: @row.MemberNumber</span>
+        <span class="member-name">@row.FullName</span>
+        <span class="member-email">@row.Email</span>
+        <label><input type="checkbox" name="SelectedRoles" value="Treasurer" checked="@(row.Treasurer ? "checked" : null)" /> @Model.L["Roles_Role_Treasurer"]</label>
+        <label><input type="checkbox" name="SelectedRoles" value="Secretary" checked="@(row.Secretary ? "checked" : null)" /> @Model.L["Roles_Role_Secretary"]</label>
+        <label><input type="checkbox" name="SelectedRoles" value="President" checked="@(row.President ? "checked" : null)" /> @Model.L["Roles_Role_President"]</label>
+        <label><input type="checkbox" name="SelectedRoles" value="Admin" checked="@(row.Admin ? "checked" : null)" /> @Model.L["Roles_Role_Admin"]</label>
+        <button type="submit">@Model.L["Roles_Save"]</button>
+    </form>
+}

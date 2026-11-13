@@ -24,6 +24,7 @@
 <body>
     <header class="site-header">
         <a class="brand" asp-page="/Index">@L["App_Name"]</a>
+        @await Component.InvokeAsync("AssociationBrand")
         <nav>
             <a asp-page="/Index">@L["Nav_Home"]</a>
             @foreach (var item in MenuItems.OrderBy(i => i.Order))
