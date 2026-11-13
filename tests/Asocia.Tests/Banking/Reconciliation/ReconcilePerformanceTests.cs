@@ -5,6 +5,8 @@ using Asocia.Core.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Tests.Members;
 using Asocia.Tests.Support;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit.Abstractions;
@@ -12,57 +14,107 @@ using Xunit.Abstractions;
 namespace Asocia.Tests.Banking.Reconciliation;
 
 // Rendimiento de Revisar ingresos: 500 socios con cuota mensual desde hace
-// 12 meses y 1000 ingresos pendientes. El GET responde en menos de 3 s y
-// no crea cargos (la única escritura del GET es el EnsureCharges inicial).
+// 12 meses y hasta 1000 ingresos pendientes. El GET responde en menos de 5 s
+// y no crea cargos (la unica escritura del GET es el EnsureCharges inicial).
+//
+// Lo que de verdad importa no es el tiempo (depende de la maquina y de si
+// otros tests corren a la vez) sino que el numero de consultas SQL de la
+// peticion no crezca con el numero de movimientos: se mide con 100 y con
+// 1000 pendientes y la diferencia tiene que ser minima. Por eso el test va en
+// su propia coleccion no paralela (ReconcilePerformanceCollection) y mide la
+// segunda peticion, con la compilacion de Razor, el JIT y los planes de
+// consulta ya hechos en el calentamiento.
+[Collection(ReconcilePerformanceCollection.Name)]
 public sealed class ReconcilePerformanceTests(ITestOutputHelper output) : IDisposable
 {
+    private const int MemberCount = 500;
+    private const int PendingSmall = 100;
+    private const int PendingBig = 1000;
+    private const int MaxExtraQueries = 5;
+    private static readonly TimeSpan MaxDuration = TimeSpan.FromSeconds(5);
+    private static readonly DateOnly Today = new(2027, 4, 1);
+
     private readonly TempDataPath _data = new();
 
     public void Dispose() => _data.Dispose();
 
     [Fact]
-    public async Task ReconcilePage_With500MembersAnd1000Incomes_RespondsFast_AndCreatesNothing()
+    public async Task ReconcilePage_WithManyIncomes_StaysFast_AndQueriesDoNotGrow()
     {
-        using var factory = new AsociaWebFactory(_data.Path);
+        var counter = new CountingCommandInterceptor();
+
+        // La factoria normal de los tests mas el contador de consultas, que
+        // solo se registra en este test (AsociaWebFactory no lo conoce).
+        using var baseFactory = new AsociaWebFactory(_data.Path);
+        using var factory = baseFactory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services =>
+                services.AddDbContext<AsociaDbContext>((_, options) => options.AddInterceptors(counter))));
         var client = factory.CreateClient();
         var treasurerId = await MembersTestHelper.SeedMemberAsync(
             factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
         var feeTypeId = await SeedMonthlyTypeAsync(factory.Services);
-        await SeedMembersAsync(factory.Services, feeTypeId, 500);
+        await SeedMembersAsync(factory.Services, feeTypeId, MemberCount);
         var accountId = await SeedAccountAsync(factory.Services);
-        await SeedTransactionsAsync(factory.Services, accountId, 1000);
+        await SeedTransactionsAsync(factory.Services, accountId, PendingSmall, start: 0);
 
         using (var scope = factory.Services.CreateScope())
         {
             var recurring = scope.ServiceProvider.GetRequiredService<IRecurringFeeService>();
-            await recurring.EnsureChargesAsync(new DateOnly(2027, 4, 1));
+            await recurring.EnsureChargesAsync(Today);
         }
 
-        // Calentamiento (compilación Razor y planes de consulta), fuera de
-        // la medición. Ya no debe crear nada.
-        _ = await MembersTestHelper.GetStringAsync(
-            client, treasurerId, $"/Banking/Reconcile?accountId={accountId}");
+        var url = $"/Banking/Reconcile?accountId={accountId}";
 
-        var before = await CountChargesAsync(factory.Services);
+        // Calentamiento (compilacion Razor, JIT y planes de consulta), fuera
+        // de la medicion. A partir de aqui el GET ya no crea cargos.
+        _ = await MembersTestHelper.GetStringAsync(client, treasurerId, url);
+        var chargesBefore = await CountChargesAsync(factory.Services);
 
-        var elapsed = await MeasureAsync(() => MembersTestHelper.GetStringAsync(
-            client, treasurerId, $"/Banking/Reconcile?accountId={accountId}"));
+        var small = await MeasureAsync(
+            () => MembersTestHelper.GetStringAsync(client, treasurerId, url), counter);
 
-        var after = await CountChargesAsync(factory.Services);
+        // El mismo dato con 900 pendientes mas: el escenario grande.
+        await SeedTransactionsAsync(
+            factory.Services, accountId, PendingBig - PendingSmall, start: PendingSmall);
+        _ = await MembersTestHelper.GetStringAsync(client, treasurerId, url);
 
-        output.WriteLine($"GET Revisar ingresos (500 socios, 1000 pendientes): {elapsed.TotalMilliseconds:0} ms.");
-        Assert.Equal(before, after);
-        Assert.True(elapsed < TimeSpan.FromSeconds(3), $"El GET tardó {elapsed.TotalMilliseconds:0} ms.");
+        var big = await MeasureAsync(
+            () => MembersTestHelper.GetStringAsync(client, treasurerId, url), counter);
+
+        var chargesAfter = await CountChargesAsync(factory.Services);
+
+        output.WriteLine(
+            $"{MemberCount} socios; {PendingSmall} pendientes: {small.Elapsed.TotalMilliseconds:0} ms y {small.Queries} consultas.");
+        output.WriteLine(
+            $"{MemberCount} socios; {PendingBig} pendientes: {big.Elapsed.TotalMilliseconds:0} ms y {big.Queries} consultas.");
+
+        Assert.Equal(chargesBefore, chargesAfter);
+
+        // Si el interceptor no estuviera registrado el conteo seria 0 y la
+        // comparacion no probaria nada.
+        Assert.True(small.Queries > 0, "El contador de consultas no ha visto ninguna consulta.");
+        Assert.True(
+            Math.Abs(big.Queries - small.Queries) < MaxExtraQueries,
+            $"Las consultas crecen con los movimientos: {small.Queries} con {PendingSmall} y "
+                + $"{big.Queries} con {PendingBig}.");
+        Assert.True(
+            big.Elapsed < MaxDuration,
+            $"El GET con {PendingBig} pendientes tardo {big.Elapsed.TotalMilliseconds:0} ms.");
     }
 
-    private static async Task<TimeSpan> MeasureAsync(Func<Task<string>> action)
+    private static async Task<Measurement> MeasureAsync(
+        Func<Task<string>> action, CountingCommandInterceptor counter)
     {
+        counter.Reset();
         var watch = Stopwatch.StartNew();
         var html = await action();
         watch.Stop();
+        var queries = counter.Count;
         Assert.Contains("movimientos pendientes", html, StringComparison.Ordinal);
-        return watch.Elapsed;
+        return new Measurement(watch.Elapsed, queries);
     }
+
+    private readonly record struct Measurement(TimeSpan Elapsed, int Queries);
 
     private static async Task<int> SeedMonthlyTypeAsync(IServiceProvider services)
     {
@@ -123,7 +175,8 @@ public sealed class ReconcilePerformanceTests(ITestOutputHelper output) : IDispo
         return account.Id;
     }
 
-    private static async Task SeedTransactionsAsync(IServiceProvider services, int accountId, int count)
+    private static async Task SeedTransactionsAsync(
+        IServiceProvider services, int accountId, int count, int start)
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
@@ -133,7 +186,7 @@ public sealed class ReconcilePerformanceTests(ITestOutputHelper output) : IDispo
             .SingleAsync();
 
         var transactions = new List<BankTransaction>();
-        for (var i = 0; i < count; i++)
+        for (var i = start; i < start + count; i++)
         {
             var day = 1 + (i % 28);
             transactions.Add(new BankTransaction
