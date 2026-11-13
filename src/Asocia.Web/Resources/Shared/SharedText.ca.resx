@@ -106,4 +106,7 @@
   <data name="Home_Card_Cash" xml:space="preserve">
     <value>Caixa: {0}</value>
   </data>
+  <data name="Home_Card_Statement" xml:space="preserve">
+    <value>Estat de comptes</value>
+  </data>
 </root>

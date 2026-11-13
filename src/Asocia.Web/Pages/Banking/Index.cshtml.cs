@@ -1,11 +1,10 @@
 using System.Globalization;
 using Asocia.Core.Banking;
-using Asocia.Core.Fees;
 using Asocia.Core.Ledger;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Infrastructure.Web;
-using Asocia.Web.Pages.Fees;
+using Asocia.Web.Pages.Ledger;
 using Asocia.Web.Resources.Banking;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -179,24 +178,8 @@ public sealed class IndexModel(AsociaDbContext db, IStringLocalizer<BankingText>
     {
         var ids = transactions.Select(t => t.Id).ToList();
 
-        var payments = await (
-            from payment in db.FeePayments.AsNoTracking()
-            join charge in db.FeeCharges.AsNoTracking() on payment.FeeChargeId equals charge.Id
-            join member in db.Members.AsNoTracking() on charge.MemberId equals member.Id
-            where payment.BankTransactionId != null && ids.Contains(payment.BankTransactionId.Value)
-            orderby payment.Id
-            select new PaymentRow(
-                payment.BankTransactionId!.Value,
-                charge.MemberId,
-                member.Alias,
-                member.FirstName,
-                member.LastName,
-                charge.Concept))
-            .ToListAsync(cancellationToken);
-
-        var paymentsByTransaction = payments
-            .GroupBy(p => p.TransactionId)
-            .ToDictionary(g => g.Key, g => g.ToList());
+        var paymentsByTransaction = await MovementAssignment.LoadPaymentsAsync(
+            db, ids, cancellationToken);
 
         var categoryIds = transactions
             .Where(t => t.CategoryId.HasValue)
@@ -223,7 +206,7 @@ public sealed class IndexModel(AsociaDbContext db, IStringLocalizer<BankingText>
                         first.MemberId,
                         first.Alias,
                         $"{first.FirstName} {first.LastName}".Trim());
-                    coverage = CoverageLabel(
+                    coverage = MovementAssignment.CoverageLabel(
                         transactionPayments.Select(p => p.Concept).ToList(), culture);
                 }
 
@@ -238,37 +221,6 @@ public sealed class IndexModel(AsociaDbContext db, IStringLocalizer<BankingText>
             .ToList();
     }
 
-    // «marzo y abril 2026» cuando todo son meses; si no, los conceptos tal
-    // como los enseña el resto de la app.
-    private static string? CoverageLabel(IReadOnlyList<string> concepts, CultureInfo culture)
-    {
-        var clean = concepts
-            .Where(c => !string.IsNullOrWhiteSpace(c))
-            .Distinct()
-            .ToList();
-        if (clean.Count == 0)
-        {
-            return null;
-        }
-
-        var months = new List<DateOnly>();
-        foreach (var concept in clean)
-        {
-            if (RecurringFeeCalendar.TryParseConcept(concept, out var month))
-            {
-                months.Add(month);
-            }
-        }
-
-        if (months.Count == clean.Count)
-        {
-            return MonthlyFeeLabel.JoinMonths(
-                months.Distinct().OrderBy(m => m).ToList(), culture);
-        }
-
-        return string.Join(", ", clean.Select(c => MonthlyFeeLabel.ForCharge(c, culture)));
-    }
-
     public sealed record AssignedMember(int MemberId, string? Alias, string FullName);
 
     public sealed record MovementRow(
@@ -276,12 +228,4 @@ public sealed class IndexModel(AsociaDbContext db, IStringLocalizer<BankingText>
         AssignedMember? Member,
         string? Coverage,
         LedgerCategory? Category);
-
-    private sealed record PaymentRow(
-        int TransactionId,
-        int MemberId,
-        string? Alias,
-        string FirstName,
-        string LastName,
-        string Concept);
 }

@@ -69,6 +69,21 @@ public sealed class DetailsModel(
             Row = ChargePresentation.ToRow(charge, today);
             return Page();
         }
+        catch (CashPaymentRemovalException)
+        {
+            // Es un apunte de caja: se borra desde Contabilidad → Caja, que
+            // quita el apunte y el pago juntos.
+            ModelState.AddModelError(string.Empty, localizer["Details_Error_CashPayment"]);
+            var charge = await LoadAsync(id, ct);
+            if (charge is null)
+            {
+                return NotFound();
+            }
+
+            var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+            Row = ChargePresentation.ToRow(charge, today);
+            return Page();
+        }
 
         return RedirectToPage("Details", new { id });
     }

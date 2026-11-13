@@ -390,6 +390,76 @@ public sealed class FeeChargePagesTests : IDisposable
         Assert.Equal(1, await db.FeePayments.CountAsync());
     }
 
+    // Un pago cobrado en efectivo se borra desde la caja: la ficha de la
+    // cuota lo rechaza con el texto traducido (sin 500) y no borra nada.
+    [Fact]
+    public async Task Details_CashPayment_ShowsTranslatedError_AndKeepsPayment()
+    {
+        using var factory = CreateFactory();
+        var client = NoRedirectClient(factory);
+        var treasurerId = await SeedTreasurerAsync(factory);
+        var feeTypeId = await SeedAnnualAsync(factory.Services);
+        var memberId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "efectivo@example.org", number: 22,
+            joinedOn: new DateOnly(2026, 12, 1));
+        await GenerateViaPostAsync(client, treasurerId, feeTypeId);
+
+        var chargeId = await MemberChargeIdAsync(factory.Services, memberId);
+        int paymentId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var payment = new FeePayment
+            {
+                FeeChargeId = chargeId,
+                Amount = 60,
+                PaidOn = new DateOnly(2027, 2, 15),
+                Method = PaymentMethod.Cash,
+                RecordedAtUtc = new DateTime(2027, 4, 1, 12, 0, 0, DateTimeKind.Utc),
+            };
+            db.FeePayments.Add(payment);
+            await db.SaveChangesAsync();
+
+            var cashAccount = new Asocia.Core.Ledger.CashAccount
+            {
+                Name = "Caja",
+                OpeningBalance = 0,
+                OpeningDate = new DateOnly(2027, 1, 1),
+            };
+            db.CashAccounts.Add(cashAccount);
+            await db.SaveChangesAsync();
+            db.CashEntries.Add(new Asocia.Core.Ledger.CashEntry
+            {
+                CashAccountId = cashAccount.Id,
+                Date = new DateOnly(2027, 2, 15),
+                Description = "Cuota anual 2027",
+                Amount = 60,
+                FeePaymentId = payment.Id,
+                CreatedAtUtc = new DateTime(2027, 4, 1, 12, 0, 0, DateTimeKind.Utc),
+            });
+            await db.SaveChangesAsync();
+            paymentId = payment.Id;
+        }
+
+        var remove = await ChargesTestHelper.PostFormAsync(
+            client,
+            treasurerId,
+            $"/Fees/Charges/Details?id={chargeId}&handler=RemovePayment",
+            new Dictionary<string, string?> { ["paymentId"] = paymentId.ToString() },
+            getUrl: $"/Fees/Charges/Details?id={chargeId}");
+
+        Assert.Equal(HttpStatusCode.OK, remove.StatusCode);
+        Assert.Contains(
+            "Este pago es un apunte de caja: bórralo desde Contabilidad → Caja.",
+            await ChargesTestHelper.ReadHtmlAsync(remove),
+            StringComparison.Ordinal);
+
+        using var check = factory.Services.CreateScope();
+        var checkDb = check.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        Assert.Equal(1, await checkDb.FeePayments.CountAsync());
+        Assert.Equal(1, await checkDb.CashEntries.CountAsync());
+    }
+
     // Punto 3 de la revisión: deshacer desde la ficha quita todos los pagos
     // del movimiento (aunque se repartieran entre varias deudas) y lo deja
     // sin revisar.

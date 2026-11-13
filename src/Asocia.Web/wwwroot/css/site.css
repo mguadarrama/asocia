@@ -904,3 +904,176 @@ dd {
     content-visibility: visible;
   }
 }
+
+/* Estado de cuentas: cabecera del informe, tarjetas de saldos, resumen
+   mensual, totales por categoria y detalle por mes. */
+
+.report-header {
+  margin-bottom: var(--space-3);
+}
+
+.report-header h1 {
+  margin-bottom: var(--space-1);
+}
+
+.report-header__association {
+  margin: 0;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.report-header__period {
+  margin: 0;
+  color: var(--muted);
+}
+
+.report-warnings {
+  margin-bottom: var(--space-3);
+}
+
+.report-warnings ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-4);
+}
+
+.statement-balances,
+.statement-categories {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.statement-balances .card,
+.statement-categories .card {
+  margin-bottom: 0;
+}
+
+.statement-balances h2,
+.statement-categories h2 {
+  margin-top: 0;
+}
+
+.statement-total {
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.statement-transfers {
+  margin-bottom: var(--space-4);
+}
+
+.statement-month h3 {
+  margin-bottom: var(--space-2);
+}
+
+.statement-month__details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.statement-month h4 {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: 1rem;
+}
+
+.report-footer {
+  display: none;
+}
+
+.filters__actions {
+  flex-wrap: wrap;
+}
+
+/* Impresion: A4, sin cabecera ni filtros, cada mes empieza en una pagina y
+   el detalle de cada mes siempre abierto. */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm 12mm;
+  }
+
+  body {
+    font-size: 10pt;
+    background: #fff;
+  }
+
+  .site-header,
+  .site-footer,
+  .skip-link,
+  .no-print,
+  .filters,
+  button {
+    display: none !important;
+  }
+
+  .content {
+    max-width: none;
+    padding: 0;
+  }
+
+  .card {
+    box-shadow: none;
+    border: 1px solid #999;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .table-scroll {
+    overflow: visible;
+  }
+
+  table {
+    font-size: 9pt;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .report-header {
+    border-bottom: 1mm solid #333;
+    padding-bottom: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+
+  .statement-month {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  .statement-details .statement-month:first-child {
+    break-before: auto;
+    page-break-before: auto;
+  }
+
+  .statement-month__details > summary {
+    display: none;
+  }
+
+  .statement-month__details::details-content {
+    content-visibility: visible;
+    display: block;
+  }
+
+  .statement-month__details > *:not(summary) {
+    display: block;
+  }
+
+  .report-footer {
+    display: block;
+    margin-top: var(--space-4);
+    padding-top: var(--space-2);
+    border-top: 1px solid #999;
+    font-size: 9pt;
+    color: var(--muted);
+  }
+}

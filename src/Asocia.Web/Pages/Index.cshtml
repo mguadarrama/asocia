@@ -6,13 +6,17 @@
 <h1>@Model.Localizer["Welcome_Title"]</h1>
 <p>@Model.Localizer["Welcome_Body"]</p>
 
-@if (Model.IsTreasurer)
+@if (Model.IsBoard)
 {
     <nav class="home-cards" aria-label="@Model.Localizer["Welcome_Title"]">
-        <a class="card" asp-page="/Banking/Import">@Model.Localizer["Home_Card_Import"]</a>
-        <a class="card" asp-page="/Banking/Reconcile">@string.Format(Model.Localizer["Home_Card_Reconcile"], Model.PendingCount)</a>
-        <a class="card" asp-page="/Fees/Charges/Index">@Model.Localizer["Home_Card_Debts"]</a>
-        <a class="card" asp-page="/Ledger/Classify">@string.Format(Model.Localizer["Home_Card_Classify"], Model.ClassifyPendingCount)</a>
-        <a class="card" asp-page="/Ledger/Cash/Index">@string.Format(Model.Localizer["Home_Card_Cash"], Model.CashBalance)</a>
+        @if (Model.IsTreasurer)
+        {
+            <a class="card" asp-page="/Banking/Import">@Model.Localizer["Home_Card_Import"]</a>
+            <a class="card" asp-page="/Banking/Reconcile">@string.Format(Model.Localizer["Home_Card_Reconcile"], Model.PendingCount)</a>
+            <a class="card" asp-page="/Fees/Charges/Index">@Model.Localizer["Home_Card_Debts"]</a>
+            <a class="card" asp-page="/Ledger/Classify">@string.Format(Model.Localizer["Home_Card_Classify"], Model.ClassifyPendingCount)</a>
+            <a class="card" asp-page="/Ledger/Cash/Index">@string.Format(Model.Localizer["Home_Card_Cash"], Model.CashBalance)</a>
+        }
+        <a class="card" asp-page="/Ledger/Statement">@Model.Localizer["Home_Card_Statement"]</a>
     </nav>
 }

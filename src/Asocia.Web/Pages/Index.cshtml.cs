@@ -22,6 +22,8 @@ public sealed class IndexModel(
 
     public bool IsTreasurer { get; private set; }
 
+    public bool IsBoard { get; private set; }
+
     public int PendingCount { get; private set; }
 
     public int ClassifyPendingCount { get; private set; }
@@ -30,6 +32,7 @@ public sealed class IndexModel(
 
     public async Task OnGetAsync(CancellationToken ct)
     {
+        IsBoard = (await authorization.AuthorizeAsync(User, Policies.Board)).Succeeded;
         IsTreasurer = (await authorization.AuthorizeAsync(User, Policies.Treasury)).Succeeded;
         if (!IsTreasurer)
         {

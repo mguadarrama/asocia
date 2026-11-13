@@ -170,6 +170,57 @@ public sealed class FeeChargeServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task RemovePayment_WhenCashEntry_ThrowsDomainException()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var chargeId = await SeedChargeAsync(factory.Services, amount: 60);
+
+        int paymentId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var service = Resolve(scope.ServiceProvider);
+            var payment = await service.RecordPaymentAsync(
+                chargeId, 20, new DateOnly(2027, 2, 1), PaymentMethod.Cash);
+            paymentId = payment.Id;
+
+            var cashAccount = new Asocia.Core.Ledger.CashAccount
+            {
+                Name = "Caja",
+                OpeningBalance = 0,
+                OpeningDate = new DateOnly(2027, 1, 1),
+            };
+            db.CashAccounts.Add(cashAccount);
+            await db.SaveChangesAsync();
+            db.CashEntries.Add(new Asocia.Core.Ledger.CashEntry
+            {
+                CashAccountId = cashAccount.Id,
+                Date = new DateOnly(2027, 2, 1),
+                Description = "Cuota 2027-02",
+                Amount = 20,
+                FeePaymentId = payment.Id,
+                CreatedAtUtc = new DateTime(2027, 4, 1, 12, 0, 0, DateTimeKind.Utc),
+            });
+            await db.SaveChangesAsync();
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var service = Resolve(scope.ServiceProvider);
+            var error = await Assert.ThrowsAsync<CashPaymentRemovalException>(() =>
+                service.RemovePaymentAsync(paymentId));
+            Assert.Equal(paymentId, error.PaymentId);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            Assert.Equal(1, await db.FeePayments.CountAsync());
+            Assert.Equal(1, await db.CashEntries.CountAsync());
+        }
+    }
+
+    [Fact]
     public async Task CreateSingle_CreatesChargeWithoutPeriod_ForEntryFee()
     {
         using var factory = new AsociaWebFactory(_data.Path);
