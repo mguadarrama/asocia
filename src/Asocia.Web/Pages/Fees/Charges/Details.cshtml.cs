@@ -1,0 +1,106 @@
+using Asocia.Core.Fees;
+using Asocia.Infrastructure.Persistence;
+using Asocia.Web.Auth;
+using Asocia.Web.Resources.Fees;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
+
+namespace Asocia.Web.Pages.Fees.Charges;
+
+// Una deuda con sus pagos: registrar y eliminar pagos, anular la deuda.
+[Authorize(Policy = Policies.Treasury)]
+public sealed class DetailsModel(
+    AsociaDbContext db,
+    TimeProvider timeProvider,
+    IFeeChargeService charges,
+    IStringLocalizer<FeesText> localizer) : PageModel
+{
+    [BindProperty]
+    public string? Reason { get; set; }
+
+    public IStringLocalizer<FeesText> L => localizer;
+
+    public ChargeRow? Row { get; private set; }
+
+    public async Task<IActionResult> OnGetAsync(int id, CancellationToken ct)
+    {
+        var charge = await LoadAsync(id, ct);
+        if (charge is null)
+        {
+            return NotFound();
+        }
+
+        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        Row = ChargePresentation.ToRow(charge, today);
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostRemovePaymentAsync(int id, int paymentId, CancellationToken ct)
+    {
+        try
+        {
+            await charges.RemovePaymentAsync(paymentId, ct);
+        }
+        catch (KeyNotFoundException)
+        {
+            // Ya no existe: el estado deseado. Se sigue a la ficha.
+        }
+
+        return RedirectToPage("Details", new { id });
+    }
+
+    public async Task<IActionResult> OnPostCancelAsync(int id, CancellationToken ct)
+    {
+        var charge = await LoadAsync(id, ct);
+        if (charge is null)
+        {
+            return NotFound();
+        }
+
+        var reason = Reason?.Trim() ?? "";
+        if (reason.Length == 0)
+        {
+            ModelState.AddModelError(nameof(Reason), localizer["Val_Required"]);
+        }
+        else if (reason.Length > 500)
+        {
+            ModelState.AddModelError(nameof(Reason), localizer["Validation_ReasonTooLong"]);
+        }
+
+        if (!ModelState.IsValid)
+        {
+            var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+            Row = ChargePresentation.ToRow(charge, today);
+            return Page();
+        }
+
+        try
+        {
+            await charges.CancelAsync(id, reason, ct);
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (InvalidOperationException)
+        {
+            ModelState.AddModelError(string.Empty, localizer["Error_AlreadyCancelled"]);
+            var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+            Row = ChargePresentation.ToRow(charge, today);
+            return Page();
+        }
+
+        return RedirectToPage("Details", new { id });
+    }
+
+    private async Task<FeeCharge?> LoadAsync(int id, CancellationToken ct) =>
+        await db.FeeCharges
+            .AsNoTracking()
+            .Include(c => c.Member)
+            .Include(c => c.FeeType)
+            .Include(c => c.Payments)
+            .FirstOrDefaultAsync(c => c.Id == id, ct);
+}

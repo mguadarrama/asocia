@@ -1,0 +1,105 @@
+@page
+@using Asocia.Core.Fees
+@using Asocia.Web.Pages.Fees.Charges
+@model Asocia.Web.Pages.Fees.Charges.IndexModel
+@{
+    ViewData["Title"] = Model.L["Charges_Index_Title"];
+}
+<h1>@Model.L["Charges_Index_Title"]</h1>
+<p>@Model.L["Charges_Index_Subtitle"]</p>
+
+<p>
+    <a asp-page="/Fees/Charges/Generate">@Model.L["Action_Generate"]</a>
+    <text> · </text>
+    <a asp-page="/Fees/Charges/Create">@Model.L["Action_CreateSingle"]</a>
+    <text> · </text>
+    <a asp-page="/Fees/Charges/Index" asp-page-handler="Export" asp-route-Status="@Model.Status" asp-route-FeeTypeId="@Model.FeeTypeId" asp-route-Year="@Model.Year" asp-route-Member="@Model.Member">@Model.L["Action_Export"]</a>
+</p>
+
+<form method="get">
+    <div>
+        <label for="status">@Model.L["Charges_Filter_Status"]</label>
+        <select id="status" name="Status">
+            <option value="open" selected="@(Model.Status == "open")">@Model.L["Charges_Filter_Open"]</option>
+            <option value="pending" selected="@(Model.Status == "pending")">@Model.L["Charges_Filter_Pending"]</option>
+            <option value="partial" selected="@(Model.Status == "partial")">@Model.L["Charges_Filter_Partial"]</option>
+            <option value="paid" selected="@(Model.Status == "paid")">@Model.L["Charges_Filter_Paid"]</option>
+            <option value="overdue" selected="@(Model.Status == "overdue")">@Model.L["Charges_Filter_Overdue"]</option>
+            <option value="cancelled" selected="@(Model.Status == "cancelled")">@Model.L["Charges_Filter_Cancelled"]</option>
+            <option value="all" selected="@(Model.Status == "all")">@Model.L["Charges_Filter_All"]</option>
+        </select>
+    </div>
+    <div>
+        <label for="feeTypeId">@Model.L["Charges_Filter_Type"]</label>
+        <select id="feeTypeId" name="FeeTypeId">
+            <option value="">@Model.L["Charges_Filter_AllTypes"]</option>
+            @foreach (var feeType in Model.FeeTypes)
+            {
+                <option value="@feeType.Id" selected="@(Model.FeeTypeId == feeType.Id)">@feeType.Name</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="year">@Model.L["Charges_Filter_Year"]</label>
+        <input id="year" name="Year" type="number" min="2000" max="2100" value="@(Model.Year?.ToString() ?? "")" />
+    </div>
+    <div>
+        <label for="member">@Model.L["Charges_Filter_Member"]</label>
+        <input id="member" name="Member" type="search" value="@Model.Member" />
+    </div>
+    <button type="submit">@Model.L["Charges_Filter_Button"]</button>
+</form>
+
+<p>@string.Format(Model.L["Charges_Totals"].Value, Model.TotalCount, ChargePresentation.Money(Model.TotalAmount), ChargePresentation.Money(Model.TotalPaid), ChargePresentation.Money(Model.TotalPending))</p>
+
+@if (Model.Rows.Count == 0)
+{
+    <p>@Model.L["Charges_Empty"]</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>@Model.L["Charges_Column_Member"]</th>
+                <th>@Model.L["Charges_Column_Concept"]</th>
+                <th>@Model.L["Charges_Column_Amount"]</th>
+                <th>@Model.L["Charges_Column_Paid"]</th>
+                <th>@Model.L["Charges_Column_Pending"]</th>
+                <th>@Model.L["Charges_Column_DueDate"]</th>
+                <th>@Model.L["Charges_Column_Status"]</th>
+                <th>@Model.L["Charges_Column_Actions"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr>
+                    <td>@(row.Charge.Member?.FullName) (@(row.Charge.Member?.MemberNumber))</td>
+                    <td>@row.Charge.Concept</td>
+                    <td>@ChargePresentation.Money(row.Charge.Amount)</td>
+                    <td>@ChargePresentation.Money(row.Paid)</td>
+                    <td>@ChargePresentation.Money(row.Pending)</td>
+                    <td>@row.Charge.DueDate.ToString("d")</td>
+                    <td>
+                        @if (row.Overdue)
+                        {
+                            <strong style="color: red;">@ChargePresentation.StatusLabel(Model.L, row)</strong>
+                        }
+                        else
+                        {
+                            @ChargePresentation.StatusLabel(Model.L, row)
+                        }
+                    </td>
+                    <td>
+                        <a asp-page="/Fees/Charges/Details" asp-route-id="@row.Charge.Id">@Model.L["Action_Details"]</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<p>
+    <a asp-page="/Fees/Index">@Model.L["Action_Back"]</a>
+</p>
