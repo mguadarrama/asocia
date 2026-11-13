@@ -26,6 +26,10 @@ public sealed class BankTransaction
 
     public BankTransactionStatus Status { get; set; }
 
+    // Categoria del libro de caja (modulo Ledger). Null mientras no se ha
+    // clasificado.
+    public int? CategoryId { get; set; }
+
     public int? ReviewedByMemberId { get; set; }
 
     public DateTime? ReviewedAtUtc { get; set; }

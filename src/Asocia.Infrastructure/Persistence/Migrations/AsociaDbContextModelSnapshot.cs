@@ -152,6 +152,9 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("BookingDate")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Details")
                         .IsRequired()
                         .HasMaxLength(1000)
@@ -184,6 +187,8 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
 
                     b.HasIndex("ImportId");
 
@@ -392,6 +397,73 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("FeeTypes");
+                });
+
+            modelBuilder.Entity("Asocia.Core.Ledger.CategoryRule", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("CreatedByMemberId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("DetailsKey")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MovementKey")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("CreatedByMemberId");
+
+                    b.HasIndex("MovementKey", "DetailsKey")
+                        .IsUnique();
+
+                    b.ToTable("CategoryRules");
+                });
+
+            modelBuilder.Entity("Asocia.Core.Ledger.LedgerCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.HasIndex("Kind", "SortOrder");
+
+                    b.ToTable("LedgerCategories");
                 });
 
             modelBuilder.Entity("Asocia.Core.Members.Member", b =>
@@ -640,6 +712,11 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Asocia.Core.Ledger.LedgerCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Asocia.Core.Banking.BankStatementImport", "Import")
                         .WithMany("Transactions")
                         .HasForeignKey("ImportId")
@@ -694,6 +771,22 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("FeeCharge");
+                });
+
+            modelBuilder.Entity("Asocia.Core.Ledger.CategoryRule", b =>
+                {
+                    b.HasOne("Asocia.Core.Ledger.LedgerCategory", "Category")
+                        .WithMany("Rules")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Asocia.Core.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByMemberId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Category");
                 });
 
             modelBuilder.Entity("Asocia.Core.Members.Member", b =>
@@ -764,6 +857,11 @@ namespace Asocia.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Asocia.Core.Fees.FeeType", b =>
                 {
                     b.Navigation("Charges");
+                });
+
+            modelBuilder.Entity("Asocia.Core.Ledger.LedgerCategory", b =>
+                {
+                    b.Navigation("Rules");
                 });
 
             modelBuilder.Entity("Asocia.Core.Members.Member", b =>
