@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Nav_Fees" xml:space="preserve">
+    <value>Quotes</value>
+  </data>
+  <data name="Fees_Title" xml:space="preserve">
+    <value>Quotes</value>
+  </data>
+  <data name="Fees_Subtitle" xml:space="preserve">
+    <value>Tipus de quota i deutes dels socis.</value>
+  </data>
+  <data name="Fees_Types_Link" xml:space="preserve">
+    <value>Tipus de quota</value>
+  </data>
+  <data name="Fees_Types_Description" xml:space="preserve">
+    <value>Configura les quotes de l'associació: d'ingrés, periòdiques i extraordinàries.</value>
+  </data>
+  <data name="Fees_Debts_Link" xml:space="preserve">
+    <value>Deutes</value>
+  </data>
+  <data name="Fees_Debts_Description" xml:space="preserve">
+    <value>Deutes generats i pagaments dels socis.</value>
+  </data>
+  <data name="Types_Title" xml:space="preserve">
+    <value>Tipus de quota</value>
+  </data>
+  <data name="Types_Filter_Active" xml:space="preserve">
+    <value>Actius</value>
+  </data>
+  <data name="Types_Filter_All" xml:space="preserve">
+    <value>Tots</value>
+  </data>
+  <data name="Types_Empty_Active" xml:space="preserve">
+    <value>No hi ha cap tipus de quota actiu.</value>
+  </data>
+  <data name="Types_Empty_All" xml:space="preserve">
+    <value>Encara no hi ha cap tipus de quota.</value>
+  </data>
+  <data name="Types_Column_Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="Types_Column_Kind" xml:space="preserve">
+    <value>Tipus</value>
+  </data>
+  <data name="Types_Column_Period" xml:space="preserve">
+    <value>Periodicitat</value>
+  </data>
+  <data name="Types_Column_Amount" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Types_Column_Status" xml:space="preserve">
+    <value>Estat</value>
+  </data>
+  <data name="Types_Column_Actions" xml:space="preserve">
+    <value>Accions</value>
+  </data>
+  <data name="Action_Create" xml:space="preserve">
+    <value>Nou tipus de quota</value>
+  </data>
+  <data name="Action_Edit" xml:space="preserve">
+    <value>Edita</value>
+  </data>
+  <data name="Action_Save" xml:space="preserve">
+    <value>Desa</value>
+  </data>
+  <data name="Action_Back" xml:space="preserve">
+    <value>Torna</value>
+  </data>
+  <data name="Action_Delete" xml:space="preserve">
+    <value>Esborra</value>
+  </data>
+  <data name="Action_Deactivate" xml:space="preserve">
+    <value>Desactiva</value>
+  </data>
+  <data name="Action_Activate" xml:space="preserve">
+    <value>Activa</value>
+  </data>
+  <data name="Field_Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="Field_Kind" xml:space="preserve">
+    <value>Tipus</value>
+  </data>
+  <data name="Field_Period" xml:space="preserve">
+    <value>Periodicitat</value>
+  </data>
+  <data name="Field_Amount" xml:space="preserve">
+    <value>Import per defecte</value>
+  </data>
+  <data name="Field_Amount_Hint" xml:space="preserve">
+    <value>Per exemple, 12,50. S'accepta tant la coma com el punt.</value>
+  </data>
+  <data name="Field_Description" xml:space="preserve">
+    <value>Descripció</value>
+  </data>
+  <data name="Kind_Entry" xml:space="preserve">
+    <value>D'ingrés</value>
+  </data>
+  <data name="Kind_Periodic" xml:space="preserve">
+    <value>Periòdica</value>
+  </data>
+  <data name="Kind_Extraordinary" xml:space="preserve">
+    <value>Extraordinària</value>
+  </data>
+  <data name="Period_None" xml:space="preserve">
+    <value>Sense periodicitat</value>
+  </data>
+  <data name="Period_Annual" xml:space="preserve">
+    <value>Anual</value>
+  </data>
+  <data name="Period_Semiannual" xml:space="preserve">
+    <value>Semestral</value>
+  </data>
+  <data name="Period_Quarterly" xml:space="preserve">
+    <value>Trimestral</value>
+  </data>
+  <data name="Period_Monthly" xml:space="preserve">
+    <value>Mensual</value>
+  </data>
+  <data name="Status_Active" xml:space="preserve">
+    <value>Actiu</value>
+  </data>
+  <data name="Status_Inactive" xml:space="preserve">
+    <value>Inactiu</value>
+  </data>
+  <data name="Create_Title" xml:space="preserve">
+    <value>Nou tipus de quota</value>
+  </data>
+  <data name="Edit_Title" xml:space="preserve">
+    <value>Edita el tipus de quota</value>
+  </data>
+  <data name="Validation_NameRequired" xml:space="preserve">
+    <value>El nom és obligatori.</value>
+  </data>
+  <data name="Validation_NameTooLong" xml:space="preserve">
+    <value>El nom no pot tenir més de 200 caràcters.</value>
+  </data>
+  <data name="Validation_AmountRequired" xml:space="preserve">
+    <value>L'import és obligatori.</value>
+  </data>
+  <data name="Validation_AmountInvalid" xml:space="preserve">
+    <value>Escriu un import vàlid, per exemple 12,50.</value>
+  </data>
+  <data name="Validation_AmountPositive" xml:space="preserve">
+    <value>L'import ha de ser superior a zero.</value>
+  </data>
+  <data name="Validation_AmountDecimals" xml:space="preserve">
+    <value>L'import pot tenir com a màxim 2 decimals.</value>
+  </data>
+  <data name="Validation_PeriodRequired" xml:space="preserve">
+    <value>Una quota periòdica necessita una periodicitat.</value>
+  </data>
+  <data name="Validation_PeriodMustBeNone" xml:space="preserve">
+    <value>Només les quotes periòdiques tenen periodicitat.</value>
+  </data>
+  <data name="Validation_DescriptionTooLong" xml:space="preserve">
+    <value>La descripció no pot tenir més de 1000 caràcters.</value>
+  </data>
+  <data name="Error_DeleteWithCharges" xml:space="preserve">
+    <value>Aquest tipus de quota té deutes i no es pot esborrar. Desactiva'l.</value>
+  </data>
+  <data name="Confirm_Delete" xml:space="preserve">
+    <value>Segur que vols esborrar aquest tipus de quota?</value>
+  </data>
+</root>

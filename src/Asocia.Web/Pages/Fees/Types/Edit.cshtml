@@ -1,0 +1,52 @@
+@page "{id:int}"
+@using Asocia.Core.Fees
+@model Asocia.Web.Pages.Fees.Types.EditModel
+@{
+    ViewData["Title"] = Model.L["Edit_Title"];
+}
+<h1>@Model.L["Edit_Title"]</h1>
+
+<form method="post">
+    <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+    <div>
+        <label asp-for="Input.Name">@Model.L["Field_Name"]</label>
+        <input asp-for="Input.Name" />
+        <span asp-validation-for="Input.Name"></span>
+    </div>
+    <div>
+        <label asp-for="Input.Kind">@Model.L["Field_Kind"]</label>
+        <select asp-for="Input.Kind">
+            @foreach (var kind in Enum.GetValues<FeeKind>())
+            {
+                <option value="@kind">@Model.L[$"Kind_{kind}"]</option>
+            }
+        </select>
+        <span asp-validation-for="Input.Kind"></span>
+    </div>
+    <div>
+        <label asp-for="Input.Period">@Model.L["Field_Period"]</label>
+        <select asp-for="Input.Period">
+            @foreach (var period in Enum.GetValues<FeePeriod>())
+            {
+                <option value="@period">@Model.L[$"Period_{period}"]</option>
+            }
+        </select>
+        <span asp-validation-for="Input.Period"></span>
+    </div>
+    <div>
+        <label asp-for="Input.AmountText">@Model.L["Field_Amount"]</label>
+        <input asp-for="Input.AmountText" inputmode="decimal" />
+        <span>@Model.L["Field_Amount_Hint"]</span>
+        <span asp-validation-for="Input.AmountText"></span>
+    </div>
+    <div>
+        <label asp-for="Input.Description">@Model.L["Field_Description"]</label>
+        <textarea asp-for="Input.Description"></textarea>
+        <span asp-validation-for="Input.Description"></span>
+    </div>
+    <button type="submit">@Model.L["Action_Save"]</button>
+</form>
+
+<p>
+    <a asp-page="/Fees/Types/Index">@Model.L["Action_Back"]</a>
+</p>

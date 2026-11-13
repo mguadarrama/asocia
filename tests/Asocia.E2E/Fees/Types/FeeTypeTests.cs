@@ -1,0 +1,95 @@
+using Asocia.Core.Members;
+using Asocia.E2E.Support;
+using Asocia.Infrastructure.Persistence;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Playwright;
+using Xunit.Abstractions;
+
+namespace Asocia.E2E.Fees.Types;
+
+public sealed class FeeTypeTests(ITestOutputHelper output) : IAsyncLifetime
+{
+    private KestrelFactory? _factory;
+    private IPlaywright? _playwright;
+    private IBrowser? _browser;
+    private string _baseUrl = "";
+    private int _treasurerId;
+
+    public async Task InitializeAsync()
+    {
+        _factory = new KestrelFactory();
+        using var starter = _factory.CreateClient();
+        _baseUrl = starter.BaseAddress?.ToString() ?? throw new InvalidOperationException("Kestrel no publico su direccion.");
+        output.WriteLine($"base={_baseUrl}");
+
+        var probe = await starter.GetAsync("/");
+        output.WriteLine($"probe via starter client: {(int)probe.StatusCode}");
+
+        _treasurerId = await AddTreasurerAsync(_factory.Services);
+
+        _playwright = await Playwright.CreateAsync();
+        _browser = await _playwright.Chromium.LaunchAsync();
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (_browser is not null)
+        {
+            await _browser.DisposeAsync();
+        }
+
+        _playwright?.Dispose();
+
+        var dataPath = _factory?.DataPath;
+        _factory?.Dispose();
+
+        if (dataPath is not null)
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            Directory.Delete(dataPath, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Treasurer_CreatesAnnualFeeType_AppearsInListWithFormattedAmount()
+    {
+        var page = await _browser!.NewPageAsync();
+        await Login.LoginAsAsync(page, _treasurerId);
+        await page.GotoAsync($"{_baseUrl}Fees/Types/Create");
+
+        await page.GetByLabel("Nombre").FillAsync("Cuota anual");
+        await page.GetByLabel("Tipo").SelectOptionAsync("Periodic");
+        await page.GetByLabel("Periodicidad").SelectOptionAsync("Annual");
+        await page.GetByLabel("Importe por defecto").FillAsync("60,00");
+        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Guardar" }).ClickAsync();
+
+        await page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Tipos de cuota" }).WaitForAsync();
+        Assert.Contains("Cuota anual", await page.ContentAsync());
+        Assert.Contains("60,00 €", await page.ContentAsync());
+        Assert.Contains("60,00 €", await page.ContentAsync());
+    }
+
+    private static async Task<int> AddTreasurerAsync(IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        var now = new DateTime(2027, 4, 1, 12, 0, 0, DateTimeKind.Utc);
+        var member = new Member
+        {
+            MemberNumber = 1001,
+            FirstName = "Joan",
+            LastName = "Tresorer Exemple",
+            Email = "tresorer@example.org",
+            JoinedOn = new DateOnly(2027, 1, 10),
+            SecurityStamp = Guid.NewGuid().ToString("N"),
+            CreatedAtUtc = now,
+            UpdatedAtUtc = now,
+        };
+        db.Members.Add(member);
+        await db.SaveChangesAsync();
+
+        db.MemberRoles.Add(new MemberRole { MemberId = member.Id, Role = AppRole.Treasurer });
+        await db.SaveChangesAsync();
+        return member.Id;
+    }
+}
