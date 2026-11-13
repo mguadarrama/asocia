@@ -22,6 +22,7 @@ public enum MemberRuleCode
     LeaveReasonRequired,
     AlreadyLeft,
     AlreadyActive,
+    LastActiveAdmin,
     InvalidHeaders,
     EmptyFile,
 }

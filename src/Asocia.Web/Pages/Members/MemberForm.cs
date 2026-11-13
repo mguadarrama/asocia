@@ -104,6 +104,7 @@ public static class MemberViolationText
             MemberRuleCode.LeaveReasonRequired => text["Val_LeaveReasonRequired"],
             MemberRuleCode.AlreadyLeft => text["Val_AlreadyLeft"],
             MemberRuleCode.AlreadyActive => text["Val_AlreadyActive"],
+            MemberRuleCode.LastActiveAdmin => text["Val_LastActiveAdmin"],
             _ => text["Val_SaveConflict"],
         };
         return message;

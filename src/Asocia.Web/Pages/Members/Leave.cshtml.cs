@@ -75,7 +75,14 @@ public sealed class LeaveModel(
 
         try
         {
-            await registry.LeaveAsync(id, LeftOn!.Value, LeaveReason!.Value, ct);
+            var error = await registry.LeaveAsync(id, LeftOn!.Value, LeaveReason!.Value, ct);
+            if (error is { } code)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    MemberViolationText.ForForm(new(string.Empty, code), text));
+                return Page();
+            }
         }
         catch (MemberValidationException ex)
         {

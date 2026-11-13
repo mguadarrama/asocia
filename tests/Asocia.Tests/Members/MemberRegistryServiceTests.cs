@@ -181,6 +181,51 @@ public sealed class MemberRegistryServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task LeaveAsync_LastActiveAdmin_ReturnsError_AndKeepsMemberActive()
+    {
+        using var factory = Boot(out var scope, out var registry);
+        using (scope)
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var admin = await registry.CreateAsync(NewMember(number: 40, email: "admin@example.org"));
+            db.MemberRoles.Add(new MemberRole { MemberId = admin.Id, Role = AppRole.Admin });
+            await db.SaveChangesAsync();
+            var today = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
+
+            var error = await registry.LeaveAsync(admin.Id, today, LeaveReason.Voluntary);
+
+            Assert.Equal(MemberRuleCode.LastActiveAdmin, error);
+            db.ChangeTracker.Clear();
+            Assert.Null((await db.Members.FindAsync(admin.Id))!.LeftOn);
+            Assert.Equal(
+                0,
+                await db.MemberHistoryEntries.CountAsync(h => h.MemberId == admin.Id && h.Kind == MemberHistoryKind.Left));
+        }
+    }
+
+    [Fact]
+    public async Task LeaveAsync_WithAnotherActiveAdmin_Succeeds()
+    {
+        using var factory = Boot(out var scope, out var registry);
+        using (scope)
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var first = await registry.CreateAsync(NewMember(number: 41, email: "admin1@example.org"));
+            var second = await registry.CreateAsync(NewMember(number: 42, email: "admin2@example.org"));
+            db.MemberRoles.Add(new MemberRole { MemberId = first.Id, Role = AppRole.Admin });
+            db.MemberRoles.Add(new MemberRole { MemberId = second.Id, Role = AppRole.Admin });
+            await db.SaveChangesAsync();
+            var today = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
+
+            var error = await registry.LeaveAsync(first.Id, today, LeaveReason.Voluntary);
+
+            Assert.Null(error);
+            db.ChangeTracker.Clear();
+            Assert.Equal(today, (await db.Members.FindAsync(first.Id))!.LeftOn);
+        }
+    }
+
+    [Fact]
     public async Task RejoinAsync_KeepsNumber_AndAddsHistory()
     {
         using var factory = Boot(out var scope, out var registry);

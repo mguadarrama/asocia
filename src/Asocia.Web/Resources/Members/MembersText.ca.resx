@@ -337,6 +337,9 @@
   <data name="Val_AlreadyActive" xml:space="preserve">
     <value>El soci ja està d'alta.</value>
   </data>
+  <data name="Val_LastActiveAdmin" xml:space="preserve">
+    <value>No es pot donar de baixa l'últim administrador actiu.</value>
+  </data>
   <data name="Val_SaveConflict" xml:space="preserve">
     <value>Un altre registre amb les mateixes dades ja existeix; revisa el correu i el número.</value>
   </data>

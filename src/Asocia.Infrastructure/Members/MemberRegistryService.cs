@@ -124,7 +124,7 @@ public sealed class MemberRegistryService(AsociaDbContext db, TimeProvider time)
         return changed;
     }
 
-    public async Task LeaveAsync(int memberId, DateOnly leftOn, LeaveReason reason, CancellationToken ct = default)
+    public async Task<MemberRuleCode?> LeaveAsync(int memberId, DateOnly leftOn, LeaveReason reason, CancellationToken ct = default)
     {
         var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
             ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
@@ -138,6 +138,15 @@ public sealed class MemberRegistryService(AsociaDbContext db, TimeProvider time)
         if (violations.Count > 0)
         {
             throw new MemberValidationException(violations);
+        }
+
+        // Sin ningun administrador activo la asociacion se queda sin
+        // gobierno: la baja del ultimo Admin se rechaza con un resultado
+        // (no con excepcion). La tarea 010 unificara esta consulta en su
+        // IRoleAssignmentService; hasta entonces vive aqui.
+        if (await IsLastActiveAdminAsync(memberId, ct))
+        {
+            return MemberRuleCode.LastActiveAdmin;
         }
 
         var now = time.GetUtcNow().UtcDateTime;
@@ -155,6 +164,24 @@ public sealed class MemberRegistryService(AsociaDbContext db, TimeProvider time)
             Details = reason.ToString(),
         });
         await db.SaveChangesAsync(ct);
+        return null;
+    }
+
+    // El socio es Admin activo y no queda ningun otro Admin activo.
+    private async Task<bool> IsLastActiveAdminAsync(int memberId, CancellationToken ct)
+    {
+        var isAdmin = await db.MemberRoles
+            .AnyAsync(r => r.MemberId == memberId && r.Role == AppRole.Admin, ct);
+        if (!isAdmin)
+        {
+            return false;
+        }
+
+        return !await (
+            from role in db.MemberRoles
+            join other in db.Members on role.MemberId equals other.Id
+            where role.Role == AppRole.Admin && other.Id != memberId && other.LeftOn == null
+            select role.MemberId).AnyAsync(ct);
     }
 
     public async Task RejoinAsync(int memberId, DateOnly joinedOn, CancellationToken ct = default)

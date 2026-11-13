@@ -14,8 +14,12 @@ public interface IMemberRegistryService
     Task<IReadOnlyList<string>> UpdateAsync(int memberId, Member values, CancellationToken ct = default);
 
     // Baja logica: fija fecha y motivo, renueva el SecurityStamp (el
-    // socio pierde la sesion) y deja la entrada Left.
-    Task LeaveAsync(int memberId, DateOnly leftOn, LeaveReason reason, CancellationToken ct = default);
+    // socio pierde la sesion) y deja la entrada Left. Devuelve null si
+    // la baja se hace, o el codigo de error si se rechaza: un socio con
+    // rol Admin no puede darse de baja si es el ultimo administrador
+    // activo (LastActiveAdmin). Es un resultado y no una excepcion porque
+    // lo decide el servicio con una consulta, no el formulario.
+    Task<MemberRuleCode?> LeaveAsync(int memberId, DateOnly leftOn, LeaveReason reason, CancellationToken ct = default);
 
     // Reingreso: conserva el numero, renueva la fecha de alta y deja
     // la entrada Rejoined.

@@ -205,6 +205,34 @@ public sealed class MemberPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task Leave_LastActiveAdmin_ShowsTranslatedError_AndStaysActive()
+    {
+        using var factory = CreateFactory();
+        var client = NoRedirectClient(factory);
+        var secretaryId = await SeedSecretaryAsync(factory);
+        var adminId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "admin@example.org", firstName: "Ada", lastName: "Ministra",
+            roles: AppRole.Admin);
+        var today = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
+
+        var response = await MembersTestHelper.PostFormAsync(
+            client, secretaryId, $"/Members/Leave/{adminId}",
+            new Dictionary<string, string?>
+            {
+                ["LeftOn"] = today.ToString("yyyy-MM-dd"),
+                ["LeaveReason"] = nameof(LeaveReason.Voluntary),
+            });
+        var html = await MembersTestHelper.ReadHtmlAsync(response);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("último administrador activo", html, StringComparison.Ordinal);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        Assert.Null((await db.Members.FindAsync(adminId))!.LeftOn);
+    }
+
+    [Fact]
     public async Task Rejoin_KeepsNumber_AddsRejoinedHistory()
     {
         using var factory = CreateFactory();
