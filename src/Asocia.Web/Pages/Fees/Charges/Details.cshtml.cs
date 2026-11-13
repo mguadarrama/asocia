@@ -1,6 +1,5 @@
 using Asocia.Core.Banking.Reconciliation;
 using Asocia.Core.Fees;
-using Asocia.Infrastructure.Banking.Reconciliation;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Resources.Fees;

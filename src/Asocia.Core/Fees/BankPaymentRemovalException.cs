@@ -1,4 +1,4 @@
-namespace Asocia.Infrastructure.Banking.Reconciliation;
+namespace Asocia.Core.Fees;
 
 // Un pago que llegó por el banco no se puede borrar suelto: rompería la
 // conciliación (el movimiento quedaría Matched sin pagos). La única vía
