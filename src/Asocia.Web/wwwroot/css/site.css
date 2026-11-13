@@ -301,6 +301,14 @@ td .amount-negative {
   color: var(--error-fg);
 }
 
+.amount-positive {
+  color: var(--ok-fg);
+}
+
+.amount-negative {
+  color: var(--error-fg);
+}
+
 /* Formularios: etiqueta encima, campos con borde, foco visible. */
 
 form {
@@ -351,6 +359,97 @@ input[type="radio"] {
 
 input[type="file"] {
   padding: var(--space-2);
+}
+
+/* Barra de filtros reutilizable: una sola fila compacta que se reparte en
+   varias lineas en pantalla pequena, sin scroll horizontal. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+
+.filters > div {
+  margin-bottom: 0;
+}
+
+.filters__field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.filters label {
+  display: inline-block;
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.filters input,
+.filters select {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--space-1) 0.45rem;
+  font-size: 0.95rem;
+}
+
+.filters select {
+  text-overflow: ellipsis;
+}
+
+.filters input[type="date"] {
+  width: 9rem;
+}
+
+.filters__search {
+  flex: 1 1 12rem;
+  min-width: 12rem;
+}
+
+.filters__search input {
+  flex: 1;
+  width: 100%;
+}
+
+.filters__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.filters__actions button {
+  padding: var(--space-1) 0.8rem;
+}
+
+.filters__more {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.filters__more > summary {
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.filters__more-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.filters__more-fields > div {
+  margin-bottom: 0;
 }
 
 fieldset {
@@ -553,6 +652,20 @@ details.tx-picker[open] {
 
 .muted {
   color: var(--muted);
+}
+
+/* Oculta a la vista pero deja el texto disponible para lectores de pantalla
+   y para los tests (la etiqueta sigue asociada a su campo). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .num {
