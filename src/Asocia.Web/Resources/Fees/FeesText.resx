@@ -65,7 +65,7 @@
     <value>Cuotas</value>
   </data>
   <data name="Fees_Subtitle" xml:space="preserve">
-    <value>Tipos de cuota y deudas de los socios.</value>
+    <value>Tipos de cuota y cuotas de los socios.</value>
   </data>
   <data name="Fees_Types_Link" xml:space="preserve">
     <value>Tipos de cuota</value>
@@ -74,10 +74,10 @@
     <value>Configura las cuotas de la asociación: de ingreso, periódicas y extraordinarias.</value>
   </data>
   <data name="Fees_Debts_Link" xml:space="preserve">
-    <value>Deudas</value>
+    <value>Cuotas pendientes</value>
   </data>
   <data name="Fees_Debts_Description" xml:space="preserve">
-    <value>Deudas generadas y pagos de los socios.</value>
+    <value>Meses pendientes y pagos de los socios.</value>
   </data>
   <data name="Types_Title" xml:space="preserve">
     <value>Tipos de cuota</value>
@@ -215,16 +215,16 @@
     <value>La descripción no puede tener más de 1000 caracteres.</value>
   </data>
   <data name="Error_DeleteWithCharges" xml:space="preserve">
-    <value>Este tipo de cuota tiene deudas y no se puede borrar. Desactívalo en su lugar.</value>
+    <value>Este tipo de cuota tiene cuotas y no se puede borrar. Desactívalo en su lugar.</value>
   </data>
   <data name="Confirm_Delete" xml:space="preserve">
     <value>¿Seguro que quieres borrar este tipo de cuota?</value>
   </data>
   <data name="Charges_Index_Title" xml:space="preserve">
-    <value>Deudas</value>
+    <value>Quién debe qué</value>
   </data>
   <data name="Charges_Index_Subtitle" xml:space="preserve">
-    <value>Quién debe qué: deudas generadas y pagos de los socios.</value>
+    <value>Meses pendientes y pagos de los socios.</value>
   </data>
   <data name="Charges_Filter_Status" xml:space="preserve">
     <value>Estado</value>
@@ -266,10 +266,10 @@
     <value>Todas</value>
   </data>
   <data name="Charges_Totals" xml:space="preserve">
-    <value>{0} deudas: {1} de importe, {2} pagados, {3} pendientes.</value>
+    <value>{0} cuotas: {1} de importe, {2} pagados, {3} pendientes.</value>
   </data>
   <data name="Charges_Empty" xml:space="preserve">
-    <value>No hay deudas con estos filtros.</value>
+    <value>No hay cuotas con estos filtros.</value>
   </data>
   <data name="Charges_Column_Member" xml:space="preserve">
     <value>Socio</value>
@@ -320,10 +320,10 @@
     <value>Anulada</value>
   </data>
   <data name="Action_Generate" xml:space="preserve">
-    <value>Generar deudas</value>
+    <value>Generar cuotas</value>
   </data>
   <data name="Action_CreateSingle" xml:space="preserve">
-    <value>Crear deuda</value>
+    <value>Crear cuota</value>
   </data>
   <data name="Action_Export" xml:space="preserve">
     <value>Exportar CSV</value>
@@ -338,10 +338,10 @@
     <value>Eliminar pago</value>
   </data>
   <data name="Action_CancelCharge" xml:space="preserve">
-    <value>Anular deuda</value>
+    <value>Anular cuota</value>
   </data>
   <data name="Generate_Title" xml:space="preserve">
-    <value>Generar deudas</value>
+    <value>Generar cuotas</value>
   </data>
   <data name="Generate_Step1" xml:space="preserve">
     <value>1. Elige el tipo y el año</value>
@@ -353,10 +353,10 @@
     <value>Ver periodos</value>
   </data>
   <data name="Generate_Submit" xml:space="preserve">
-    <value>Generar deudas</value>
+    <value>Generar cuotas</value>
   </data>
   <data name="Generate_Preview" xml:space="preserve">
-    <value>Se crearán {0} deudas, {1} socios ya la tenían.</value>
+    <value>Se crearán {0} cuotas, {1} socios ya la tenían.</value>
   </data>
   <data name="Generate_NoPeriods" xml:space="preserve">
     <value>Este tipo no tiene periodos para este año.</value>
@@ -398,10 +398,10 @@
     <value>Motivo de la anulación</value>
   </data>
   <data name="Charges_Create_Title" xml:space="preserve">
-    <value>Crear deuda</value>
+    <value>Crear cuota</value>
   </data>
   <data name="Details_Title" xml:space="preserve">
-    <value>Deuda</value>
+    <value>Cuota</value>
   </data>
   <data name="Details_Payments_Title" xml:space="preserve">
     <value>Pagos</value>
@@ -410,13 +410,13 @@
     <value>Todavía no hay ningún pago.</value>
   </data>
   <data name="Details_Section_Charge" xml:space="preserve">
-    <value>La deuda</value>
+    <value>La cuota</value>
   </data>
   <data name="Details_Section_Cancel" xml:space="preserve">
-    <value>Anular la deuda</value>
+    <value>Anular la cuota</value>
   </data>
   <data name="Details_Cancel_Confirm" xml:space="preserve">
-    <value>¿Seguro que quieres anular esta deuda?</value>
+    <value>¿Seguro que quieres anular esta cuota?</value>
   </data>
   <data name="Details_Cancelled_Label" xml:space="preserve">
     <value>Anulada el {0}: {1}</value>
@@ -449,16 +449,16 @@
     <value>Otro</value>
   </data>
   <data name="ByMember_Title" xml:space="preserve">
-    <value>Deudas del socio</value>
+    <value>Cuotas del socio</value>
   </data>
   <data name="ByMember_Subtitle" xml:space="preserve">
-    <value>Deudas y pagos de {0}.</value>
+    <value>Cuotas y pagos de {0}.</value>
   </data>
   <data name="Error_Overpayment" xml:space="preserve">
     <value>El pago ({0}) supera lo pendiente ({1}). Marca la casilla si es correcto.</value>
   </data>
   <data name="Error_AlreadyCancelled" xml:space="preserve">
-    <value>La deuda ya está anulada.</value>
+    <value>La cuota ya está anulada.</value>
   </data>
   <data name="Val_Required" xml:space="preserve">
     <value>Obligatorio.</value>
@@ -480,5 +480,32 @@
   </data>
   <data name="Validation_NotesTooLong" xml:space="preserve">
     <value>Las notas no pueden tener más de 500 caracteres.</value>
+  </data>
+  <data name="Field_DueDay" xml:space="preserve">
+    <value>Día de vencimiento (1-28)</value>
+  </data>
+  <data name="Help_DueDay" xml:space="preserve">
+    <value>Día del mes en que vence cada cuota.</value>
+  </data>
+  <data name="Field_EarlyPaymentDays" xml:space="preserve">
+    <value>Días de adelanto (0-15)</value>
+  </data>
+  <data name="Help_EarlyPaymentDays" xml:space="preserve">
+    <value>Los pagos de los últimos días del mes cuentan para el mes siguiente.</value>
+  </data>
+  <data name="Validation_DueDayRange" xml:space="preserve">
+    <value>El día de vencimiento tiene que estar entre 1 y 28.</value>
+  </data>
+  <data name="Validation_EarlyPaymentDaysRange" xml:space="preserve">
+    <value>Los días de adelanto tienen que estar entre 0 y 15.</value>
+  </data>
+  <data name="Action_AssignMonthly" xml:space="preserve">
+    <value>Asignar a los socios activos sin cuota</value>
+  </data>
+  <data name="Types_Assign_Confirm" xml:space="preserve">
+    <value>Se asignará esta cuota a {0} socios activos sin cuota. ¿Seguir?</value>
+  </data>
+  <data name="Types_Assign_Done" xml:space="preserve">
+    <value>Se ha asignado la cuota a {0} socios: {1}.</value>
   </data>
 </root>

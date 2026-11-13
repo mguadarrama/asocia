@@ -21,6 +21,13 @@ public sealed class FeeTypeInput
 
     public string? Description { get; set; }
 
+    // Día de vencimiento dentro del mes (1-28). Solo vale con Period Monthly.
+    public int DueDay { get; set; } = 10;
+
+    // Días antes de fin de mes desde los que un pago cuenta para el mes
+    // siguiente (0-15). Solo vale con Period Monthly.
+    public int EarlyPaymentDays { get; set; } = 5;
+
     public static FeeTypeInput FromEntity(FeeType feeType) =>
         new()
         {
@@ -29,6 +36,8 @@ public sealed class FeeTypeInput
             Period = feeType.Period,
             AmountText = MoneyText.Format(feeType.DefaultAmount),
             Description = feeType.Description,
+            DueDay = feeType.DueDay,
+            EarlyPaymentDays = feeType.EarlyPaymentDays,
         };
 
     public bool TryValidate(ModelStateDictionary modelState, IStringLocalizer<FeesText> l, out decimal amount)
@@ -74,6 +83,20 @@ public sealed class FeeTypeInput
             modelState.AddModelError("Input.Description", l["Validation_DescriptionTooLong"]);
         }
 
+        // DueDay y EarlyPaymentDays solo valen con periodo mensual.
+        if (Kind == FeeKind.Periodic && Period == FeePeriod.Monthly)
+        {
+            if (DueDay is < 1 or > 28)
+            {
+                modelState.AddModelError("Input.DueDay", l["Validation_DueDayRange"]);
+            }
+
+            if (EarlyPaymentDays is < 0 or > 15)
+            {
+                modelState.AddModelError("Input.EarlyPaymentDays", l["Validation_EarlyPaymentDaysRange"]);
+            }
+        }
+
         return modelState.IsValid;
     }
 
@@ -84,5 +107,15 @@ public sealed class FeeTypeInput
         feeType.Period = Period;
         feeType.DefaultAmount = amount;
         feeType.Description = string.IsNullOrWhiteSpace(Description) ? null : Description.Trim();
+        if (Kind == FeeKind.Periodic && Period == FeePeriod.Monthly)
+        {
+            feeType.DueDay = DueDay;
+            feeType.EarlyPaymentDays = EarlyPaymentDays;
+        }
+        else
+        {
+            feeType.DueDay = 10;
+            feeType.EarlyPaymentDays = 5;
+        }
     }
 }

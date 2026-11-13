@@ -8,9 +8,8 @@ using Xunit.Abstractions;
 
 namespace Asocia.E2E.Banking.Reconcile;
 
-// Criterios 9 y 10 de la tarea 032: flujo completo en el navegador (importar,
-// generar deudas, revisar, confirmar con htmx y ver la deuda pagada) y lo
-// mismo con JavaScript desactivado.
+// Flujo mensual: asignar la cuota a un socio, importar el extracto
+// inventado, confirmar un ingreso y ver el mes pagado.
 public sealed class ReconcileFlowTests(ITestOutputHelper output) : IAsyncLifetime
 {
     private KestrelFactory? _factory;
@@ -56,16 +55,17 @@ public sealed class ReconcileFlowTests(ITestOutputHelper output) : IAsyncLifetim
         }
     }
 
-    // Criterio 9: importar, generar deudas, revisar, confirmar con htmx (la
-    // fila cambia sin recargar) y ver la deuda pagada en «Quién debe qué».
+    // La tesorera asigna la cuota mensual a la socia, importa el extracto,
+    // confirma un ingreso con htmx (la fila cambia sin recargar) y el mes
+    // queda pagado.
     [Fact]
-    public async Task Treasurer_ImportsGeneratesConfirms_SeesDebtPaid()
+    public async Task Treasurer_AssignsFee_Imports_Confirms_SeesMonthPaid()
     {
         var page = await _browser!.NewPageAsync();
-        await using var trace = await PlaywrightTrace.StartAsync(page.Context, nameof(Treasurer_ImportsGeneratesConfirms_SeesDebtPaid));
+        await using var trace = await PlaywrightTrace.StartAsync(page.Context, nameof(Treasurer_AssignsFee_Imports_Confirms_SeesMonthPaid));
         await Login.LoginAsAsync(page, _treasurerId);
 
-        await GenerateDebtsAsync(page);
+        await AssignFeeAsync(page);
         await ImportStatementAsync(page);
 
         await page.GotoAsync($"{_baseUrl}Banking/Reconcile");
@@ -78,8 +78,7 @@ public sealed class ReconcileFlowTests(ITestOutputHelper output) : IAsyncLifetim
         Assert.Equal(urlBefore, page.Url);
 
         var content = await page.ContentAsync();
-        Assert.Contains("Asignado a Marta Puig Soler", content, StringComparison.Ordinal);
-        Assert.Contains("QUOTA 2027 SOCI 112", content, StringComparison.Ordinal);
+        Assert.Contains("Asignado a Marta Puig Soler · enero 2027", content, StringComparison.Ordinal);
 
         await page.GotoAsync($"{_baseUrl}Fees/Charges/ByMember?memberId={_martaId}");
         Assert.Contains("Pagada", await page.ContentAsync(), StringComparison.Ordinal);
@@ -87,38 +86,46 @@ public sealed class ReconcileFlowTests(ITestOutputHelper output) : IAsyncLifetim
         trace.MarkPassed();
     }
 
-    // Criterio 10: con JavaScript desactivado, la confirmación sigue
-    // funcionando con un POST normal (la fila desaparece de pendientes).
+    // Con JavaScript desactivado, la confirmación sigue funcionando con un
+    // POST normal (la fila desaparece de pendientes).
     [Fact]
-    public async Task Confirm_WithoutJavaScript_Redirects_AndPaysDebt()
+    public async Task Confirm_WithoutJavaScript_Redirects_AndPaysMonth()
     {
         await using var context = await _browser!.NewContextAsync(new BrowserNewContextOptions
         {
             JavaScriptEnabled = false,
         });
         var page = await context.NewPageAsync();
-        await using var trace = await PlaywrightTrace.StartAsync(page.Context, nameof(Confirm_WithoutJavaScript_Redirects_AndPaysDebt));
+        await using var trace = await PlaywrightTrace.StartAsync(page.Context, nameof(Confirm_WithoutJavaScript_Redirects_AndPaysMonth));
         await Login.LoginAsAsync(page, _treasurerId);
 
-        await GenerateDebtsAsync(page);
+        await AssignFeeAsync(page);
         await ImportStatementAsync(page);
 
         await page.GotoAsync($"{_baseUrl}Banking/Reconcile");
         var row = page.Locator("article", new PageLocatorOptions { HasText = "MARTA PUIG SOLER" });
         await row.GetByText("Marta Puig Soler").First.WaitForAsync();
+
+        // La tesorera elige otro mes: diciembre de 2026.
+        await row.GetByLabel("Mes").SelectOptionAsync("2026-12-01");
         await row.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Confirmar", Exact = true }).ClickAsync();
 
         await page.WaitForURLAsync("**/Banking/Reconcile**");
         Assert.Equal(0, await page.Locator("article", new PageLocatorOptions { HasText = "MARTA PUIG SOLER" }).CountAsync());
 
+        var content = await page.ContentAsync();
+        Assert.DoesNotContain("MARTA PUIG SOLER", content, StringComparison.Ordinal);
+
         await page.GotoAsync($"{_baseUrl}Fees/Charges/ByMember?memberId={_martaId}");
-        Assert.Contains("Pagada", await page.ContentAsync(), StringComparison.Ordinal);
+        var byMember = await page.ContentAsync();
+        Assert.Contains("Diciembre 2026", byMember, StringComparison.Ordinal);
+        Assert.Contains("Pagada", byMember, StringComparison.Ordinal);
 
         trace.MarkPassed();
     }
 
-    // Punto 7 de la revisión: sin JavaScript, «Asignar a mano» funciona con
-    // un GET (buscar socia, marcar su deuda y confirmar).
+    // Sin JavaScript, «Otro socio» funciona con un GET (buscar socia y
+    // confirmar con su mes).
     [Fact]
     public async Task AssignManually_WithoutJavaScript_SearchesAndConfirms()
     {
@@ -130,7 +137,7 @@ public sealed class ReconcileFlowTests(ITestOutputHelper output) : IAsyncLifetim
         await using var trace = await PlaywrightTrace.StartAsync(page.Context, nameof(AssignManually_WithoutJavaScript_SearchesAndConfirms));
         await Login.LoginAsAsync(page, _treasurerId);
 
-        await GenerateDebtsAsync(page);
+        await AssignFeeAsync(page);
         await ImportStatementAsync(page);
 
         await page.GotoAsync($"{_baseUrl}Banking/Reconcile");
@@ -138,7 +145,8 @@ public sealed class ReconcileFlowTests(ITestOutputHelper output) : IAsyncLifetim
         var row = page.Locator("article", new PageLocatorOptions { HasText = "QUOTA 2027 SOCI 112" }).First;
         await row.GetByText("Sin sugerencia").First.WaitForAsync();
 
-        // Sin sugerencia el buscador «Otro socio» ya viene abierto.
+        // Sin sugerencia el buscador ya viene abierto (sin botón «Otro socio»).
+        Assert.Equal(0, await row.GetByText("Otro socio", new LocatorGetByTextOptions { Exact = true }).CountAsync());
         await row.GetByLabel("Buscar socio").FillAsync("Marta");
         await row.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Buscar socio", Exact = true }).ClickAsync();
 
@@ -157,18 +165,14 @@ public sealed class ReconcileFlowTests(ITestOutputHelper output) : IAsyncLifetim
         trace.MarkPassed();
     }
 
-    private async Task GenerateDebtsAsync(IPage page)
+    // La cuota mensual se asigna en la ficha del socio.
+    private async Task AssignFeeAsync(IPage page)
     {
-        await page.GotoAsync($"{_baseUrl}Fees/Charges/Generate");
-        await page.GetByLabel("Tipo de cuota").SelectOptionAsync(_feeTypeId.ToString());
-        await page.GetByLabel("Año").FillAsync("2027");
-        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Ver periodos" }).ClickAsync();
-        await page.Locator("ul li a").First.ClickAsync();
-        await page.GetByLabel("Importe").FillAsync("60,00");
-        await page.GetByLabel("Concepto").FillAsync("Cuota anual 2027");
-        await page.GetByLabel("Vencimiento").FillAsync("2027-03-31");
-        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Generar deudas" }).ClickAsync();
-        await page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Deudas", Exact = true }).WaitForAsync();
+        await page.GotoAsync($"{_baseUrl}Members/Edit/{_martaId}");
+        await page.GetByLabel("Cuota mensual").SelectOptionAsync(_feeTypeId.ToString());
+        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Guardar" }).ClickAsync();
+        await page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Ficha del socio" }).WaitForAsync();
+        Assert.Contains("Cuota mensual", await page.ContentAsync(), StringComparison.Ordinal);
     }
 
     private async Task ImportStatementAsync(IPage page)
@@ -223,31 +227,23 @@ public sealed class ReconcileFlowTests(ITestOutputHelper output) : IAsyncLifetim
             CreatedAtUtc = now,
             UpdatedAtUtc = now,
         };
-        var laia = new Member
-        {
-            MemberNumber = 6,
-            FirstName = "Laia",
-            LastName = "Font Casals",
-            Email = "laia@example.org",
-            JoinedOn = new DateOnly(2026, 12, 1),
-            SecurityStamp = Guid.NewGuid().ToString("N"),
-            CreatedAtUtc = now,
-            UpdatedAtUtc = now,
-        };
-        db.Members.AddRange(treasurer, marta, laia);
+        db.Members.AddRange(treasurer, marta);
 
         var feeType = new FeeType
         {
-            Name = "Cuota anual",
+            Name = "Cuota mensual",
             Kind = FeeKind.Periodic,
-            Period = FeePeriod.Annual,
+            Period = FeePeriod.Monthly,
             DefaultAmount = 60,
             IsActive = true,
+            DueDay = 10,
+            EarlyPaymentDays = 5,
         };
         db.FeeTypes.Add(feeType);
         await db.SaveChangesAsync();
 
         db.MemberRoles.Add(new MemberRole { MemberId = treasurer.Id, Role = AppRole.Treasurer });
+        db.MemberRoles.Add(new MemberRole { MemberId = treasurer.Id, Role = AppRole.Secretary });
         await db.SaveChangesAsync();
 
         return (treasurer.Id, marta.Id, feeType.Id);

@@ -1,51 +1,98 @@
 @using System.Globalization
 @using Asocia.Web.Pages.Banking
+@using Asocia.Web.Pages.Fees
 @using Asocia.Web.Pages.Fees.Charges
 @using Asocia.Web.Resources.Banking
 @using Microsoft.Extensions.Localization
 @model ReconcileModel.MemberPicker
 @inject IStringLocalizer<BankingText> L
+@{
+    var culture = CultureInfo.CurrentCulture;
+}
 @if (Model.Members.Count == 0)
 {
     <p role="note">@L["Reconcile_NoMembersFound"]</p>
 }
 else
 {
-    var minScore = Model.MinScore.ToString("0.0", CultureInfo.InvariantCulture);
     <ul>
         @foreach (var member in Model.Members)
         {
             <li>
-                <form method="post" asp-page-handler="Confirm"
-                      hx-post="@Url.Page("/Banking/Reconcile", "Confirm")"
-                      hx-target="@($"#tx-{Model.TransactionId}")" hx-swap="outerHTML">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="transactionId" value="@Model.TransactionId" />
-                    <input type="hidden" name="accountId" value="@Model.AccountId" />
-                    <input type="hidden" name="memberId" value="@member.MemberId" />
-                    <input type="hidden" name="minScore" value="@minScore" />
+                @if (!member.HasMonthlyFee && member.ExtraCharges.Count == 0)
+                {
                     <p><strong>@member.MemberName (@member.MemberNumber)@if (!string.IsNullOrEmpty(member.MemberAlias))
                         {
                             <text> — @member.MemberAlias</text>
                         }</strong></p>
-                    <ul>
-                        @for (var i = 0; i < member.Debts.Count; i++)
+                    <p role="note">
+                        @L["Reconcile_Error_NoMonthlyFee"]
+                        <a asp-page="/Members/Edit" asp-route-id="@member.MemberId">@L["Reconcile_EditMember"]</a>
+                    </p>
+                }
+                else
+                {
+                    <form method="post" asp-page-handler="Confirm"
+                          hx-post="@Url.Page("/Banking/Reconcile", "Confirm")"
+                          hx-target="@($"#tx-{Model.TransactionId}")" hx-swap="outerHTML">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="transactionId" value="@Model.TransactionId" />
+                        <input type="hidden" name="accountId" value="@Model.AccountId" />
+                        <input type="hidden" name="page" value="@Model.PageNumber" />
+                        <input type="hidden" name="memberId" value="@member.MemberId" />
+                        <p><strong>@member.MemberName (@member.MemberNumber)@if (!string.IsNullOrEmpty(member.MemberAlias))
+                            {
+                                <text> — @member.MemberAlias</text>
+                            }</strong></p>
+                        @if (member.HasMonthlyFee)
                         {
-                            var debt = member.Debts[i];
-                            <li>
-                                <label>
-                                    <input type="checkbox" name="chargeIds" value="@debt.ChargeId" checked="@(i == 0)" />
-                                    @string.Format(L["Reconcile_DebtOption"], debt.Concept, ChargePresentation.Money(debt.Pending))
-                                </label>
-                            </li>
+                            <div>
+                                <label for="@($"month-{Model.TransactionId}-{member.MemberId}")">@L["Reconcile_Month"]</label>
+                                <select id="@($"month-{Model.TransactionId}-{member.MemberId}")" name="chosenMonth">
+                                    @foreach (var choice in member.MonthChoices)
+                                    {
+                                        <option value="@choice.PeriodStart.ToString("yyyy-MM-dd")" selected="@choice.Suggested">@MonthlyFeeLabel.ForMonth(choice.PeriodStart, culture) · @ChargePresentation.Money(choice.Amount)</option>
+                                    }
+                                </select>
+                            </div>
+                            @if (member.ExtraCharges.Count > 0)
+                            {
+                                <p>@L["Reconcile_ExtraCharges"]</p>
+                                <ul>
+                                    @foreach (var extra in member.ExtraCharges)
+                                    {
+                                        <li>
+                                            <label>
+                                                <input type="checkbox" name="extraChargeIds" value="@extra.ChargeId" />
+                                                @string.Format(L["Reconcile_DebtOption"], extra.Concept, ChargePresentation.Money(extra.Pending))
+                                            </label>
+                                        </li>
+                                    }
+                                </ul>
+                            }
                         }
-                    </ul>
-                    <label>
-                        <input type="checkbox" name="learnAlias" value="true" checked />
-                        @L["Reconcile_LearnAlias"]
-                    </label>
-                    <button type="submit" class="secondary">@L["Reconcile_Action_Assign"]</button>
-                </form>
+                        else
+                        {
+                            <ul>
+                                @for (var i = 0; i < member.ExtraCharges.Count; i++)
+                                {
+                                    var debt = member.ExtraCharges[i];
+                                    <li>
+                                        <label>
+                                            <input type="checkbox" name="chargeIds" value="@debt.ChargeId" checked="@(i == 0)" />
+                                            @string.Format(L["Reconcile_DebtOption"], debt.Concept, ChargePresentation.Money(debt.Pending))
+                                        </label>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        <label>
+                            <input type="checkbox" name="learnAlias" value="true" checked />
+                            @L["Reconcile_LearnAlias"]
+                        </label>
+                        <button type="submit" class="secondary">@L["Reconcile_Action_Assign"]</button>
+                    </form>
+                }
             </li>
         }
     </ul>

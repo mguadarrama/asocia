@@ -11,7 +11,7 @@ using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Pages.Fees.Charges;
 
-// Una deuda con sus pagos: registrar y eliminar pagos, anular la deuda.
+// Una cuota con sus pagos: registrar y eliminar pagos, anular la cuota.
 [Authorize(Policy = Policies.Treasury)]
 public sealed class DetailsModel(
     AsociaDbContext db,
@@ -70,8 +70,8 @@ public sealed class DetailsModel(
     }
 
     // Deshace la conciliación entera del movimiento que generó este pago
-    // (todos sus pagos, aunque se repartieran entre varias deudas) y vuelve
-    // a la deuda. POST con antiforgery, como el resto de la ficha.
+    // (todos sus pagos, aunque se repartieran entre varias cuotas) y vuelve
+    // a la cuota. POST con antiforgery, como el resto de la ficha.
     public async Task<IActionResult> OnPostUndoReconciliationAsync(int id, int paymentId, CancellationToken ct)
     {
         var payment = await db.FeePayments

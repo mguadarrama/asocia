@@ -20,10 +20,15 @@ public sealed class PaymentMatcher(MatchingWeights weights) : IPaymentMatcher
         var significant = PayerTextNormalizer.SignificantTokens(text);
         var numberedMembers = NumberedMembers(significant);
 
+        // Solo los tokens de 5 o más letras pueden coincidir por errata
+        // (lo exige TokenMatches): se filtran una vez por movimiento en
+        // lugar de hacerlo por cada socio.
+        var longTokens = tokens.Where(t => t.Length >= 5).ToList();
+
         var suggestions = new List<PaymentSuggestion>();
         foreach (var candidate in candidates)
         {
-            var suggestion = SuggestFor(transaction.Amount, candidate, tokenSet, significant, numberedMembers);
+            var suggestion = SuggestFor(transaction.Amount, candidate, tokenSet, longTokens, significant, numberedMembers);
             if (suggestion is not null)
             {
                 suggestions.Add(suggestion);
@@ -42,22 +47,25 @@ public sealed class PaymentMatcher(MatchingWeights weights) : IPaymentMatcher
         decimal amount,
         PaymentCandidate candidate,
         HashSet<string> tokenSet,
+        IReadOnlyList<string> longTokens,
         IReadOnlyList<string> significant,
         HashSet<int> numberedMembers)
     {
-        var ordered = candidate.PendingCharges
-            .OrderBy(c => c.DueDate)
-            .ThenBy(c => c.ChargeId)
-            .ToList();
-        if (ordered.Count == 0)
+        if (candidate.PendingCharges.Count == 0)
         {
             return null;
         }
 
+        // Los candidatos ya vienen ordenados por vencimiento e id: solo se
+        // ordena si llega desordenado. El resultado es el mismo.
+        var ordered = IsOrdered(candidate.PendingCharges)
+            ? candidate.PendingCharges
+            : candidate.PendingCharges.OrderBy(c => c.DueDate).ThenBy(c => c.ChargeId).ToList();
+
         var reasons = new List<MatchReason>();
         double identity = 0;
 
-        var (nameScore, exactHits) = NameScore(candidate, tokenSet);
+        var (nameScore, exactHits) = NameScore(candidate, tokenSet, longTokens);
         if (nameScore >= _weights.NameThreshold)
         {
             reasons.Add(MatchReason.NameMatch);
@@ -107,21 +115,41 @@ public sealed class PaymentMatcher(MatchingWeights weights) : IPaymentMatcher
         return new PaymentSuggestion(candidate.MemberId, chargeIds, score, reasons, fuzzyOnly);
     }
 
+    // Comprueba el orden de vencimiento e id sin ordenar: O(n) con salida
+    // temprana, frente al O(n log n) con reservas de OrderBy.
+    private static bool IsOrdered(IReadOnlyList<CandidateCharge> charges)
+    {
+        for (var i = 1; i < charges.Count; i++)
+        {
+            var previous = charges[i - 1];
+            var current = charges[i];
+            if (previous.DueDate > current.DueDate
+                || (previous.DueDate == current.DueDate && previous.ChargeId > current.ChargeId))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     // Parte del nombre y los apellidos que aparece en el texto. El nombre
     // de pila pesa casi la mitad: dos socios con los mismos apellidos no
     // empatan si el nombre solo coincide con uno. Se acepta una errata
     // (distancia 1) en tokens de 5 o más letras.
-    private (double Score, int ExactHits) NameScore(PaymentCandidate candidate, HashSet<string> tokenSet)
+    private (double Score, int ExactHits) NameScore(
+        PaymentCandidate candidate, HashSet<string> tokenSet, IReadOnlyList<string> longTokens)
     {
         var first = PayerTextNormalizer.Tokenize(candidate.FirstName);
         var last = PayerTextNormalizer.Tokenize(candidate.LastName);
-        var (firstFrac, firstExact) = FractionFound(first, tokenSet);
-        var (lastFrac, lastExact) = FractionFound(last, tokenSet);
+        var (firstFrac, firstExact) = FractionFound(first, tokenSet, longTokens);
+        var (lastFrac, lastExact) = FractionFound(last, tokenSet, longTokens);
         var score = _weights.FirstNameShare * firstFrac + (1 - _weights.FirstNameShare) * lastFrac;
         return (score, firstExact + lastExact);
     }
 
-    private static (double Fraction, int Exact) FractionFound(IReadOnlyList<string> wanted, HashSet<string> tokenSet)
+    private static (double Fraction, int Exact) FractionFound(
+        IReadOnlyList<string> wanted, HashSet<string> tokenSet, IReadOnlyList<string> longTokens)
     {
         if (wanted.Count == 0)
         {
@@ -129,24 +157,18 @@ public sealed class PaymentMatcher(MatchingWeights weights) : IPaymentMatcher
         }
 
         var exact = wanted.Count(tokenSet.Contains);
-        var found = exact + wanted.Count(t => !tokenSet.Contains(t) && TokenMatches(t, tokenSet));
+        var found = exact + wanted.Count(t => !tokenSet.Contains(t) && TokenMatches(t, longTokens));
         return ((double)found / wanted.Count, exact);
     }
 
-    private static bool TokenMatches(string wanted, HashSet<string> tokenSet)
+    private static bool TokenMatches(string wanted, IReadOnlyList<string> longTokens)
     {
-        if (tokenSet.Contains(wanted))
-        {
-            return true;
-        }
-
         if (wanted.Length < 5)
         {
             return false;
         }
 
-        return tokenSet.Any(t =>
-            t.Length >= 5 && PayerTextNormalizer.EditDistanceCapped(wanted, t, 1) <= 1);
+        return longTokens.Any(t => PayerTextNormalizer.EditDistanceCapped(wanted, t, 1) <= 1);
     }
 
     // El alias tiene que aparecer entero y seguido en el texto.

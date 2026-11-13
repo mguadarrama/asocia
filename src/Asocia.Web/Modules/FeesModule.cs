@@ -12,6 +12,8 @@ public static class FeesModule
     {
         services.AddSingleton<IFeePeriodCalculator, FeePeriodCalculator>();
         services.AddScoped<IFeeChargeService, FeeChargeService>();
+        services.AddScoped<IRecurringFeeService, RecurringFeeService>();
+        services.AddHostedService<RecurringFeeHostedService>();
         services.AddSingleton(new NavigationItem("/Fees", typeof(FeesText), "Nav_Fees", Policies.Treasury, Order: 20));
         return services;
     }

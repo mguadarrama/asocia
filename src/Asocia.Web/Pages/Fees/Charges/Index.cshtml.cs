@@ -10,12 +10,15 @@ using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Pages.Fees.Charges;
 
-// Quien debe que: deudas con filtros por estado (pendientes y parciales
+// Quien debe que: cuotas con filtros por estado (pendientes y parciales
 // por defecto), tipo, ano del periodo y socio. Totales sin las anuladas.
+// El mes siguiente, generado por adelantado, no sale como pendiente hasta
+// que vence (DueDate posterior a hoy).
 [Authorize(Policy = Policies.Treasury)]
 public sealed class IndexModel(
     AsociaDbContext db,
     TimeProvider timeProvider,
+    IRecurringFeeService recurring,
     IStringLocalizer<FeesText> localizer) : PageModel
 {
     [BindProperty(SupportsGet = true)]
@@ -46,6 +49,11 @@ public sealed class IndexModel(
 
     public async Task OnGetAsync(CancellationToken ct)
     {
+        // Los meses se generan solos: al abrir la lista se crean los que
+        // falten (hasta el mes siguiente, por los que pagan por adelantado).
+        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        await recurring.EnsureChargesAsync(today, ct);
+
         Status = NormalizedStatus(Status);
         FeeTypes = await db.FeeTypes.AsNoTracking().OrderBy(t => t.Name).ToListAsync(ct);
         Rows = await LoadRowsAsync(ct);
@@ -70,7 +78,7 @@ public sealed class IndexModel(
             FeeChargeCsvExporter.FormatDate(r.Charge.DueDate),
             StatusText(r)));
         var bytes = FeeChargeCsvExporter.Export(csv);
-        return File(bytes, "text/csv; charset=utf-8", "deudas.csv");
+        return File(bytes, "text/csv; charset=utf-8", "cuotas.csv");
     }
 
     private async Task<List<ChargeRow>> LoadRowsAsync(CancellationToken ct)
@@ -116,12 +124,23 @@ public sealed class IndexModel(
 
         return charges
             .Select(c => ChargePresentation.ToRow(c, today))
-            .Where(MatchesStatus)
+            .Where(r => MatchesStatus(r, today))
             .ToList();
     }
 
-    private bool MatchesStatus(ChargeRow row) =>
-        Status switch
+    private bool MatchesStatus(ChargeRow row, DateOnly today)
+    {
+        // El mes siguiente, generado por adelantado, no cuenta como
+        // pendiente hasta que vence.
+        var due = row.Charge.DueDate <= today;
+        return row.Status switch
+        {
+            FeeChargeStatus.Pending => due,
+            FeeChargeStatus.PartiallyPaid => due,
+            FeeChargeStatus.Paid => true,
+            FeeChargeStatus.Cancelled => true,
+            _ => true,
+        } && Status switch
         {
             "pending" => row.Status == FeeChargeStatus.Pending,
             "partial" => row.Status == FeeChargeStatus.PartiallyPaid,
@@ -131,6 +150,7 @@ public sealed class IndexModel(
             "all" => true,
             _ => row.Status is FeeChargeStatus.Pending or FeeChargeStatus.PartiallyPaid,
         };
+    }
 
     private void ComputeTotals()
     {

@@ -1,3 +1,4 @@
+using Asocia.Core.Fees;
 using Asocia.Core.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
@@ -16,12 +17,15 @@ public sealed class EditModel(
     TimeProvider timeProvider,
     IMemberRegistryService registry,
     IMemberInvitationService invitations,
+    IRecurringFeeService recurring,
     IStringLocalizer<MembersText> text) : PageModel
 {
     [BindProperty]
     public MemberFormInput Input { get; set; } = new();
 
     public string MemberName { get; private set; } = "";
+
+    public List<FeeType> MonthlyFeeTypes { get; private set; } = [];
 
     public IStringLocalizer<MembersText> Text => text;
 
@@ -34,6 +38,7 @@ public sealed class EditModel(
         }
 
         MemberName = member.FullName;
+        MonthlyFeeTypes = await MonthlyTypesAsync(ct);
         Input = new MemberFormInput
         {
             MemberNumber = member.MemberNumber,
@@ -47,6 +52,11 @@ public sealed class EditModel(
             Alias = member.Alias,
             CoHolderName = member.CoHolderName,
             JoinedOn = member.JoinedOn,
+            RecurringFeeTypeId = member.RecurringFeeTypeId,
+            RecurringFeeAmountText = member.RecurringFeeAmount.HasValue
+                ? Pages.Fees.MoneyText.Format(member.RecurringFeeAmount.Value)
+                : null,
+            RecurringFeeAmount = member.RecurringFeeAmount,
         };
         return Page();
     }
@@ -60,14 +70,20 @@ public sealed class EditModel(
         }
 
         MemberName = member.FullName;
+        MonthlyFeeTypes = await MonthlyTypesAsync(ct);
         var oldEmail = member.Email;
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         MemberFormValidator.Validate(Input, today, text, ModelState);
+        MemberFormValidator.ValidateRecurringFee(
+            Input, MonthlyFeeTypes.Select(t => t.Id).ToList(), text, ModelState);
         if (!ModelState.IsValid)
         {
             return Page();
         }
 
+        var oldFeeTypeId = member.RecurringFeeTypeId;
+        var oldAmount = member.RecurringFeeAmount;
+        var oldJoinedOn = member.JoinedOn;
         try
         {
             await registry.UpdateAsync(id, Input.ToMember(), ct);
@@ -82,6 +98,27 @@ public sealed class EditModel(
             return NotFound();
         }
 
+        // El registro no toca la cuota mensual (vive en otro módulo): se
+        // guarda aquí mismo. Si cambia la cuota o la fecha de alta, se
+        // generan los meses que falten.
+        var tracked = await db.Members.FirstOrDefaultAsync(m => m.Id == id, ct);
+        if (tracked is null)
+        {
+            return NotFound();
+        }
+
+        tracked.RecurringFeeTypeId = Input.RecurringFeeTypeId;
+        tracked.RecurringFeeAmount = Input.RecurringFeeAmount;
+        await db.SaveChangesAsync(ct);
+
+        if (Input.RecurringFeeTypeId.HasValue
+            && (Input.RecurringFeeTypeId != oldFeeTypeId
+                || Input.RecurringFeeAmount != oldAmount
+                || Input.JoinedOn != oldJoinedOn))
+        {
+            await recurring.EnsureChargesAsync(today, ct);
+        }
+
         // Si el email ha cambiado y la casilla está marcada, se invita al
         // email nuevo. Sin cambio de email no se invita, aunque esté marcada.
         var newEmail = Input.ToMember().Email;
@@ -92,4 +129,10 @@ public sealed class EditModel(
 
         return RedirectToPage("Details", new { id });
     }
+
+    private async Task<List<FeeType>> MonthlyTypesAsync(CancellationToken ct) =>
+        await db.FeeTypes.AsNoTracking()
+            .Where(t => t.IsActive && t.Kind == FeeKind.Periodic && t.Period == FeePeriod.Monthly)
+            .OrderBy(t => t.Name)
+            .ToListAsync(ct);
 }

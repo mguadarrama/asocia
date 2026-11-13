@@ -1,4 +1,5 @@
 @page
+@using Asocia.Web.Pages.Fees
 @using Asocia.Web.Pages.Fees.Charges
 @model Asocia.Web.Pages.Fees.Charges.DetailsModel
 @{
@@ -13,7 +14,7 @@
         <dt>@Model.L["Charges_Column_Member"]</dt>
         <dd>@(row.Charge.Member?.FullName) (@(row.Charge.Member?.MemberNumber))</dd>
         <dt>@Model.L["Charges_Column_Concept"]</dt>
-        <dd>@row.Charge.Concept</dd>
+        <dd>@MonthlyFeeLabel.ForCharge(row.Charge.Concept, System.Globalization.CultureInfo.CurrentCulture)</dd>
         <dt>@Model.L["Charges_Column_Amount"]</dt>
         <dd>@ChargePresentation.Money(row.Charge.Amount)</dd>
         <dt>@Model.L["Charges_Column_Paid"]</dt>

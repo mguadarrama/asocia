@@ -50,7 +50,7 @@ public sealed class FeeChargePagesTests : IDisposable
         var html = await ChargesTestHelper.GetStringAsync(client, treasurerId, "/Fees/Charges/Index");
         Assert.Contains("Cuota anual 2027", html, StringComparison.Ordinal);
         Assert.Contains("Pendiente", html, StringComparison.Ordinal);
-        Assert.Contains("3 deudas", html, StringComparison.Ordinal);
+        Assert.Contains("3 cuotas", html, StringComparison.Ordinal);
         Assert.Contains("180,00", html, StringComparison.Ordinal);
     }
 
@@ -93,7 +93,7 @@ public sealed class FeeChargePagesTests : IDisposable
             client, treasurerId, $"/Fees/Charges/Generate?FeeTypeId={feeTypeId}&Year=2027&PeriodStart=2027-01-01");
 
         Assert.Contains("Se crear", html, StringComparison.Ordinal);
-        Assert.Contains("3 deudas", html, StringComparison.Ordinal);
+        Assert.Contains("3 cuotas", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public sealed class FeeChargePagesTests : IDisposable
         Assert.Equal(HttpStatusCode.Redirect, cancel.StatusCode);
 
         var html = await ChargesTestHelper.GetStringAsync(client, treasurerId, "/Fees/Charges/Index");
-        Assert.Contains("2 deudas", html, StringComparison.Ordinal);
+        Assert.Contains("2 cuotas", html, StringComparison.Ordinal);
         Assert.Contains("120,00", html, StringComparison.Ordinal);
         Assert.DoesNotContain("180,00", html, StringComparison.Ordinal);
 
@@ -301,8 +301,8 @@ public sealed class FeeChargePagesTests : IDisposable
 
         response.EnsureSuccessStatusCode();
         var html = await ChargesTestHelper.ReadHtmlAsync(response);
-        Assert.Contains("Deutes", html, StringComparison.Ordinal);
         Assert.Contains("Qui deu qu", html, StringComparison.Ordinal);
+        Assert.Contains("mesos pendents", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -318,7 +318,7 @@ public sealed class FeeChargePagesTests : IDisposable
 
         var html = await ChargesTestHelper.GetStringAsync(client, treasurerId, $"/Fees/Charges/ByMember?memberId={memberId}");
 
-        Assert.Contains("Deudas del socio", html, StringComparison.Ordinal);
+        Assert.Contains("Cuotas del socio", html, StringComparison.Ordinal);
         Assert.Contains("Cuota anual 2027", html, StringComparison.Ordinal);
     }
 

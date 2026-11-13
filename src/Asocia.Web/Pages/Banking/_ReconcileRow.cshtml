@@ -1,5 +1,6 @@
 @using System.Globalization
 @using Asocia.Web.Pages.Banking
+@using Asocia.Web.Pages.Fees
 @using Asocia.Web.Pages.Fees.Charges
 @using Asocia.Web.Resources.Banking
 @using Microsoft.Extensions.Localization
@@ -9,9 +10,9 @@
     var rowId = $"tx-{Model.Transaction.Id}";
     var confirmId = $"confirm-{Model.Transaction.Id}";
     var retryId = $"retry-{Model.Transaction.Id}";
-    var minScore = Model.MinScore.ToString("0.0", CultureInfo.InvariantCulture);
     var best = Model.Suggestions.FirstOrDefault();
     var pickerOpen = best is null || Model.Picker is not null;
+    var culture = CultureInfo.CurrentCulture;
 }
 <article class="card tx-card" id="@rowId">
     <header class="tx-head">
@@ -24,7 +25,13 @@
 
     @if (Model.Error is not null)
     {
-        <p role="alert">@Model.Error</p>
+        <p role="alert">
+            @Model.Error
+            @if (Model.ErrorMemberId.HasValue)
+            {
+                <text> </text><a asp-page="/Members/Edit" asp-route-id="@Model.ErrorMemberId.Value">@L["Reconcile_EditMember"]</a>
+            }
+        </p>
     }
 
     @if (Model.Retry is not null)
@@ -35,15 +42,19 @@
             @Html.AntiForgeryToken()
             <input type="hidden" name="transactionId" value="@Model.Transaction.Id" />
             <input type="hidden" name="accountId" value="@Model.AccountId" />
+            <input type="hidden" name="page" value="@Model.PageNumber" />
             <input type="hidden" name="memberId" value="@Model.Retry.MemberId" />
-            @foreach (var chargeId in Model.Retry.Charges.Select(c => c.ChargeId))
+            @if (Model.Retry.ChosenMonth is not null)
             {
-                <input type="hidden" name="chargeIds" value="@chargeId" />
+                <input type="hidden" name="chosenMonth" value="@Model.Retry.ChosenMonth" />
             }
-            <input type="hidden" name="minScore" value="@minScore" />
+            @foreach (var chargeId in Model.Retry.ExtraChargeIds)
+            {
+                <input type="hidden" name="extraChargeIds" value="@chargeId" />
+            }
             <p>
                 <button type="submit" class="tx-confirm">@L["Reconcile_Action_Confirm"]: @Model.Retry.MemberName ·
-                    @string.Join(", ", Model.Retry.Charges.Select(c => c.Concept))</button>
+                    @Model.Retry.Remaining.ToString("N2") €</button>
             </p>
         </form>
     }
@@ -65,12 +76,26 @@
                     <text> — @best.MemberAlias</text>
                 }</strong>
             </p>
-            <ul class="tx-debts">
-                @foreach (var debt in best.Charges)
+            @if (best.HasMonthlyFee)
+            {
+                var first = best.Charges.FirstOrDefault();
+                <p>
+                    <strong>@(first is null ? "" : MonthlyFeeLabel.ForCharge(first.Concept, culture)) · @(first is null ? "" : ChargePresentation.Money(first.Pending))</strong>
+                </p>
+                @if (best.CoveredMonths.Count > 1)
                 {
-                    <li>@debt.Concept · @ChargePresentation.Money(debt.Pending)</li>
+                    <p>@string.Format(L["Reconcile_CoversMonths"], MonthlyFeeLabel.JoinMonths(best.CoveredMonths, culture))</p>
                 }
-            </ul>
+            }
+            else
+            {
+                <ul class="tx-debts">
+                    @foreach (var debt in best.Charges)
+                    {
+                        <li>@debt.Concept · @ChargePresentation.Money(debt.Pending)</li>
+                    }
+                </ul>
+            }
             <p><span class="badge @ReconcileModel.ConfidenceBadgeClass(best.ConfidenceKey)">@L[best.ConfidenceKey]</span></p>
             <p class="tx-score muted"><small>@string.Format(L["Reconcile_Score"], best.Suggestion.Score) ·
                 @foreach (var reason in best.Suggestion.Reasons)
@@ -85,12 +110,27 @@
             @Html.AntiForgeryToken()
             <input type="hidden" name="transactionId" value="@Model.Transaction.Id" />
             <input type="hidden" name="accountId" value="@Model.AccountId" />
+            <input type="hidden" name="page" value="@Model.PageNumber" />
             <input type="hidden" name="memberId" value="@best.Suggestion.MemberId" />
-            @foreach (var chargeId in best.Suggestion.FeeChargeIds)
+            @if (best.HasMonthlyFee)
             {
-                <input type="hidden" name="chargeIds" value="@chargeId" />
+                <div>
+                    <label for="@($"month-{Model.Transaction.Id}")">@L["Reconcile_Month"]</label>
+                    <select id="@($"month-{Model.Transaction.Id}")" name="chosenMonth">
+                        @foreach (var choice in best.MonthChoices)
+                        {
+                            <option value="@choice.PeriodStart.ToString("yyyy-MM-dd")" selected="@choice.Suggested">@MonthlyFeeLabel.ForMonth(choice.PeriodStart, culture) · @ChargePresentation.Money(choice.Amount)</option>
+                        }
+                    </select>
+                </div>
             }
-            <input type="hidden" name="minScore" value="@minScore" />
+            else
+            {
+                @foreach (var chargeId in best.Suggestion.FeeChargeIds)
+                {
+                    <input type="hidden" name="chargeIds" value="@chargeId" />
+                }
+            }
             <p>
                 <button type="submit" class="tx-confirm">@L["Reconcile_Action_Confirm"]</button>
             </p>
@@ -99,7 +139,10 @@
 
     <div class="tx-actions">
         <details class="tx-picker" @Html.Raw(pickerOpen ? "open" : "")>
-            <summary class="button secondary">@L["Reconcile_Action_AssignOther"]</summary>
+            @if (best is not null)
+            {
+                <summary class="button secondary">@L["Reconcile_Action_AssignOther"]</summary>
+            }
             <form method="get" asp-page-handler="SearchMembers"
                   hx-get="@Url.Page("/Banking/Reconcile", "SearchMembers")"
                   hx-target="@($"#results-{Model.Transaction.Id}")" hx-swap="innerHTML">
@@ -108,7 +151,7 @@
                 <input type="hidden" name="handler" value="SearchMembers" />
                 <input type="hidden" name="assign" value="@Model.Transaction.Id" />
                 <input type="hidden" name="accountId" value="@Model.AccountId" />
-                <input type="hidden" name="minScore" value="@minScore" />
+                <input type="hidden" name="page" value="@Model.PageNumber" />
                 <div>
                     <label for="@($"q-{Model.Transaction.Id}")">@L["Reconcile_Search"]</label>
                     <input id="@($"q-{Model.Transaction.Id}")" type="search" name="q" placeholder="@L["Reconcile_SearchPlaceholder"]" />
@@ -128,7 +171,7 @@
             @Html.AntiForgeryToken()
             <input type="hidden" name="transactionId" value="@Model.Transaction.Id" />
             <input type="hidden" name="accountId" value="@Model.AccountId" />
-            <input type="hidden" name="minScore" value="@minScore" />
+            <input type="hidden" name="page" value="@Model.PageNumber" />
             <button type="submit" class="secondary">@L["Reconcile_Action_NotAFee"]</button>
         </form>
         <form method="post" asp-page-handler="Ignore"
@@ -137,12 +180,12 @@
             @Html.AntiForgeryToken()
             <input type="hidden" name="transactionId" value="@Model.Transaction.Id" />
             <input type="hidden" name="accountId" value="@Model.AccountId" />
-            <input type="hidden" name="minScore" value="@minScore" />
+            <input type="hidden" name="page" value="@Model.PageNumber" />
             <button type="submit" class="secondary">@L["Reconcile_Action_Ignore"]</button>
         </form>
     </div>
 
-    @if (best is not null || Model.Retry is not null)
+    @if (best is not null)
     {
         <details class="tx-more">
             <summary>@L["Reconcile_MoreOptions"]</summary>
@@ -161,58 +204,93 @@
                     </label>
                 </div>
             }
-            @if (best is not null)
+            <div>
+                <label>
+                    <input type="checkbox" name="allowOverpayment" value="true" form="@confirmId" />
+                    @L["Reconcile_AllowOverpayment"]
+                </label>
+            </div>
+            <div>
+                <label>
+                    <input type="checkbox" name="learnAlias" value="true" checked form="@confirmId" />
+                    @L["Reconcile_LearnAlias"]
+                </label>
+            </div>
+            @if (best.HasMonthlyFee && best.ExtraCharges.Count > 0)
             {
                 <div>
-                    <label>
-                        <input type="checkbox" name="allowOverpayment" value="true" form="@confirmId" />
-                        @L["Reconcile_AllowOverpayment"]
-                    </label>
+                    <p>@L["Reconcile_ExtraCharges"]</p>
+                    <ul>
+                        @foreach (var extra in best.ExtraCharges)
+                        {
+                            <li>
+                                <label>
+                                    <input type="checkbox" name="extraChargeIds" value="@extra.ChargeId" form="@confirmId" />
+                                    @string.Format(L["Reconcile_DebtOption"], extra.Concept, ChargePresentation.Money(extra.Pending))
+                                </label>
+                            </li>
+                        }
+                    </ul>
                 </div>
-                <div>
-                    <label>
-                        <input type="checkbox" name="learnAlias" value="true" checked form="@confirmId" />
-                        @L["Reconcile_LearnAlias"]
-                    </label>
-                </div>
-                @foreach (var other in Model.Suggestions.Skip(1))
-                {
-                    <div class="tx-other">
-                        <p>
-                            <strong>@other.MemberName (@other.MemberNumber)@if (!string.IsNullOrEmpty(other.MemberAlias))
+            }
+            @foreach (var other in Model.Suggestions.Skip(1))
+            {
+                <div class="tx-other">
+                    <p>
+                        <strong>@other.MemberName (@other.MemberNumber)@if (!string.IsNullOrEmpty(other.MemberAlias))
+                        {
+                            <text> — @other.MemberAlias</text>
+                        }</strong><br />
+                        @if (other.HasMonthlyFee && other.Charges.FirstOrDefault() is { } otherFirst)
+                        {
+                            <text>@MonthlyFeeLabel.ForCharge(otherFirst.Concept, culture) · @ChargePresentation.Money(otherFirst.Pending)</text>
+                        }
+                        else
+                        {
+                            @string.Join(", ", other.Charges.Select(c => $"{c.Concept} · {ChargePresentation.Money(c.Pending)}"))
+                        }<br />
+                        <small class="muted">@string.Format(L["Reconcile_Score"], other.Suggestion.Score) ·
+                            @foreach (var reason in other.Suggestion.Reasons)
                             {
-                                <text> — @other.MemberAlias</text>
-                            }</strong><br />
-                            @string.Join(", ", other.Charges.Select(c => $"{c.Concept} · {ChargePresentation.Money(c.Pending)}"))<br />
-                            <small class="muted">@string.Format(L["Reconcile_Score"], other.Suggestion.Score) ·
-                                @foreach (var reason in other.Suggestion.Reasons)
-                                {
-                                    <span>@L[$"Reason_{reason}"]</span>
-                                }</small>
-                        </p>
-                        <form method="post" asp-page-handler="Confirm"
-                              hx-post="@Url.Page("/Banking/Reconcile", "Confirm")"
-                              hx-target="@($"#{rowId}")" hx-swap="outerHTML">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="transactionId" value="@Model.Transaction.Id" />
-                            <input type="hidden" name="accountId" value="@Model.AccountId" />
-                            <input type="hidden" name="memberId" value="@other.Suggestion.MemberId" />
+                                <span>@L[$"Reason_{reason}"]</span>
+                            }</small>
+                    </p>
+                    <form method="post" asp-page-handler="Confirm"
+                          hx-post="@Url.Page("/Banking/Reconcile", "Confirm")"
+                          hx-target="@($"#{rowId}")" hx-swap="outerHTML">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="transactionId" value="@Model.Transaction.Id" />
+                        <input type="hidden" name="accountId" value="@Model.AccountId" />
+                        <input type="hidden" name="page" value="@Model.PageNumber" />
+                        <input type="hidden" name="memberId" value="@other.Suggestion.MemberId" />
+                        @if (other.HasMonthlyFee && other.SuggestedMonth.HasValue)
+                        {
+                            <input type="hidden" name="chosenMonth" value="@other.SuggestedMonth.Value.ToString("yyyy-MM-dd")" />
+                        }
+                        else
+                        {
                             @foreach (var chargeId in other.Suggestion.FeeChargeIds)
                             {
                                 <input type="hidden" name="chargeIds" value="@chargeId" />
                             }
-                            <input type="hidden" name="minScore" value="@minScore" />
-                            <label>
-                                <input type="checkbox" name="learnAlias" value="true" checked />
-                                @L["Reconcile_LearnAlias"]
-                            </label>
-                            <button type="submit" class="secondary">
-                                @L["Reconcile_Action_Confirm"]: @other.MemberName (@other.MemberNumber) ·
+                        }
+                        <label>
+                            <input type="checkbox" name="learnAlias" value="true" checked />
+                            @L["Reconcile_LearnAlias"]
+                        </label>
+                        <button type="submit" class="secondary">
+                            @L["Reconcile_Action_Confirm"]: @other.MemberName (@other.MemberNumber) ·
+                            @if (other.HasMonthlyFee && other.Charges.FirstOrDefault() is { } otherFirst2)
+                            {
+                                @MonthlyFeeLabel.ForCharge(otherFirst2.Concept, culture)
+                            }
+                            else
+                            {
                                 @string.Join(", ", other.Charges.Select(c => c.Concept))
-                            </button>
-                        </form>
-                    </div>
-                }
+                            }
+                        </button>
+                    </form>
+                </div>
             }
         </details>
     }

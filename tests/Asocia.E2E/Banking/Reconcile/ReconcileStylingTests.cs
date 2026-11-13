@@ -63,7 +63,7 @@ public sealed class ReconcileStylingTests(ITestOutputHelper output) : IAsyncLife
         await using var trace = await PlaywrightTrace.StartAsync(page.Context, nameof(Confirm_WithHtmx_KeepsUrl_AndShowsDone));
         await Login.LoginAsAsync(page, _treasurerId);
 
-        await GenerateDebtsAsync(page);
+        
         await ImportStatementAsync(page);
 
         await page.GotoAsync($"{_baseUrl}Banking/Reconcile");
@@ -96,7 +96,7 @@ public sealed class ReconcileStylingTests(ITestOutputHelper output) : IAsyncLife
         await using var trace = await PlaywrightTrace.StartAsync(page.Context, nameof(OtherMember_Search_AndAssign_Work_WithHtmx));
         await Login.LoginAsAsync(page, _treasurerId);
 
-        await GenerateDebtsAsync(page);
+        
         await ImportStatementAsync(page);
 
         await page.GotoAsync($"{_baseUrl}Banking/Reconcile");
@@ -134,7 +134,7 @@ public sealed class ReconcileStylingTests(ITestOutputHelper output) : IAsyncLife
         await using var trace = await PlaywrightTrace.StartAsync(page.Context, nameof(Reconcile_At390px_HasNoHorizontalScroll));
         await Login.LoginAsAsync(page, _treasurerId);
 
-        await GenerateDebtsAsync(page);
+        
         await ImportStatementAsync(page);
 
         await page.GotoAsync($"{_baseUrl}Banking/Reconcile");
@@ -147,19 +147,7 @@ public sealed class ReconcileStylingTests(ITestOutputHelper output) : IAsyncLife
         trace.MarkPassed();
     }
 
-    private async Task GenerateDebtsAsync(IPage page)
-    {
-        await page.GotoAsync($"{_baseUrl}Fees/Charges/Generate");
-        await page.GetByLabel("Tipo de cuota").SelectOptionAsync(_feeTypeId.ToString());
-        await page.GetByLabel("Año").FillAsync("2027");
-        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Ver periodos" }).ClickAsync();
-        await page.Locator("ul li a").First.ClickAsync();
-        await page.GetByLabel("Importe").FillAsync("60,00");
-        await page.GetByLabel("Concepto").FillAsync("Cuota anual 2027");
-        await page.GetByLabel("Vencimiento").FillAsync("2027-03-31");
-        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Generar deudas" }).ClickAsync();
-        await page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Deudas", Exact = true }).WaitForAsync();
-    }
+    
 
     private async Task ImportStatementAsync(IPage page)
     {
@@ -228,15 +216,19 @@ public sealed class ReconcileStylingTests(ITestOutputHelper output) : IAsyncLife
 
         var feeType = new FeeType
         {
-            Name = "Cuota anual",
+            Name = "Cuota mensual",
             Kind = FeeKind.Periodic,
-            Period = FeePeriod.Annual,
+            Period = FeePeriod.Monthly,
             DefaultAmount = 60,
             IsActive = true,
+            DueDay = 10,
+            EarlyPaymentDays = 5,
         };
         db.FeeTypes.Add(feeType);
         await db.SaveChangesAsync();
 
+        marta.RecurringFeeTypeId = feeType.Id;
+        laia.RecurringFeeTypeId = feeType.Id;
         db.MemberRoles.Add(new MemberRole { MemberId = treasurer.Id, Role = AppRole.Treasurer });
         await db.SaveChangesAsync();
 

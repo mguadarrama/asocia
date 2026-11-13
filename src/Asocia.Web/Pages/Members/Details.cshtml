@@ -55,6 +55,13 @@ else
         </dd>
         <dt>@L["Field_JoinedOn"]</dt>
         <dd>@Model.Member.JoinedOn.ToString("d")</dd>
+        <dt>@L["Field_RecurringFeeType"]</dt>
+        <dd>@Model.RecurringFeeText</dd>
+        @if (Model.RecurringFeeAmountText is not null)
+        {
+            <dt>@L["Field_RecurringFeeAmount"]</dt>
+            <dd>@Model.RecurringFeeAmountText</dd>
+        }
         <dt>@L["Field_Access"]</dt>
         <dd>@Model.AccessStatusText</dd>
     </dl>

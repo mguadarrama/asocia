@@ -66,6 +66,23 @@
         <span asp-validation-for="Input.JoinedOn"></span>
     </div>
     <div>
+        <label asp-for="Input.RecurringFeeTypeId">@L["Field_RecurringFeeType"]</label>
+        <select asp-for="Input.RecurringFeeTypeId">
+            <option value="">@L["RecurringFee_None"]</option>
+            @foreach (var feeType in Model.MonthlyFeeTypes)
+            {
+                <option value="@feeType.Id">@feeType.Name</option>
+            }
+        </select>
+        <span asp-validation-for="Input.RecurringFeeTypeId"></span>
+    </div>
+    <div>
+        <label asp-for="Input.RecurringFeeAmountText">@L["Field_RecurringFeeAmount"]</label>
+        <input asp-for="Input.RecurringFeeAmountText" inputmode="decimal" />
+        <span>@L["Help_RecurringFeeAmount"]</span>
+        <span asp-validation-for="Input.RecurringFeeAmountText"></span>
+    </div>
+    <div>
         <input asp-for="Input.SendInvitation" type="checkbox" />
         <label asp-for="Input.SendInvitation">@L["Invite_SendOnCreate"]</label>
     </div>

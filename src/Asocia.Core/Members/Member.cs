@@ -53,6 +53,14 @@ public sealed class Member
 
     public DateOnly? LeftOn { get; set; }
 
+    // Cuota mensual automática del socio. Null = sin cuota mensual.
+    public int? RecurringFeeTypeId { get; set; }
+
+    // Importe propio del socio. Null = se usa FeeType.DefaultAmount.
+    public decimal? RecurringFeeAmount { get; set; }
+
+    public Fees.FeeType? RecurringFeeType { get; set; }
+
     public LeaveReason? LeaveReason { get; set; }
 
     public string? Notes { get; set; }

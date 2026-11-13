@@ -350,10 +350,10 @@
     <value>Assignar a mà</value>
   </data>
   <data name="Reconcile_Action_ConfirmAll" xml:space="preserve">
-    <value>Confirmar totes amb puntuació igual o superior a {0}</value>
+    <value>Confirmar tots els molt probables ({0})</value>
   </data>
   <data name="Reconcile_ConfirmAll_Count" xml:space="preserve">
-    <value>{0} suggeriments arriben a aquesta puntuació.</value>
+    <value>{0} ingressos molt probables per confirmar.</value>
   </data>
   <data name="Reconcile_ConfirmAll_Confirm" xml:space="preserve">
     <value>Se confirmaran {0} ingressos. Continuar?</value>
@@ -398,13 +398,13 @@
     <value>Número de soci</value>
   </data>
   <data name="Reason_AmountMatchesCharge" xml:space="preserve">
-    <value>Import igual al deute</value>
+    <value>Import igual a la quota</value>
   </data>
   <data name="Reason_AmountMatchesSumOfCharges" xml:space="preserve">
-    <value>Import igual a la suma</value>
+    <value>Import igual a la suma de quotes</value>
   </data>
   <data name="Reconcile_AllowOverpayment" xml:space="preserve">
-    <value>Acceptar el pagament de més en l'últim deute</value>
+    <value>Acceptar el pagament de més en l'última quota</value>
   </data>
   <data name="Reconcile_Error_AlreadyReviewed" xml:space="preserve">
     <value>El moviment ja està revisat.</value>
@@ -412,23 +412,38 @@
   <data name="Reconcile_Error_NotIncome" xml:space="preserve">
     <value>El moviment no és un ingrés i no es pot assignar.</value>
   </data>
-  <data name="Reconcile_Error_NotMemberDebt" xml:space="preserve">
-    <value>Un dels deutes no és d'aquest soci.</value>
+  <data name="Reconcile_Error_NotMemberCharge" xml:space="preserve">
+    <value>Una de les quotes no és d'aquest soci.</value>
   </data>
-  <data name="Reconcile_Error_CancelledDebt" xml:space="preserve">
-    <value>Un dels deutes està anul·lat.</value>
+  <data name="Reconcile_Error_CancelledCharge" xml:space="preserve">
+    <value>Una de les quotes està anul·lada.</value>
   </data>
-  <data name="Reconcile_Error_PaidDebt" xml:space="preserve">
-    <value>Un dels deutes ja està pagat.</value>
+  <data name="Reconcile_Error_PaidCharge" xml:space="preserve">
+    <value>Una de les quotes ja està pagada.</value>
   </data>
-  <data name="Reconcile_Error_TooManyDebts" xml:space="preserve">
-    <value>L'import no dóna per a tants deutes: sobren deutes a la llista.</value>
+  <data name="Reconcile_Error_TooManyCharges" xml:space="preserve">
+    <value>L'import no dóna per a tantes quotes: sobren quotes a la llista.</value>
   </data>
   <data name="Reconcile_Error_NotFound" xml:space="preserve">
-    <value>No existeix el moviment, el soci o el deute.</value>
+    <value>No existeix el moviment, el soci o la quota.</value>
   </data>
   <data name="Reconcile_Error_NoDebts" xml:space="preserve">
-    <value>Cal indicar com a mínim un deute per assignar l'ingrés.</value>
+    <value>Cal triar com a mínim una quota per assignar l'ingrés.</value>
+  </data>
+  <data name="Reconcile_Error_NoMonthlyFee" xml:space="preserve">
+    <value>Aquest soci no té quota mensual assignada.</value>
+  </data>
+  <data name="Reconcile_EditMember" xml:space="preserve">
+    <value>Editar soci</value>
+  </data>
+  <data name="Reconcile_Month" xml:space="preserve">
+    <value>Mes</value>
+  </data>
+  <data name="Reconcile_CoversMonths" xml:space="preserve">
+    <value>Cobreix {0}</value>
+  </data>
+  <data name="Reconcile_ExtraCharges" xml:space="preserve">
+    <value>Càrrecs puntuals</value>
   </data>
   <data name="Reconcile_Error_Unexpected" xml:space="preserve">
     <value>No s'ha pogut revisar el moviment.</value>
@@ -440,7 +455,7 @@
     <value>No s'ha pogut confirmar: {0}</value>
   </data>
   <data name="Error_Overpayment_Remaining" xml:space="preserve">
-    <value>sobren {0} sense deute on assignar-los</value>
+    <value>sobren {0} sense quota on assignar-los</value>
   </data>
   <data name="Reconcile_PendingCount" xml:space="preserve">
     <value>{0} moviments pendents.</value>

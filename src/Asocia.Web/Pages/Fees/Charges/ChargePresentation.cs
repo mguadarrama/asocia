@@ -4,7 +4,7 @@ using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Pages.Fees.Charges;
 
-// Una deuda con sus importes ya calculados para mostrar en las listas.
+// Una cuota con sus importes ya calculados para mostrar en las listas.
 public sealed record ChargeRow(
     FeeCharge Charge,
     decimal Paid,

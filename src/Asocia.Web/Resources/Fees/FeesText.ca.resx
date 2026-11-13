@@ -65,7 +65,7 @@
     <value>Quotes</value>
   </data>
   <data name="Fees_Subtitle" xml:space="preserve">
-    <value>Tipus de quota i deutes dels socis.</value>
+    <value>Tipus de quota i quotes dels socis.</value>
   </data>
   <data name="Fees_Types_Link" xml:space="preserve">
     <value>Tipus de quota</value>
@@ -74,10 +74,10 @@
     <value>Configura les quotes de l'associació: d'ingrés, periòdiques i extraordinàries.</value>
   </data>
   <data name="Fees_Debts_Link" xml:space="preserve">
-    <value>Deutes</value>
+    <value>Quotes pendents</value>
   </data>
   <data name="Fees_Debts_Description" xml:space="preserve">
-    <value>Deutes generats i pagaments dels socis.</value>
+    <value>Mesos pendents i pagaments dels socis.</value>
   </data>
   <data name="Types_Title" xml:space="preserve">
     <value>Tipus de quota</value>
@@ -215,16 +215,16 @@
     <value>La descripció no pot tenir més de 1000 caràcters.</value>
   </data>
   <data name="Error_DeleteWithCharges" xml:space="preserve">
-    <value>Aquest tipus de quota té deutes i no es pot esborrar. Desactiva'l.</value>
+    <value>Aquest tipus de quota té quotes i no es pot esborrar. Desactiva'l.</value>
   </data>
   <data name="Confirm_Delete" xml:space="preserve">
     <value>Segur que vols esborrar aquest tipus de quota?</value>
   </data>
   <data name="Charges_Index_Title" xml:space="preserve">
-    <value>Deutes</value>
+    <value>Qui deu què</value>
   </data>
   <data name="Charges_Index_Subtitle" xml:space="preserve">
-    <value>Qui deu què: deutes generats i pagaments dels socis.</value>
+    <value>Qui deu què: mesos pendents i pagaments dels socis.</value>
   </data>
   <data name="Charges_Filter_Status" xml:space="preserve">
     <value>Estat</value>
@@ -266,10 +266,10 @@
     <value>Tots</value>
   </data>
   <data name="Charges_Totals" xml:space="preserve">
-    <value>{0} deutes: {1} d'import, {2} pagats, {3} pendents.</value>
+    <value>{0} quotes: {1} d'import, {2} pagats, {3} pendents.</value>
   </data>
   <data name="Charges_Empty" xml:space="preserve">
-    <value>No hi ha deutes amb aquests filtres.</value>
+    <value>No hi ha quotes amb aquests filtres.</value>
   </data>
   <data name="Charges_Column_Member" xml:space="preserve">
     <value>Soci</value>
@@ -320,10 +320,10 @@
     <value>Anul·lat</value>
   </data>
   <data name="Action_Generate" xml:space="preserve">
-    <value>Generar deutes</value>
+    <value>Generar quotes</value>
   </data>
   <data name="Action_CreateSingle" xml:space="preserve">
-    <value>Crear deute</value>
+    <value>Crear quota</value>
   </data>
   <data name="Action_Export" xml:space="preserve">
     <value>Exportar CSV</value>
@@ -338,10 +338,10 @@
     <value>Eliminar pagament</value>
   </data>
   <data name="Action_CancelCharge" xml:space="preserve">
-    <value>Anul·lar deute</value>
+    <value>Anul·lar quota</value>
   </data>
   <data name="Generate_Title" xml:space="preserve">
-    <value>Generar deutes</value>
+    <value>Generar quotes</value>
   </data>
   <data name="Generate_Step1" xml:space="preserve">
     <value>1. Tria el tipus i l'any</value>
@@ -353,10 +353,10 @@
     <value>Veure períodes</value>
   </data>
   <data name="Generate_Submit" xml:space="preserve">
-    <value>Generar deutes</value>
+    <value>Generar quotes</value>
   </data>
   <data name="Generate_Preview" xml:space="preserve">
-    <value>Es crearan {0} deutes, {1} socis ja el tenien.</value>
+    <value>Es crearan {0} quotes, {1} socis ja el tenien.</value>
   </data>
   <data name="Generate_NoPeriods" xml:space="preserve">
     <value>Aquest tipus no té períodes per a aquest any.</value>
@@ -398,10 +398,10 @@
     <value>Motiu de l'anul·lació</value>
   </data>
   <data name="Charges_Create_Title" xml:space="preserve">
-    <value>Crear deute</value>
+    <value>Crear quota</value>
   </data>
   <data name="Details_Title" xml:space="preserve">
-    <value>Deute</value>
+    <value>Quota</value>
   </data>
   <data name="Details_Payments_Title" xml:space="preserve">
     <value>Pagaments</value>
@@ -410,13 +410,13 @@
     <value>Encara no hi ha cap pagament.</value>
   </data>
   <data name="Details_Section_Charge" xml:space="preserve">
-    <value>El deute</value>
+    <value>La quota</value>
   </data>
   <data name="Details_Section_Cancel" xml:space="preserve">
-    <value>Anul·lar el deute</value>
+    <value>Anul·lar la quota</value>
   </data>
   <data name="Details_Cancel_Confirm" xml:space="preserve">
-    <value>Segur que vols anul·lar aquest deute?</value>
+    <value>Segur que vols anul·lar aquesta quota?</value>
   </data>
   <data name="Details_Cancelled_Label" xml:space="preserve">
     <value>Anul·lat el {0}: {1}</value>
@@ -449,16 +449,16 @@
     <value>Un altre</value>
   </data>
   <data name="ByMember_Title" xml:space="preserve">
-    <value>Deutes del soci</value>
+    <value>Quotes del soci</value>
   </data>
   <data name="ByMember_Subtitle" xml:space="preserve">
-    <value>Deutes i pagaments de {0}.</value>
+    <value>Quotes i pagaments de {0}.</value>
   </data>
   <data name="Error_Overpayment" xml:space="preserve">
     <value>El pagament ({0}) supera el pendent ({1}). Marca la casella si és correcte.</value>
   </data>
   <data name="Error_AlreadyCancelled" xml:space="preserve">
-    <value>El deute ja està anul·lat.</value>
+    <value>La quota ja està anul·lada.</value>
   </data>
   <data name="Val_Required" xml:space="preserve">
     <value>Obligatori.</value>
@@ -480,5 +480,32 @@
   </data>
   <data name="Validation_NotesTooLong" xml:space="preserve">
     <value>Les notes no poden tenir més de 500 caràcters.</value>
+  </data>
+  <data name="Field_DueDay" xml:space="preserve">
+    <value>Dia de venciment (1-28)</value>
+  </data>
+  <data name="Help_DueDay" xml:space="preserve">
+    <value>Dia del mes en què venç cada quota.</value>
+  </data>
+  <data name="Field_EarlyPaymentDays" xml:space="preserve">
+    <value>Dies d'avançament (0-15)</value>
+  </data>
+  <data name="Help_EarlyPaymentDays" xml:space="preserve">
+    <value>Els pagaments dels últims dies del mes compten per al mes següent.</value>
+  </data>
+  <data name="Validation_DueDayRange" xml:space="preserve">
+    <value>El dia de venciment ha d'estar entre 1 i 28.</value>
+  </data>
+  <data name="Validation_EarlyPaymentDaysRange" xml:space="preserve">
+    <value>Els dies d'avançament han d'estar entre 0 i 15.</value>
+  </data>
+  <data name="Action_AssignMonthly" xml:space="preserve">
+    <value>Assignar als socis actius sense quota</value>
+  </data>
+  <data name="Types_Assign_Confirm" xml:space="preserve">
+    <value>S'assignarà aquesta quota a {0} socis actius sense quota. Seguir?</value>
+  </data>
+  <data name="Types_Assign_Done" xml:space="preserve">
+    <value>S'ha assignat la quota a {0} socis: {1}.</value>
   </data>
 </root>

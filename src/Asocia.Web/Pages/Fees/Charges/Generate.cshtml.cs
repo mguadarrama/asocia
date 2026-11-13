@@ -10,9 +10,9 @@ using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Pages.Fees.Charges;
 
-// Genera las deudas de un tipo periodico: se elige tipo y ano, se muestra
+// Genera las cuotas de un tipo periodico: se elige tipo y ano, se muestra
 // la lista de periodos del IFeePeriodCalculator y, antes de confirmar, una
-// vista previa con cuantas deudas se crearan y cuantos socios ya la tenian.
+// vista previa con cuantas cuotas se crearan y cuantos socios ya la tenian.
 [Authorize(Policy = Policies.Treasury)]
 public sealed class GenerateModel(
     AsociaDbContext db,

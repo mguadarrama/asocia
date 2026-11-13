@@ -11,7 +11,11 @@ using Microsoft.Extensions.Localization;
 namespace Asocia.Web.Pages.Fees.Types;
 
 [Authorize(Policy = Policies.Treasury)]
-public sealed class IndexModel(AsociaDbContext db, IStringLocalizer<FeesText> localizer) : PageModel
+public sealed class IndexModel(
+    AsociaDbContext db,
+    TimeProvider timeProvider,
+    IRecurringFeeService recurring,
+    IStringLocalizer<FeesText> localizer) : PageModel
 {
     public IStringLocalizer<FeesText> L => localizer;
 
@@ -19,10 +23,18 @@ public sealed class IndexModel(AsociaDbContext db, IStringLocalizer<FeesText> lo
 
     public List<FeeType> FeeTypes { get; private set; } = [];
 
+    // Socios activos sin cuota mensual, para el botón de asignación masiva
+    // de cada tipo mensual.
+    public int ActiveMembersWithoutFee { get; private set; }
+
+    [TempData]
+    public string? StatusMessage { get; set; }
+
     public async Task OnGetAsync(string? show, CancellationToken cancellationToken)
     {
         ShowAll = IsShowAll(show);
         FeeTypes = await ListAsync(ShowAll, cancellationToken);
+        ActiveMembersWithoutFee = await CountWithoutFeeAsync(cancellationToken);
     }
 
     public async Task<IActionResult> OnPostToggleActiveAsync(int id, string? show, CancellationToken cancellationToken)
@@ -47,6 +59,7 @@ public sealed class IndexModel(AsociaDbContext db, IStringLocalizer<FeesText> lo
             {
                 ShowAll = IsShowAll(show);
                 FeeTypes = await ListAsync(ShowAll, cancellationToken);
+                ActiveMembersWithoutFee = await CountWithoutFeeAsync(cancellationToken);
                 ModelState.AddModelError(string.Empty, L["Error_DeleteWithCharges"]);
                 return Page();
             }
@@ -58,6 +71,37 @@ public sealed class IndexModel(AsociaDbContext db, IStringLocalizer<FeesText> lo
         return RedirectToPage(new { show = IsShowAll(show) ? "all" : (string?)null });
     }
 
+    // Asigna este tipo mensual a todos los socios activos sin cuota mensual
+    // y genera sus meses. Es idempotente: solo toca a los que no tienen.
+    public async Task<IActionResult> OnPostAssignAsync(int id, string? show, CancellationToken cancellationToken)
+    {
+        var feeType = await db.FeeTypes.FindAsync([id], cancellationToken);
+        if (feeType is null
+            || !feeType.IsActive
+            || feeType.Kind != FeeKind.Periodic
+            || feeType.Period != FeePeriod.Monthly)
+        {
+            return RedirectToPage(new { show = IsShowAll(show) ? "all" : (string?)null });
+        }
+
+        var members = await db.Members
+            .Where(m => m.LeftOn == null && m.RecurringFeeTypeId == null)
+            .ToListAsync(cancellationToken);
+        foreach (var member in members)
+        {
+            member.RecurringFeeTypeId = id;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        await recurring.EnsureChargesAsync(today, cancellationToken);
+
+        StatusMessage = string.Format(L["Types_Assign_Done"], members.Count, feeType.Name);
+
+        return RedirectToPage(new { show = IsShowAll(show) ? "all" : (string?)null });
+    }
+
     private async Task<List<FeeType>> ListAsync(bool showAll, CancellationToken cancellationToken)
     {
         var query = db.FeeTypes.AsNoTracking().OrderBy(t => t.Name);
@@ -65,6 +109,9 @@ public sealed class IndexModel(AsociaDbContext db, IStringLocalizer<FeesText> lo
             ? await query.ToListAsync(cancellationToken)
             : await query.Where(t => t.IsActive).ToListAsync(cancellationToken);
     }
+
+    private async Task<int> CountWithoutFeeAsync(CancellationToken cancellationToken) =>
+        await db.Members.CountAsync(m => m.LeftOn == null && m.RecurringFeeTypeId == null, cancellationToken);
 
     private static bool IsShowAll(string? show) =>
         string.Equals(show, "all", StringComparison.OrdinalIgnoreCase);

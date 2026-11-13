@@ -10,7 +10,7 @@ using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Pages.Fees.Charges;
 
-// Deuda suelta para un socio: cuotas de ingreso y extraordinarias.
+// Cuota suelta para un socio: cuotas de ingreso y extraordinarias.
 [Authorize(Policy = Policies.Treasury)]
 public sealed class CreateModel(
     AsociaDbContext db,
