@@ -1,0 +1,19 @@
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Localization
+@using Asocia.Web.Navigation
+@using Asocia.Web.Resources.Shared
+@inject IStringLocalizer<SharedText> L
+@inject IEnumerable<NavigationItem> MenuItems
+@inject IAuthorizationService Authorization
+@inject IStringLocalizerFactory LocalizerFactory
+<nav aria-label="@L["Nav_Menu"]">
+    <a asp-page="/Index">@L["Nav_Home"]</a>
+    @foreach (var item in MenuItems.OrderBy(i => i.Order))
+    {
+        if (item.Policy is not null && !(await Authorization.AuthorizeAsync(User, item.Policy)).Succeeded)
+        {
+            continue;
+        }
+        <a href="@item.Url">@LocalizerFactory.Create(item.ResourceType)[item.TextKey]</a>
+    }
+</nav>

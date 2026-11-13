@@ -4,22 +4,22 @@
 @using Microsoft.Extensions.Localization
 @model ReconcileModel.DoneRow
 @inject IStringLocalizer<BankingText> L
-<tr id="@($"tx-{Model.TransactionId}")">
-    <td colspan="4">
-        @if (Model.Status == BankTransactionStatus.Matched)
-        {
-            @string.Format(L["Reconcile_MatchedSummary"], Model.MemberName, string.Join(", ", Model.Concepts))
-        }
-        else if (Model.Status == BankTransactionStatus.NotAFee)
-        {
-            @L["Reconcile_NotAFeeSummary"]
-        }
-        else if (Model.Status == BankTransactionStatus.Ignored)
-        {
-            @L["Reconcile_IgnoredSummary"]
-        }
-    </td>
-    <td>
+<article class="card tx-card@(Model.Status == BankTransactionStatus.Matched ? " tx-done" : null)" id="@($"tx-{Model.TransactionId}")">
+    <div class="row">
+        <p role="status">
+            @if (Model.Status == BankTransactionStatus.Matched)
+            {
+                @string.Format(L["Reconcile_MatchedSummary"], Model.MemberName, string.Join(", ", Model.Concepts))
+            }
+            else if (Model.Status == BankTransactionStatus.NotAFee)
+            {
+                @L["Reconcile_NotAFeeSummary"]
+            }
+            else if (Model.Status == BankTransactionStatus.Ignored)
+            {
+                @L["Reconcile_IgnoredSummary"]
+            }
+        </p>
         <form method="post" asp-page-handler="Undo"
               hx-post="@Url.Page("/Banking/Reconcile", "Undo")"
               hx-target="@($"#tx-{Model.TransactionId}")" hx-swap="outerHTML">
@@ -27,7 +27,7 @@
             <input type="hidden" name="transactionId" value="@Model.TransactionId" />
             <input type="hidden" name="accountId" value="@Model.AccountId" />
             <input type="hidden" name="minScore" value="@Model.MinScore.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" />
-            <button type="submit">@L["Reconcile_Action_Undo"]</button>
+            <button type="submit" class="secondary">@L["Reconcile_Action_Undo"]</button>
         </form>
-    </td>
-</tr>
+    </div>
+</article>

@@ -1,14 +1,34 @@
+using Asocia.Core.Banking;
+using Asocia.Infrastructure.Persistence;
+using Asocia.Web.Auth;
 using Asocia.Web.Resources.Shared;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Pages;
 
-public sealed class IndexModel(IStringLocalizer<SharedText> localizer) : PageModel
+public sealed class IndexModel(
+    AsociaDbContext db,
+    IAuthorizationService authorization,
+    IStringLocalizer<SharedText> localizer) : PageModel
 {
     public IStringLocalizer<SharedText> Localizer => localizer;
 
-    public void OnGet()
+    public bool IsTreasurer { get; private set; }
+
+    public int PendingCount { get; private set; }
+
+    public async Task OnGetAsync(CancellationToken ct)
     {
+        IsTreasurer = (await authorization.AuthorizeAsync(User, Policies.Treasury)).Succeeded;
+        if (!IsTreasurer)
+        {
+            return;
+        }
+
+        PendingCount = await db.BankTransactions.CountAsync(
+            t => t.Status == BankTransactionStatus.Unreviewed && t.Amount > 0, ct);
     }
 }

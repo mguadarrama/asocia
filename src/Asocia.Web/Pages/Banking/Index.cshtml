@@ -82,6 +82,7 @@ else
     }
     else
     {
+        <div class="table-scroll">
         <table>
             <thead>
                 <tr>
@@ -89,8 +90,8 @@ else
                     <th>@Model.L["Column_ValueDate"]</th>
                     <th>@Model.L["Column_Movement"]</th>
                     <th>@Model.L["Column_Details"]</th>
-                    <th>@Model.L["Column_Amount"]</th>
-                    <th>@Model.L["Column_Balance"]</th>
+                    <th class="num">@Model.L["Column_Amount"]</th>
+                    <th class="num">@Model.L["Column_Balance"]</th>
                     <th>@Model.L["Column_Status"]</th>
                 </tr>
             </thead>
@@ -102,13 +103,14 @@ else
                         <td>@transaction.ValueDate.ToString("d")</td>
                         <td>@transaction.Movement</td>
                         <td>@transaction.Details</td>
-                        <td class="@(transaction.Amount < 0 ? "amount-negative" : null)">@(transaction.Amount.ToString("N2") + " €")</td>
-                        <td>@(transaction.Balance.HasValue ? transaction.Balance.Value.ToString("N2") + " €" : "—")</td>
+                        <td class="num@(transaction.Amount < 0 ? " amount-negative" : "")">@(transaction.Amount.ToString("N2") + " €")</td>
+                        <td class="num">@(transaction.Balance.HasValue ? transaction.Balance.Value.ToString("N2") + " €" : "—")</td>
                         <td>@Model.L[$"Status_{transaction.Status}"]</td>
                     </tr>
                 }
             </tbody>
         </table>
+        </div>
 
         @if (Model.PageCount > 1)
         {

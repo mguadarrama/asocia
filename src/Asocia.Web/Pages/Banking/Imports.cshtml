@@ -19,6 +19,7 @@
 }
 else
 {
+    <div class="table-scroll">
     <table>
         <thead>
             <tr>
@@ -26,9 +27,9 @@ else
                 <th>@Model.L["Column_ImportedBy"]</th>
                 <th>@Model.L["Column_File"]</th>
                 <th>@Model.L["Filter_Account"]</th>
-                <th>@Model.L["Column_TotalRows"]</th>
-                <th>@Model.L["Column_NewRows"]</th>
-                <th>@Model.L["Column_DuplicateRows"]</th>
+                <th class="num">@Model.L["Column_TotalRows"]</th>
+                <th class="num">@Model.L["Column_NewRows"]</th>
+                <th class="num">@Model.L["Column_DuplicateRows"]</th>
             </tr>
         </thead>
         <tbody>
@@ -39,11 +40,12 @@ else
                     <td>@(import.ImportedBy ?? Model.L["ImportedBy_Unknown"].ToString())</td>
                     <td>@import.FileName</td>
                     <td>@import.Account</td>
-                    <td>@import.TotalRows</td>
-                    <td>@import.NewRows</td>
-                    <td>@import.DuplicateRows</td>
+                    <td class="num">@import.TotalRows</td>
+                    <td class="num">@import.NewRows</td>
+                    <td class="num">@import.DuplicateRows</td>
                 </tr>
             }
         </tbody>
     </table>
+    </div>
 }

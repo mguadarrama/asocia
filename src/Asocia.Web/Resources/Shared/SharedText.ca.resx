@@ -82,4 +82,19 @@
   <data name="Footer_Text" xml:space="preserve">
     <value>Programari lliure amb llicència AGPL-3.0.</value>
   </data>
+  <data name="Nav_Menu" xml:space="preserve">
+    <value>Menú</value>
+  </data>
+  <data name="Skip_ToContent" xml:space="preserve">
+    <value>Salta al contingut principal</value>
+  </data>
+  <data name="Home_Card_Import" xml:space="preserve">
+    <value>Importar extracte</value>
+  </data>
+  <data name="Home_Card_Reconcile" xml:space="preserve">
+    <value>Assignar moviments ({0} pendents)</value>
+  </data>
+  <data name="Home_Card_Debts" xml:space="preserve">
+    <value>Qui deu què</value>
+  </data>
 </root>

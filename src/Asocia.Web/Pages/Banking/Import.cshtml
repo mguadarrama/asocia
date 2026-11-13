@@ -39,6 +39,7 @@
 
 @if (Model.Result is not null && Model.Result.Outcome == BankStatementImportOutcome.Imported)
 {
+    <div class="card">
     <h2>@string.Format(Model.L["Result_NewAndDuplicates"], Model.Result.NewRows, Model.Result.DuplicateRows)</h2>
     <p>@string.Format(Model.L["Result_Account"], Model.Result.Account?.DisplayName)</p>
     @if (Model.Result.Import?.FirstBookingDate.HasValue == true && Model.Result.Import?.LastBookingDate.HasValue == true)
@@ -52,6 +53,7 @@
     <p>
         <a asp-page="/Banking/Index" asp-route-accountId="@Model.Result.Account?.Id">@Model.L["Link_Movements"]</a>
     </p>
+    </div>
 }
 
 @if (Model.Result is not null && Model.Result.Outcome == BankStatementImportOutcome.AlreadyImported && Model.Result.Import is not null)
