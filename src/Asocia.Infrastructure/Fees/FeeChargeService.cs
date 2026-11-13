@@ -1,5 +1,4 @@
 using Asocia.Core.Fees;
-using Asocia.Infrastructure.Banking.Reconciliation;
 using Asocia.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 

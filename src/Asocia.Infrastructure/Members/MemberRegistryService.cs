@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using Asocia.Core.Members;
+using Asocia.Core.Settings;
 using Asocia.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,7 +10,10 @@ namespace Asocia.Infrastructure.Members;
 // Escrituras del registro de socios: valida las reglas (unicidad
 // incluida), cambia estados y deja entradas en el historial.
 // Las lecturas (lista y ficha) siguen en las paginas.
-public sealed class MemberRegistryService(AsociaDbContext db, TimeProvider time) : IMemberRegistryService
+public sealed class MemberRegistryService(
+    AsociaDbContext db,
+    TimeProvider time,
+    IRoleAssignmentService roles) : IMemberRegistryService
 {
     public async Task<Member> CreateAsync(Member member, CancellationToken ct = default)
     {
@@ -155,9 +159,9 @@ public sealed class MemberRegistryService(AsociaDbContext db, TimeProvider time)
 
         // Sin ningun administrador activo la asociacion se queda sin
         // gobierno: la baja del ultimo Admin se rechaza con un resultado
-        // (no con excepcion). La tarea 010 unificara esta consulta en su
-        // IRoleAssignmentService; hasta entonces vive aqui.
-        if (await IsLastActiveAdminAsync(memberId, ct))
+        // (no con excepcion). La regla vive en IRoleAssignmentService para
+        // no duplicarla aqui.
+        if (await roles.IsLastActiveAdminAsync(memberId, ct))
         {
             return MemberRuleCode.LastActiveAdmin;
         }
@@ -178,23 +182,6 @@ public sealed class MemberRegistryService(AsociaDbContext db, TimeProvider time)
         });
         await db.SaveChangesAsync(ct);
         return null;
-    }
-
-    // El socio es Admin activo y no queda ningun otro Admin activo.
-    private async Task<bool> IsLastActiveAdminAsync(int memberId, CancellationToken ct)
-    {
-        var isAdmin = await db.MemberRoles
-            .AnyAsync(r => r.MemberId == memberId && r.Role == AppRole.Admin, ct);
-        if (!isAdmin)
-        {
-            return false;
-        }
-
-        return !await (
-            from role in db.MemberRoles
-            join other in db.Members on role.MemberId equals other.Id
-            where role.Role == AppRole.Admin && other.Id != memberId && other.LeftOn == null
-            select role.MemberId).AnyAsync(ct);
     }
 
     public async Task RejoinAsync(int memberId, DateOnly joinedOn, CancellationToken ct = default)
