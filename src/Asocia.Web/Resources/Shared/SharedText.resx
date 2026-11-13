@@ -88,6 +88,9 @@
   <data name="Skip_ToContent" xml:space="preserve">
     <value>Saltar al contenido principal</value>
   </data>
+  <data name="Date_Placeholder" xml:space="preserve">
+    <value>dd/mm/aaaa</value>
+  </data>
   <data name="Home_Card_Import" xml:space="preserve">
     <value>Importar extracto</value>
   </data>

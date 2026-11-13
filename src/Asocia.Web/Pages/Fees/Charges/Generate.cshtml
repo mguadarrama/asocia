@@ -42,7 +42,7 @@ else if (Model.SelectedType is not null)
             {
                 var value = range.Start.ToString("yyyy-MM-dd");
                 <li>
-                    <a asp-page="/Fees/Charges/Generate" asp-route-FeeTypeId="@Model.SelectedType.Id" asp-route-Year="@Model.Year" asp-route-PeriodStart="@value">@range.Start.ToString("d") – @range.End.ToString("d")</a>
+                    <a asp-page="/Fees/Charges/Generate" asp-route-FeeTypeId="@Model.SelectedType.Id" asp-route-Year="@Model.Year" asp-route-PeriodStart="@value">@DateText.Format(range.Start) – @DateText.Format(range.End)</a>
                 </li>
             }
         </ul>
@@ -68,7 +68,7 @@ else if (Model.SelectedType is not null)
                 </div>
                 <div>
                     <label asp-for="DueDate">@Model.L["Field_DueDate"]</label>
-                    <input asp-for="DueDate" type="date" />
+                    <date-input asp-for="DueDate" />
                     <span asp-validation-for="DueDate"></span>
                 </div>
                 <button type="submit">@Model.L["Generate_Submit"]</button>

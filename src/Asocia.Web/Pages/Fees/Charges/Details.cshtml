@@ -22,7 +22,7 @@
         <dt>@Model.L["Charges_Column_Pending"]</dt>
         <dd>@ChargePresentation.Money(row.Pending)</dd>
         <dt>@Model.L["Charges_Column_DueDate"]</dt>
-        <dd>@row.Charge.DueDate.ToString("d")</dd>
+        <dd>@DateText.Format(row.Charge.DueDate)</dd>
         <dt>@Model.L["Charges_Column_Status"]</dt>
         <dd>
             @if (row.Overdue)
@@ -38,7 +38,7 @@
 
     @if (row.Status == Asocia.Core.Fees.FeeChargeStatus.Cancelled)
     {
-        <p>@string.Format(Model.L["Details_Cancelled_Label"].Value, row.Charge.CancelledAtUtc is null ? "" : Model.Clock.ToLocal(row.Charge.CancelledAtUtc.Value).ToString("g"), row.Charge.CancelReason)</p>
+        <p>@string.Format(Model.L["Details_Cancelled_Label"].Value, row.Charge.CancelledAtUtc is null ? "" : DateText.Format(Model.Clock.ToLocal(row.Charge.CancelledAtUtc.Value)), row.Charge.CancelReason)</p>
     }
     else
     {
@@ -71,7 +71,7 @@
                 @foreach (var payment in row.Charge.Payments.OrderBy(p => p.PaidOn).ThenBy(p => p.Id))
                 {
                     <tr>
-                        <td>@payment.PaidOn.ToString("d")</td>
+                        <td>@DateText.Format(payment.PaidOn)</td>
                         <td class="num">@ChargePresentation.Money(payment.Amount)</td>
                         <td>@Model.L[$"Method_{payment.Method}"]</td>
                         <td>@payment.Notes</td>

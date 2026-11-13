@@ -6,6 +6,7 @@ using Asocia.Infrastructure.Email;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Infrastructure.Settings;
 using Asocia.Web.Auth;
+using Asocia.Web.Infrastructure.Web;
 using Asocia.Web.Localization;
 using Asocia.Web.Resources.Shared;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -146,7 +147,9 @@ public static class PlatformModule
         })
         .AddViewLocalization()
         .AddDataAnnotationsLocalization(options =>
-            options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(ValidationText)));
+            options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(ValidationText)))
+        .AddMvcOptions(options =>
+            options.ModelBinderProviders.Insert(0, new DateOnlyModelBinderProvider()));
 
         // Mensajes de model binding traducidos (es/ca): el localizador se
         // resuelve por petición, así que la cultura vigente se aplica al

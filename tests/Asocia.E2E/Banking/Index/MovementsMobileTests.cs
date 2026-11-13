@@ -101,7 +101,36 @@ public sealed class MovementsMobileTests(ITestOutputHelper output) : IAsyncLifet
         await page.GotoAsync($"{_baseUrl}Banking?accountId={_accountId}&from=2027-02-01");
         await details.WaitForAsync();
         Assert.NotNull(await details.GetAttributeAsync("open"));
-        Assert.Equal("2027-02-01", await page.GetByLabel("Desde").InputValueAsync());
+        Assert.Equal("01/02/2027", await page.GetByLabel("Desde").InputValueAsync());
+
+        trace.MarkPassed();
+    }
+
+    // Tarea 047: las fechas de los filtros se escriben dd/mm/aaaa y el
+    // formulario GET las envia de una forma que el binder entiende.
+    [Fact]
+    public async Task DateFilters_WrittenAsDayMonthYear_FilterTheMovements()
+    {
+        var page = await _browser!.NewPageAsync();
+        await using var trace = await PlaywrightTrace.StartAsync(
+            page.Context, nameof(DateFilters_WrittenAsDayMonthYear_FilterTheMovements));
+        await Login.LoginAsAsync(page, _treasurerId);
+
+        await page.GotoAsync($"{_baseUrl}Banking?accountId={_accountId}");
+        await page.GetByText("Más filtros").ClickAsync();
+        await page.GetByLabel("Desde").FillAsync("01/02/2027");
+        await page.GetByLabel("Hasta").FillAsync("10/02/2027");
+        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Filtrar" }).ClickAsync();
+
+        await page.GetByText("MANTENIMENT LOCAL").First.WaitForAsync();
+        var filtered = await page.ContentAsync();
+        Assert.Contains("FACTURA LLUM", filtered);
+        Assert.DoesNotContain("QUOTA 2027 SOCI 112", filtered);
+        Assert.DoesNotContain("JOAN SERRA VILA", filtered);
+
+        // El campo sigue mostrando dd/mm/aaaa aunque la URL lleve la fecha.
+        Assert.Equal("01/02/2027", await page.GetByLabel("Desde").InputValueAsync());
+        Assert.Equal("10/02/2027", await page.GetByLabel("Hasta").InputValueAsync());
 
         trace.MarkPassed();
     }

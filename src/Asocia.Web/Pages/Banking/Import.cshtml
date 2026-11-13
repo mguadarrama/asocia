@@ -37,13 +37,13 @@
     <div class="row">
         <div>
             <label asp-for="FromDate">@Model.L["Import_FromDate"]</label>
-            <input asp-for="FromDate" type="date" />
+            <date-input asp-for="FromDate" />
             <span>@Model.L["Import_FromDate_Hint"]</span>
             <span asp-validation-for="FromDate"></span>
         </div>
         <div>
             <label asp-for="ToDate">@Model.L["Import_ToDate"]</label>
-            <input asp-for="ToDate" type="date" />
+            <date-input asp-for="ToDate" />
             <span>@Model.L["Import_ToDate_Hint"]</span>
             <span asp-validation-for="ToDate"></span>
         </div>
@@ -58,15 +58,15 @@
     <p>@string.Format(Model.L["Result_Account"], Model.Result.Account?.DisplayName)</p>
     @if (Model.Result.SkippedBeforeDate > 0 && Model.FromDate.HasValue)
     {
-        <p>@string.Format(Model.L["Result_SkippedBeforeDate"], Model.Result.SkippedBeforeDate, Model.FromDate.Value.ToString("d"))</p>
+        <p>@string.Format(Model.L["Result_SkippedBeforeDate"], Model.Result.SkippedBeforeDate, DateText.Format(Model.FromDate.Value))</p>
     }
     @if (Model.Result.SkippedAfterDate > 0 && Model.ToDate.HasValue)
     {
-        <p>@string.Format(Model.L["Result_SkippedAfterDate"], Model.Result.SkippedAfterDate, Model.ToDate.Value.ToString("d"))</p>
+        <p>@string.Format(Model.L["Result_SkippedAfterDate"], Model.Result.SkippedAfterDate, DateText.Format(Model.ToDate.Value))</p>
     }
     @if (Model.Result.Import?.FirstBookingDate.HasValue == true && Model.Result.Import?.LastBookingDate.HasValue == true)
     {
-        <p>@string.Format(Model.L["Result_Range"], Model.Result.Import.FirstBookingDate.Value.ToString("d"), Model.Result.Import.LastBookingDate.Value.ToString("d"))</p>
+        <p>@string.Format(Model.L["Result_Range"], DateText.Format(Model.Result.Import.FirstBookingDate.Value), DateText.Format(Model.Result.Import.LastBookingDate.Value))</p>
     }
     @if (Model.Result.BalanceWarningRow.HasValue)
     {

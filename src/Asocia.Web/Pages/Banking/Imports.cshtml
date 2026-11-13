@@ -38,7 +38,7 @@ else
             @foreach (var import in Model.Imports)
             {
                 <tr>
-                    <td>@Model.Clock.ToLocal(import.ImportedAtUtc).ToString("d")</td>
+                    <td>@DateText.Format(Model.Clock.ToLocal(import.ImportedAtUtc))</td>
                     <td>@(import.ImportedBy ?? Model.L["ImportedBy_Unknown"].ToString())</td>
                     <td>@import.FileName</td>
                     <td>@import.Account</td>

@@ -1,6 +1,7 @@
 using Asocia.Core.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
+using Asocia.Web.Infrastructure.Web;
 using Asocia.Web.Localization;
 using Asocia.Web.Resources.Members;
 using Microsoft.AspNetCore.Authorization;
@@ -58,12 +59,12 @@ public sealed class DetailsModel(
 
             if (Member.LastLoginAtUtc is not null)
             {
-                return string.Format(text["Access_LastLogin"], clock.ToLocal(Member.LastLoginAtUtc.Value).ToString("g"));
+                return string.Format(text["Access_LastLogin"], DateText.Format(clock.ToLocal(Member.LastLoginAtUtc.Value)));
             }
 
             if (Member.InvitedAtUtc is not null)
             {
-                return string.Format(text["Access_Invited"], clock.ToLocal(Member.InvitedAtUtc.Value).ToString("g"));
+                return string.Format(text["Access_Invited"], DateText.Format(clock.ToLocal(Member.InvitedAtUtc.Value)));
             }
 
             return text["Access_Never"];

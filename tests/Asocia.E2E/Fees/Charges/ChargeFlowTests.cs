@@ -68,7 +68,7 @@ public sealed class ChargeFlowTests(ITestOutputHelper output) : IAsyncLifetime
         await page.Locator("ul li a").First.ClickAsync();
         await page.GetByLabel("Importe").FillAsync("60,00");
         await page.GetByLabel("Concepto").FillAsync("Cuota anual 2027");
-        await page.GetByLabel("Vencimiento").FillAsync("2027-03-31");
+        await page.GetByLabel("Vencimiento").FillAsync("31/03/2027");
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Generar cuotas" }).ClickAsync();
 
         // 2. Ve las 3 cuotas pendientes.
@@ -84,7 +84,7 @@ public sealed class ChargeFlowTests(ITestOutputHelper output) : IAsyncLifetime
         await page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Cuota", Exact = true }).WaitForAsync();
         await page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Registrar pago" }).ClickAsync();
         await page.GetByLabel("Importe").FillAsync("60,00");
-        await page.GetByLabel("Fecha de pago").FillAsync("2027-02-15");
+        await page.GetByLabel("Fecha de pago").FillAsync("15/02/2027");
         await page.GetByLabel("Método").SelectOptionAsync(PaymentMethod.Cash.ToString());
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Guardar" }).ClickAsync();
 

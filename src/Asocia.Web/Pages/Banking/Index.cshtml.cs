@@ -4,6 +4,7 @@ using Asocia.Core.Fees;
 using Asocia.Core.Ledger;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
+using Asocia.Web.Infrastructure.Web;
 using Asocia.Web.Pages.Fees;
 using Asocia.Web.Resources.Banking;
 using Microsoft.AspNetCore.Authorization;
@@ -54,7 +55,7 @@ public sealed class IndexModel(AsociaDbContext db, IStringLocalizer<BankingText>
 
     // Las fechas solo cuentan como filtro activo si se pueden leer.
     public bool DatesFiltered =>
-        DateOnly.TryParse(From, out _) || DateOnly.TryParse(To, out _);
+        DateText.TryParse(From, out _) || DateText.TryParse(To, out _);
 
     public bool HasFilters =>
         DatesFiltered || Kind != "all" || Status is not null || Query is not null;
@@ -72,8 +73,10 @@ public sealed class IndexModel(AsociaDbContext db, IStringLocalizer<BankingText>
         Accounts = await db.BankAccounts.AsNoTracking().OrderBy(a => a.DisplayName).ToListAsync(cancellationToken);
 
         AccountId = accountId ?? Accounts.FirstOrDefault()?.Id;
-        From = from;
-        To = to;
+        // El campo visible siempre muestra dd/mm/aaaa; en la URL el valor
+        // normalizado tambien lo entiende el binder.
+        From = NormalizeDate(from);
+        To = NormalizeDate(to);
         Kind = kind is "income" or "expense" ? kind : "all";
         Status = Enum.TryParse<BankTransactionStatus>(status, out var parsedStatus)
             && Enum.IsDefined(parsedStatus)
@@ -89,12 +92,12 @@ public sealed class IndexModel(AsociaDbContext db, IStringLocalizer<BankingText>
 
         var query = db.BankTransactions.AsNoTracking().Where(t => t.BankAccountId == AccountId);
 
-        if (DateOnly.TryParse(From, out var fromDate))
+        if (DateText.TryParse(From, out var fromDate))
         {
             query = query.Where(t => t.BookingDate >= fromDate);
         }
 
-        if (DateOnly.TryParse(To, out var toDate))
+        if (DateText.TryParse(To, out var toDate))
         {
             query = query.Where(t => t.BookingDate <= toDate);
         }
@@ -145,6 +148,15 @@ public sealed class IndexModel(AsociaDbContext db, IStringLocalizer<BankingText>
 
         await LoadRowsAsync(transactions, cancellationToken);
     }
+
+    // Si la fecha se entiende, se guarda siempre como dd/mm/aaaa; si no, se
+    // conserva lo escrito para que la persona pueda corregirlo.
+    private static string? NormalizeDate(string? value) =>
+        string.IsNullOrWhiteSpace(value)
+            ? null
+            : DateText.TryParse(value, out var date)
+                ? DateText.Format(date)
+                : value.Trim();
 
     // Los totales se agregan en SQL. La base guarda los importes en céntimos,
     // así que sumar en SQL nunca pierde precisión.

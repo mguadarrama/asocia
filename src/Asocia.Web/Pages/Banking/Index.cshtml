@@ -79,11 +79,11 @@ else
             <div class="filters__more-fields">
                 <div class="filters__field">
                     <label for="from">@Model.L["Filter_From"]</label>
-                    <input id="from" name="from" type="date" value="@Model.From" />
+                    <date-input id="from" name="from" value="@Model.From" />
                 </div>
                 <div class="filters__field">
                     <label for="to">@Model.L["Filter_To"]</label>
-                    <input id="to" name="to" type="date" value="@Model.To" />
+                    <date-input id="to" name="to" value="@Model.To" />
                 </div>
             </div>
         </details>
@@ -112,10 +112,10 @@ else
                     var transaction = row.Transaction;
                     <tr>
                         <td>
-                            @transaction.BookingDate.ToString("d")
+                            @DateText.Format(transaction.BookingDate)
                             @if (transaction.ValueDate != transaction.BookingDate)
                             {
-                                <div><small class="muted">@string.Format(Model.L["Column_ValueDate_Inline"], transaction.ValueDate.ToString("d"))</small></div>
+                                <div><small class="muted">@string.Format(Model.L["Column_ValueDate_Inline"], DateText.Format(transaction.ValueDate))</small></div>
                             }
                         </td>
                         <td>

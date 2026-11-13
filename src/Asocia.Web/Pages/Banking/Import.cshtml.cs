@@ -3,6 +3,7 @@ using System.ComponentModel.DataAnnotations;
 using Asocia.Core.Banking;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
+using Asocia.Web.Infrastructure.Web;
 using Asocia.Web.Localization;
 using Asocia.Web.Resources.Banking;
 using Microsoft.AspNetCore.Authorization;
@@ -116,7 +117,7 @@ public sealed class ImportModel(
             : detail;
     }
 
-    public string FormatDate(DateTime value) => clock.ToLocal(value).ToString("d");
+    public string FormatDate(DateTime value) => DateText.Format(clock.ToLocal(value));
 
     private async Task<List<BankAccount>> LoadAccountsAsync(CancellationToken cancellationToken) =>
         await db.BankAccounts.AsNoTracking().OrderBy(a => a.DisplayName).ToListAsync(cancellationToken);

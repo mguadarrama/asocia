@@ -79,6 +79,9 @@
   <data name="Validation_Compare" xml:space="preserve">
     <value>El campo {0} no coincide con {1}.</value>
   </data>
+  <data name="ModelBinding_InvalidDate" xml:space="preserve">
+    <value>Fecha no válida. Usa el formato dd/mm/aaaa</value>
+  </data>
   <data name="ModelBinding_AttemptedValueIsInvalid" xml:space="preserve">
     <value>El valor '{0}' no es válido para {1}.</value>
   </data>

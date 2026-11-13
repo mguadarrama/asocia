@@ -1,6 +1,7 @@
 using Asocia.Core.Fees;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
+using Asocia.Web.Infrastructure.Web;
 using Asocia.Web.Resources.Fees;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -112,7 +113,7 @@ public sealed class GenerateModel(
         }
 
         FeePeriodRange? range = null;
-        if (feeType is not null && DateOnly.TryParse(PeriodStart, out var start))
+        if (feeType is not null && DateText.TryParse(PeriodStart, out var start))
         {
             range = periods.GetPeriods(feeType.Period, Year ?? start.Year)
                 .FirstOrDefault(r => r.Start == start);
