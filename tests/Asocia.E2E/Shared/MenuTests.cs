@@ -79,7 +79,8 @@ public sealed class MenuTests : IAsyncLifetime
 
         var treasury = page.Locator(".nav-group > summary", new() { HasText = "Tesorería" }).First;
         await treasury.ClickAsync();
-        var reconcile = page.GetByRole(AriaRole.Link, new() { Name = "Revisar ingresos" });
+        var reconcile = page.Locator(".nav-panel")
+            .GetByRole(AriaRole.Link, new() { Name = "Revisar ingresos" });
         await Assertions.Expect(reconcile).ToBeVisibleAsync();
         await reconcile.ClickAsync();
 
@@ -101,7 +102,8 @@ public sealed class MenuTests : IAsyncLifetime
         var treasury = page.Locator(".nav-group > summary", new() { HasText = "Tesorería" }).First;
         await treasury.ClickAsync();
 
-        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Revisar ingresos" }))
+        await Assertions.Expect(page.Locator(".nav-panel")
+            .GetByRole(AriaRole.Link, new() { Name = "Revisar ingresos" }))
             .ToBeVisibleAsync();
 
         var overflow = await page.EvaluateAsync<int>(
@@ -128,7 +130,8 @@ public sealed class MenuTests : IAsyncLifetime
         Assert.True(focused, "El resumen de Tesorería no recibe el foco con Tab.");
         await page.Keyboard.PressAsync("Enter");
 
-        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Revisar ingresos" }))
+        await Assertions.Expect(page.Locator(".nav-panel")
+            .GetByRole(AriaRole.Link, new() { Name = "Revisar ingresos" }))
             .ToBeVisibleAsync();
     }
 }

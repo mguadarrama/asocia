@@ -82,7 +82,7 @@ public sealed class MagicLinkTests(ITestOutputHelper output) : IAsyncLifetime
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Entrar" }).ClickAsync();
 
         await page
-            .GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Te damos la bienvenida a Asocia" })
+            .GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Hola, Laia" })
             .WaitForAsync();
         await page.GetByText("Laia Ferrer Clos").WaitForAsync();
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Salir" }).WaitForAsync();

@@ -137,7 +137,8 @@ public sealed class AssociationPageTests : IDisposable
         // Cliente nuevo: sin cookie de idioma, pero autenticado.
         using var plain = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var home = await SettingsHttp.ReadHtmlAsync(await plain.SendAsync(Get("/", adminId)));
-        Assert.Contains("Et donem la benvinguda a Asocia", home, StringComparison.Ordinal);
+        Assert.Contains("Saldo del banc", home, StringComparison.Ordinal);
+        Assert.DoesNotContain("Saldo del banco", home, StringComparison.Ordinal);
     }
 
     [Fact]
