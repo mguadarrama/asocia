@@ -66,8 +66,10 @@
             }
         </select>
     </div>
-    <button type="submit">@Model.L["Action_Save"]</button>
-    <a asp-page="/Ledger/Cash/Index" asp-route-cashAccountId="@Model.Entry?.CashAccountId">@Model.L["Action_Back"]</a>
+    <div class="actions">
+        <button type="submit">@Model.L["Action_Save"]</button>
+        <a class="button secondary" asp-page="/Ledger/Cash/Index" asp-route-cashAccountId="@Model.Entry?.CashAccountId">@Model.L["Action_Back"]</a>
+    </div>
 </form>
 
 <script>

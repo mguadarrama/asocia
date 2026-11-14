@@ -19,7 +19,7 @@ else
 {
     <h1>@L["Verify_Invalid_Title"]</h1>
     <p role="alert">@L["Verify_Invalid_Body"]</p>
-    <p>
-        <a asp-page="/Auth/Login">@L["Verify_NewLink"]</a>
-    </p>
+    <div class="actions">
+        <a class="button secondary" asp-page="/Auth/Login">@L["Verify_NewLink"]</a>
+    </div>
 }

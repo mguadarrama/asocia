@@ -42,7 +42,7 @@
     {
         <p role="note">
             @L["Classify_NoCategories"]
-            <a asp-page="/Ledger/Categories/Create">@L["Action_Create"]</a>
+            <a class="button secondary small" asp-page="/Ledger/Categories/Create">@L["Action_Create"]</a>
         </p>
     }
     else
@@ -65,7 +65,7 @@
                 </select>
             </div>
             <p>
-                <button type="submit" class="tx-confirm">@L["Action_Classify"]</button>
+                <button type="submit" class="tx-confirm button">@L["Action_Classify"]</button>
             </p>
             <details class="tx-more">
                 <summary>@L["Classify_MoreOptions"]</summary>

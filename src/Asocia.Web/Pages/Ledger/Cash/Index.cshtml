@@ -21,7 +21,7 @@
 {
     <p>
         @Model.L["Cash_NoAccounts"]
-        <a asp-page="/Ledger/CashAccounts/Create">@Model.L["CashAccounts_Create_Title"]</a>
+        <a class="button" asp-page="/Ledger/CashAccounts/Create">@Model.L["CashAccounts_Create_Title"]</a>
     </p>
 }
 else
@@ -73,7 +73,7 @@ else
     </div>
 
     <details class="card">
-        <summary>@Model.L["Cash_Action_RecordFee"]</summary>
+        <summary class="button secondary">@Model.L["Cash_Action_RecordFee"]</summary>
         <form method="get" asp-page="/Ledger/Cash/Index"
               hx-get="@Url.Page("/Ledger/Cash/Index", "SearchMembers")"
               hx-target="#fee-results" hx-swap="innerHTML">
@@ -87,7 +87,7 @@ else
                 <label for="fee-q">@Model.L["Cash_Fee_Search"]</label>
                 <input id="fee-q" name="q" type="search" placeholder="@Model.L["Cash_Fee_SearchPlaceholder"]" />
             </div>
-            <button type="submit" class="secondary">@Model.L["Cash_Fee_Search"]</button>
+            <button type="submit" class="button secondary">@Model.L["Cash_Fee_Search"]</button>
         </form>
         <div id="fee-results">
             @if (Model.Picker is not null)
@@ -132,7 +132,7 @@ else
                 <button type="submit">@Model.L["Action_Filter"]</button>
                 @if (Model.HasFilters)
                 {
-                    <a asp-page="/Ledger/Cash/Index" asp-route-cashAccountId="@Model.CashAccountId">@Model.L["Cash_Filter_Clear"]</a>
+                    <a class="button secondary" asp-page="/Ledger/Cash/Index" asp-route-cashAccountId="@Model.CashAccountId">@Model.L["Cash_Filter_Clear"]</a>
                 }
             </div>
             <details class="filters__more" open="@(Model.DatesFiltered && Model.Month is null ? "open" : null)">
@@ -191,7 +191,7 @@ else
                         <td class="num amount-negative">@if (row.Entry.Amount < 0) { @ChargePresentation.Money(-row.Entry.Amount) }</td>
                         <td class="num @(row.BalanceAfter < 0 ? "amount-negative" : null)">@ChargePresentation.Money(row.BalanceAfter)</td>
                         <td class="row-actions">
-                            <a asp-page="/Ledger/Cash/Edit" asp-route-id="@row.Entry.Id">@Model.L["Action_Edit"]</a>
+                            <a class="button secondary small" asp-page="/Ledger/Cash/Edit" asp-route-id="@row.Entry.Id">@Model.L["Action_Edit"]</a>
                             <form method="post" asp-page-handler="Delete" onsubmit="return confirm('@Model.L["Confirm_Delete"]');">
                                 <input type="hidden" name="entryId" value="@row.Entry.Id" />
                                 <input type="hidden" name="cashAccountId" value="@Model.CashAccountId" />
@@ -199,7 +199,7 @@ else
                                 <input type="hidden" name="from" value="@Model.From" />
                                 <input type="hidden" name="to" value="@Model.To" />
                                 <input type="hidden" name="filterCategoryId" value="@Model.CategoryId" />
-                                <button type="submit" class="danger">@Model.L["Action_Delete"]</button>
+                                <button type="submit" class="button danger small">@Model.L["Action_Delete"]</button>
                             </form>
                         </td>
                     </tr>

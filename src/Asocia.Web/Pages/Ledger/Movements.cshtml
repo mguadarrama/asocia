@@ -84,14 +84,14 @@ else
                                         <option value="@option.Id" selected="@(option.Id == row.Transaction.CategoryId)">@option.Name</option>
                                     }
                                 </select>
-                                <button type="submit" class="secondary">@Model.L["Action_ChangeCategory"]</button>
+                                <button type="submit" class="button secondary">@Model.L["Action_ChangeCategory"]</button>
                             </form>
                         }
                         <form method="post" asp-page-handler="RemoveCategory">
                             <input type="hidden" name="transactionId" value="@row.Transaction.Id" />
                             <input type="hidden" name="year" value="@Model.Year" />
                             <input type="hidden" name="categoryId" value="@Model.CategoryId" />
-                            <button type="submit" class="secondary">@Model.L["Action_Remove"]</button>
+                            <button type="submit" class="button danger small">@Model.L["Action_Remove"]</button>
                         </form>
                     </td>
                 </tr>

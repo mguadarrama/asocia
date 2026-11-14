@@ -39,16 +39,14 @@
     </form>
 }
 
-<p>
+<div class="actions">
     @if (canManage)
     {
-        <a asp-page="Create">@L["Action_New"]</a>
-        <text> · </text>
-        <a asp-page="Import">@L["Action_Import"]</a>
-        <text> · </text>
-        <a asp-page="Index" asp-page-handler="Export" asp-route-Q="@Model.Q" asp-route-Status="@Model.Status">@L["Action_Export"]</a>
+        <a class="button" asp-page="Create">@L["Action_New"]</a>
+        <a class="button secondary" asp-page="Import">@L["Action_Import"]</a>
+        <a class="button secondary" asp-page="Index" asp-page-handler="Export" asp-route-Q="@Model.Q" asp-route-Status="@Model.Status">@L["Action_Export"]</a>
     }
-</p>
+</div>
 
 <p>@string.Format(L["List_Showing"], Model.Members.Count, Model.TotalCount)</p>
 
@@ -91,12 +89,11 @@ else
                     {
                         <td>@(m.LeftOn is { } leftOn ? DateText.Format(leftOn) : "")</td>
                     }
-                    <td>
-                        <a asp-page="Details" asp-route-id="@m.Id">@L["Action_Details"]</a>
+                    <td class="row-actions">
+                        <a class="button secondary small" asp-page="Details" asp-route-id="@m.Id">@L["Action_Details"]</a>
                         @if (canManage)
                         {
-                            <text> · </text>
-                            <a asp-page="Edit" asp-route-id="@m.Id">@L["Action_Edit"]</a>
+                            <a class="button secondary small" asp-page="Edit" asp-route-id="@m.Id">@L["Action_Edit"]</a>
                         }
                     </td>
                 </tr>

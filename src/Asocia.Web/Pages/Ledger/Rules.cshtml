@@ -50,14 +50,14 @@ else
                                         <option value="@category.Id" selected="@(category.Id == row.Rule.CategoryId)">@category.Name</option>
                                     }
                                 </select>
-                                <button type="submit" class="secondary">@Model.L["Action_Save"]</button>
+                                <button type="submit" class="button secondary">@Model.L["Action_Save"]</button>
                             </form>
                         }
                     </td>
                     <td>
                         <form method="post" asp-page-handler="Delete" onsubmit="return confirm('@Model.L["Confirm_Delete"]');">
                             <input type="hidden" name="id" value="@row.Rule.Id" />
-                            <button type="submit" class="danger">@Model.L["Action_Delete"]</button>
+                            <button type="submit" class="button danger small">@Model.L["Action_Delete"]</button>
                         </form>
                     </td>
                 </tr>

@@ -28,6 +28,8 @@
         </select>
         <span asp-validation-for="LeaveReason"></span>
     </div>
-    <button type="submit">@L["Action_Save"]</button>
-    <a asp-page="Details" asp-route-id="@RouteData.Values["id"]">@L["Action_Cancel"]</a>
+    <div class="actions">
+        <button type="submit">@L["Action_Save"]</button>
+        <a class="button secondary" asp-page="Details" asp-route-id="@RouteData.Values["id"]">@L["Action_Cancel"]</a>
+    </div>
 </form>

@@ -30,11 +30,11 @@ else
                     <td>@account.DisplayName</td>
                     <td>@BankAccountDisplay.MaskIban(account.Iban)</td>
                     <td>
-                        <a asp-page="/Banking/Account" asp-route-id="@account.Id">@Model.L["Action_View"]</a>
+                        <a class="button secondary small" asp-page="/Banking/Account" asp-route-id="@account.Id">@Model.L["Action_View"]</a>
                         <form method="post" asp-page-handler="Rename" asp-route-id="@account.Id">
                             <label for="name-@account.Id">@Model.L["Action_Rename"]</label>
                             <input id="name-@account.Id" name="displayName" value="@account.DisplayName" maxlength="100" />
-                            <button type="submit">@Model.L["Action_Save"]</button>
+                            <button type="submit" class="button">@Model.L["Action_Save"]</button>
                         </form>
                     </td>
                 </tr>

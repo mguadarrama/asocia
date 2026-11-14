@@ -650,7 +650,8 @@ input[type="file"] {
   margin-left: auto;
 }
 
-.filters__actions button {
+.filters__actions button,
+.filters__actions .button {
   padding: var(--space-1) 0.8rem;
 }
 
@@ -703,114 +704,139 @@ span[data-valmsg-for]:not(:empty) {
   padding-left: var(--space-4);
 }
 
-/* Botones: el de enviar es primario por defecto. */
+/* Sistema de botones y acciones (tarea 053).
+   Una acción se ve como un botón, navegue o envíe un formulario: un
+   <a class="button"> y un <button class="button"> comparten altura, radio y
+   línea base. Siguen siendo enlaces de texto, sin .button, los enlaces del
+   texto corrido, las migas, el menú, el pie, el nombre de un socio u otro
+   dato de una celda que lleva a su ficha, «Ver todos» y la paginación.
+   Variantes:
+   - .button: primario (verde relleno). Como máximo uno por formulario o
+     cabecera de página.
+   - .button.secondary: blanco con borde verde (Cancelar, Editar, Volver,
+     Exportar, Activar o Desactivar...).
+   - .button.danger: blanco con texto y borde rojos (Borrar, Dar de baja,
+     Deshacer una asignación, Anonimizar...).
+   - .button.small: tamaño compacto de las acciones de fila y de las listas.
+   Varios botones juntos van en un contenedor .actions, que los separa con
+   gap y mantiene la fila aunque haya formularios en línea.
+   button[type="submit"] sigue siendo primario aunque no lleve la clase:
+   el formulario ya dice que es la acción principal. */
 
-button {
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
   font: inherit;
-  cursor: pointer;
-  border-radius: var(--radius-control);
+  font-weight: 600;
+  line-height: 1.2;
   padding: 0.55rem 1.1rem;
   border: 1px solid var(--primary);
-}
-
-button[type="submit"] {
+  border-radius: var(--radius-control);
   background: var(--primary);
-  border-color: var(--primary);
   color: var(--primary-contrast);
-  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  vertical-align: middle;
+  white-space: nowrap;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
-button[type="submit"]:hover {
+button:hover:not(:disabled),
+.button:hover {
   background: var(--primary-dark);
   border-color: var(--primary-dark);
+  color: var(--primary-contrast);
+  text-decoration: none;
 }
 
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* En la cabecera el botón desactivado indica el idioma actual: sin velo. */
+.site-header button:disabled {
+  opacity: 1;
+}
+
+/* Foco visible: el contorno oscuro se separa del verde relleno. */
+button:focus-visible,
+.button:focus-visible {
+  outline: 3px solid var(--primary-dark);
+  outline-offset: 2px;
+}
+
+.button.secondary,
 button.secondary {
   background: var(--card);
   border-color: var(--primary);
   color: var(--primary-dark);
-  font-weight: 600;
 }
 
-button.secondary:hover {
+.button.secondary:hover,
+button.secondary:hover:not(:disabled) {
   background: var(--primary-soft);
+  border-color: var(--primary-dark);
+  color: var(--primary-dark);
 }
 
+.button.danger,
 button.danger {
   background: var(--card);
   border-color: var(--error-fg);
   color: var(--error-fg);
-  font-weight: 600;
 }
 
-button.danger:hover {
+.button.danger:hover,
+button.danger:hover:not(:disabled) {
   background: var(--error-bg);
+  border-color: var(--error-fg);
+  color: var(--error-fg);
 }
 
-button[type="button"] {
-  background: var(--card);
-  border-color: var(--primary);
-  color: var(--primary-dark);
-  font-weight: 600;
+/* Las acciones de fila y de las listas son siempre pequeñas. */
+.button.small,
+td.row-actions a,
+td.row-actions button {
+  font-size: 0.85rem;
+  padding: 0.3rem 0.75rem;
 }
 
-/* Enlaces con aspecto de botón. */
-
-a.button {
-  display: inline-block;
-  text-decoration: none;
-  border-radius: var(--radius-control);
-  padding: 0.55rem 1.1rem;
-  border: 1px solid var(--primary);
-  background: var(--primary);
-  color: var(--primary-contrast);
-  font-weight: 600;
+/* Un grupo de botones: misma fila, separados con gap, sin depender de
+   puntos ni espacios en el marcado. Los formularios en línea no la rompen. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
-a.button:hover {
-  background: var(--primary-dark);
-  border-color: var(--primary-dark);
-  color: var(--primary-contrast);
+.actions > * {
+  margin-bottom: 0;
 }
 
-a.button.secondary {
-  background: var(--card);
-  color: var(--primary-dark);
+.actions > form,
+.row > form,
+td.row-actions > form {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  vertical-align: middle;
 }
 
-a.button.secondary:hover {
-  background: var(--primary-soft);
-  color: var(--primary-dark);
-}
-
-/* Desplegables con aspecto de botón (buscador «Otro socio»). */
-
-summary.button {
-  display: inline-block;
-  border-radius: var(--radius-control);
-  padding: 0.55rem 1.1rem;
-  border: 1px solid var(--primary);
-  background: var(--primary);
-  color: var(--primary-contrast);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-summary.button::marker {
+/* Un <summary> con .button (buscador «Otro socio») se ve como los demás y
+   no enseña el triángulo del desplegable. */
+.button::marker {
   content: "";
 }
 
-summary.button::-webkit-details-marker {
+.button::-webkit-details-marker {
   display: none;
-}
-
-summary.button.secondary {
-  background: var(--card);
-  color: var(--primary-dark);
-}
-
-summary.button.secondary:hover {
-  background: var(--primary-soft);
 }
 
 details.tx-picker[open] {
@@ -986,12 +1012,6 @@ a.pill:hover {
   font-weight: 700;
 }
 
-/* Formulario en línea dentro de un párrafo (sin estilos inline, por la CSP). */
-
-.form-inline {
-  display: inline;
-}
-
 /* Tarjetas de la portada. */
 
 .home-cards {
@@ -1153,11 +1173,6 @@ a.pill:hover {
 .task__label {
   flex: 1 1 8rem;
   font-weight: 600;
-}
-
-.task .button {
-  padding: 0.3rem 0.8rem;
-  font-size: 0.9rem;
 }
 
 /* Emparejar movimientos: una tarjeta por movimiento. */
@@ -1478,7 +1493,8 @@ dd {
   .skip-link,
   .no-print,
   .filters,
-  button {
+  button,
+  .button {
     display: none !important;
   }
 
@@ -1580,17 +1596,13 @@ dd {
   }
 }
 
-/* Acciones de fila (Editar, Borrar, Activar…): botones pequeños del mismo
-   tamaño y forma, en una sola línea. «Editar» es un enlace y los demás son
-   botones de formularios, pero se ven igual. */
+/* Acciones de fila (Editar, Borrar, Activar…): siempre botones pequeños del
+   mismo tamaño y forma, en una sola línea, sean <a> o <button>. El tamaño lo
+   pone .button.small; estos selectores mantienen el aspecto secundario aunque
+   alguna acción se quede sin clase, y el peligro gana al secundario. */
 td.row-actions {
   white-space: nowrap;
   text-align: right;
-}
-
-td.row-actions > form {
-  display: inline-block;
-  margin: 0;
 }
 
 td.row-actions > * + * {
@@ -1599,31 +1611,28 @@ td.row-actions > * + * {
 
 td.row-actions a,
 td.row-actions button {
-  display: inline-block;
-  font-size: 0.85rem;
-  line-height: 1.2;
-  font-weight: 600;
-  padding: 0.3rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
   background: var(--card);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-control);
   color: var(--primary-dark);
   text-decoration: none;
 }
 
 td.row-actions a:hover,
-td.row-actions button:hover {
+td.row-actions button:hover:not(:disabled) {
   background: var(--primary-soft);
-  border-color: var(--primary);
+  border-color: var(--primary-dark);
   color: var(--primary-dark);
 }
 
+td.row-actions .danger,
 td.row-actions button.danger {
   color: var(--error-fg);
   border-color: color-mix(in srgb, var(--error-fg) 45%, var(--border));
 }
 
-td.row-actions button.danger:hover {
+td.row-actions .danger:hover,
+td.row-actions button.danger:hover:not(:disabled) {
   background: var(--error-bg);
   border-color: var(--error-fg);
   color: var(--error-fg);

@@ -27,7 +27,7 @@ else
                         }</strong></p>
                     <p role="note">
                         @L["Reconcile_Error_NoMonthlyFee"]
-                        <a asp-page="/Members/Edit" asp-route-id="@member.MemberId">@L["Reconcile_EditMember"]</a>
+                        <a class="button secondary small" asp-page="/Members/Edit" asp-route-id="@member.MemberId">@L["Reconcile_EditMember"]</a>
                     </p>
                 }
                 else
@@ -90,7 +90,7 @@ else
                             <input type="checkbox" name="learnAlias" value="true" checked />
                             @L["Reconcile_LearnAlias"]
                         </label>
-                        <button type="submit" class="secondary">@L["Reconcile_Action_Assign"]</button>
+                        <button type="submit" class="button secondary">@L["Reconcile_Action_Assign"]</button>
                     </form>
                 }
             </li>
