@@ -501,10 +501,12 @@ importa un CSV:
 4. Columnas obligatorias, separadas por `;` o `,`:
 
    ```
-   MemberNumber;FirstName;LastName;Email;Phone;NationalId;BirthDate;Address;JoinedOn
+   MemberNumber;FirstName;LastName;Email;Phone;NationalId;JoinedOn
    ```
 
-   Opcionales: `Alias`, `CoHolderName` y `Notes`. Las fechas van en
+   Opcionales: `Alias`, `CoHolderName` y `Notes`. Si un CSV antiguo trae
+   `BirthDate` o `Address`, esas columnas se ignoran: Asocia ya no guarda esos
+   datos. Las fechas van en
    `dd/MM/yyyy` o `yyyy-MM-dd`. La codificación puede ser UTF-8 (con o sin BOM)
    o Windows-1252 (la que suele exportar Excel).
 5. Sube el fichero: primero aparece una **vista previa** con las filas válidas y
