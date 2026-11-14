@@ -19,6 +19,10 @@ public sealed class PrivacyModel(
 
     public IReadOnlyList<string> Paragraphs { get; private set; } = [];
 
+    // Los mismos párrafos, troceados para que los emails no salgan en claro
+    // en el HTML (ver SplitEmails).
+    public IReadOnlyList<IReadOnlyList<TextSegment>> Blocks { get; private set; } = [];
+
     public IStringLocalizer<PrivacyText> L => text;
 
     public async Task OnGetAsync(CancellationToken ct)
@@ -36,6 +40,52 @@ public sealed class PrivacyModel(
         }
 
         Paragraphs = SplitParagraphs(notice);
+        Blocks = Paragraphs.Select(SplitEmails).ToList();
+    }
+
+    // Trozo de párrafo: texto normal o, si User y Domain tienen valor, un
+    // email. El email nunca se escribe tal cual en el HTML: va al revés en
+    // atributos data-* y un script (protected-email.js) monta el enlace al
+    // cargar. Sin JavaScript se lee «usuario [arroba] dominio [punto] com».
+    // Así los robots que recogen direcciones del HTML no lo encuentran.
+    public sealed record TextSegment(string Text, string? User = null, string? Domain = null)
+    {
+        public bool IsEmail => User is not null && Domain is not null;
+    }
+
+    private static readonly Regex EmailPattern = new(
+        @"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}",
+        RegexOptions.CultureInvariant);
+
+    public static IReadOnlyList<TextSegment> SplitEmails(string paragraph)
+    {
+        var segments = new List<TextSegment>();
+        var last = 0;
+        foreach (Match match in EmailPattern.Matches(paragraph))
+        {
+            if (match.Index > last)
+            {
+                segments.Add(new TextSegment(paragraph[last..match.Index]));
+            }
+
+            var at = match.Value.IndexOf('@');
+            segments.Add(new TextSegment(match.Value, match.Value[..at], match.Value[(at + 1)..]));
+            last = match.Index + match.Length;
+        }
+
+        if (last < paragraph.Length)
+        {
+            segments.Add(new TextSegment(paragraph[last..]));
+        }
+
+        return segments;
+    }
+
+    public static string Reverse(string value)
+    {
+        var chars = value.ToCharArray();
+        Array.Reverse(chars);
+        return new string(chars);
     }
 
     internal static IReadOnlyList<string> SplitParagraphs(string value) =>

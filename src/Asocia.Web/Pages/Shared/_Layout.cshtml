@@ -12,6 +12,13 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    @* La app es privada: ninguna página se indexa salvo que lo pida con
+       ViewData["Indexable"] = true (la futura web pública, fase 5). Así el
+       email de contacto del aviso de privacidad no acaba en los buscadores. *@
+    @if (ViewData["Indexable"] is not true)
+    {
+        <meta name="robots" content="noindex, nofollow" />
+    }
     <title>@ViewData["Title"] - @L["App_Name"]</title>
     <link rel="stylesheet" href="~/css/site.css" />
     <script src="~/lib/htmx/htmx.min.js" defer></script>

@@ -1,3 +1,4 @@
+using Asocia.Web.Pages;
 using System.Net;
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
@@ -164,5 +165,40 @@ public sealed class PrivacyPageTests : IDisposable
             var response = await client.SendAsync(request);
             Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         }
+    }
+
+    [Fact]
+    public async Task Privacy_DoesNotExposeContactEmail_AndIsNotIndexable()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        using var client = factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        await SetAssociationAsync(factory.Services, "Colla Inventada", "contacte@colla-inventada.test");
+
+        var html = await SettingsHttp.ReadHtmlAsync(await client.GetAsync("/Privacy"));
+
+        // El email no aparece en claro en el HTML: va al revés en data-* y
+        // con «[arroba]» como texto para quien no tenga JavaScript.
+        Assert.DoesNotContain("contacte@colla-inventada.test", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("mailto:", html, StringComparison.Ordinal);
+        Assert.Contains("data-u=\"etcatnoc\"", html, StringComparison.Ordinal);
+        Assert.Contains("data-d=\"tset.adatnevni-alloc\"", html, StringComparison.Ordinal);
+        Assert.Contains("contacte [arroba] colla-inventada [punto] test", html, StringComparison.Ordinal);
+        Assert.Contains("protected-email.js", html, StringComparison.Ordinal);
+        Assert.Contains("<meta name=\"robots\" content=\"noindex, nofollow\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SplitEmails_SeparatesTextAndEmails()
+    {
+        var segments = PrivacyModel.SplitEmails("Escribe a a.b@c.org o a x@y.es.");
+
+        Assert.Collection(
+            segments,
+            s => Assert.Equal("Escribe a ", s.Text),
+            s => Assert.Equal(("a.b", "c.org"), (s.User, s.Domain)),
+            s => Assert.Equal(" o a ", s.Text),
+            s => Assert.Equal(("x", "y.es"), (s.User, s.Domain)),
+            s => Assert.Equal(".", s.Text));
     }
 }
