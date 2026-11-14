@@ -24,15 +24,35 @@ public static class RecurringFeePlanner
     // del mes (entonces el siguiente); si ese mes ya está pagado, el
     // pendiente más antiguo; si no hay ninguno pendiente, el primer mes
     // posterior sin cargo.
+    //
+    // Con amount (el importe del movimiento), un ingreso que cubre más de
+    // un mes y llega con atrasos empieza por el pendiente más antiguo, para
+    // que el reparto siga el orden cronológico: un socio que debe febrero a
+    // mayo y transfiere el importe de los cuatro meses el 3 de junio salda
+    // febrero a mayo, no junio primero. Sin amount (o con un pago de un solo
+    // mes) se mantiene el mes de referencia.
     public static PlannedSuggestion Suggest(
         DateOnly bookingDate,
         int earlyPaymentDays,
         IReadOnlyList<MonthlyChargeInput> charges,
-        decimal currentAmount)
+        decimal currentAmount,
+        decimal? amount = null)
     {
         var target = RecurringFeeCalendar.TargetMonth(bookingDate, earlyPaymentDays);
 
         var targetCharge = charges.FirstOrDefault(c => c.PeriodStart == target);
+        if (amount.HasValue && amount.Value > (targetCharge?.Pending ?? 0))
+        {
+            var oldestEarlier = charges
+                .Where(c => c.Pending > 0 && c.PeriodStart < target)
+                .OrderBy(c => c.PeriodStart)
+                .FirstOrDefault();
+            if (oldestEarlier is not null)
+            {
+                return new PlannedSuggestion(oldestEarlier.PeriodStart, oldestEarlier.ChargeId, oldestEarlier.Pending);
+            }
+        }
+
         if (targetCharge is not null && targetCharge.Pending > 0)
         {
             return new PlannedSuggestion(target, targetCharge.ChargeId, targetCharge.Pending);
@@ -101,17 +121,19 @@ public static class RecurringFeePlanner
     // mes sugerido si es posterior a la referencia (todo pagado). Nunca hay
     // futuros salvo esa excepción. Los meses pagados se incluyen (con
     // Pending 0) para mostrarlos deshabilitados; los meses sin cargo salen
-    // con Exists=false y el cargo se crea al confirmar.
+    // con Exists=false y el cargo se crea al confirmar. amount (el importe
+    // del movimiento) solo decide cuál sale como sugerido.
     public static IReadOnlyList<MonthOption> Options(
         IReadOnlyList<MonthlyChargeInput> charges,
         decimal currentAmount,
         DateOnly bookingDate,
         int earlyPaymentDays,
-        DateOnly joinedOn)
+        DateOnly joinedOn,
+        decimal? amount = null)
     {
         var reference = RecurringFeeCalendar.TargetMonth(bookingDate, earlyPaymentDays);
         reference = RecurringFeeCalendar.FirstOfMonth(reference);
-        var suggested = Suggest(bookingDate, earlyPaymentDays, charges, currentAmount).PeriodStart;
+        var suggested = Suggest(bookingDate, earlyPaymentDays, charges, currentAmount, amount).PeriodStart;
         var joinedStart = RecurringFeeCalendar.FirstOfMonth(joinedOn);
 
         var windowStart = reference.AddMonths(-6);

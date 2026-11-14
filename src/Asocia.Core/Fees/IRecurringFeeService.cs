@@ -32,15 +32,21 @@ public interface IRecurringFeeService
     // el mes del pago, salvo que caiga en los últimos EarlyPaymentDays días
     // del mes (entonces el siguiente); si ese mes ya está pagado, el
     // pendiente más antiguo; si no hay ninguno pendiente, el primer mes
-    // posterior sin cargo (creándolo).
-    Task<SuggestedMonth> SuggestMonthAsync(int memberId, DateOnly bookingDate, CancellationToken ct = default);
+    // posterior sin cargo (creándolo). Con amount (el importe del
+    // movimiento), un ingreso que cubre más de un mes y llega con atrasos
+    // empieza por el pendiente más antiguo; con null se comporta como
+    // siempre (el cobro en efectivo no conoce el importe hasta escribirlo).
+    Task<SuggestedMonth> SuggestMonthAsync(
+        int memberId, DateOnly bookingDate, decimal? amount = null, CancellationToken ct = default);
 
     // Meses para el desplegable «Mes»: el mes de referencia del movimiento y
     // los 6 anteriores (sin pasar del alta), más los pendientes más antiguos
-    // y el sugerido si es futuro. No genera cargos: quien llama ya lo ha
-    // hecho una vez por petición; los meses sin cargo salen con Exists=false
-    // y el cargo se crea al confirmar.
-    Task<IReadOnlyList<MonthOption>> GetMonthOptionsAsync(int memberId, DateOnly bookingDate, CancellationToken ct = default);
+    // y el sugerido si es futuro. amount solo decide cuál sale como
+    // sugerido. No genera cargos: quien llama ya lo ha hecho una vez por
+    // petición; los meses sin cargo salen con Exists=false y el cargo se
+    // crea al confirmar.
+    Task<IReadOnlyList<MonthOption>> GetMonthOptionsAsync(
+        int memberId, DateOnly bookingDate, decimal? amount = null, CancellationToken ct = default);
 
     // Ordena los cargos para asignar un ingreso con el mes elegido: primero
     // el mes elegido y después los demás pendientes de más antiguo a más
