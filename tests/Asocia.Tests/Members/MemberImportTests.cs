@@ -97,6 +97,10 @@ public sealed partial class MemberImportTests : IDisposable
         var preview = await PreviewAsync(client, secretaryId, "import-1252.csv", "socios.csv");
         Assert.Contains("2 filas válidas", preview, StringComparison.Ordinal);
         Assert.Contains("0 filas con errores", preview, StringComparison.Ordinal);
+        // El fichero de prueba es del formato antiguo: las columnas que ya
+        // no se guardan se ignoran y la vista previa avisa una vez.
+        Assert.Contains(
+            "Las columnas BirthDate, Address se ignoran", preview, StringComparison.Ordinal);
 
         var confirm = await MembersTestHelper.PostFormAsync(
             client, secretaryId, "/Members/Import?handler=Confirm",
@@ -107,7 +111,7 @@ public sealed partial class MemberImportTests : IDisposable
         var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
         var julia = await db.Members.SingleAsync(m => m.MemberNumber == 201);
         Assert.Equal("Júlia", julia.FirstName);
-        Assert.Contains("València", julia.Address, StringComparison.Ordinal);
+        Assert.Equal("Ferrer Casals", julia.LastName);
         var jose = await db.Members.SingleAsync(m => m.MemberNumber == 202);
         Assert.Equal("José María", jose.FirstName);
         Assert.Equal("López Ñíguez", jose.LastName);

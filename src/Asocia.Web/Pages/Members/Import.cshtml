@@ -39,6 +39,10 @@ else
     @if (Model.HasPreview)
     {
         <h2>@L["Import_PreviewTitle"]</h2>
+        @if (Model.IgnoredColumns.Count > 0)
+        {
+            <p class="muted">@string.Format(L["Import_IgnoredColumns"], string.Join(", ", Model.IgnoredColumns))</p>
+        }
         <p>@string.Format(L["Import_ValidCount"], Model.ValidRows.Count) · @string.Format(L["Import_ErrorCount"], Model.ErrorRows.Count)</p>
         <p>@L["Import_ConfirmInfo"]</p>
 

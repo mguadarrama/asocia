@@ -29,8 +29,6 @@ public sealed class DetailsModel(
 
     public List<MemberHistoryEntry> History { get; private set; } = [];
 
-    public bool IsMinor { get; private set; }
-
     public bool IsAnonymized => Member?.AnonymizedAtUtc is not null;
 
     // Solo un administrador puede anonimizar, y solo a un exsocio que aún
@@ -243,8 +241,6 @@ public sealed class DetailsModel(
             .ThenByDescending(h => h.Id)
             .ToListAsync(ct);
 
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
-        IsMinor = Member.IsMinorOn(today);
         HasPendingCharges = !IsAnonymized && !Member.IsActive
             && await db.FeeCharges.AnyAsync(
                 c => c.MemberId == id

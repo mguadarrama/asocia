@@ -348,8 +348,8 @@ public sealed class SystemAccountTests : IDisposable
         using var factory = CreateFactory();
         await CreateSystemAccountAsync(factory.Services, "tecnic@example.org");
 
-        var csv = "MemberNumber;FirstName;LastName;Email;Phone;NationalId;BirthDate;Address;JoinedOn\n"
-            + "9001;Tecnica;Inventada;tecnic@example.org;;;;;";
+        var csv = "MemberNumber;FirstName;LastName;Email;Phone;NationalId;JoinedOn\n"
+            + "9001;Tecnica;Inventada;tecnic@example.org;;;";
         using var scope = factory.Services.CreateScope();
         var registry = scope.ServiceProvider.GetRequiredService<IMemberRegistryService>();
         var preview = await registry.PreviewImportAsync(csv);

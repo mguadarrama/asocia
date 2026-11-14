@@ -137,8 +137,6 @@ public sealed class MemberAnonymizer(AsociaDbContext db, TimeProvider time) : IM
         member.Email = AnonymousEmail(member.Id);
         member.Phone = null;
         member.NationalId = null;
-        member.BirthDate = null;
-        member.Address = null;
         member.Notes = null;
         member.CoHolderName = null;
         // Rastros de actividad de la cuenta: ya no hacen falta.

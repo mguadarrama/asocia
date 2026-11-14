@@ -119,8 +119,6 @@ public sealed class MemberAccessTests : IDisposable
                 ["Input.Email"] = "",
                 ["Input.Phone"] = "",
                 ["Input.NationalId"] = "",
-                ["Input.BirthDate"] = "",
-                ["Input.Address"] = "",
                 ["Input.Alias"] = "",
                 ["Input.CoHolderName"] = "",
                 ["Input.JoinedOn"] = today,
@@ -161,9 +159,9 @@ public sealed class MemberAccessTests : IDisposable
         var registry = scope.ServiceProvider.GetRequiredService<IMemberRegistryService>();
 
         const string content =
-            "MemberNumber;FirstName;LastName;Email;Phone;NationalId;BirthDate;Address;JoinedOn\n"
-            + "301;Marta;Puig Soler;socia301@example.org;;;;;10/01/2027\n"
-            + "302;Sense;Correu;;;;;;;;;;;;;;;;\n";
+            "MemberNumber;FirstName;LastName;Email;Phone;NationalId;JoinedOn\n"
+            + "301;Marta;Puig Soler;socia301@example.org;;;10/01/2027\n"
+            + "302;Sense;Correu;;;\n";
 
         var preview = await registry.PreviewImportAsync(content);
 
@@ -249,9 +247,9 @@ public sealed class MemberAccessTests : IDisposable
         var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
 
         const string content =
-            "MemberNumber;FirstName;LastName;Email;Phone;NationalId;BirthDate;Address;JoinedOn;CoHolderName\n"
-            + "221;Marta;Puig Soler;socia221@example.org;;;;;10/01/2027;Maria Roig\n"
-            + "222;Jordi;Vila Roca;soci222@example.org;;;;;10/01/2027;\n";
+            "MemberNumber;FirstName;LastName;Email;Phone;NationalId;JoinedOn;CoHolderName\n"
+            + "221;Marta;Puig Soler;socia221@example.org;;;10/01/2027;Maria Roig\n"
+            + "222;Jordi;Vila Roca;soci222@example.org;;;10/01/2027;\n";
 
         var preview = await registry.PreviewImportAsync(content);
         Assert.Equal(2, preview.ValidRows.Count);
@@ -724,8 +722,6 @@ public sealed class MemberAccessTests : IDisposable
                 ["Input.Email"] = "novaalta@example.org",
                 ["Input.Phone"] = "",
                 ["Input.NationalId"] = "",
-                ["Input.BirthDate"] = "",
-                ["Input.Address"] = "",
                 ["Input.Alias"] = "",
                 ["Input.CoHolderName"] = "Parella Nova",
                 ["Input.JoinedOn"] = today,
@@ -764,8 +760,6 @@ public sealed class MemberAccessTests : IDisposable
                 ["Input.Email"] = email,
                 ["Input.Phone"] = "",
                 ["Input.NationalId"] = "",
-                ["Input.BirthDate"] = "",
-                ["Input.Address"] = "",
                 ["Input.Alias"] = "",
                 ["Input.CoHolderName"] = "",
                 ["Input.JoinedOn"] = today,

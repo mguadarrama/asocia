@@ -18,7 +18,6 @@ public enum MemberRuleCode
     DuplicateInFile,
     AlreadyExists,
     JoinedInFuture,
-    BirthNotInPast,
     LeftInFuture,
     LeftBeforeJoined,
     LeaveReasonRequired,

@@ -539,8 +539,6 @@ public sealed class MagicLinkTests
                     Email = "despres@example.org",
                     Phone = current.Phone,
                     NationalId = current.NationalId,
-                    BirthDate = current.BirthDate,
-                    Address = current.Address,
                     JoinedOn = current.JoinedOn,
                 });
             Assert.NotEqual(oldStamp, current.SecurityStamp);

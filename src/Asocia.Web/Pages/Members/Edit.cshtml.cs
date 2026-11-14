@@ -48,8 +48,6 @@ public sealed class EditModel(
             Email = member.Email,
             Phone = member.Phone,
             NationalId = member.NationalId,
-            BirthDate = member.BirthDate,
-            Address = member.Address,
             Alias = member.Alias,
             CoHolderName = member.CoHolderName,
             JoinedOn = member.JoinedOn,

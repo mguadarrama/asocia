@@ -10,7 +10,8 @@ Registro de socios, roles, login con enlace mágico, ajustes, RGPD y emails. Pri
 
 ## Socios
 - `Member.IsActive` es `LeftOn == null`. La baja es lógica: nunca se borra un socio con historial.
-- **`MemberNumber` es nullable**: un socio siempre lo tiene (lo exige `MemberRules`); una cuenta técnica nunca. El índice único es filtrado (`MemberNumber IS NOT NULL`), así que las cuentas técnicas no chocan entre ellas.
+- **La ficha no guarda fecha de nacimiento ni dirección** (tarea 055): se quitaron del modelo, de la base de datos, de la interfaz y del CSV por **minimización de datos (decisión del usuario)**. Tampoco hay regla ni distintivo de menores: la asociación ha decidido que no tiene socios menores. Los CSV antiguos que traen esas columnas se siguen importando; la vista previa avisa una vez de que se ignoran.
+- `MemberNumber` es nullable: un socio siempre lo tiene (lo exige `MemberRules`); una cuenta técnica nunca. El índice único es filtrado (`MemberNumber IS NOT NULL`), así que las cuentas técnicas no chocan entre ellas.
 - Reglas puras en `Core/Members/MemberRules.cs`; unicidad y escrituras en `Infrastructure/Members/MemberRegistryService.cs`. Si añades una regla, devuelve un `MemberRuleCode` y traduce en `Pages/Members/MemberForm.cs` (es y ca).
 - `JoinedOn` no es nullable. Una cuenta técnica guarda ahí su fecha de creación y **no se muestra**; convertir un socio en cuenta técnica la reescribe.
 - **Filtro central: `MemberQueryExtensions.OnlyRealMembers()`** (`Infrastructure/Members/MemberQueryExtensions.cs`). Úsalo en cualquier consulta que espere socios: listas, exportación, contadores, generación de cuotas, emparejador, caja, «Quién debe qué», retención. La fase de asambleas lo reutilizará.
@@ -50,6 +51,7 @@ Registro de socios, roles, login con enlace mágico, ajustes, RGPD y emails. Pri
 - Las invitaciones no llevan token: solo avisan y enlazan a `/Auth/Login`.
 
 ## Trampas conocidas
+- El historial guarda **nombres de campos**, no valores. Una ficha con historial anterior a la tarea 055 puede tener entradas con `BirthDate` o `Address`: se muestran tal cual y no rompen la página; no hay que tocarlas.
 - Cambiar el email sin renovar `SecurityStamp` deja la sesión vieja viva. El servicio ya lo hace en la misma transacción.
 - El contador «No han entrado nunca» y la invitación masiva deben usar el mismo filtro (`OnlyRealMembers`), o invitan a cuentas técnicas que no salen en la lista.
 - `MemberNumber` nullable: no lo imprimas con `.ToString()` directo ni lo asignes a `int`; usa `?.ToString()` o `?? 0` según el contexto.
@@ -59,6 +61,7 @@ Registro de socios, roles, login con enlace mágico, ajustes, RGPD y emails. Pri
 ## Tests útiles
 - Filtro: `FullyQualifiedName~Members|FullyQualifiedName~Auth|FullyQualifiedName~Settings|FullyQualifiedName~Persistence|FullyQualifiedName~Shared`.
 - `Members/SystemAccountTests.cs` cubre arranque, login, listas, cuotas, emparejador, roles, borrado, conversión e importación.
-- `Persistence/MigrationChainTests.cs` comprueba que una base antigua migra sin perder número ni convertir socios en cuentas técnicas.
+- `Persistence/MigrationChainTests.cs` comprueba que una base antigua migra sin perder número ni convertir socios en cuentas técnicas, y que quitar `BirthDate` y `Address` conserva el resto de la ficha.
+- `Members/RemovedMemberFieldsTests.cs` impide que vuelvan `BirthDate` o `Address` al código y a los textos (salvo Migrations y las direcciones de email).
 - Si añades una migración, solo una tarea a la vez; nunca edites una publicada y no uses nombres fijos en la cadena de migraciones.
 - Los helpers de `tests/*/Support` son un contrato compartido: si el administrador de prueba se crea como socio, adáptate en tus tests en lugar de cambiar Support.

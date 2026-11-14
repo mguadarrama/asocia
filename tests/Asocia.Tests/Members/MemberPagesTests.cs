@@ -38,8 +38,6 @@ public sealed class MemberPagesTests : IDisposable
             ["Input.Email"] = email,
             ["Input.Phone"] = "",
             ["Input.NationalId"] = "",
-            ["Input.BirthDate"] = "",
-            ["Input.Address"] = "",
             ["Input.JoinedOn"] = joinedOn.ToString("yyyy-MM-dd"),
         };
 
@@ -260,24 +258,31 @@ public sealed class MemberPagesTests : IDisposable
     }
 
     [Fact]
-    public async Task Minor_ShowsMinorBadge_AdultDoesNot()
+    public async Task CreateEditAndDetails_DoNotShowRemovedFields()
     {
         using var factory = CreateFactory();
         var client = NoRedirectClient(factory);
         var secretaryId = await SeedSecretaryAsync(factory);
         var today = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
-        var minorId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "menor@example.org", firstName: "Menor", lastName: "Prova",
-            birthDate: today.AddYears(-10));
-        var adultId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "adulta@example.org", firstName: "Adulta", lastName: "Prova",
-            birthDate: today.AddYears(-30));
+        var memberId = await SeedJordiAsync(factory, 34, "socia2@example.org");
 
-        var minorHtml = await MembersTestHelper.GetStringAsync(client, secretaryId, $"/Members/Details/{minorId}");
-        Assert.Contains("Menor", minorHtml, StringComparison.Ordinal);
+        var create = await MembersTestHelper.GetStringAsync(client, secretaryId, "/Members/Create");
+        var edit = await MembersTestHelper.GetStringAsync(client, secretaryId, $"/Members/Edit/{memberId}");
+        var details = await MembersTestHelper.GetStringAsync(client, secretaryId, $"/Members/Details/{memberId}");
 
-        var adultHtml = await MembersTestHelper.GetStringAsync(client, secretaryId, $"/Members/Details/{adultId}");
-        Assert.DoesNotContain("Menor", adultHtml, StringComparison.Ordinal);
+        foreach (var html in new[] { create, edit, details })
+        {
+            Assert.DoesNotContain("Fecha de nacimiento", html, StringComparison.Ordinal);
+            Assert.DoesNotContain("Dirección", html, StringComparison.Ordinal);
+            Assert.DoesNotContain("Input.BirthDate", html, StringComparison.Ordinal);
+            Assert.DoesNotContain("Input.Address", html, StringComparison.Ordinal);
+        }
+
+        // El alta sigue funcionando sin esos campos.
+        var created = await MembersTestHelper.PostFormAsync(
+            client, secretaryId, "/Members/Create",
+            CreateFields(35, "Nova", "Socia", "nova35@example.org", today));
+        Assert.Equal(HttpStatusCode.Redirect, created.StatusCode);
     }
 
     [Fact]

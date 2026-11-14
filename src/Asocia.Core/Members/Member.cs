@@ -30,10 +30,6 @@ public sealed class Member
 
     public string? NationalId { get; set; }
 
-    public DateOnly? BirthDate { get; set; }
-
-    public string? Address { get; set; }
-
     public string? PreferredCulture { get; set; }
 
     private string? _alias;
@@ -93,9 +89,6 @@ public sealed class Member
     public ICollection<MemberPayerAlias> PayerAliases { get; set; } = [];
 
     public bool IsActive => LeftOn is null;
-
-    public bool IsMinorOn(DateOnly date) =>
-        BirthDate.HasValue && date < BirthDate.Value.AddYears(18);
 
     public string FullName => $"{FirstName} {LastName}".Trim();
 }
