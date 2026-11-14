@@ -111,25 +111,27 @@ else
                         <td>
                             @if (transaction.Status == BankTransactionStatus.Matched && row.Member is not null)
                             {
-                                <a asp-page="/Members/Details" asp-route-id="@row.Member.MemberId">@(row.Member.Alias ?? row.Member.FullName)</a>
-                                @if (row.Member.Alias is not null)
-                                {
-                                    <span class="muted">· @row.Member.FullName</span>
-                                }
-                                @if (row.Coverage is not null)
-                                {
-                                    <div class="muted">@row.Coverage</div>
-                                }
+                                <span class="pill ok">
+                                    <a asp-page="/Members/Details" asp-route-id="@row.Member.MemberId">@(row.Member.Alias ?? row.Member.FullName)</a>
+                                    @if (row.Member.Alias is not null)
+                                    {
+                                        <span class="pill__meta">@row.Member.FullName</span>
+                                    }
+                                    @if (row.Coverage is not null)
+                                    {
+                                        <span class="pill__meta">@row.Coverage</span>
+                                    }
+                                </span>
                             }
                             else if (transaction.Status == BankTransactionStatus.Matched)
                             {
-                                <span class="muted">@Model.L["Assigned_MatchedFallback"]</span>
+                                <span class="pill ok">@Model.L["Assigned_MatchedFallback"]</span>
                             }
                             else if (transaction.Status == BankTransactionStatus.Categorized)
                             {
                                 @if (row.Category is not null)
                                 {
-                                    <a asp-page="/Ledger/Movements" asp-route-categoryId="@row.Category.Id">@row.Category.Name</a>
+                                    <span class="pill info"><a asp-page="/Ledger/Movements" asp-route-categoryId="@row.Category.Id">@row.Category.Name</a></span>
                                 }
                                 else
                                 {
@@ -138,21 +140,20 @@ else
                             }
                             else if (transaction.Status == BankTransactionStatus.NotAFee)
                             {
-                                @Model.L["Status_NotAFee"]
-                                <span class="muted">·</span>
+                                <span class="pill warn">@Model.L["Status_NotAFee"]</span>
                                 <a asp-page="/Ledger/Classify" asp-route-accountId="@Model.AccountId">@Model.L["Reconcile_LinkClassify"]</a>
                             }
                             else if (transaction.Status == BankTransactionStatus.Ignored)
                             {
-                                @Model.L["Assigned_Ignored"]
+                                <span class="pill">@Model.L["Assigned_Ignored"]</span>
                             }
                             else if (transaction.Amount > 0)
                             {
-                                <a asp-page="/Banking/Reconcile" asp-route-accountId="@Model.AccountId">@Model.L["Action_Review"]</a>
+                                <a class="pill warn" asp-page="/Banking/Reconcile" asp-route-accountId="@Model.AccountId">@Model.L["Action_Review"]</a>
                             }
                             else
                             {
-                                <a asp-page="/Ledger/Classify" asp-route-accountId="@Model.AccountId">@Model.L["Reconcile_LinkClassify"]</a>
+                                <a class="pill warn" asp-page="/Ledger/Classify" asp-route-accountId="@Model.AccountId">@Model.L["Reconcile_LinkClassify"]</a>
                             }
                         </td>
                     </tr>

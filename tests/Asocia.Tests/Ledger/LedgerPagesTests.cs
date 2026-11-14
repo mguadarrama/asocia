@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using Asocia.Core.Banking;
 using Asocia.Core.Ledger;
 using Asocia.Core.Members;
@@ -443,7 +444,8 @@ public sealed class LedgerPagesTests : IDisposable
 
         var html = await MembersTestHelper.GetStringAsync(client, treasurerId, "/");
 
-        Assert.Contains("Clasificar movimientos (2)", html, StringComparison.Ordinal);
+        Assert.Contains("Gastos sin clasificar", html, StringComparison.Ordinal);
+        Assert.Matches(new Regex("Gastos sin clasificar.*?>2<", RegexOptions.Singleline), html);
     }
 
     [Fact]

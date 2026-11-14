@@ -72,7 +72,7 @@ public sealed class AccountStatementReportService(AsociaDbContext db, ICashBookS
             var accountTransactions = transactions
                 .Where(t => t.BankAccountId == account.Id)
                 .ToList();
-            var ordered = OrderByBalanceChain(
+            var ordered = BalanceChain.Order(
                 accountTransactions, out var chainBroken, out var balanceMissing);
 
             if (chainBroken)
@@ -471,112 +471,6 @@ public sealed class AccountStatementReportService(AsociaDbContext db, ICashBookS
         categoryId is { } id && categories.TryGetValue(id, out var category)
             ? category
             : null;
-
-    // Ordena los movimientos por fecha y, dentro de cada dia, por la cadena
-    // que forman sus saldos. Si un dia no se puede reconstruir, se ordena por
-    // Id (orden de importacion) y se avisa.
-    private static List<BankTransaction> OrderByBalanceChain(
-        List<BankTransaction> transactions,
-        out bool chainBroken,
-        out bool balanceMissing)
-    {
-        chainBroken = false;
-        balanceMissing = transactions.Any(t => t.Balance is null);
-
-        var ordered = new List<BankTransaction>(transactions.Count);
-        foreach (var day in transactions
-            .GroupBy(t => t.BookingDate)
-            .OrderBy(group => group.Key))
-        {
-            var dayTransactions = day.ToList();
-            if (dayTransactions.Count == 1)
-            {
-                ordered.Add(dayTransactions[0]);
-                continue;
-            }
-
-            if (TryOrderDay(dayTransactions, out var dayOrder))
-            {
-                ordered.AddRange(dayOrder);
-            }
-            else
-            {
-                chainBroken = true;
-                ordered.AddRange(dayTransactions.OrderBy(t => t.Id));
-            }
-        }
-
-        return ordered;
-    }
-
-    // Reconstruye el orden de un dia: 'next' va despues de 'prev' cuando su
-    // Balance es el de 'prev' mas su propio Amount. Tiene que quedar una
-    // cadena unica que pase por todos los movimientos del dia.
-    private static bool TryOrderDay(
-        List<BankTransaction> transactions, out List<BankTransaction> ordered)
-    {
-        ordered = [];
-        if (transactions.Any(t => t.Balance is null))
-        {
-            return false;
-        }
-
-        var successors = new Dictionary<int, int>();
-        var predecessors = new Dictionary<int, int>();
-        foreach (var next in transactions)
-        {
-            var previous = transactions
-                .Where(candidate => candidate.Id != next.Id
-                    && candidate.Balance!.Value + next.Amount == next.Balance!.Value)
-                .ToList();
-            if (previous.Count > 1)
-            {
-                return false;
-            }
-
-            if (previous.Count == 1)
-            {
-                var predecessor = previous[0];
-                if (successors.ContainsKey(predecessor.Id)
-                    || predecessors.ContainsKey(next.Id))
-                {
-                    return false;
-                }
-
-                successors[predecessor.Id] = next.Id;
-                predecessors[next.Id] = predecessor.Id;
-            }
-        }
-
-        var starts = transactions
-            .Where(t => !predecessors.ContainsKey(t.Id))
-            .ToList();
-        if (starts.Count != 1)
-        {
-            return false;
-        }
-
-        var byId = transactions.ToDictionary(t => t.Id);
-        var current = starts[0];
-        var seen = new HashSet<int>();
-        while (true)
-        {
-            if (!seen.Add(current.Id))
-            {
-                return false;
-            }
-
-            ordered.Add(current);
-            if (!successors.TryGetValue(current.Id, out var nextId))
-            {
-                break;
-            }
-
-            current = byId[nextId];
-        }
-
-        return ordered.Count == transactions.Count;
-    }
 
     // Saldo al cierre de 'date'. Si no hay ningun movimiento anterior, se
     // despeja del primero posterior (su Balance menos su Amount), que es el

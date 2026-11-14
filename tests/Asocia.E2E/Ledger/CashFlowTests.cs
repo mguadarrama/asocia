@@ -94,9 +94,11 @@ public sealed class CashFlowTests(ITestOutputHelper output) : IAsyncLifetime
         Assert.Contains("Cobro de cuota", afterFee, StringComparison.Ordinal);
         Assert.Contains("110,00 €", afterFee, StringComparison.Ordinal);
 
-        // 4. La tarjeta de Inicio muestra el saldo de caja.
+        // 4. La cifra de Inicio muestra el saldo de caja.
         await page.GotoAsync($"{_baseUrl}");
-        Assert.Contains("Caja: 110,00 €", await page.ContentAsync(), StringComparison.Ordinal);
+        var home = await page.ContentAsync();
+        Assert.Contains("Saldo de caja", home, StringComparison.Ordinal);
+        Assert.Contains("110,00 €", home, StringComparison.Ordinal);
 
         trace.MarkPassed();
     }

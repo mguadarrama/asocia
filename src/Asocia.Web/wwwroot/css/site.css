@@ -1,33 +1,71 @@
 /* Sistema visual común de Asocia. Solo CSS propio, sin frameworks.
    La web no usa estilos inline ni <style>: todo va aquí. */
 
+/* Tipografía propia (Outfit variable, licencia OFL): los ficheros se sirven
+   desde wwwroot/fonts/outfit. Nunca se carga nada de Google Fonts ni de un
+   CDN en tiempo de ejecución, para no enviar la IP de los socios a terceros. */
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/outfit/outfit-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191,
+    U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/outfit/outfit-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF,
+    U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
   color-scheme: light;
 
-  /* Marca sobria: azul oscuro. Contraste AA sobre blanco. */
-  --primary: #0b5cad;
-  --primary-dark: #084a8c;
+  /* Estilo «Natura»: verde bosque sobre papel claro. Todo el texto
+     principal llega a AA sobre su fondo (>= 4.5:1). */
+  --primary: #1f6b47;
+  --primary-dark: #175337;
+  --primary-soft: #e2f0e6;
   --primary-contrast: #ffffff;
 
-  --background: #ffffff;
-  --foreground: #1b1b1b;
-  --muted: #595959;
-  --surface: #f5f6f7;
-  --table-head: #edf1f5;
-  --border: #d4d4d4;
+  --background: #f6f8f5;
+  --foreground: #17251c;
+  --muted: #5a6b5f;
+  --surface: #eef3ec;
+  --card: #ffffff;
+  --table-head: #eef3ec;
+  --border: #d5e0d6;
+
+  /* Cabecera: banda verde a todo el ancho. */
+  --header-bg: #173f2c;
+  --header-fg: #eef6f0;
+  --header-active: #9fd8b6;
+  --badge-bg: #f2c14e;
+  --badge-fg: #173f2c;
+
+  /* Importes: verde si suman, teja si restan. */
+  --amount-positive: #1f6b47;
+  --amount-negative: #b3361d;
 
   /* Estados: texto oscuro sobre fondo claro, siempre AA. */
-  --ok-fg: #1b5e20;
-  --ok-bg: #e2f2e5;
-  --ok-border: #a3cfa9;
+  --ok-fg: #1f6b47;
+  --ok-bg: #e2f0e6;
+  --ok-border: #b6d7bf;
   --warn-fg: #7a4a00;
-  --warn-bg: #fdf0d3;
+  --warn-bg: #fbf0d6;
   --warn-border: #e3c878;
-  --info-fg: #0b4a8c;
-  --info-bg: #e3eefa;
-  --info-border: #a9c4e5;
-  --error-fg: #8f1d1d;
-  --error-bg: #fdecea;
+  --info-fg: #15584a;
+  --info-bg: #e0efea;
+  --info-border: #a7c9bf;
+  --error-fg: #b3361d;
+  --error-bg: #fdeeeb;
   --error-border: #efb3ae;
 
   --space-1: 0.25rem;
@@ -36,8 +74,10 @@
   --space-4: 1.5rem;
   --space-5: 2.5rem;
 
-  --radius: 0.5rem;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  /* 16 px en tarjetas, 10 px en botones y campos. */
+  --radius: 1rem;
+  --radius-control: 0.625rem;
+  --shadow: 0 2px 8px rgb(23 63 44 / 0.08);
 
   --content-max: 69rem; /* unos 1100 px */
   --field-max: 30rem;
@@ -55,9 +95,9 @@ html {
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-size: 1.05rem;
-  line-height: 1.6;
+  font-family: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 1rem;
+  line-height: 1.45;
   color: var(--foreground);
   background: var(--background);
   overflow-x: clip;
@@ -110,7 +150,7 @@ a:hover {
   background: var(--primary);
   color: var(--primary-contrast);
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
   transition: top 0.15s ease-in;
 }
 
@@ -119,11 +159,12 @@ a:hover {
   color: var(--primary-contrast);
 }
 
-/* Cabecera */
+/* Cabecera: banda verde a todo el ancho con el nombre de la asociación y el
+   menú dentro. Los desplegables son tarjetas blancas con texto oscuro. */
 
 .site-header {
-  border-bottom: 2px solid var(--border);
-  background: var(--background);
+  background: var(--header-bg);
+  color: var(--header-fg);
 }
 
 .site-header__inner {
@@ -137,13 +178,28 @@ a:hover {
 }
 
 .site-header .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   font-weight: 700;
-  font-size: 1.25rem;
-  color: var(--foreground);
+  font-size: 1.2rem;
+  color: var(--header-fg);
   text-decoration: none;
 }
 
+.site-header .brand:hover {
+  color: var(--header-active);
+}
+
+/* Sobre la banda verde, el foco se marca en claro para que se vea. */
+.site-header :focus-visible {
+  outline-color: var(--header-active);
+}
+
 .association-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   font-weight: 600;
 }
 
@@ -151,6 +207,7 @@ a:hover {
   height: 2rem;
   width: auto;
   vertical-align: middle;
+  border-radius: 0.4rem;
 }
 
 /* Menú: un solo <nav> en el DOM (los tests buscan un único enlace).
@@ -166,8 +223,28 @@ a:hover {
 .site-nav > summary {
   cursor: pointer;
   font-weight: 600;
-  color: var(--primary);
+  color: var(--header-fg);
   padding: var(--space-2) 0;
+  list-style: none;
+}
+
+.site-nav > summary::-webkit-details-marker {
+  display: none;
+}
+
+.site-nav > summary::marker {
+  content: "";
+}
+
+.site-nav > summary::after {
+  content: "▾";
+  display: inline-block;
+  font-size: 0.8em;
+  margin-left: var(--space-1);
+}
+
+.site-nav[open] > summary::after {
+  transform: rotate(180deg);
 }
 
 .site-nav nav {
@@ -197,27 +274,29 @@ a:hover {
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius);
-  color: var(--foreground);
+  border-radius: var(--radius-control);
+  color: var(--header-fg);
   text-decoration: none;
   white-space: nowrap;
 }
 
 .nav-link:hover {
-  background: var(--surface);
-  color: var(--primary-dark);
+  background: rgb(255 255 255 / 0.12);
+  color: var(--header-fg);
 }
 
 .nav-link--current {
-  background: var(--info-bg);
-  color: var(--primary-dark);
+  background: transparent;
+  color: var(--header-active);
   font-weight: 700;
+  border-bottom: 2px solid var(--header-active);
+  border-radius: 0;
 }
 
 .nav-link__badge {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--primary-contrast);
+  background: var(--badge-bg);
+  border-color: var(--badge-bg);
+  color: var(--badge-fg);
   padding: 0 0.45rem;
 }
 
@@ -232,9 +311,9 @@ a:hover {
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
   font-weight: 600;
-  color: var(--foreground);
+  color: var(--header-fg);
 }
 
 .nav-group > summary::-webkit-details-marker {
@@ -252,23 +331,45 @@ a:hover {
 }
 
 .nav-group > summary:hover {
-  background: var(--surface);
-  color: var(--primary-dark);
+  background: rgb(255 255 255 / 0.12);
+  color: var(--header-fg);
 }
 
 .nav-group--current > summary {
-  background: var(--info-bg);
-  color: var(--primary-dark);
+  background: transparent;
+  color: var(--header-active);
 }
 
 .nav-group[open] > summary::after {
   transform: rotate(180deg);
 }
 
+/* El panel del menú es una tarjeta blanca: no hereda el color de la cabecera. */
 .nav-panel {
   list-style: none;
   margin: 0;
   padding: var(--space-2);
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.nav-panel .nav-link {
+  color: var(--foreground);
+}
+
+.nav-panel .nav-link:hover {
+  background: var(--surface);
+  color: var(--primary-dark);
+}
+
+.nav-panel .nav-link--current {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-weight: 700;
+  border-bottom: 0;
+  border-radius: var(--radius-control);
 }
 
 .nav-panel__heading {
@@ -298,29 +399,29 @@ a:hover {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--muted);
+  color: var(--header-fg);
   font-size: 0.9rem;
 }
 
 .site-header__tools .language-switcher button {
   font: inherit;
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--background);
-  color: var(--foreground);
+  border: 1px solid rgb(238 246 240 / 0.45);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--header-fg);
   cursor: pointer;
 }
 
 .site-header__tools .language-switcher button:hover:not(:disabled) {
-  border-color: var(--primary);
-  color: var(--primary);
+  border-color: var(--header-active);
+  color: var(--header-active);
 }
 
 .site-header__tools .language-switcher button:disabled {
-  background: var(--surface);
-  color: var(--muted);
-  border-color: var(--border);
+  background: rgb(255 255 255 / 0.16);
+  color: var(--header-fg);
+  border-color: transparent;
   cursor: default;
 }
 
@@ -335,16 +436,16 @@ a:hover {
 .site-header__tools .logout-form button {
   font: inherit;
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--background);
-  color: var(--foreground);
+  border: 1px solid rgb(238 246 240 / 0.45);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--header-fg);
   cursor: pointer;
 }
 
 .site-header__tools .logout-form button:hover {
-  border-color: var(--primary);
-  color: var(--primary);
+  border-color: var(--header-active);
+  color: var(--header-active);
 }
 
 /* Contenido y pie */
@@ -374,8 +475,8 @@ a:hover {
 table {
   width: 100%;
   border-collapse: collapse;
-  margin-bottom: var(--space-3);
-  background: var(--background);
+  margin-bottom: var(--space-4);
+  background: var(--card);
 }
 
 caption {
@@ -386,7 +487,7 @@ caption {
 
 th,
 td {
-  padding: var(--space-2) var(--space-2);
+  padding: 0.8rem 1rem;
   border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: top;
@@ -397,26 +498,36 @@ thead th {
   top: 0;
   background: var(--table-head);
   border-bottom: 2px solid var(--border);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
   white-space: nowrap;
   z-index: 1;
+}
+
+tbody tr:hover {
+  background: rgb(226 240 230 / 0.5);
 }
 
 th.num,
 td.num {
   text-align: right;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 td .amount-negative {
-  color: var(--error-fg);
+  color: var(--amount-negative);
 }
 
 .amount-positive {
-  color: var(--ok-fg);
+  color: var(--amount-positive);
 }
 
 .amount-negative {
-  color: var(--error-fg);
+  color: var(--amount-negative);
 }
 
 /* Formularios: etiqueta encima, campos con borde, foco visible. */
@@ -453,10 +564,10 @@ textarea {
   display: block;
   width: 100%;
   max-width: var(--field-max);
-  padding: var(--space-2) 0.6rem;
+  padding: var(--space-2) 0.65rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--background);
+  border-radius: var(--radius-control);
+  background: var(--card);
 }
 
 input[type="checkbox"],
@@ -478,7 +589,11 @@ input[type="file"] {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  margin: 0 0 var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
 .filters > div {
@@ -565,8 +680,9 @@ input[type="file"] {
 fieldset {
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  background: var(--card);
   padding: var(--space-3);
-  margin: 0 0 var(--space-3);
+  margin: 0 0 var(--space-4);
   max-width: var(--field-max);
 }
 
@@ -592,7 +708,7 @@ span[data-valmsg-for]:not(:empty) {
 button {
   font: inherit;
   cursor: pointer;
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
   padding: 0.55rem 1.1rem;
   border: 1px solid var(--primary);
 }
@@ -610,18 +726,18 @@ button[type="submit"]:hover {
 }
 
 button.secondary {
-  background: var(--background);
+  background: var(--card);
   border-color: var(--primary);
-  color: var(--primary);
+  color: var(--primary-dark);
   font-weight: 600;
 }
 
 button.secondary:hover {
-  background: var(--info-bg);
+  background: var(--primary-soft);
 }
 
 button.danger {
-  background: var(--background);
+  background: var(--card);
   border-color: var(--error-fg);
   color: var(--error-fg);
   font-weight: 600;
@@ -632,9 +748,9 @@ button.danger:hover {
 }
 
 button[type="button"] {
-  background: var(--background);
+  background: var(--card);
   border-color: var(--primary);
-  color: var(--primary);
+  color: var(--primary-dark);
   font-weight: 600;
 }
 
@@ -643,7 +759,7 @@ button[type="button"] {
 a.button {
   display: inline-block;
   text-decoration: none;
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
   padding: 0.55rem 1.1rem;
   border: 1px solid var(--primary);
   background: var(--primary);
@@ -653,16 +769,17 @@ a.button {
 
 a.button:hover {
   background: var(--primary-dark);
+  border-color: var(--primary-dark);
   color: var(--primary-contrast);
 }
 
 a.button.secondary {
-  background: var(--background);
-  color: var(--primary);
+  background: var(--card);
+  color: var(--primary-dark);
 }
 
 a.button.secondary:hover {
-  background: var(--info-bg);
+  background: var(--primary-soft);
   color: var(--primary-dark);
 }
 
@@ -670,7 +787,7 @@ a.button.secondary:hover {
 
 summary.button {
   display: inline-block;
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
   padding: 0.55rem 1.1rem;
   border: 1px solid var(--primary);
   background: var(--primary);
@@ -688,12 +805,12 @@ summary.button::-webkit-details-marker {
 }
 
 summary.button.secondary {
-  background: var(--background);
-  color: var(--primary);
+  background: var(--card);
+  color: var(--primary-dark);
 }
 
 summary.button.secondary:hover {
-  background: var(--info-bg);
+  background: var(--primary-soft);
 }
 
 details.tx-picker[open] {
@@ -706,7 +823,7 @@ details.tx-picker[open] {
   border: 1px solid var(--error-border);
   background: var(--error-bg);
   color: var(--error-fg);
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
   padding: var(--space-2) var(--space-3);
 }
 
@@ -714,7 +831,7 @@ details.tx-picker[open] {
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--foreground);
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
   padding: var(--space-2) var(--space-3);
 }
 
@@ -722,7 +839,7 @@ details.tx-picker[open] {
   border: 1px solid var(--info-border);
   background: var(--info-bg);
   color: var(--info-fg);
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
   padding: var(--space-2) var(--space-3);
 }
 
@@ -731,10 +848,10 @@ details.tx-picker[open] {
 .card {
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--background);
+  background: var(--card);
   box-shadow: var(--shadow);
-  padding: var(--space-3);
-  margin-bottom: var(--space-3);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
 .stack {
@@ -781,6 +898,7 @@ details.tx-picker[open] {
 .num {
   text-align: right;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .badge {
@@ -811,6 +929,58 @@ details.tx-picker[open] {
   color: var(--info-fg);
 }
 
+/* Etiquetas de estado redondas y pequeñas (tablas y panel). */
+.pill {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.12rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-decoration: none;
+  vertical-align: middle;
+}
+
+.pill.ok {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: var(--ok-fg);
+}
+
+.pill.warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: var(--warn-fg);
+}
+
+.pill.info {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+  color: var(--info-fg);
+}
+
+.pill a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.1em;
+}
+
+.pill__meta {
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+a.pill:hover {
+  filter: brightness(0.96);
+  text-decoration: none;
+}
+
 .overdue {
   color: var(--error-fg);
   font-weight: 700;
@@ -827,9 +997,9 @@ details.tx-picker[open] {
 .home-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: var(--space-3);
+  gap: var(--space-4);
   list-style: none;
-  margin: 0 0 var(--space-3);
+  margin: 0 0 var(--space-4);
   padding: 0;
 }
 
@@ -853,6 +1023,141 @@ details.tx-picker[open] {
   font-size: 0.9rem;
   color: var(--muted);
   margin-top: var(--space-1);
+}
+
+/* Inicio como panel: saludo, cifras grandes, ultimos movimientos y tareas. */
+
+.home-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.home-header h1 {
+  margin-bottom: var(--space-1);
+}
+
+.home-header__date {
+  margin: 0;
+  font-weight: 600;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.tile:hover {
+  border-color: var(--primary);
+  color: var(--foreground);
+}
+
+.tile--pending {
+  background: var(--primary-soft);
+  border-color: var(--ok-border);
+}
+
+.tile__label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.tile__value {
+  font-size: clamp(1.4rem, 5vw, 2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.tile__hint {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.home-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.home-columns .home-panel {
+  margin-bottom: 0;
+}
+
+.home-panel h2 {
+  margin-top: 0;
+}
+
+.home-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.home-panel__head h2 {
+  margin: 0;
+}
+
+.home-latest {
+  margin-bottom: 0;
+}
+
+.home-latest td,
+.home-latest th {
+  padding: 0.6rem 0.5rem;
+}
+
+.tasks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+
+.task:first-child {
+  border-top: 0;
+}
+
+.task__label {
+  flex: 1 1 8rem;
+  font-weight: 600;
+}
+
+.task .button {
+  padding: 0.3rem 0.8rem;
+  font-size: 0.9rem;
 }
 
 /* Emparejar movimientos: una tarjeta por movimiento. */
@@ -1008,11 +1313,26 @@ dd {
   }
 
   .nav-panel {
-    padding: 0 0 0 var(--space-3);
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
   }
 
   .content {
     padding: var(--space-3) var(--space-3) var(--space-4);
+  }
+
+  .home-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .home-columns .home-panel:first-child {
+    margin-bottom: 0;
+  }
+
+  .home-header {
+    align-items: flex-start;
   }
 
   .tx-amount {
@@ -1045,8 +1365,8 @@ dd {
     max-width: min(22rem, calc(100vw - var(--space-3) * 2));
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    background: var(--background);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+    background: var(--card);
+    box-shadow: 0 10px 28px rgb(23 63 44 / 0.18);
   }
 
   .nav-panel .nav-link {
@@ -1150,6 +1470,7 @@ dd {
   body {
     font-size: 10pt;
     background: #fff;
+    color: #000;
   }
 
   .site-header,
@@ -1159,6 +1480,36 @@ dd {
   .filters,
   button {
     display: none !important;
+  }
+
+  /* El Estado de cuentas sale en blanco y negro limpio: ni banda verde ni
+     importes en color. */
+  a,
+  .amount-positive,
+  .amount-negative,
+  .overdue,
+  .pill,
+  .badge,
+  .muted {
+    color: #000;
+  }
+
+  .pill,
+  .badge,
+  .tile,
+  .tile--pending,
+  .card {
+    background: #fff;
+    border-color: #999;
+  }
+
+  .tile {
+    box-shadow: none;
+  }
+
+  thead th {
+    background: #fff;
+    color: #000;
   }
 
   .content {
