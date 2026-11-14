@@ -39,7 +39,7 @@ else
                     <td>@Model.L[$"Kind_{category.Kind}"]</td>
                     <td class="num">@category.SortOrder</td>
                     <td>@(category.IsActive ? Model.L["Status_Active"] : Model.L["Status_Inactive"])</td>
-                    <td>
+                    <td class="row-actions">
                         <a asp-page="/Ledger/Categories/Edit" asp-route-id="@category.Id">@Model.L["Action_Edit"]</a>
                         <form method="post" asp-page-handler="ToggleActive" asp-route-id="@category.Id">
                             <button type="submit" class="secondary">@(category.IsActive ? Model.L["Action_Deactivate"] : Model.L["Action_Activate"])</button>

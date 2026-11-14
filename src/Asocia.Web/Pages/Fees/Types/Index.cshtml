@@ -48,7 +48,7 @@ else
                     <td>@Model.L[$"Period_{feeType.Period}"]</td>
                     <td class="num">@(feeType.DefaultAmount.ToString("N2") + " €")</td>
                     <td>@(feeType.IsActive ? Model.L["Status_Active"] : Model.L["Status_Inactive"])</td>
-                    <td>
+                    <td class="row-actions">
                         <a asp-page="/Fees/Types/Edit" asp-route-id="@feeType.Id">@Model.L["Action_Edit"]</a>
                         @if (feeType is { Kind: FeeKind.Periodic, Period: FeePeriod.Monthly, IsActive: true })
                         {

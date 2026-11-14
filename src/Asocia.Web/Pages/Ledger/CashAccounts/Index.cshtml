@@ -43,7 +43,7 @@ else
                     <td>@DateText.Format(row.Account.OpeningDate)</td>
                     <td class="num @(row.Balance < 0 ? "amount-negative" : "amount-positive")">@ChargePresentation.Money(row.Balance)</td>
                     <td>@(row.Account.IsActive ? Model.L["Status_Active"] : Model.L["Status_Inactive"])</td>
-                    <td>
+                    <td class="row-actions">
                         <a asp-page="/Ledger/CashAccounts/Edit" asp-route-id="@row.Account.Id">@Model.L["Action_Edit"]</a>
                         <form method="post" asp-page-handler="ToggleActive" asp-route-id="@row.Account.Id">
                             <button type="submit" class="secondary">@(row.Account.IsActive ? Model.L["Action_Deactivate"] : Model.L["Action_Activate"])</button>

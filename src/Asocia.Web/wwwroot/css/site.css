@@ -1579,3 +1579,52 @@ dd {
     color: var(--muted);
   }
 }
+
+/* Acciones de fila (Editar, Borrar, Activar…): botones pequeños del mismo
+   tamaño y forma, en una sola línea. «Editar» es un enlace y los demás son
+   botones de formularios, pero se ven igual. */
+td.row-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+td.row-actions > form {
+  display: inline-block;
+  margin: 0;
+}
+
+td.row-actions > * + * {
+  margin-left: 0.35rem;
+}
+
+td.row-actions a,
+td.row-actions button {
+  display: inline-block;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  font-weight: 600;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  color: var(--primary-dark);
+  text-decoration: none;
+}
+
+td.row-actions a:hover,
+td.row-actions button:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-dark);
+}
+
+td.row-actions button.danger {
+  color: var(--error-fg);
+  border-color: color-mix(in srgb, var(--error-fg) 45%, var(--border));
+}
+
+td.row-actions button.danger:hover {
+  background: var(--error-bg);
+  border-color: var(--error-fg);
+  color: var(--error-fg);
+}

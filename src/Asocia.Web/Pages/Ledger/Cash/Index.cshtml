@@ -190,7 +190,7 @@ else
                         <td class="num amount-positive">@if (row.Entry.Amount > 0) { @ChargePresentation.Money(row.Entry.Amount) }</td>
                         <td class="num amount-negative">@if (row.Entry.Amount < 0) { @ChargePresentation.Money(-row.Entry.Amount) }</td>
                         <td class="num @(row.BalanceAfter < 0 ? "amount-negative" : null)">@ChargePresentation.Money(row.BalanceAfter)</td>
-                        <td>
+                        <td class="row-actions">
                             <a asp-page="/Ledger/Cash/Edit" asp-route-id="@row.Entry.Id">@Model.L["Action_Edit"]</a>
                             <form method="post" asp-page-handler="Delete" onsubmit="return confirm('@Model.L["Confirm_Delete"]');">
                                 <input type="hidden" name="entryId" value="@row.Entry.Id" />
