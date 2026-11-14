@@ -60,7 +60,8 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
         return charge;
     }
 
-    public async Task<SuggestedMonth> SuggestMonthAsync(int memberId, DateOnly bookingDate, CancellationToken ct = default)
+    public async Task<SuggestedMonth> SuggestMonthAsync(
+        int memberId, DateOnly bookingDate, decimal? amount = null, CancellationToken ct = default)
     {
         var (member, feeType) = await LoadRecurringAsync(memberId, ct);
 
@@ -70,7 +71,8 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
             bookingDate,
             feeType.EarlyPaymentDays,
             charges.Select(c => new MonthlyChargeInput(c.PeriodStart!.Value, c.Charge.Id, c.Charge.Amount, c.Pending)).ToList(),
-            member.RecurringFeeAmount ?? feeType.DefaultAmount);
+            member.RecurringFeeAmount ?? feeType.DefaultAmount,
+            amount);
 
         // El mes propuesto siempre tiene cargo al confirmar: si aún no
         // existe, se crea aquí (en el GET la página solo lo enseña).
@@ -79,7 +81,8 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
         return new SuggestedMonth(planned.PeriodStart, chargeId, planned.PendingAmount);
     }
 
-    public async Task<IReadOnlyList<MonthOption>> GetMonthOptionsAsync(int memberId, DateOnly bookingDate, CancellationToken ct = default)
+    public async Task<IReadOnlyList<MonthOption>> GetMonthOptionsAsync(
+        int memberId, DateOnly bookingDate, decimal? amount = null, CancellationToken ct = default)
     {
         // No genera cargos: quien llama ya lo ha hecho una vez por petición
         // (la página) o se crean al confirmar. Los meses sin cargo salen
@@ -92,7 +95,8 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
             member.RecurringFeeAmount ?? feeType.DefaultAmount,
             bookingDate,
             feeType.EarlyPaymentDays,
-            member.JoinedOn);
+            member.JoinedOn,
+            amount);
     }
 
     public async Task<IReadOnlyList<int>> OrderChargesForAmountAsync(

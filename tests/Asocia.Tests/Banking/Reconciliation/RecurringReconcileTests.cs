@@ -89,7 +89,8 @@ public sealed class RecurringReconcileTests : IDisposable
         Assert.Equal(FeeChargeStatus.Pending, await ChargeStatusAsync(factory.Services, martaId, new DateOnly(2027, 2, 1)));
     }
 
-    // Un ingreso de 300 € con cuota de 150 € cubre dos meses y se dice cuáles.
+    // Un ingreso de 300 € con cuota de 150 € cubre dos meses y empieza por
+    // el atraso más antiguo (diciembre), que es lo que propone el mes.
     [Fact]
     public async Task ConfirmPost_DoubleAmount_CoversTwoMonths()
     {
@@ -106,7 +107,7 @@ public sealed class RecurringReconcileTests : IDisposable
 
         var page = await MembersTestHelper.GetStringAsync(
             client, treasurerId, $"/Banking/Reconcile?accountId={accountId}");
-        Assert.Contains("Cubre diciembre 2026, marzo 2027", page, StringComparison.Ordinal);
+        Assert.Contains("Cubre diciembre 2026, enero 2027", page, StringComparison.Ordinal);
 
         var response = await ReconcileTestHelper.PostHtmxFormAsync(
             client, treasurerId, "/Banking/Reconcile?handler=Confirm",
@@ -119,9 +120,63 @@ public sealed class RecurringReconcileTests : IDisposable
             });
         response.EnsureSuccessStatusCode();
 
-        Assert.Equal(FeeChargeStatus.Paid, await ChargeStatusAsync(factory.Services, martaId, new DateOnly(2027, 3, 1)));
-        Assert.Equal(FeeChargeStatus.Paid, await ChargeStatusAsync(factory.Services, martaId, new DateOnly(2026, 12, 1)));
-        Assert.Equal(FeeChargeStatus.Pending, await ChargeStatusAsync(factory.Services, martaId, new DateOnly(2027, 1, 1)));
+        Assert.Equal(0, await PendingAmountAsync(factory.Services, martaId, new DateOnly(2026, 12, 1)));
+        Assert.Equal(0, await PendingAmountAsync(factory.Services, martaId, new DateOnly(2027, 1, 1)));
+        Assert.Equal(150, await PendingAmountAsync(factory.Services, martaId, new DateOnly(2027, 2, 1)));
+    }
+
+    // Un socio de 200 € que debe febrero a mayo y transfiere 800 € el 3 de
+    // junio para ponerse al día: se propone febrero y, al confirmar sin
+    // cambiar nada, se saldan febrero a mayo y junio sigue pendiente.
+    [Fact]
+    public async Task ConfirmPost_ArrearsCovered_StartsAtOldestPending()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        factory.Time.SetUtcNow(new DateTimeOffset(2027, 6, 3, 12, 0, 0, TimeSpan.Zero));
+        var client = factory.CreateClient();
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+        var martaId = await SeedMonthlyMemberAsync(
+            factory.Services, number: 5, joinedOn: new DateOnly(2027, 1, 1), amount: 200);
+        var accountId = await SeedAccountAsync(factory.Services);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var recurring = scope.ServiceProvider.GetRequiredService<IRecurringFeeService>();
+            var charges = scope.ServiceProvider.GetRequiredService<IFeeChargeService>();
+            await recurring.EnsureChargesAsync(new DateOnly(2027, 6, 3));
+            var januaryId = await ChargeIdAsync(factory.Services, martaId, new DateOnly(2027, 1, 1));
+            await charges.RecordPaymentAsync(januaryId, 200, new DateOnly(2027, 1, 10), PaymentMethod.Cash);
+        }
+
+        var transactionId = await SeedTransactionAsync(
+            factory.Services, accountId, "TRANSF AL SEU FAVOR", "MARTA PUIG SOLER", 800,
+            booking: new DateOnly(2027, 6, 3));
+
+        var page = await MembersTestHelper.GetStringAsync(
+            client, treasurerId, $"/Banking/Reconcile?accountId={accountId}");
+        Assert.Contains(
+            "Cubre febrero, marzo, abril y mayo 2027", page, StringComparison.Ordinal);
+
+        // Tal como llega el formulario: el desplegable «Mes» envía el mes
+        // que sale seleccionado, que es febrero.
+        var response = await ReconcileTestHelper.PostHtmxFormAsync(
+            client, treasurerId, "/Banking/Reconcile?handler=Confirm",
+            new List<KeyValuePair<string, string?>>
+            {
+                new("transactionId", transactionId.ToString()),
+                new("accountId", accountId.ToString()),
+                new("memberId", martaId.ToString()),
+                new("chosenMonth", "2027-02-01"),
+                new("learnAlias", "false"),
+            });
+        response.EnsureSuccessStatusCode();
+
+        Assert.Equal(0, await PendingAmountAsync(factory.Services, martaId, new DateOnly(2027, 2, 1)));
+        Assert.Equal(0, await PendingAmountAsync(factory.Services, martaId, new DateOnly(2027, 3, 1)));
+        Assert.Equal(0, await PendingAmountAsync(factory.Services, martaId, new DateOnly(2027, 4, 1)));
+        Assert.Equal(0, await PendingAmountAsync(factory.Services, martaId, new DateOnly(2027, 5, 1)));
+        Assert.Equal(200, await PendingAmountAsync(factory.Services, martaId, new DateOnly(2027, 6, 1)));
     }
 
     // «Otro socio» con mes: al elegir a Laia se propone su mes y se confirma.
@@ -455,6 +510,18 @@ public sealed class RecurringReconcileTests : IDisposable
             .Where(c => c.MemberId == memberId && c.PeriodStart == periodStart)
             .Select(c => c.Id)
             .SingleAsync();
+    }
+
+    // Lo que queda por pagar de un mes, sin depender de la fecha de hoy.
+    private static async Task<decimal> PendingAmountAsync(
+        IServiceProvider services, int memberId, DateOnly periodStart)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        var charge = await db.FeeCharges
+            .Include(c => c.Payments)
+            .SingleAsync(c => c.MemberId == memberId && c.PeriodStart == periodStart);
+        return charge.Amount - charge.Payments.Sum(p => p.Amount);
     }
 
     private static async Task<int> SeedAccountAsync(IServiceProvider services)

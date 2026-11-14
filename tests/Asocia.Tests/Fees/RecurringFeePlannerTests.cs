@@ -76,6 +76,137 @@ public sealed class RecurringFeePlannerTests
         Assert.Equal(150, suggested.PendingAmount);
     }
 
+    // Un socio con 200 € que debe febrero a mayo y transfiere 800 € el 3 de
+    // junio: se propone febrero (el atraso más antiguo) y el reparto cubre
+    // febrero, marzo, abril y mayo; junio queda pendiente.
+    [Fact]
+    public void Suggest_ArrearsCovered_ChoosesOldestPendingAndStartsThere()
+    {
+        var charges = Arrears(amount: 200);
+
+        var suggested = RecurringFeePlanner.Suggest(
+            new DateOnly(2027, 6, 3), 5, charges, 200, amount: 800);
+
+        Assert.Equal(new DateOnly(2027, 2, 1), suggested.PeriodStart);
+        Assert.Equal(12, suggested.ChargeId);
+
+        var plan = RecurringFeePlanner.PlanPayments(
+            suggested.PeriodStart, 800, charges, 200);
+
+        Assert.Equal(
+            [
+                new DateOnly(2027, 2, 1), new DateOnly(2027, 3, 1),
+                new DateOnly(2027, 4, 1), new DateOnly(2027, 5, 1),
+            ],
+            plan.Select(p => p.PeriodStart));
+        Assert.Equal([200, 200, 200, 200], plan.Select(p => p.PayAmount));
+    }
+
+    // Con atrasos pero pagando una sola cuota, se sigue proponiendo el mes
+    // de referencia: el importe no cubre más de un mes.
+    [Fact]
+    public void Suggest_ArrearsSingleMonth_ChoosesTarget()
+    {
+        var charges = Arrears(amount: 200);
+
+        var suggested = RecurringFeePlanner.Suggest(
+            new DateOnly(2027, 6, 3), 5, charges, 200, amount: 200);
+
+        Assert.Equal(new DateOnly(2027, 6, 1), suggested.PeriodStart);
+        Assert.Equal(16, suggested.ChargeId);
+    }
+
+    // Sin atrasos, un importe de varios meses sigue proponiendo el mes de
+    // referencia y el reparto avanza al mes siguiente.
+    [Fact]
+    public void Suggest_NoArrearsMultipleMonths_ChoosesTarget()
+    {
+        var charges = new List<MonthlyChargeInput>
+        {
+            new(new DateOnly(2027, 5, 1), 15, 200, 0),
+            new(new DateOnly(2027, 6, 1), 16, 200, 200),
+            new(new DateOnly(2027, 7, 1), 17, 200, 200),
+        };
+
+        var suggested = RecurringFeePlanner.Suggest(
+            new DateOnly(2027, 6, 3), 5, charges, 200, amount: 400);
+
+        Assert.Equal(new DateOnly(2027, 6, 1), suggested.PeriodStart);
+
+        var plan = RecurringFeePlanner.PlanPayments(suggested.PeriodStart, 400, charges, 200);
+
+        Assert.Equal(
+            [new DateOnly(2027, 6, 1), new DateOnly(2027, 7, 1)],
+            plan.Select(p => p.PeriodStart));
+        Assert.Equal([200, 200], plan.Select(p => p.PayAmount));
+    }
+
+    // Con atrasos y 300 € se propone febrero: febrero queda pagado y marzo
+    // a medias, con los 100 restantes.
+    [Fact]
+    public void Suggest_ArrearsCoveringMonthAndHalf_StartsAtOldest()
+    {
+        var charges = Arrears(amount: 200);
+
+        var suggested = RecurringFeePlanner.Suggest(
+            new DateOnly(2027, 6, 3), 5, charges, 200, amount: 300);
+
+        Assert.Equal(new DateOnly(2027, 2, 1), suggested.PeriodStart);
+
+        var plan = RecurringFeePlanner.PlanPayments(suggested.PeriodStart, 300, charges, 200);
+
+        Assert.Equal(
+            [new DateOnly(2027, 2, 1), new DateOnly(2027, 3, 1)],
+            plan.Select(p => p.PeriodStart));
+        Assert.Equal([200, 100], plan.Select(p => p.PayAmount));
+    }
+
+    // «Más de un mes» se mide contra lo pendiente del mes de referencia, no
+    // contra un importe fijo: con 151 € no se adelanta el mes y con 152 sí;
+    // igual con 152 y 153.
+    [Fact]
+    public void Suggest_Comparison_UsesReferencePending()
+    {
+        var charges151 = Arrears(amount: 151);
+        Assert.Equal(
+            new DateOnly(2027, 6, 1),
+            RecurringFeePlanner.Suggest(new DateOnly(2027, 6, 3), 5, charges151, 151, amount: 151).PeriodStart);
+        Assert.Equal(
+            new DateOnly(2027, 2, 1),
+            RecurringFeePlanner.Suggest(new DateOnly(2027, 6, 3), 5, charges151, 151, amount: 152).PeriodStart);
+
+        var charges152 = Arrears(amount: 152);
+        Assert.Equal(
+            new DateOnly(2027, 6, 1),
+            RecurringFeePlanner.Suggest(new DateOnly(2027, 6, 3), 5, charges152, 152, amount: 152).PeriodStart);
+        Assert.Equal(
+            new DateOnly(2027, 2, 1),
+            RecurringFeePlanner.Suggest(new DateOnly(2027, 6, 3), 5, charges152, 152, amount: 153).PeriodStart);
+    }
+
+    // Sin importe (el cobro en efectivo), se mantiene el mes de referencia
+    // aunque haya atrasos.
+    [Fact]
+    public void Suggest_WithoutAmount_KeepsTarget()
+    {
+        var charges = Arrears(amount: 200);
+
+        var suggested = RecurringFeePlanner.Suggest(new DateOnly(2027, 6, 3), 5, charges, 200);
+
+        Assert.Equal(new DateOnly(2027, 6, 1), suggested.PeriodStart);
+    }
+
+    // Enero pagado y febrero a junio pendientes, 200 € cada uno.
+    private static List<MonthlyChargeInput> Arrears(decimal amount) =>
+    [
+        new(new DateOnly(2027, 1, 1), 11, amount, 0),
+        new(new DateOnly(2027, 2, 1), 12, amount, amount),
+        new(new DateOnly(2027, 3, 1), 13, amount, amount),
+        new(new DateOnly(2027, 4, 1), 14, amount, amount),
+        new(new DateOnly(2027, 5, 1), 15, amount, amount),
+        new(new DateOnly(2027, 6, 1), 16, amount, amount),
+    ];
+
     // Reparto: primero el mes elegido y después los más antiguos, recortado
     // por el importe.
     [Fact]

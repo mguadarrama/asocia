@@ -218,7 +218,7 @@ public sealed class PaymentReconciliationService(
     {
         try
         {
-            var suggested = await recurring.SuggestMonthAsync(memberId, bookingDate, ct);
+            var suggested = await recurring.SuggestMonthAsync(memberId, bookingDate, amount, ct);
             return await recurring.OrderChargesForAmountAsync(memberId, suggested.PeriodStart, amount, ct);
         }
         catch (Exception ex) when (ex is KeyNotFoundException

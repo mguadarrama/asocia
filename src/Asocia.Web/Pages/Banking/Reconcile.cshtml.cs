@@ -300,10 +300,11 @@ public sealed class ReconcileModel(
         await LoadAsync(accountId, page, ct);
 
         var matches = ManualSearch(Candidates, q, Aliases).Take(8).ToList();
-        var booking = Rows.FirstOrDefault(r => r.Transaction.Id == assign)?.Transaction.BookingDate
+        var picked = Rows.FirstOrDefault(r => r.Transaction.Id == assign)?.Transaction;
+        var booking = picked?.BookingDate
             ?? DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         var manual = matches
-            .Select(m => BuildManual(m, booking))
+            .Select(m => BuildManual(m, booking, picked?.Amount))
             .ToList();
 
         var picker = new MemberPicker(assign, manual, AccountId, PageNumber, DefaultMinScore);
@@ -463,11 +464,12 @@ public sealed class ReconcileModel(
         // datos): si el mes aún no tiene cargo se enseña igual y el cargo
         // se crea al confirmar.
         var planned = RecurringFeePlanner.Suggest(
-            transaction.BookingDate, data.EarlyPaymentDays, data.MonthlyPending, data.CurrentAmount);
+            transaction.BookingDate, data.EarlyPaymentDays, data.MonthlyPending, data.CurrentAmount, transaction.Amount);
         var payments = RecurringFeePlanner.PlanPayments(
             planned.PeriodStart, transaction.Amount, data.MonthlyPending, data.CurrentAmount);
         var options = RecurringFeePlanner.Options(
-            data.MonthlyPending, data.CurrentAmount, transaction.BookingDate, data.EarlyPaymentDays, data.JoinedOn);
+            data.MonthlyPending, data.CurrentAmount, transaction.BookingDate, data.EarlyPaymentDays, data.JoinedOn,
+            transaction.Amount);
 
         var byMonth = data.MonthlyPending.ToDictionary(c => c.PeriodStart);
         var display = payments
@@ -723,7 +725,7 @@ public sealed class ReconcileModel(
     // consultas ni escrituras.
     private Dictionary<int, MemberMonthlyData>? MonthlySnapshot { get; set; }
 
-    private ManualMember BuildManual(ManualMatch match, DateOnly bookingDate)
+    private ManualMember BuildManual(ManualMatch match, DateOnly bookingDate, decimal? amount)
     {
         if (MonthlySnapshot is null
             || !MonthlySnapshot.TryGetValue(match.Candidate.MemberId, out var data))
@@ -743,9 +745,9 @@ public sealed class ReconcileModel(
         }
 
         var planned = RecurringFeePlanner.Suggest(
-            bookingDate, data.EarlyPaymentDays, data.MonthlyPending, data.CurrentAmount);
+            bookingDate, data.EarlyPaymentDays, data.MonthlyPending, data.CurrentAmount, amount);
         var options = RecurringFeePlanner.Options(
-            data.MonthlyPending, data.CurrentAmount, bookingDate, data.EarlyPaymentDays, data.JoinedOn);
+            data.MonthlyPending, data.CurrentAmount, bookingDate, data.EarlyPaymentDays, data.JoinedOn, amount);
         return new ManualMember(
             match.Candidate.MemberId,
             match.Name,
@@ -823,7 +825,8 @@ public sealed class ReconcileModel(
         }
         else
         {
-            month = (await recurring.SuggestMonthAsync(memberId, transaction.BookingDate, ct)).PeriodStart;
+            month = (await recurring.SuggestMonthAsync(
+                memberId, transaction.BookingDate, transaction.Amount, ct)).PeriodStart;
         }
 
         var order = (await recurring.OrderChargesForAmountAsync(memberId, month, transaction.Amount, ct)).ToList();

@@ -390,7 +390,7 @@ public sealed class IndexModel(
         var name = $"{firstName} {lastName}".Trim();
         try
         {
-            var options = await recurring.GetMonthOptionsAsync(memberId, today, ct);
+            var options = await recurring.GetMonthOptionsAsync(memberId, today, ct: ct);
             var suggested = options.FirstOrDefault(o => o.Pending > 0)?.PeriodStart;
             var months = options
                 .Select(o => new FeeMonth(
