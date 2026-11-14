@@ -81,9 +81,14 @@ public sealed class MemberInvitationService(
         {
             CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo(language);
             var loginUrl = $"{baseUrl}/Auth/Login?email={Uri.EscapeDataString(member.Email)}";
+            var privacyUrl = $"{baseUrl}/Privacy";
             var subject = text["Invite_Subject", association.Name].Value;
             var title = text["Invite_Title"].Value;
-            var paragraphs = new List<string> { text["Invite_Body", association.Name].Value };
+            var paragraphs = new List<string>
+            {
+                text["Invite_Body", association.Name].Value,
+                text["Invite_Privacy", privacyUrl].Value,
+            };
             var button = new EmailButton(text["Invite_Button"].Value, loginUrl);
             var footer = text["Invite_Footer", association.Name].Value;
             var body = await composer.ComposeAsync(title, paragraphs, button, footer, ct);

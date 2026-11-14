@@ -226,6 +226,59 @@ Tiene que aparecer el bucket y mensajes de replicación sin errores. En el panel
 del proveedor se ven los ficheros dentro de la carpeta `LITESTREAM_PATH` (por
 defecto `asocia`).
 
+#### Cifrado de las copias
+
+**Litestream 0.5.18 no admite cifrado en el cliente** (la opción `age` que
+tenía la versión 0.3 se rechaza al arrancar con el error «age encryption is
+not currently supported»; se retiró en el refactor del formato LTX). La
+alternativa que sí soporta esta versión es **SSE-C**: el bucket cifra cada
+objeto con una clave de 32 bytes que le envía Litestream en cada petición
+(`sse-customer-key`, disponible desde 0.5.6). OVH Object Storage, Cloudflare
+R2 y Backblaze B2 admiten SSE-C en su API compatible con S3.
+
+1. Genera una clave y guárdala **fuera del servidor** (gestor de contraseñas o
+   copia física). Sin ella, las copias cifradas no se pueden restaurar:
+
+   ```sh
+   openssl rand 32 | base64
+   ```
+
+2. Añádela a `/opt/asocia/.env` (el fichero ya tiene permisos `600`):
+
+   ```dotenv
+   LITESTREAM_SSE_CUSTOMER_KEY=<la clave en base64>
+   ```
+
+3. **Si la instalación ya estaba replicando**, sus objetos antiguos no están
+   cifrados con esa clave y Litestream no podrá leerlos al enviar las
+   cabeceras SSE-C. Cambia la carpeta de destino para empezar una réplica
+   nueva y conserva la anterior hasta comprobar la nueva:
+
+   ```dotenv
+   LITESTREAM_PATH=asocia-ssc
+   ```
+
+   Después, `docker compose up -d litestream` y revisa los logs. Cuando la
+   nueva carpeta tenga copias y hayas probado una restauración (sección 6.3),
+   puedes borrar la carpeta antigua del bucket. En una instalación nueva no
+   hace falta cambiar la ruta.
+
+4. Comprueba en los logs que no hay errores de SSE-C y que la restauración
+   funciona. Para restaurar hace falta el mismo `.env` con la clave; si se
+   pierde, los objetos cifrados son irrecuperables.
+
+Si prefieres no gestionar la clave, OVH ofrece **SSE-OMK** (clave gestionada
+por OVH, transparente al leer) que se activa en el bucket; protege los datos en
+reposo, pero la clave no está en manos de la asociación. Las tres opciones se
+documentan en la guía de OVH «Encrypt your server-side objects with SSE-C or
+SSE-OMK».
+
+La sintaxis de `deploy/litestream.yml` se comprobó con un analizador YAML
+sustituyendo antes las variables `${...}` por valores de ejemplo, tanto con la
+clave SSE-C rellena como vacía. Los tests de la aplicación no ejecutan
+Litestream: la prueba real es revisar sus logs y restaurar una copia
+(sección 6.3).
+
 **Qué NO copia Litestream:** solo la base de datos. El logo (`uploads/`) y las
 claves (`keys/`) no están en el bucket. Las claves se pueden regenerar (los
 socios tendrán que volver a entrar) y el logo se puede volver a subir. Si
@@ -280,6 +333,11 @@ tocar es `asocia_asocia-data`; compruébalo con `docker volume ls | grep asocia`
 ## 6. Restaurar
 
 ### 6.1. Desde Litestream (el bucket)
+
+Si las copias usan SSE-C (sección 5.1), el `.env` del servidor tiene que
+conservar `LITESTREAM_SSE_CUSTOMER_KEY`: sin esa clave la restauración falla y
+los objetos no se pueden recuperar. Los comandos de esta sección ya leen el
+`.env` con `--env-file`.
 
 Primero **para la app y Litestream** para que nadie escriba en la base de
 datos:

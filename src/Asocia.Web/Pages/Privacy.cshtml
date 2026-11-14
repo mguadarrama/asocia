@@ -1,0 +1,12 @@
+@page
+@model Asocia.Web.Pages.PrivacyModel
+@{
+    ViewData["Title"] = Model.L["Privacy_Title"];
+}
+<h1>@Model.L["Privacy_Title"]</h1>
+<p class="muted">@Model.AssociationName</p>
+
+@foreach (var paragraph in Model.Paragraphs)
+{
+    <p>@paragraph</p>
+}

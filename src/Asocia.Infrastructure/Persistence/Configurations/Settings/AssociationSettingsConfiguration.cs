@@ -15,5 +15,6 @@ public sealed class AssociationSettingsConfiguration : IEntityTypeConfiguration<
         builder.Property(e => e.LogoFileName).HasMaxLength(200);
         builder.Property(e => e.DefaultCulture).HasMaxLength(5).IsRequired();
         builder.Property(e => e.TimeZoneId).HasMaxLength(64).IsRequired();
+        builder.Property(e => e.PrivacyNotice).HasMaxLength(20000);
     }
 }

@@ -481,4 +481,52 @@
   <data name="Val_RecurringFeeAmountDecimals" xml:space="preserve">
     <value>L'import pot tenir com a màxim 2 decimals.</value>
   </data>
+  <data name="Field_Anonymized" xml:space="preserve">
+    <value>Anonimitzat</value>
+  </data>
+  <data name="Field_AnonymizedAt" xml:space="preserve">
+    <value>Data d'anonimització</value>
+  </data>
+  <data name="Details_AnonymizedNotice" xml:space="preserve">
+    <value>Les dades personals d'aquest soci s'han esborrat. La fitxa es conserva només per mantenir la comptabilitat i no es pot editar.</value>
+  </data>
+  <data name="Anonymize_Title" xml:space="preserve">
+    <value>Anonimitzar dades personals</value>
+  </data>
+  <data name="Anonymize_Warning" xml:space="preserve">
+    <value>Aquesta acció no es pot desfer. S'esborraran el nom, el correu electrònic, el telèfon, el DNI, la data de naixement, l'adreça, les notes i el cotitular. Les quotes, els pagaments i els moviments del banc es conserven.</value>
+  </data>
+  <data name="Anonymize_PendingCharges" xml:space="preserve">
+    <value>Aquest soci té mesos pendents de pagament. El deute es conservarà associat a «Exsoci núm. {0}».</value>
+  </data>
+  <data name="Anonymize_ConfirmLabel" xml:space="preserve">
+    <value>Escriu el número de soci ({0}) per confirmar</value>
+  </data>
+  <data name="Anonymize_NumberMismatch" xml:space="preserve">
+    <value>El número no coincideix. Escriu {0} per confirmar.</value>
+  </data>
+  <data name="Anonymize_Done" xml:space="preserve">
+    <value>Dades personals anonimitzades.</value>
+  </data>
+  <data name="Action_Anonymize" xml:space="preserve">
+    <value>Anonimitzar dades personals</value>
+  </data>
+  <data name="Anonymize_Error_NotLeft" xml:space="preserve">
+    <value>Només es poden anonimitzar socis donats de baixa.</value>
+  </data>
+  <data name="Anonymize_Error_Already" xml:space="preserve">
+    <value>Aquest soci ja està anonimitzat.</value>
+  </data>
+  <data name="Anonymize_Error_Admin" xml:space="preserve">
+    <value>No s'ha pogut identificar l'administrador.</value>
+  </data>
+  <data name="History_Anonymized" xml:space="preserve">
+    <value>Anonimitzat per {0} el {1}</value>
+  </data>
+  <data name="Val_Anonymized" xml:space="preserve">
+    <value>El soci està anonimitzat i la fitxa no es pot modificar.</value>
+  </data>
+  <data name="Invite_Privacy" xml:space="preserve">
+    <value>Com tractem les teves dades: {0}</value>
+  </data>
 </root>

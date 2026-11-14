@@ -77,6 +77,10 @@ public sealed class Member
 
     public DateTime UpdatedAtUtc { get; set; }
 
+    // Instante en que se borraron los datos personales (RGPD). Null si el
+    // socio conserva sus datos. Una vez anonimizado, la ficha no se edita.
+    public DateTime? AnonymizedAtUtc { get; set; }
+
     public ICollection<MemberRole> Roles { get; set; } = [];
 
     public ICollection<MemberPayerAlias> PayerAliases { get; set; } = [];

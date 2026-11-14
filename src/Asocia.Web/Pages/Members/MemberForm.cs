@@ -180,6 +180,7 @@ public static class MemberViolationText
             MemberRuleCode.AlreadyLeft => text["Val_AlreadyLeft"],
             MemberRuleCode.AlreadyActive => text["Val_AlreadyActive"],
             MemberRuleCode.LastActiveAdmin => text["Val_LastActiveAdmin"],
+            MemberRuleCode.Anonymized => text["Val_Anonymized"],
             _ => text["Val_SaveConflict"],
         };
         return message;

@@ -80,6 +80,8 @@ public sealed class DbAssociationSettingsProvider(IServiceScopeFactory scopes, I
             LogoFileName = source.LogoFileName,
             DefaultCulture = source.DefaultCulture,
             TimeZoneId = source.TimeZoneId,
+            AnonymizeAfterYears = source.AnonymizeAfterYears,
+            PrivacyNotice = source.PrivacyNotice,
             UpdatedAtUtc = source.UpdatedAtUtc,
         };
 }

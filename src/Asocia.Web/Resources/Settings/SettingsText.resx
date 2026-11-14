@@ -181,4 +181,97 @@
   <data name="Validation_TimeZone" xml:space="preserve">
     <value>Zona horaria no válida.</value>
   </data>
+  <data name="Association_AnonymizeAfterYears" xml:space="preserve">
+    <value>Conservación de datos personales (años)</value>
+  </data>
+  <data name="Association_AnonymizeAfterYears_Help" xml:space="preserve">
+    <value>Los exsocios dados de baja hace más años aparecerán en Ajustes → Privacidad para anonimizarlos. Vacío = desactivado. Nunca se anonimiza nada automáticamente.</value>
+  </data>
+  <data name="Association_AnonymizeAfterYears_Invalid" xml:space="preserve">
+    <value>Escribe un número de años entre 1 y 100, o déjalo vacío.</value>
+  </data>
+  <data name="Nav_Privacy" xml:space="preserve">
+    <value>Privacidad</value>
+  </data>
+  <data name="Privacy_Title" xml:space="preserve">
+    <value>Privacidad</value>
+  </data>
+  <data name="Privacy_Notice_Title" xml:space="preserve">
+    <value>Texto del aviso de privacidad</value>
+  </data>
+  <data name="Privacy_Notice_Intro" xml:space="preserve">
+    <value>Este texto se publica en /Privacy. Si lo dejas vacío, se usa el texto por defecto, que ya incluye el nombre de la asociación.</value>
+  </data>
+  <data name="Privacy_Notice_Label" xml:space="preserve">
+    <value>Aviso de privacidad</value>
+  </data>
+  <data name="Privacy_Notice_Help" xml:space="preserve">
+    <value>Texto plano. Separa los párrafos con una línea en blanco. El HTML no se interpreta.</value>
+  </data>
+  <data name="Privacy_Notice_Save" xml:space="preserve">
+    <value>Guardar aviso</value>
+  </data>
+  <data name="Privacy_Notice_Saved" xml:space="preserve">
+    <value>Aviso de privacidad guardado.</value>
+  </data>
+  <data name="Privacy_Notice_TooLong" xml:space="preserve">
+    <value>El aviso no puede superar los {0} caracteres.</value>
+  </data>
+  <data name="Privacy_Candidates_Title" xml:space="preserve">
+    <value>Exsocios que se pueden anonimizar</value>
+  </data>
+  <data name="Privacy_RetentionDisabled" xml:space="preserve">
+    <value>El plazo de conservación está desactivado. Configúralo en Ajustes → Configuración.</value>
+  </data>
+  <data name="Privacy_Candidates_Empty" xml:space="preserve">
+    <value>No hay exsocios que hayan superado el plazo de conservación.</value>
+  </data>
+  <data name="Privacy_Candidates_Count" xml:space="preserve">
+    <value>Hay {0} exsocios dados de baja hace más de {1} años.</value>
+  </data>
+  <data name="Privacy_Anonymize_Warning" xml:space="preserve">
+    <value>La anonimización no se puede deshacer. Las cuotas, los pagos y los movimientos se conservan.</value>
+  </data>
+  <data name="Privacy_Column_Number" xml:space="preserve">
+    <value>Número</value>
+  </data>
+  <data name="Privacy_Column_Name" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Privacy_Column_LeftOn" xml:space="preserve">
+    <value>Baja</value>
+  </data>
+  <data name="Privacy_Column_Actions" xml:space="preserve">
+    <value>Acciones</value>
+  </data>
+  <data name="Privacy_PendingCharges" xml:space="preserve">
+    <value>Tiene meses pendientes de pago.</value>
+  </data>
+  <data name="Privacy_Anonymize" xml:space="preserve">
+    <value>Anonimizar</value>
+  </data>
+  <data name="Privacy_AnonymizeAll" xml:space="preserve">
+    <value>Anonimizar todos</value>
+  </data>
+  <data name="Privacy_ConfirmLabel" xml:space="preserve">
+    <value>Escribe {0} para confirmar</value>
+  </data>
+  <data name="Privacy_ConfirmAllLabel" xml:space="preserve">
+    <value>Escribe {0} para confirmar que quieres anonimizar a todos</value>
+  </data>
+  <data name="Privacy_ConfirmMismatch" xml:space="preserve">
+    <value>El número no coincide. Escribe {0} para confirmar.</value>
+  </data>
+  <data name="Privacy_Anonymized" xml:space="preserve">
+    <value>Se han anonimizado {0} socios.</value>
+  </data>
+  <data name="Anonymize_Error_NotLeft" xml:space="preserve">
+    <value>Solo se pueden anonimizar socios dados de baja.</value>
+  </data>
+  <data name="Anonymize_Error_Already" xml:space="preserve">
+    <value>Este socio ya está anonimizado.</value>
+  </data>
+  <data name="Anonymize_Error_Admin" xml:space="preserve">
+    <value>No se ha podido identificar al administrador.</value>
+  </data>
 </root>

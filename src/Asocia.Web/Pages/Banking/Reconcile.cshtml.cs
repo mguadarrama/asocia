@@ -360,7 +360,16 @@ public sealed class ReconcileModel(
         PageCount = Math.Max(1, (TotalPending + PageSize - 1) / PageSize);
         PageNumber = Math.Min(Math.Max(1, page ?? 1), PageCount);
 
-        Candidates = await ReconciliationCandidates.LoadAsync(db, today, ct);
+        // Los socios anonimizados no aparecen en el buscador manual: ya no
+        // tienen nombre ni datos con los que reconocerlos.
+        var anonymizedIds = await db.Members
+            .AsNoTracking()
+            .Where(m => m.AnonymizedAtUtc != null)
+            .Select(m => m.Id)
+            .ToListAsync(ct);
+        Candidates = (await ReconciliationCandidates.LoadAsync(db, today, ct))
+            .Where(c => !anonymizedIds.Contains(c.MemberId))
+            .ToList();
         var byMember = Candidates.ToDictionary(c => c.MemberId);
         Aliases = await LoadMemberAliasesAsync(ct);
         MonthlySnapshot = await LoadMonthlySnapshotAsync(ct);

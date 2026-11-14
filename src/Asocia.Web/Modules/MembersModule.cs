@@ -15,6 +15,7 @@ public static class MembersModule
         services.AddMemoryCache();
         services.AddScoped<IMemberRegistryService, MemberRegistryService>();
         services.AddScoped<IMemberInvitationService, MemberInvitationService>();
+        services.AddScoped<IMemberAnonymizer, MemberAnonymizer>();
         services.AddSingleton(new NavigationItem(
             "/Members", typeof(MembersText), "Nav_Members", Policies.Board, 10, NavigationGroup.Main));
         return services;

@@ -481,4 +481,52 @@
   <data name="Val_RecurringFeeAmountDecimals" xml:space="preserve">
     <value>El importe puede tener como máximo 2 decimales.</value>
   </data>
+  <data name="Field_Anonymized" xml:space="preserve">
+    <value>Anonimizado</value>
+  </data>
+  <data name="Field_AnonymizedAt" xml:space="preserve">
+    <value>Fecha de anonimización</value>
+  </data>
+  <data name="Details_AnonymizedNotice" xml:space="preserve">
+    <value>Los datos personales de este socio se han borrado. La ficha se conserva solo para mantener la contabilidad y no se puede editar.</value>
+  </data>
+  <data name="Anonymize_Title" xml:space="preserve">
+    <value>Anonimizar datos personales</value>
+  </data>
+  <data name="Anonymize_Warning" xml:space="preserve">
+    <value>Esta acción no se puede deshacer. Se borrarán el nombre, el email, el teléfono, el DNI, la fecha de nacimiento, la dirección, las notas y el cotitular. Las cuotas, los pagos y los movimientos del banco se conservan.</value>
+  </data>
+  <data name="Anonymize_PendingCharges" xml:space="preserve">
+    <value>Este socio tiene meses pendientes de pago. La deuda se conservará asociada a «Exsocio nº {0}».</value>
+  </data>
+  <data name="Anonymize_ConfirmLabel" xml:space="preserve">
+    <value>Escribe el número de socio ({0}) para confirmar</value>
+  </data>
+  <data name="Anonymize_NumberMismatch" xml:space="preserve">
+    <value>El número no coincide. Escribe {0} para confirmar.</value>
+  </data>
+  <data name="Anonymize_Done" xml:space="preserve">
+    <value>Datos personales anonimizados.</value>
+  </data>
+  <data name="Action_Anonymize" xml:space="preserve">
+    <value>Anonimizar datos personales</value>
+  </data>
+  <data name="Anonymize_Error_NotLeft" xml:space="preserve">
+    <value>Solo se pueden anonimizar socios dados de baja.</value>
+  </data>
+  <data name="Anonymize_Error_Already" xml:space="preserve">
+    <value>Este socio ya está anonimizado.</value>
+  </data>
+  <data name="Anonymize_Error_Admin" xml:space="preserve">
+    <value>No se ha podido identificar al administrador.</value>
+  </data>
+  <data name="History_Anonymized" xml:space="preserve">
+    <value>Anonimizado por {0} el {1}</value>
+  </data>
+  <data name="Val_Anonymized" xml:space="preserve">
+    <value>El socio está anonimizado y la ficha no se puede modificar.</value>
+  </data>
+  <data name="Invite_Privacy" xml:space="preserve">
+    <value>Cómo tratamos tus datos: {0}</value>
+  </data>
 </root>

@@ -47,6 +47,10 @@ public sealed class AssociationModel(
         public string DefaultCulture { get; set; } = "es";
 
         public string TimeZoneId { get; set; } = "Europe/Madrid";
+
+        // Años de conservación antes de proponer la anonimización de un
+        // exsocio. Vacío = plazo desactivado.
+        public int? AnonymizeAfterYears { get; set; }
     }
 
     public sealed record TimeZoneOption(string Id, string DisplayName);
@@ -62,6 +66,7 @@ public sealed class AssociationModel(
             ContactEmail = settings.ContactEmail,
             DefaultCulture = settings.DefaultCulture,
             TimeZoneId = settings.TimeZoneId,
+            AnonymizeAfterYears = settings.AnonymizeAfterYears,
         };
         TimeZones = BuildTimeZones();
         HasLogo = settings.LogoFileName is not null;
@@ -116,6 +121,7 @@ public sealed class AssociationModel(
         settings.ContactEmail = string.IsNullOrWhiteSpace(Input.ContactEmail) ? null : Input.ContactEmail.Trim();
         settings.DefaultCulture = Input.DefaultCulture;
         settings.TimeZoneId = Input.TimeZoneId;
+        settings.AnonymizeAfterYears = Input.AnonymizeAfterYears;
         settings.UpdatedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
 
         if (logoBytes is not null && logoContentType is not null)
@@ -167,6 +173,11 @@ public sealed class AssociationModel(
         if (!TimeZones.Any(z => string.Equals(z.Id, Input.TimeZoneId, StringComparison.Ordinal)))
         {
             SetError("Input.TimeZoneId", localizer["Validation_TimeZone"]);
+        }
+
+        if (Input.AnonymizeAfterYears is { } years && (years < 1 || years > 100))
+        {
+            SetError("Input.AnonymizeAfterYears", localizer["Association_AnonymizeAfterYears_Invalid"]);
         }
     }
 
