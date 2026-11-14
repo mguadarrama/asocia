@@ -10,9 +10,9 @@
     <p role="status">@Model.StatusMessage</p>
 }
 
-<p>
-    <a asp-page="/Ledger/Categories/Create">@Model.L["Action_Create"]</a>
-</p>
+<div class="actions">
+    <a class="button" asp-page="/Ledger/Categories/Create">@Model.L["Action_Create"]</a>
+</div>
 
 @if (Model.Categories.Count == 0)
 {
@@ -40,9 +40,9 @@ else
                     <td class="num">@category.SortOrder</td>
                     <td>@(category.IsActive ? Model.L["Status_Active"] : Model.L["Status_Inactive"])</td>
                     <td class="row-actions">
-                        <a asp-page="/Ledger/Categories/Edit" asp-route-id="@category.Id">@Model.L["Action_Edit"]</a>
+                        <a class="button secondary small" asp-page="/Ledger/Categories/Edit" asp-route-id="@category.Id">@Model.L["Action_Edit"]</a>
                         <form method="post" asp-page-handler="ToggleActive" asp-route-id="@category.Id">
-                            <button type="submit" class="secondary">@(category.IsActive ? Model.L["Action_Deactivate"] : Model.L["Action_Activate"])</button>
+                            <button type="submit" class="button secondary small">@(category.IsActive ? Model.L["Action_Deactivate"] : Model.L["Action_Activate"])</button>
                         </form>
                     </td>
                 </tr>

@@ -157,7 +157,7 @@ else
                         @if (Model.PendingCount > 0)
                         {
                             <span class="pill warn">@Model.PendingCount</span>
-                            <a class="button secondary" asp-page="/Banking/Reconcile">@Model.Localizer["Home_ActionReconcile"]</a>
+                            <a class="button secondary small" asp-page="/Banking/Reconcile">@Model.Localizer["Home_ActionReconcile"]</a>
                         }
                         else
                         {
@@ -169,7 +169,7 @@ else
                         @if (Model.ClassifyPendingCount > 0)
                         {
                             <span class="pill warn">@Model.ClassifyPendingCount</span>
-                            <a class="button secondary" asp-page="/Ledger/Classify">@Model.Localizer["Home_ActionClassify"]</a>
+                            <a class="button secondary small" asp-page="/Ledger/Classify">@Model.Localizer["Home_ActionClassify"]</a>
                         }
                         else
                         {
@@ -181,7 +181,7 @@ else
                         @if (Model.DebtorCount > 0)
                         {
                             <span class="pill warn">@Model.DebtorCount</span>
-                            <a class="button secondary" asp-page="/Fees/Charges/Index">@Model.Localizer["Home_ActionDebts"]</a>
+                            <a class="button secondary small" asp-page="/Fees/Charges/Index">@Model.Localizer["Home_ActionDebts"]</a>
                         }
                         else
                         {

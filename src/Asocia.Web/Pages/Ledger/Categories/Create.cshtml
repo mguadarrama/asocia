@@ -33,6 +33,8 @@
             @Model.L["Categories_Form_IsActive"]
         </label>
     </div>
-    <button type="submit">@Model.L["Action_Save"]</button>
-    <a asp-page="/Ledger/Categories/Index">@Model.L["Action_Back"]</a>
+    <div class="actions">
+        <button type="submit">@Model.L["Action_Save"]</button>
+        <a class="button secondary" asp-page="/Ledger/Categories/Index">@Model.L["Action_Back"]</a>
+    </div>
 </form>

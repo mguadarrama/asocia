@@ -4,6 +4,7 @@ AGENTS.md dice **cómo se trabaja** en el proyecto. Estas notas recogen **lo que
 
 | Zona | Fichero | Qué cubre |
 |---|---|---|
+| Interfaz | [interfaz.md](interfaz.md) | Sistema de botones, estilo Natura, filtros, pastillas, menú y 390 px |
 | Tesorería | [tesoreria.md](tesoreria.md) | Cuotas, banco (importación y emparejamiento), contabilidad, caja e informes |
 | Socios y plataforma | [socios-plataforma.md](socios-plataforma.md) | Socios, roles, login, ajustes, RGPD, emails y despliegue |
 

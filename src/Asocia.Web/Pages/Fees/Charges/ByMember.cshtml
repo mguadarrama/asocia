@@ -49,8 +49,8 @@
                                 @ChargePresentation.StatusLabel(Model.L, row)
                             }
                         </td>
-                        <td>
-                            <a asp-page="/Fees/Charges/Details" asp-route-id="@row.Charge.Id">@Model.L["Action_Details"]</a>
+                        <td class="row-actions">
+                            <a class="button secondary small" asp-page="/Fees/Charges/Details" asp-route-id="@row.Charge.Id">@Model.L["Action_Details"]</a>
                         </td>
                     </tr>
                 }
@@ -62,6 +62,6 @@
     }
 }
 
-<p>
-    <a asp-page="/Fees/Charges/Index">@Model.L["Action_Back"]</a>
-</p>
+<div class="actions">
+    <a class="button secondary" asp-page="/Fees/Charges/Index">@Model.L["Action_Back"]</a>
+</div>

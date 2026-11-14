@@ -50,7 +50,7 @@ else
             <button type="submit">@Model.L["Action_Filter"]</button>
             @if (Model.HasFilters)
             {
-                <a asp-page="/Banking/Index" asp-route-accountId="@Model.AccountId">@Model.L["Filter_Clear"]</a>
+                <a class="button secondary" asp-page="/Banking/Index" asp-route-accountId="@Model.AccountId">@Model.L["Filter_Clear"]</a>
             }
         </div>
         <details class="filters__more" open="@(Model.DatesFiltered ? "open" : null)">
@@ -141,7 +141,7 @@ else
                             else if (transaction.Status == BankTransactionStatus.NotAFee)
                             {
                                 <span class="pill warn">@Model.L["Status_NotAFee"]</span>
-                                <a asp-page="/Ledger/Classify" asp-route-accountId="@Model.AccountId">@Model.L["Reconcile_LinkClassify"]</a>
+                                <a class="button secondary small" asp-page="/Ledger/Classify" asp-route-accountId="@Model.AccountId">@Model.L["Reconcile_LinkClassify"]</a>
                             }
                             else if (transaction.Status == BankTransactionStatus.Ignored)
                             {

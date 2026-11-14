@@ -9,13 +9,11 @@
 <h1>@Model.L["Charges_Index_Title"]</h1>
 <p>@Model.L["Charges_Index_Subtitle"]</p>
 
-<p>
-    <a asp-page="/Fees/Charges/Generate">@Model.L["Action_Generate"]</a>
-    <text> · </text>
-    <a asp-page="/Fees/Charges/Create">@Model.L["Action_CreateSingle"]</a>
-    <text> · </text>
-    <a asp-page="/Fees/Charges/Index" asp-page-handler="Export" asp-route-Status="@Model.Status" asp-route-FeeTypeId="@Model.FeeTypeId" asp-route-Year="@Model.Year" asp-route-Member="@Model.Member">@Model.L["Action_Export"]</a>
-</p>
+<div class="actions">
+    <a class="button" asp-page="/Fees/Charges/Generate">@Model.L["Action_Generate"]</a>
+    <a class="button secondary" asp-page="/Fees/Charges/Create">@Model.L["Action_CreateSingle"]</a>
+    <a class="button secondary" asp-page="/Fees/Charges/Index" asp-page-handler="Export" asp-route-Status="@Model.Status" asp-route-FeeTypeId="@Model.FeeTypeId" asp-route-Year="@Model.Year" asp-route-Member="@Model.Member">@Model.L["Action_Export"]</a>
+</div>
 
 <form method="get">
     <div>
@@ -93,8 +91,8 @@ else
                             @ChargePresentation.StatusLabel(Model.L, row)
                         }
                     </td>
-                    <td>
-                        <a asp-page="/Fees/Charges/Details" asp-route-id="@row.Charge.Id">@Model.L["Action_Details"]</a>
+                    <td class="row-actions">
+                        <a class="button secondary small" asp-page="/Fees/Charges/Details" asp-route-id="@row.Charge.Id">@Model.L["Action_Details"]</a>
                     </td>
                 </tr>
             }
@@ -103,6 +101,6 @@ else
     </div>
 }
 
-<p>
-    <a asp-page="/Fees/Index">@Model.L["Action_Back"]</a>
-</p>
+<div class="actions">
+    <a class="button secondary" asp-page="/Fees/Index">@Model.L["Action_Back"]</a>
+</div>

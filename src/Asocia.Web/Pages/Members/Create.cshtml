@@ -87,6 +87,8 @@
         <label asp-for="Input.SendInvitation">@L["Invite_SendOnCreate"]</label>
     </div>
     <p>@L["Help_OptionalData"]</p>
-    <button type="submit">@L["Action_Save"]</button>
-    <a asp-page="Index">@L["Action_Cancel"]</a>
+    <div class="actions">
+        <button type="submit">@L["Action_Save"]</button>
+        <a class="button secondary" asp-page="Index">@L["Action_Cancel"]</a>
+    </div>
 </form>

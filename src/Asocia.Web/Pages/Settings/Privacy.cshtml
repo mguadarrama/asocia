@@ -73,7 +73,7 @@
                                 <form method="post" asp-page-handler="Anonymize" asp-route-id="@row.Member.Id">
                                     <label for="confirm-@row.Member.Id">@string.Format(L["Privacy_ConfirmLabel"], row.Member.MemberNumber)</label>
                                     <input id="confirm-@row.Member.Id" name="confirmation" inputmode="numeric" autocomplete="off" required />
-                                    <button type="submit" class="danger">@L["Privacy_Anonymize"]</button>
+                                    <button type="submit" class="button danger">@L["Privacy_Anonymize"]</button>
                                 </form>
                             </td>
                         </tr>
@@ -85,7 +85,7 @@
         <form method="post" asp-page-handler="AnonymizeAll" class="danger-zone">
             <label for="confirm-all">@string.Format(L["Privacy_ConfirmAllLabel"], Model.Candidates.Count)</label>
             <input id="confirm-all" name="confirmation" inputmode="numeric" autocomplete="off" required />
-            <button type="submit" class="danger">@L["Privacy_AnonymizeAll"]</button>
+            <button type="submit" class="button danger">@L["Privacy_AnonymizeAll"]</button>
         </form>
     }
 </section>

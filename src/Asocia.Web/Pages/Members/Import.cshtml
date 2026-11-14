@@ -10,12 +10,16 @@
 
 <h2>@L["Import_FormatTitle"]</h2>
 <p>@L["Import_FormatBody"]</p>
-<p><a asp-page="Index" asp-page-handler="Sample">@L["Action_DownloadSample"]</a></p>
+<div class="actions">
+    <a class="button secondary" asp-page="Index" asp-page-handler="Sample">@L["Action_DownloadSample"]</a>
+</div>
 
 @if (Model.ResultMessage is not null)
 {
     <p role="status">@Model.ResultMessage</p>
-    <p><a asp-page="Index">@L["Action_Back"]</a></p>
+    <div class="actions">
+        <a class="button secondary" asp-page="Index">@L["Action_Back"]</a>
+    </div>
 }
 else
 {
@@ -26,8 +30,10 @@ else
             <input asp-for="Upload" type="file" accept=".csv,text/csv" />
             <span asp-validation-for="Upload"></span>
         </div>
-        <button type="submit">@L["Action_Preview"]</button>
-        <a asp-page="Index">@L["Action_Cancel"]</a>
+        <div class="actions">
+            <button type="submit">@L["Action_Preview"]</button>
+            <a class="button secondary" asp-page="Index">@L["Action_Cancel"]</a>
+        </div>
     </form>
 
     @if (Model.HasPreview)
