@@ -1,22 +1,205 @@
 @page
+@using Asocia.Core.Banking
+@using Asocia.Web.Infrastructure.Web
+@using Asocia.Web.Pages.Fees.Charges
 @model IndexModel
 @{
-    ViewData["Title"] = Model.Localizer["Welcome_Title"];
+    ViewData["Title"] = Model.HasGreeting ? Model.Greeting : Model.Localizer["Welcome_Title"];
 }
-<h1>@Model.Localizer["Welcome_Title"]</h1>
-<p>@Model.Localizer["Welcome_Body"]</p>
 
-@if (Model.IsBoard)
+@if (!Model.HasGreeting)
 {
-    <nav class="home-cards" aria-label="@Model.Localizer["Welcome_Title"]">
+    <h1>@Model.Localizer["Welcome_Title"]</h1>
+    <p>@Model.Localizer["Welcome_Body"]</p>
+}
+else
+{
+    <header class="home-header">
+        <div class="home-header__text">
+            <h1>@Model.Greeting</h1>
+            <p class="muted home-header__date">@Model.TodayText</p>
+        </div>
         @if (Model.IsTreasurer)
         {
-            <a class="card" asp-page="/Banking/Import">@Model.Localizer["Home_Card_Import"]</a>
-            <a class="card" asp-page="/Banking/Reconcile">@string.Format(Model.Localizer["Home_Card_Reconcile"], Model.PendingCount)</a>
-            <a class="card" asp-page="/Fees/Charges/Index">@Model.Localizer["Home_Card_Debts"]</a>
-            <a class="card" asp-page="/Ledger/Classify">@string.Format(Model.Localizer["Home_Card_Classify"], Model.ClassifyPendingCount)</a>
-            <a class="card" asp-page="/Ledger/Cash/Index">@string.Format(Model.Localizer["Home_Card_Cash"], Model.CashBalance)</a>
+            <a class="button" asp-page="/Banking/Import">@Model.Localizer["Home_Card_Import"]</a>
         }
-        <a class="card" asp-page="/Ledger/Statement">@Model.Localizer["Home_Card_Statement"]</a>
-    </nav>
+    </header>
+
+    @if (Model.IsTreasurer)
+    {
+        <section class="tiles" aria-label="@Model.Localizer["Home_Tasks"]">
+            <a class="tile" asp-page="/Banking/Index">
+                <span class="tile__label">@Model.Localizer["Home_Tile_Bank"]</span>
+                <span class="tile__value">@Model.BankBalance</span>
+                <span class="tile__hint">
+                    @if (Model.LastBankMovementDate is not null)
+                    {
+                        @string.Format(Model.Localizer["Home_Tile_BankSubtitle"].Value, Model.LastBankMovementDate)
+                    }
+                    else
+                    {
+                        @Model.Localizer["Home_Tile_NoStatement"]
+                    }
+                </span>
+            </a>
+            <a class="tile" asp-page="/Ledger/Cash/Index">
+                <span class="tile__label">@Model.Localizer["Home_Tile_Cash"]</span>
+                <span class="tile__value">@Model.CashBalance</span>
+            </a>
+            <a class="tile tile--pending" asp-page="/Banking/Reconcile">
+                <span class="tile__label">@Model.Localizer["Home_Tile_Reconcile"]</span>
+                <span class="tile__value">@Model.PendingCount</span>
+            </a>
+            <a class="tile tile--pending" asp-page="/Ledger/Classify">
+                <span class="tile__label">@Model.Localizer["Home_Tile_Classify"]</span>
+                <span class="tile__value">@Model.ClassifyPendingCount</span>
+            </a>
+        </section>
+
+        <div class="home-columns">
+            <section class="card home-panel">
+                <div class="home-panel__head">
+                    <h2>@Model.Localizer["Home_Latest"]</h2>
+                    <a asp-page="/Banking/Index">@Model.Localizer["Home_ViewAll"]</a>
+                </div>
+                @if (Model.Latest.Count == 0)
+                {
+                    <p class="muted">@Model.Localizer["Home_NoMovements"]</p>
+                }
+                else
+                {
+                    <div class="table-scroll">
+                        <table class="home-latest">
+                            <thead>
+                                <tr>
+                                    <th>@Model.Localizer["Home_ColumnDate"]</th>
+                                    <th>@Model.Localizer["Home_ColumnConcept"]</th>
+                                    <th class="num">@Model.Localizer["Home_ColumnAmount"]</th>
+                                    <th>@Model.Localizer["Home_ColumnAssignedTo"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in Model.Latest)
+                                {
+                                    var transaction = row.Transaction;
+                                    <tr>
+                                        <td>@DateText.Format(transaction.BookingDate)</td>
+                                        <td>
+                                            @transaction.Movement
+                                            @if (!string.IsNullOrWhiteSpace(transaction.Details))
+                                            {
+                                                <div class="muted">@transaction.Details</div>
+                                            }
+                                        </td>
+                                        <td class="num">
+                                            <span class="@(transaction.Amount < 0 ? "amount-negative" : "amount-positive")">@ChargePresentation.Money(transaction.Amount)</span>
+                                        </td>
+                                        <td>
+                                            @if (transaction.Status == BankTransactionStatus.Matched && row.Member is not null)
+                                            {
+                                                <span class="pill ok">
+                                                    <a asp-page="/Members/Details" asp-route-id="@row.Member.MemberId">@(row.Member.Alias ?? row.Member.FullName)</a>
+                                                    @if (row.Member.Alias is not null)
+                                                    {
+                                                        <span class="pill__meta">@row.Member.FullName</span>
+                                                    }
+                                                    @if (row.Coverage is not null)
+                                                    {
+                                                        <span class="pill__meta">@row.Coverage</span>
+                                                    }
+                                                </span>
+                                            }
+                                            else if (transaction.Status == BankTransactionStatus.Matched)
+                                            {
+                                                <span class="pill ok">@Model.Localizer["Home_AssignedFallback"]</span>
+                                            }
+                                            else if (transaction.Status == BankTransactionStatus.Categorized)
+                                            {
+                                                @if (row.Category is not null)
+                                                {
+                                                    <span class="pill info">@row.Category.Name</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="muted">—</span>
+                                                }
+                                            }
+                                            else if (transaction.Status == BankTransactionStatus.NotAFee)
+                                            {
+                                                <span class="pill warn">@Model.Localizer["Home_StatusNotAFee"]</span>
+                                            }
+                                            else if (transaction.Status == BankTransactionStatus.Ignored)
+                                            {
+                                                <span class="pill">@Model.Localizer["Home_StatusIgnored"]</span>
+                                            }
+                                            else if (transaction.Amount > 0)
+                                            {
+                                                <span class="pill warn">@Model.Localizer["Home_StatusReview"]</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="pill warn">@Model.Localizer["Home_StatusClassify"]</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+
+            <section class="card home-panel">
+                <h2>@Model.Localizer["Home_Tasks"]</h2>
+                <ul class="tasks">
+                    <li class="task">
+                        <span class="task__label">@Model.Localizer["Home_TaskReconcile"]</span>
+                        @if (Model.PendingCount > 0)
+                        {
+                            <span class="pill warn">@Model.PendingCount</span>
+                            <a class="button secondary" asp-page="/Banking/Reconcile">@Model.Localizer["Home_ActionReconcile"]</a>
+                        }
+                        else
+                        {
+                            <span class="pill ok">@Model.Localizer["Home_UpToDate"]</span>
+                        }
+                    </li>
+                    <li class="task">
+                        <span class="task__label">@Model.Localizer["Home_TaskClassify"]</span>
+                        @if (Model.ClassifyPendingCount > 0)
+                        {
+                            <span class="pill warn">@Model.ClassifyPendingCount</span>
+                            <a class="button secondary" asp-page="/Ledger/Classify">@Model.Localizer["Home_ActionClassify"]</a>
+                        }
+                        else
+                        {
+                            <span class="pill ok">@Model.Localizer["Home_UpToDate"]</span>
+                        }
+                    </li>
+                    <li class="task">
+                        <span class="task__label">@Model.Localizer["Home_TaskDebts"]</span>
+                        @if (Model.DebtorCount > 0)
+                        {
+                            <span class="pill warn">@Model.DebtorCount</span>
+                            <a class="button secondary" asp-page="/Fees/Charges/Index">@Model.Localizer["Home_ActionDebts"]</a>
+                        }
+                        else
+                        {
+                            <span class="pill ok">@Model.Localizer["Home_UpToDate"]</span>
+                        }
+                    </li>
+                </ul>
+            </section>
+        </div>
+    }
+    else if (Model.IsBoard)
+    {
+        <nav class="home-cards" aria-label="@Model.Localizer["Welcome_Title"]">
+            <a class="card" asp-page="/Ledger/Statement">@Model.Localizer["Home_Card_Statement"]</a>
+        </nav>
+    }
+    else
+    {
+        <p>@Model.Localizer["Welcome_Body"]</p>
+    }
 }

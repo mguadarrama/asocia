@@ -1,8 +1,11 @@
+using System.Globalization;
 using Asocia.Core.Banking;
 using Asocia.Core.Ledger;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
+using Asocia.Web.Infrastructure.Web;
 using Asocia.Web.Pages.Fees.Charges;
+using Asocia.Web.Pages.Ledger;
 using Asocia.Web.Resources.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -11,10 +14,14 @@ using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Pages;
 
+// Inicio como panel: saludo con la fecha, las cifras del dia del tesorero
+// (banco, caja e imports pendientes), los ultimos movimientos y las tareas.
+// Todo se carga con un numero fijo de consultas, sin una por movimiento.
 public sealed class IndexModel(
     AsociaDbContext db,
     ICashBookService cashBook,
     IAuthorizationService authorization,
+    ICurrentMember currentMember,
     TimeProvider timeProvider,
     IStringLocalizer<SharedText> localizer) : PageModel
 {
@@ -24,20 +31,58 @@ public sealed class IndexModel(
 
     public bool IsBoard { get; private set; }
 
+    // Saludo «Hola, {nombre}»; vacio si la persona no ha iniciado sesion.
+    public string Greeting { get; private set; } = "";
+
+    public bool HasGreeting => Greeting.Length > 0;
+
+    public string TodayText { get; private set; } = "";
+
     public int PendingCount { get; private set; }
 
     public int ClassifyPendingCount { get; private set; }
 
-    public string CashBalance { get; private set; } = "";
+    // Socios con alguna cuota vencida y sin pagar del todo.
+    public int DebtorCount { get; private set; }
+
+    public string BankBalance { get; private set; } = ChargePresentation.Money(0);
+
+    // Fecha del ultimo movimiento importado mas reciente de cualquier cuenta.
+    public string? LastBankMovementDate { get; private set; }
+
+    public string CashBalance { get; private set; } = ChargePresentation.Money(0);
+
+    public List<LatestMovementRow> Latest { get; private set; } = [];
 
     public async Task OnGetAsync(CancellationToken ct)
     {
+        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        TodayText = DateText.Format(today);
+
+        if (currentMember.MemberId is { } memberId)
+        {
+            var firstName = await db.Members
+                .AsNoTracking()
+                .Where(m => m.Id == memberId)
+                .Select(m => m.FirstName)
+                .FirstOrDefaultAsync(ct);
+
+            if (!string.IsNullOrWhiteSpace(firstName))
+            {
+                Greeting = string.Format(localizer["Home_Greeting"].Value, firstName);
+            }
+        }
+
         IsBoard = (await authorization.AuthorizeAsync(User, Policies.Board)).Succeeded;
         IsTreasurer = (await authorization.AuthorizeAsync(User, Policies.Treasury)).Succeeded;
         if (!IsTreasurer)
         {
             return;
         }
+
+        await LoadBankAsync(ct);
+
+        CashBalance = ChargePresentation.Money(await cashBook.GetTotalBalanceAsync(today, ct));
 
         PendingCount = await db.BankTransactions.CountAsync(
             t => t.Status == BankTransactionStatus.Unreviewed && t.Amount > 0, ct);
@@ -46,7 +91,124 @@ public sealed class IndexModel(
             t => (t.Status == BankTransactionStatus.Unreviewed && t.Amount < 0)
                 || (t.Status == BankTransactionStatus.NotAFee && t.Amount > 0), ct);
 
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
-        CashBalance = ChargePresentation.Money(await cashBook.GetTotalBalanceAsync(today, ct));
+        // Mismo criterio que «Quien debe que»: cuotas no anuladas ya vencidas
+        // a las que les falta algun pago, contando socios distintos.
+        DebtorCount = await db.FeeCharges
+            .AsNoTracking()
+            .Where(c => c.CancelledAtUtc == null
+                && c.DueDate <= today
+                && c.Amount > (c.Payments.Sum(p => (decimal?)p.Amount) ?? 0m))
+            .Select(c => c.MemberId)
+            .Distinct()
+            .CountAsync(ct);
+
+        await LoadLatestAsync(ct);
     }
+
+    // Saldo de cada cuenta: el Balance del ultimo movimiento importado. Una
+    // sola consulta para todas las cuentas, sin una por cuenta ni por fila.
+    private async Task LoadBankAsync(CancellationToken ct)
+    {
+        var lastDates = db.BankTransactions
+            .AsNoTracking()
+            .GroupBy(t => t.BankAccountId)
+            .Select(g => new
+            {
+                BankAccountId = g.Key,
+                BookingDate = g.Max(t => t.BookingDate),
+            });
+
+        var candidates = await (
+            from transaction in db.BankTransactions.AsNoTracking()
+            join last in lastDates
+                on new { transaction.BankAccountId, transaction.BookingDate }
+                equals new { last.BankAccountId, last.BookingDate }
+            select new
+            {
+                transaction.BankAccountId,
+                transaction.Id,
+                transaction.BookingDate,
+                transaction.Balance,
+            })
+            .ToListAsync(ct);
+
+        var latestPerAccount = candidates
+            .GroupBy(c => c.BankAccountId)
+            .Select(g => g.OrderByDescending(c => c.BookingDate).ThenByDescending(c => c.Id).First())
+            .ToList();
+
+        var total = latestPerAccount
+            .Where(c => c.Balance.HasValue)
+            .Sum(c => c.Balance!.Value);
+
+        BankBalance = ChargePresentation.Money(total);
+        LastBankMovementDate = latestPerAccount.Count == 0
+            ? null
+            : DateText.Format(latestPerAccount.Max(c => c.BookingDate));
+    }
+
+    private async Task LoadLatestAsync(CancellationToken ct)
+    {
+        var transactions = await db.BankTransactions
+            .AsNoTracking()
+            .OrderByDescending(t => t.BookingDate)
+            .ThenByDescending(t => t.Id)
+            .Take(5)
+            .ToListAsync(ct);
+
+        if (transactions.Count == 0)
+        {
+            return;
+        }
+
+        var ids = transactions.Select(t => t.Id).ToList();
+        var paymentsByTransaction = await MovementAssignment.LoadPaymentsAsync(db, ids, ct);
+
+        var categoryIds = transactions
+            .Where(t => t.CategoryId.HasValue)
+            .Select(t => t.CategoryId!.Value)
+            .Distinct()
+            .ToList();
+
+        var categories = await db.LedgerCategories
+            .AsNoTracking()
+            .Where(c => categoryIds.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, ct);
+
+        var culture = CultureInfo.CurrentCulture;
+        Latest = transactions
+            .Select(transaction =>
+            {
+                LatestAssignedMember? member = null;
+                string? coverage = null;
+                if (paymentsByTransaction.TryGetValue(transaction.Id, out var transactionPayments)
+                    && transactionPayments.Count > 0)
+                {
+                    var first = transactionPayments[0];
+                    member = new LatestAssignedMember(
+                        first.MemberId,
+                        first.Alias,
+                        $"{first.FirstName} {first.LastName}".Trim());
+                    coverage = MovementAssignment.CoverageLabel(
+                        transactionPayments.Select(p => p.Concept).ToList(), culture);
+                }
+
+                LedgerCategory? category = null;
+                if (transaction.CategoryId is { } categoryId)
+                {
+                    categories.TryGetValue(categoryId, out category);
+                }
+
+                return new LatestMovementRow(transaction, member, coverage, category);
+            })
+            .ToList();
+    }
+
+    public sealed record LatestAssignedMember(int MemberId, string? Alias, string FullName);
+
+    public sealed record LatestMovementRow(
+        BankTransaction Transaction,
+        LatestAssignedMember? Member,
+        string? Coverage,
+        LedgerCategory? Category);
 }

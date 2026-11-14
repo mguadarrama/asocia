@@ -106,19 +106,88 @@
   <data name="Home_Card_Import" xml:space="preserve">
     <value>Importar extracte</value>
   </data>
-  <data name="Home_Card_Reconcile" xml:space="preserve">
-    <value>Assignar moviments ({0} pendents)</value>
-  </data>
-  <data name="Home_Card_Debts" xml:space="preserve">
-    <value>Qui deu què</value>
-  </data>
-  <data name="Home_Card_Classify" xml:space="preserve">
-    <value>Classificar moviments ({0})</value>
-  </data>
-  <data name="Home_Card_Cash" xml:space="preserve">
-    <value>Caixa: {0}</value>
-  </data>
   <data name="Home_Card_Statement" xml:space="preserve">
     <value>Estat de comptes</value>
+  </data>
+  <data name="Home_Greeting" xml:space="preserve">
+    <value>Hola, {0}</value>
+  </data>
+  <data name="Home_Tile_Bank" xml:space="preserve">
+    <value>Saldo del banc</value>
+  </data>
+  <data name="Home_Tile_BankSubtitle" xml:space="preserve">
+    <value>Darrer extracte: {0}</value>
+  </data>
+  <data name="Home_Tile_NoStatement" xml:space="preserve">
+    <value>Sense extractes importats</value>
+  </data>
+  <data name="Home_Tile_Cash" xml:space="preserve">
+    <value>Saldo de caixa</value>
+  </data>
+  <data name="Home_Tile_Reconcile" xml:space="preserve">
+    <value>Ingressos per revisar</value>
+  </data>
+  <data name="Home_Tile_Classify" xml:space="preserve">
+    <value>Despeses sense classificar</value>
+  </data>
+  <data name="Home_Latest" xml:space="preserve">
+    <value>Darrers moviments</value>
+  </data>
+  <data name="Home_ViewAll" xml:space="preserve">
+    <value>Veure'ls tots</value>
+  </data>
+  <data name="Home_NoMovements" xml:space="preserve">
+    <value>Encara no hi ha moviments.</value>
+  </data>
+  <data name="Home_Tasks" xml:space="preserve">
+    <value>Tasques</value>
+  </data>
+  <data name="Home_UpToDate" xml:space="preserve">
+    <value>Al dia</value>
+  </data>
+  <data name="Home_TaskReconcile" xml:space="preserve">
+    <value>Revisar ingressos</value>
+  </data>
+  <data name="Home_TaskClassify" xml:space="preserve">
+    <value>Classificar moviments</value>
+  </data>
+  <data name="Home_TaskDebts" xml:space="preserve">
+    <value>Qui deu què</value>
+  </data>
+  <data name="Home_ActionReconcile" xml:space="preserve">
+    <value>Revisar</value>
+  </data>
+  <data name="Home_ActionClassify" xml:space="preserve">
+    <value>Classificar</value>
+  </data>
+  <data name="Home_ActionDebts" xml:space="preserve">
+    <value>Veure</value>
+  </data>
+  <data name="Home_ColumnDate" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Home_ColumnConcept" xml:space="preserve">
+    <value>Concepte</value>
+  </data>
+  <data name="Home_ColumnAmount" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Home_ColumnAssignedTo" xml:space="preserve">
+    <value>Assignat a</value>
+  </data>
+  <data name="Home_StatusReview" xml:space="preserve">
+    <value>Per revisar</value>
+  </data>
+  <data name="Home_StatusClassify" xml:space="preserve">
+    <value>Sense classificar</value>
+  </data>
+  <data name="Home_StatusNotAFee" xml:space="preserve">
+    <value>No és quota</value>
+  </data>
+  <data name="Home_StatusIgnored" xml:space="preserve">
+    <value>Ignorat</value>
+  </data>
+  <data name="Home_AssignedFallback" xml:space="preserve">
+    <value>Assignat a soci</value>
   </data>
 </root>

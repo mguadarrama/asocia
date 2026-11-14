@@ -22,8 +22,7 @@
     <a class="skip-link" href="#main">@L["Skip_ToContent"]</a>
     <header class="site-header">
         <div class="site-header__inner">
-            <a class="brand" asp-page="/Index">@L["App_Name"]</a>
-            @await Component.InvokeAsync("AssociationBrand")
+            <a class="brand" asp-page="/Index">@await Component.InvokeAsync("AssociationBrand")</a>
             <details class="site-nav">
                 <summary>@L["Nav_Menu"]</summary>
                 <partial name="_Menu" />
