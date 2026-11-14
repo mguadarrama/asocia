@@ -1,5 +1,6 @@
 using Asocia.Core.Banking.Matching;
 using Asocia.Core.Fees;
+using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,8 +18,11 @@ public static class ReconciliationCandidates
         DateOnly today,
         CancellationToken ct = default)
     {
+        // Solo socios de verdad: una cuenta técnica no cobra cuotas y no
+        // debe salir ni en el emparejador ni en el buscador «Otro socio».
         var members = await db.Members
             .AsNoTracking()
+            .OnlyRealMembers()
             .Where(m => m.LeftOn == null)
             .Include(m => m.PayerAliases)
             .OrderBy(m => m.MemberNumber)
@@ -49,7 +53,9 @@ public static class ReconciliationCandidates
         return members
             .Select(m => new PaymentCandidate(
                 m.Id,
-                m.MemberNumber,
+                // Un socio activo siempre tiene número (lo exige el
+                // registro); una cuenta técnica ya se ha filtrado arriba.
+                m.MemberNumber ?? 0,
                 m.FirstName,
                 m.LastName,
                 m.PayerAliases.Select(a => a.Text).ToList(),

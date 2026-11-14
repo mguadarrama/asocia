@@ -112,11 +112,12 @@ public sealed class RolesPageTests : IDisposable
 
         int martaNumber;
         string martaEmail;
+        // Un socio real siempre tiene número; el registro lo exige.
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
             var marta = (await db.Members.FindAsync(martaId))!;
-            martaNumber = marta.MemberNumber;
+            martaNumber = marta.MemberNumber!.Value;
             martaEmail = marta.Email!;
         }
 

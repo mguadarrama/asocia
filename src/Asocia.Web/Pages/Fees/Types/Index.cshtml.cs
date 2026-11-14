@@ -1,4 +1,5 @@
 using Asocia.Core.Fees;
+using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Resources.Fees;
@@ -84,7 +85,9 @@ public sealed class IndexModel(
             return RedirectToPage(new { show = IsShowAll(show) ? "all" : (string?)null });
         }
 
+        // Las cuentas técnicas no son socios: no reciben cuotas.
         var members = await db.Members
+            .OnlyRealMembers()
             .Where(m => m.LeftOn == null && m.RecurringFeeTypeId == null)
             .ToListAsync(cancellationToken);
         foreach (var member in members)
@@ -111,7 +114,9 @@ public sealed class IndexModel(
     }
 
     private async Task<int> CountWithoutFeeAsync(CancellationToken cancellationToken) =>
-        await db.Members.CountAsync(m => m.LeftOn == null && m.RecurringFeeTypeId == null, cancellationToken);
+        await db.Members
+            .OnlyRealMembers()
+            .CountAsync(m => m.LeftOn == null && m.RecurringFeeTypeId == null, cancellationToken);
 
     private static bool IsShowAll(string? show) =>
         string.Equals(show, "all", StringComparison.OrdinalIgnoreCase);

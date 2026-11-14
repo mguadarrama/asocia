@@ -12,7 +12,9 @@ public static class MemberRules
         ArgumentNullException.ThrowIfNull(member);
 
         var violations = new List<MemberRuleViolation>();
-        if (member.MemberNumber <= 0)
+
+        // Un socio siempre tiene número; una cuenta técnica nunca lo usa.
+        if (!member.IsSystemAccount && member.MemberNumber is not > 0)
         {
             violations.Add(new(nameof(Member.MemberNumber), MemberRuleCode.NumberOutOfRange));
         }

@@ -274,4 +274,103 @@
   <data name="Anonymize_Error_Admin" xml:space="preserve">
     <value>No s'ha pogut identificar l'administrador.</value>
   </data>
+  <data name="Roles_Column_Actions" xml:space="preserve">
+    <value>Accions</value>
+  </data>
+  <data name="Roles_SystemAccount_OnlyAdmin" xml:space="preserve">
+    <value>Un compte tècnic només pot tenir el rol Admin.</value>
+  </data>
+  <data name="SystemAccounts_Title" xml:space="preserve">
+    <value>Comptes tècnics</value>
+  </data>
+  <data name="SystemAccounts_Help" xml:space="preserve">
+    <value>No són socis: només administren l'aplicació.</value>
+  </data>
+  <data name="SystemAccounts_Empty" xml:space="preserve">
+    <value>Encara no hi ha cap compte tècnic.</value>
+  </data>
+  <data name="SystemAccounts_New" xml:space="preserve">
+    <value>Compte tècnic nou</value>
+  </data>
+  <data name="SystemAccounts_Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="SystemAccounts_Email" xml:space="preserve">
+    <value>Correu electrònic</value>
+  </data>
+  <data name="SystemAccounts_LastAccess" xml:space="preserve">
+    <value>Últim accés</value>
+  </data>
+  <data name="SystemAccounts_Never" xml:space="preserve">
+    <value>Mai</value>
+  </data>
+  <data name="SystemAccounts_Create" xml:space="preserve">
+    <value>Crea el compte</value>
+  </data>
+  <data name="SystemAccounts_Deactivate" xml:space="preserve">
+    <value>Desactiva</value>
+  </data>
+  <data name="SystemAccounts_Activate" xml:space="preserve">
+    <value>Activa</value>
+  </data>
+  <data name="SystemAccounts_Delete" xml:space="preserve">
+    <value>Esborra</value>
+  </data>
+  <data name="SystemAccounts_Inactive" xml:space="preserve">
+    <value>Desactivada</value>
+  </data>
+  <data name="SystemAccounts_Self" xml:space="preserve">
+    <value>Ets tu</value>
+  </data>
+  <data name="SystemAccounts_Delete_Confirm" xml:space="preserve">
+    <value>Vols esborrar el compte tècnic {0}?</value>
+  </data>
+  <data name="SystemAccounts_Created" xml:space="preserve">
+    <value>Compte tècnic creat.</value>
+  </data>
+  <data name="SystemAccounts_Deleted" xml:space="preserve">
+    <value>Compte tècnic esborrat.</value>
+  </data>
+  <data name="SystemAccounts_Activated" xml:space="preserve">
+    <value>Compte tècnic activat.</value>
+  </data>
+  <data name="SystemAccounts_Deactivated" xml:space="preserve">
+    <value>Compte tècnic desactivat.</value>
+  </data>
+  <data name="SystemAccounts_Error_Name" xml:space="preserve">
+    <value>Escriu el nom.</value>
+  </data>
+  <data name="SystemAccounts_Error_NameTooLong" xml:space="preserve">
+    <value>El nom és massa llarg.</value>
+  </data>
+  <data name="SystemAccounts_Error_EmailRequired" xml:space="preserve">
+    <value>Escriu el correu electrònic.</value>
+  </data>
+  <data name="SystemAccounts_Error_EmailInvalid" xml:space="preserve">
+    <value>El correu electrònic no és vàlid.</value>
+  </data>
+  <data name="SystemAccounts_Error_EmailTaken" xml:space="preserve">
+    <value>Aquest correu ja és d'un soci o d'un altre compte tècnic.</value>
+  </data>
+  <data name="SystemAccounts_Error_Own" xml:space="preserve">
+    <value>No pots desactivar ni esborrar el teu propi compte.</value>
+  </data>
+  <data name="SystemAccounts_Error_LastAdmin" xml:space="preserve">
+    <value>No es pot deixar l'aplicació sense cap compte amb rol Admin.</value>
+  </data>
+  <data name="SystemAccounts_Error_HasData" xml:space="preserve">
+    <value>El compte té pagaments o altres dades enllaçades: només es pot desactivar.</value>
+  </data>
+  <data name="SystemAccounts_Error_NotFound" xml:space="preserve">
+    <value>No existeix aquest compte.</value>
+  </data>
+  <data name="SystemAccounts_Error_NotSystemAccount" xml:space="preserve">
+    <value>Aquest compte no és tècnic.</value>
+  </data>
+  <data name="SystemAccounts_Error_Unexpected" xml:space="preserve">
+    <value>No s'ha pogut completar l'operació.</value>
+  </data>
+  <data name="Anonymize_Error_NotAMember" xml:space="preserve">
+    <value>Els comptes tècnics no són socis i no s'anonimitzen.</value>
+  </data>
 </root>

@@ -529,4 +529,34 @@
   <data name="Invite_Privacy" xml:space="preserve">
     <value>Com tractem les teves dades: {0}</value>
   </data>
+  <data name="SystemAccount_Label" xml:space="preserve">
+    <value>Compte tècnic</value>
+  </data>
+  <data name="SystemAccount_NotMember" xml:space="preserve">
+    <value>No és soci: només administra l'aplicació</value>
+  </data>
+  <data name="Action_ConvertToSystemAccount" xml:space="preserve">
+    <value>Converteix en compte tècnic</value>
+  </data>
+  <data name="Convert_Warning" xml:space="preserve">
+    <value>Es trauran el número de soci, la quota i les dates de soci. El compte podrà continuar entrant com a administrador.</value>
+  </data>
+  <data name="Convert_Confirm" xml:space="preserve">
+    <value>Vols convertir {0} en compte tècnic?</value>
+  </data>
+  <data name="Convert_Error_NotAdmin" xml:space="preserve">
+    <value>Només un soci amb rol Admin es pot convertir en compte tècnic.</value>
+  </data>
+  <data name="Convert_Error_HasData" xml:space="preserve">
+    <value>El soci té quotes, pagaments o apunts: no es pot convertir en compte tècnic.</value>
+  </data>
+  <data name="Convert_Error_Unexpected" xml:space="preserve">
+    <value>No s'ha pogut convertir el soci en compte tècnic.</value>
+  </data>
+  <data name="Val_EmailSystemAccount" xml:space="preserve">
+    <value>Aquest correu és d'un compte tècnic, que no és un soci.</value>
+  </data>
+  <data name="Anonymize_Error_NotAMember" xml:space="preserve">
+    <value>Els comptes tècnics no són socis i no s'anonimitzen.</value>
+  </data>
 </root>

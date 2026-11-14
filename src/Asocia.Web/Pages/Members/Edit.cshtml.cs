@@ -32,8 +32,9 @@ public sealed class EditModel(
     public async Task<IActionResult> OnGetAsync(int id, CancellationToken ct)
     {
         var member = await db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, ct);
-        if (member is null)
+        if (member is null || member.IsSystemAccount)
         {
+            // Las cuentas técnicas se administran en Ajustes → Roles.
             return NotFound();
         }
 
@@ -41,7 +42,7 @@ public sealed class EditModel(
         MonthlyFeeTypes = await MonthlyTypesAsync(ct);
         Input = new MemberFormInput
         {
-            MemberNumber = member.MemberNumber,
+            MemberNumber = member.MemberNumber ?? 0,
             FirstName = member.FirstName,
             LastName = member.LastName,
             Email = member.Email,
@@ -64,8 +65,9 @@ public sealed class EditModel(
     public async Task<IActionResult> OnPostAsync(int id, CancellationToken ct)
     {
         var member = await db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, ct);
-        if (member is null)
+        if (member is null || member.IsSystemAccount)
         {
+            // Las cuentas técnicas se administran en Ajustes → Roles.
             return NotFound();
         }
 

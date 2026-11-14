@@ -89,7 +89,8 @@ public sealed class IndexModel(
             .Include(c => c.Member)
             .Include(c => c.FeeType)
             .Include(c => c.Payments)
-            .AsQueryable();
+            // Una cuenta técnica no es socio: nunca aparece en «Quién debe qué».
+            .Where(c => !c.Member!.IsSystemAccount);
 
         if (FeeTypeId.HasValue)
         {

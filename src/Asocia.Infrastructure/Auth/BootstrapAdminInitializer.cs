@@ -1,5 +1,6 @@
 using Asocia.Core.Auth;
 using Asocia.Core.Members;
+using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,8 +12,9 @@ namespace Asocia.Infrastructure.Auth;
 
 // Primer administrador: al arrancar, si no hay ningun socio con rol Admin y
 // Auth:BootstrapAdminEmail esta configurado, le da el rol al socio con ese
-// email o crea un socio minimo y se lo da. Asi se puede entrar en una
-// instalacion nueva. No depende de IMemberRegistryService (tarea 012): usa
+// email o crea una cuenta tecnica (no un socio) y se lo da. Asi se puede
+// entrar en una instalacion nueva sin ocupar un numero de socio ni generar
+// cuotas. No depende de IMemberRegistryService (tarea 012): usa
 // AsociaDbContext directamente.
 public sealed class BootstrapAdminInitializer(
     IServiceProvider services,
@@ -36,38 +38,31 @@ public sealed class BootstrapAdminInitializer(
             return;
         }
 
-        var now = time.GetUtcNow().UtcDateTime;
         var member = await db.Members.FirstOrDefaultAsync(m => m.Email == email, stoppingToken);
         if (member is null)
         {
-            var usedNumbers = await db.Members.Select(m => m.MemberNumber).ToListAsync(stoppingToken);
-            var number = usedNumbers.Contains(1) ? usedNumbers.Max() + 1 : 1;
-            member = new Member
+            var (created, error) = await SystemAccountService.CreateAsync(
+                db, time, SystemAccountService.DefaultFirstName, email, stoppingToken);
+            if (created is null)
             {
-                MemberNumber = number,
-                FirstName = "Administrador",
-                LastName = "",
-                Email = email,
-                JoinedOn = DateOnly.FromDateTime(now),
-                SecurityStamp = Guid.NewGuid().ToString("N"),
-                CreatedAtUtc = now,
-                UpdatedAtUtc = now,
-            };
-            db.Members.Add(member);
-            await db.SaveChangesAsync(stoppingToken);
-            db.MemberHistoryEntries.Add(
-                new MemberHistoryEntry
-                {
-                    MemberId = member.Id,
-                    OccurredAtUtc = now,
-                    Kind = MemberHistoryKind.Joined,
-                });
+                logger.LogWarning(
+                    "No se ha podido crear la cuenta tecnica del administrador inicial: {Error}.",
+                    error);
+                return;
+            }
+
+            logger.LogInformation(
+                "Administrador inicial listo (cuenta tecnica {Email}).", created.Email);
+            return;
         }
 
+        // Si el email ya es de un socio, se le da el rol Admin como antes:
+        // deja de ser una cuenta tecnica y sigue en el registro.
         if (!await db.MemberRoles.AnyAsync(
                 r => r.MemberId == member.Id && r.Role == AppRole.Admin,
                 stoppingToken))
         {
+            var now = time.GetUtcNow().UtcDateTime;
             db.MemberRoles.Add(new MemberRole { MemberId = member.Id, Role = AppRole.Admin });
             db.MemberHistoryEntries.Add(
                 new MemberHistoryEntry
@@ -80,7 +75,8 @@ public sealed class BootstrapAdminInitializer(
         }
 
         logger.LogInformation(
-            "Administrador inicial listo (socio numero {MemberNumber}).",
+            "Administrador inicial listo ({FullName}, socio numero {MemberNumber}).",
+            member.FullName,
             member.MemberNumber);
     }
 }

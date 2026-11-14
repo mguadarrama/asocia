@@ -10,7 +10,8 @@
 @{
     ViewData["Title"] = L["Title_Details"];
     var canManage = (await Authorization.AuthorizeAsync(User, Policies.Secretary)).Succeeded;
-    var canEdit = canManage && Model.Member is not null && !Model.IsAnonymized;
+    var canEdit = canManage && Model.Member is not null && !Model.IsAnonymized
+        && !Model.Member.IsSystemAccount;
 }
 <h1>@L["Title_Details"]</h1>
 
@@ -26,6 +27,10 @@ else
         {
             <span class="pill">@L["Field_Anonymized"]</span>
         }
+        @if (Model.Member.IsSystemAccount)
+        {
+            <span class="pill">@L["SystemAccount_Label"]</span>
+        }
     </h2>
 
     @if (Model.Anonymized)
@@ -36,6 +41,11 @@ else
     @if (Model.IsAnonymized)
     {
         <p class="muted">@L["Details_AnonymizedNotice"]</p>
+    }
+
+    @if (Model.Member.IsSystemAccount)
+    {
+        <p class="muted">@L["SystemAccount_NotMember"]</p>
     }
 
     <dl>
@@ -75,28 +85,31 @@ else
                 @string.Format(L["Details_LeftInfo"], Model.Member.LeftOn is { } leftOn ? DateText.Format(leftOn) : "", Model.LeaveReasonText)
             }
         </dd>
-        <dt>@L["Field_JoinedOn"]</dt>
-        <dd>@DateText.Format(Model.Member.JoinedOn)</dd>
-        <dt>@L["Field_LeftOn"]</dt>
-        <dd>
-            @(Model.Member.LeftOn is { } memberLeftOn ? DateText.Format(memberLeftOn) : "—")
-            @if (canEdit && Model.Member.LeftOn.HasValue)
+        @if (!Model.Member.IsSystemAccount)
+        {
+            <dt>@L["Field_JoinedOn"]</dt>
+            <dd>@DateText.Format(Model.Member.JoinedOn)</dd>
+            <dt>@L["Field_LeftOn"]</dt>
+            <dd>
+                @(Model.Member.LeftOn is { } memberLeftOn ? DateText.Format(memberLeftOn) : "—")
+                @if (canEdit && Model.Member.LeftOn.HasValue)
+                {
+                    <text> · </text>
+                    <a asp-page="EditLeave" asp-route-id="@Model.Member.Id">@L["Action_EditLeave"]</a>
+                }
+            </dd>
+            @if (Model.Member.LeftOn.HasValue && !string.IsNullOrEmpty(Model.LeaveReasonText))
             {
-                <text> · </text>
-                <a asp-page="EditLeave" asp-route-id="@Model.Member.Id">@L["Action_EditLeave"]</a>
+                <dt>@L["Field_LeaveReason"]</dt>
+                <dd>@Model.LeaveReasonText</dd>
             }
-        </dd>
-        @if (Model.Member.LeftOn.HasValue && !string.IsNullOrEmpty(Model.LeaveReasonText))
-        {
-            <dt>@L["Field_LeaveReason"]</dt>
-            <dd>@Model.LeaveReasonText</dd>
-        }
-        <dt>@L["Field_RecurringFeeType"]</dt>
-        <dd>@Model.RecurringFeeText</dd>
-        @if (Model.RecurringFeeAmountText is not null)
-        {
-            <dt>@L["Field_RecurringFeeAmount"]</dt>
-            <dd>@Model.RecurringFeeAmountText</dd>
+            <dt>@L["Field_RecurringFeeType"]</dt>
+            <dd>@Model.RecurringFeeText</dd>
+            @if (Model.RecurringFeeAmountText is not null)
+            {
+                <dt>@L["Field_RecurringFeeAmount"]</dt>
+                <dd>@Model.RecurringFeeAmountText</dd>
+            }
         }
         @if (!Model.IsAnonymized)
         {
@@ -135,6 +148,22 @@ else
         }
         <a asp-page="Index">@L["Action_Back"]</a>
     </p>
+
+    @if (Model.CanConvertToSystemAccount)
+    {
+        <section class="danger-zone">
+            <h3>@L["Action_ConvertToSystemAccount"]</h3>
+            <p>@L["Convert_Warning"]</p>
+            @if (Model.ConvertError is not null)
+            {
+                <p class="validation-summary" role="alert">@Model.ConvertError</p>
+            }
+            <form method="post" asp-page-handler="ConvertToSystemAccount" asp-route-id="@Model.Member.Id"
+                  onsubmit="return confirm('@string.Format(L["Convert_Confirm"], Model.Member.FullName)');">
+                <button type="submit" class="danger">@L["Action_ConvertToSystemAccount"]</button>
+            </form>
+        </section>
+    }
 
     @if (Model.CanAnonymize)
     {

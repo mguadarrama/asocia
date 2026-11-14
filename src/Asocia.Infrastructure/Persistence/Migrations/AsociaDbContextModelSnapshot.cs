@@ -589,6 +589,9 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("InvitedAtUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsSystemAccount")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateOnly>("JoinedOn")
                         .HasColumnType("TEXT");
 
@@ -606,7 +609,7 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("LeftOn")
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("MemberNumber")
+                    b.Property<int?>("MemberNumber")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("NationalId")
@@ -645,7 +648,8 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.HasIndex("MemberNumber")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"MemberNumber\" IS NOT NULL");
 
                     b.HasIndex("RecurringFeeTypeId");
 

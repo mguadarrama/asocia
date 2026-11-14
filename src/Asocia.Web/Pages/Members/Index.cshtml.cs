@@ -1,4 +1,5 @@
 using Asocia.Core.Members;
+using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Resources.Members;
@@ -128,6 +129,8 @@ public sealed class IndexModel(
         }
 
         var members = await ApplyFilters().OrderBy(m => m.MemberNumber).ToListAsync(ct);
+        // ApplyFilters ya excluye las cuentas técnicas: la exportación es
+        // exactamente el registro de socios.
         var bytes = MemberCsvExporter.Export(members);
         return File(bytes, "text/csv; charset=utf-8", "socios.csv");
     }
@@ -172,7 +175,8 @@ public sealed class IndexModel(
 
     private IQueryable<Member> ApplyFilters()
     {
-        var query = db.Members.AsNoTracking().AsQueryable();
+        // Lista y exportación: solo socios reales, en cualquier filtro.
+        var query = db.Members.AsNoTracking().OnlyRealMembers();
 
         query = NormalizedStatus() switch
         {

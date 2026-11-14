@@ -1,5 +1,6 @@
 using System.Globalization;
 using Asocia.Core.Members;
+using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Infrastructure.Web;
@@ -39,6 +40,13 @@ public sealed class DetailsModel(
     public bool HasPendingCharges { get; private set; }
 
     public string? AnonymizeError { get; private set; }
+
+    // Un socio con rol Admin y sin cuotas, pagos ni apuntes se puede
+    // convertir en cuenta técnica (el administrador inicial de las
+    // instalaciones que ya existen).
+    public bool CanConvertToSystemAccount { get; private set; }
+
+    public string? ConvertError { get; private set; }
 
     [TempData]
     public bool Anonymized { get; set; }
@@ -97,7 +105,46 @@ public sealed class DetailsModel(
         CanAnonymize = !IsAnonymized
             && !Member!.IsActive
             && (await authorization.AuthorizeAsync(User, Policies.Admin)).Succeeded;
+        CanConvertToSystemAccount =
+            (await authorization.AuthorizeAsync(User, Policies.Admin)).Succeeded
+            && await SystemAccountService.CanConvertAsync(db, id, ct);
         return Page();
+    }
+
+    // Convertir el socio en cuenta técnica: le quita el número, la cuota y
+    // las fechas de socio. Solo con Admin y solo si no tiene datos.
+    public async Task<IActionResult> OnPostConvertToSystemAccountAsync(
+        int id, CancellationToken ct)
+    {
+        if (!(await authorization.AuthorizeAsync(User, Policies.Admin)).Succeeded)
+        {
+            return Forbid();
+        }
+
+        var result = await SystemAccountService.ConvertAsync(db, timeProvider, id, ct);
+        if (result != SystemAccountError.None)
+        {
+            if (result == SystemAccountError.NotFound)
+            {
+                return NotFound();
+            }
+
+            if (!await LoadAsync(id, ct))
+            {
+                return NotFound();
+            }
+
+            CanConvertToSystemAccount = await SystemAccountService.CanConvertAsync(db, id, ct);
+            ConvertError = result switch
+            {
+                SystemAccountError.NotAdmin => text["Convert_Error_NotAdmin"],
+                SystemAccountError.MemberHasData => text["Convert_Error_HasData"],
+                _ => text["Convert_Error_Unexpected"],
+            };
+            return Page();
+        }
+
+        return RedirectToPage(new { id });
     }
 
     // Anonimizar los datos personales del exsocio. Exige Admin, antiforgery
@@ -122,7 +169,7 @@ public sealed class DetailsModel(
         }
 
         CanAnonymize = true;
-        var expected = Member!.MemberNumber.ToString(CultureInfo.InvariantCulture);
+        var expected = Member!.MemberNumber?.ToString(CultureInfo.InvariantCulture) ?? "";
         if (!string.Equals((confirmation ?? "").Trim(), expected, StringComparison.Ordinal))
         {
             AnonymizeError = string.Format(text["Anonymize_NumberMismatch"], expected);
@@ -140,10 +187,12 @@ public sealed class DetailsModel(
             {
                 MemberAnonymizationError.NotLeft => text["Anonymize_Error_NotLeft"],
                 MemberAnonymizationError.AlreadyAnonymized => text["Anonymize_Error_Already"],
+                MemberAnonymizationError.NotAMember => text["Anonymize_Error_NotAMember"],
                 _ => text["Anonymize_Error_Admin"],
             };
             await LoadAsync(id, ct);
             CanAnonymize = !IsAnonymized && !Member!.IsActive;
+            CanConvertToSystemAccount = false;
             return Page();
         }
         catch (KeyNotFoundException)

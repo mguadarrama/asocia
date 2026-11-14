@@ -274,4 +274,103 @@
   <data name="Anonymize_Error_Admin" xml:space="preserve">
     <value>No se ha podido identificar al administrador.</value>
   </data>
+  <data name="Roles_Column_Actions" xml:space="preserve">
+    <value>Acciones</value>
+  </data>
+  <data name="Roles_SystemAccount_OnlyAdmin" xml:space="preserve">
+    <value>Una cuenta técnica solo puede tener el rol Admin.</value>
+  </data>
+  <data name="SystemAccounts_Title" xml:space="preserve">
+    <value>Cuentas técnicas</value>
+  </data>
+  <data name="SystemAccounts_Help" xml:space="preserve">
+    <value>No son socios: solo administran la aplicación.</value>
+  </data>
+  <data name="SystemAccounts_Empty" xml:space="preserve">
+    <value>Todavía no hay ninguna cuenta técnica.</value>
+  </data>
+  <data name="SystemAccounts_New" xml:space="preserve">
+    <value>Nueva cuenta técnica</value>
+  </data>
+  <data name="SystemAccounts_Name" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="SystemAccounts_Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="SystemAccounts_LastAccess" xml:space="preserve">
+    <value>Último acceso</value>
+  </data>
+  <data name="SystemAccounts_Never" xml:space="preserve">
+    <value>Nunca</value>
+  </data>
+  <data name="SystemAccounts_Create" xml:space="preserve">
+    <value>Crear cuenta</value>
+  </data>
+  <data name="SystemAccounts_Deactivate" xml:space="preserve">
+    <value>Desactivar</value>
+  </data>
+  <data name="SystemAccounts_Activate" xml:space="preserve">
+    <value>Activar</value>
+  </data>
+  <data name="SystemAccounts_Delete" xml:space="preserve">
+    <value>Borrar</value>
+  </data>
+  <data name="SystemAccounts_Inactive" xml:space="preserve">
+    <value>Desactivada</value>
+  </data>
+  <data name="SystemAccounts_Self" xml:space="preserve">
+    <value>Eres tú</value>
+  </data>
+  <data name="SystemAccounts_Delete_Confirm" xml:space="preserve">
+    <value>¿Borrar la cuenta técnica {0}?</value>
+  </data>
+  <data name="SystemAccounts_Created" xml:space="preserve">
+    <value>Cuenta técnica creada.</value>
+  </data>
+  <data name="SystemAccounts_Deleted" xml:space="preserve">
+    <value>Cuenta técnica borrada.</value>
+  </data>
+  <data name="SystemAccounts_Activated" xml:space="preserve">
+    <value>Cuenta técnica activada.</value>
+  </data>
+  <data name="SystemAccounts_Deactivated" xml:space="preserve">
+    <value>Cuenta técnica desactivada.</value>
+  </data>
+  <data name="SystemAccounts_Error_Name" xml:space="preserve">
+    <value>Escribe el nombre.</value>
+  </data>
+  <data name="SystemAccounts_Error_NameTooLong" xml:space="preserve">
+    <value>El nombre es demasiado largo.</value>
+  </data>
+  <data name="SystemAccounts_Error_EmailRequired" xml:space="preserve">
+    <value>Escribe el email.</value>
+  </data>
+  <data name="SystemAccounts_Error_EmailInvalid" xml:space="preserve">
+    <value>El email no es válido.</value>
+  </data>
+  <data name="SystemAccounts_Error_EmailTaken" xml:space="preserve">
+    <value>Ese email ya es de un socio o de otra cuenta técnica.</value>
+  </data>
+  <data name="SystemAccounts_Error_Own" xml:space="preserve">
+    <value>No puedes desactivar ni borrar tu propia cuenta.</value>
+  </data>
+  <data name="SystemAccounts_Error_LastAdmin" xml:space="preserve">
+    <value>No se puede dejar la aplicación sin ninguna cuenta con rol Admin.</value>
+  </data>
+  <data name="SystemAccounts_Error_HasData" xml:space="preserve">
+    <value>La cuenta tiene pagos u otros datos enlazados: solo se puede desactivar.</value>
+  </data>
+  <data name="SystemAccounts_Error_NotFound" xml:space="preserve">
+    <value>No existe esa cuenta.</value>
+  </data>
+  <data name="SystemAccounts_Error_NotSystemAccount" xml:space="preserve">
+    <value>Esa cuenta no es técnica.</value>
+  </data>
+  <data name="SystemAccounts_Error_Unexpected" xml:space="preserve">
+    <value>No se ha podido completar la operación.</value>
+  </data>
+  <data name="Anonymize_Error_NotAMember" xml:space="preserve">
+    <value>Las cuentas técnicas no son socios y no se anonimizan.</value>
+  </data>
 </root>

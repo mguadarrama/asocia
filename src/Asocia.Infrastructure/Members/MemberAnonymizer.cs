@@ -19,7 +19,10 @@ public sealed class MemberAnonymizer(AsociaDbContext db, TimeProvider time) : IM
     // son los datos que quedan en la ficha y en la contabilidad.
     public const string AnonymizedFirstName = "Exsocio";
 
-    public static string AnonymizedLastName(int memberNumber) => $"nº {memberNumber}";
+    // Un socio anonimizado siempre conserva su número; el caso sin número
+    // (cuenta técnica) no llega aquí, pero el texto no puede romperse.
+    public static string AnonymizedLastName(int? memberNumber) =>
+        memberNumber is { } number ? $"nº {number}" : "sin número";
 
     // Dirección no enrutable (.invalid, RFC 2606) y única por socio. El
     // email sigue siendo obligatorio y único en la base de datos, pero ya
@@ -73,6 +76,13 @@ public sealed class MemberAnonymizer(AsociaDbContext db, TimeProvider time) : IM
 
         var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
             ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
+
+        // Las cuentas técnicas no son socios: no tienen datos de socio que
+        // borrar ni plazo de conservación. Se descartan en los candidatos.
+        if (member.IsSystemAccount)
+        {
+            throw new MemberAnonymizationException(MemberAnonymizationError.NotAMember);
+        }
 
         if (member.AnonymizedAtUtc is not null)
         {

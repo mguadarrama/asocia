@@ -96,7 +96,7 @@ public sealed class PrivacyModel(
             return NotFound();
         }
 
-        var expected = member.MemberNumber.ToString(CultureInfo.InvariantCulture);
+        var expected = member.MemberNumber?.ToString(CultureInfo.InvariantCulture) ?? "";
         if (!string.Equals((confirmation ?? "").Trim(), expected, StringComparison.Ordinal))
         {
             await LoadAsync(ct);
@@ -169,6 +169,7 @@ public sealed class PrivacyModel(
     {
         MemberAnonymizationError.NotLeft => localizer["Anonymize_Error_NotLeft"],
         MemberAnonymizationError.AlreadyAnonymized => localizer["Anonymize_Error_Already"],
+        MemberAnonymizationError.NotAMember => localizer["Anonymize_Error_NotAMember"],
         _ => localizer["Anonymize_Error_Admin"],
     };
 

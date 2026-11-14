@@ -1,4 +1,5 @@
 using Asocia.Core.Fees;
+using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Resources.Fees;
@@ -39,7 +40,7 @@ public sealed class CreateModel(
 
     public List<FeeType> FeeTypes { get; private set; } = [];
 
-    public sealed record MemberItem(int Id, int MemberNumber, string FullName);
+    public sealed record MemberItem(int Id, int? MemberNumber, string FullName);
 
     public async Task OnGetAsync(CancellationToken ct)
     {
@@ -50,7 +51,8 @@ public sealed class CreateModel(
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
         var member = MemberId.HasValue
-            ? await db.Members.FirstOrDefaultAsync(m => m.Id == MemberId.Value, ct)
+            ? await db.Members.FirstOrDefaultAsync(
+                m => m.Id == MemberId.Value && !m.IsSystemAccount, ct)
             : null;
         if (member is null)
         {
@@ -113,6 +115,7 @@ public sealed class CreateModel(
     {
         Members = await db.Members
             .AsNoTracking()
+            .OnlyRealMembers()
             .Where(m => m.LeftOn == null)
             .OrderBy(m => m.MemberNumber)
             .Select(m => new MemberItem(m.Id, m.MemberNumber, m.FirstName + " " + m.LastName))

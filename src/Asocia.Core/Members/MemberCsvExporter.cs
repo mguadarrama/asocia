@@ -24,7 +24,7 @@ public static class MemberCsvExporter
         {
             body.AppendLine(string.Join(";", new[]
             {
-                member.MemberNumber.ToString(CultureInfo.InvariantCulture),
+                member.MemberNumber?.ToString(CultureInfo.InvariantCulture) ?? "",
                 Escape(member.FirstName),
                 Escape(member.LastName),
                 Escape(member.Email ?? ""),

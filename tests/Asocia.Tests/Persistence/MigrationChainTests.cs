@@ -44,6 +44,7 @@ public sealed class MigrationChainTests : IDisposable
             .UseSqlite($"Data Source={Path.Combine(_data.Path, "app.db")}")
             .Options;
 
+        int originalNumber;
         using (var db = new AsociaDbContext(options))
         {
             await db.GetService<IMigrator>().MigrateAsync("Initial");
@@ -53,10 +54,13 @@ public sealed class MigrationChainTests : IDisposable
             // el socio se inserta con SQL crudo (columnas de Initial) en
             // lugar de db.Members.Add, que intentaria escribirlas.
             var member = TestData.Member();
+            originalNumber = member.MemberNumber!.Value;
             await db.Database.ExecuteSqlInterpolatedAsync(
                 $"INSERT INTO Members (MemberNumber, FirstName, LastName, Email, Phone, NationalId, BirthDate, Address, PreferredCulture, JoinedOn, LeftOn, LeaveReason, Notes, SecurityStamp, CreatedAtUtc, UpdatedAtUtc) VALUES ({member.MemberNumber}, {member.FirstName}, {member.LastName}, {member.Email}, {member.Phone}, {member.NationalId}, {member.BirthDate}, {member.Address}, {member.PreferredCulture}, {member.JoinedOn}, {member.LeftOn}, {(object?)member.LeaveReason!.ToString()}, {member.Notes}, {member.SecurityStamp}, {member.CreatedAtUtc}, {member.UpdatedAtUtc})");
             var memberId = await db.Database
-                .SqlQueryRaw<int>("SELECT Id AS Value FROM Members WHERE MemberNumber = {0}", member.MemberNumber)
+                .SqlQueryRaw<int>(
+                    "SELECT Id AS Value FROM Members WHERE MemberNumber = {0}",
+                    member.MemberNumber!.Value)
                 .SingleAsync();
 
             // Initial no tiene las columnas de la cuota mensual (DueDay y
@@ -92,6 +96,10 @@ public sealed class MigrationChainTests : IDisposable
 
             var member = await db.Members.SingleAsync();
             Assert.Equal("Marta Puig Soler", member.FullName);
+            // Los socios que ya existían conservan su número y no se
+            // convierten en cuentas técnicas al migrar.
+            Assert.Equal(originalNumber, member.MemberNumber);
+            Assert.False(member.IsSystemAccount);
             Assert.Null(member.Alias);
             Assert.Null(member.CoHolderName);
             Assert.Null(member.InvitedAtUtc);

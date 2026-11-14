@@ -1,6 +1,7 @@
 using System.Globalization;
 using Asocia.Core.Fees;
 using Asocia.Core.Ledger;
+using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Infrastructure.Web;
@@ -359,8 +360,10 @@ public sealed class IndexModel(
             return [];
         }
 
+        // El cobro en efectivo es de socios: las cuentas técnicas no salen.
         var members = await db.Members
             .AsNoTracking()
+            .OnlyRealMembers()
             .Where(m => m.LeftOn == null)
             .OrderBy(m => m.MemberNumber)
             .ToListAsync(ct);
@@ -383,7 +386,7 @@ public sealed class IndexModel(
         string firstName,
         string lastName,
         string? alias,
-        int number,
+        int? number,
         DateOnly today,
         CancellationToken ct)
     {
@@ -477,7 +480,7 @@ public sealed class IndexModel(
         int MemberId,
         string Name,
         string? Alias,
-        int Number,
+        int? Number,
         bool HasMonthlyFee,
         List<FeeMonth> Months);
 
@@ -491,5 +494,5 @@ public sealed class IndexModel(
     public sealed record FeeMemberPicker(int? CashAccountId, List<FeeMember> Members, string Today);
 
     private sealed record MemberSearchRow(
-        int Id, string FirstName, string LastName, string? Alias, int MemberNumber);
+        int Id, string FirstName, string LastName, string? Alias, int? MemberNumber);
 }

@@ -529,4 +529,34 @@
   <data name="Invite_Privacy" xml:space="preserve">
     <value>Cómo tratamos tus datos: {0}</value>
   </data>
+  <data name="SystemAccount_Label" xml:space="preserve">
+    <value>Cuenta técnica</value>
+  </data>
+  <data name="SystemAccount_NotMember" xml:space="preserve">
+    <value>No es socio: solo administra la aplicación</value>
+  </data>
+  <data name="Action_ConvertToSystemAccount" xml:space="preserve">
+    <value>Convertir en cuenta técnica</value>
+  </data>
+  <data name="Convert_Warning" xml:space="preserve">
+    <value>Se quitarán el número de socio, la cuota y las fechas de socio. La cuenta seguirá pudiendo entrar como administradora.</value>
+  </data>
+  <data name="Convert_Confirm" xml:space="preserve">
+    <value>¿Convertir a {0} en cuenta técnica?</value>
+  </data>
+  <data name="Convert_Error_NotAdmin" xml:space="preserve">
+    <value>Solo un socio con rol Admin puede convertirse en cuenta técnica.</value>
+  </data>
+  <data name="Convert_Error_HasData" xml:space="preserve">
+    <value>El socio tiene cuotas, pagos o apuntes: no se puede convertir en cuenta técnica.</value>
+  </data>
+  <data name="Convert_Error_Unexpected" xml:space="preserve">
+    <value>No se ha podido convertir el socio en cuenta técnica.</value>
+  </data>
+  <data name="Val_EmailSystemAccount" xml:space="preserve">
+    <value>Este email es de una cuenta técnica, que no es un socio.</value>
+  </data>
+  <data name="Anonymize_Error_NotAMember" xml:space="preserve">
+    <value>Las cuentas técnicas no son socios y no se anonimizan.</value>
+  </data>
 </root>
