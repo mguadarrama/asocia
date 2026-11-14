@@ -97,7 +97,9 @@ public sealed class IndexModel(
             .AsNoTracking()
             .Where(c => c.CancelledAtUtc == null
                 && c.DueDate <= today
-                && c.Amount > (c.Payments.Sum(p => (decimal?)p.Amount) ?? 0m))
+                && c.Amount > (c.Payments.Sum(p => (decimal?)p.Amount) ?? 0m)
+                // Las cuentas técnicas no son socios: no cuentan como deudores.
+                && !c.Member!.IsSystemAccount)
             .Select(c => c.MemberId)
             .Distinct()
             .CountAsync(ct);

@@ -1,5 +1,6 @@
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
+using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Navigation;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,7 @@ public static class PrivacyCandidates
         var cutoff = Cutoff(today, years);
         return db.Members
             .AsNoTracking()
+            .OnlyRealMembers()
             .Where(m => m.AnonymizedAtUtc == null
                 && m.LeftOn != null
                 && m.LeftOn < cutoff);

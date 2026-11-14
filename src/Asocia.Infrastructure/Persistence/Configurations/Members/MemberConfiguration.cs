@@ -21,7 +21,12 @@ public sealed class MemberConfiguration : IEntityTypeConfiguration<Member>
         builder.Property(e => e.Notes).HasMaxLength(2000);
         builder.Property(e => e.SecurityStamp).HasMaxLength(36).IsRequired();
 
-        builder.HasIndex(e => e.MemberNumber).IsUnique();
+        // El número solo es único entre los socios reales: las cuentas
+        // técnicas no tienen número y SQLite admite varios NULL en un
+        // índice único, pero el filtro deja la intención explícita.
+        builder.HasIndex(e => e.MemberNumber)
+            .IsUnique()
+            .HasFilter("\"MemberNumber\" IS NOT NULL");
         builder.HasIndex(e => e.Email).IsUnique();
 
         builder.HasMany(e => e.Roles)

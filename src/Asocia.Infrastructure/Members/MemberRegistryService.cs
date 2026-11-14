@@ -33,7 +33,8 @@ public sealed class MemberRegistryService(
             violations.Add(new(nameof(Member.Email), MemberRuleCode.EmailTaken));
         }
 
-        if (await db.Members.AnyAsync(m => m.MemberNumber == member.MemberNumber, ct))
+        if (member.MemberNumber is { } newNumber
+            && await db.Members.AnyAsync(m => m.MemberNumber == newNumber, ct))
         {
             violations.Add(new(nameof(Member.MemberNumber), MemberRuleCode.NumberTaken));
         }
@@ -88,7 +89,9 @@ public sealed class MemberRegistryService(
             violations.Add(new(nameof(Member.Email), MemberRuleCode.EmailTaken));
         }
 
-        if (await db.Members.AnyAsync(m => m.Id != memberId && m.MemberNumber == values.MemberNumber, ct))
+        if (values.MemberNumber is { } updatedNumber
+            && await db.Members.AnyAsync(
+                m => m.Id != memberId && m.MemberNumber == updatedNumber, ct))
         {
             violations.Add(new(nameof(Member.MemberNumber), MemberRuleCode.NumberTaken));
         }
@@ -312,6 +315,14 @@ public sealed class MemberRegistryService(
             .Where(m => m.Email != null)
             .Select(m => m.Email!)
             .ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+        // Una cuenta técnica no es un socio: su email no se puede importar
+        // como fila nueva del registro, pero el error es distinto de «ya
+        // existe en el registro» para que se entienda qué pasa.
+        var systemAccountEmails = (await db.Members
+            .OnlySystemAccounts()
+            .Where(m => m.Email != null)
+            .Select(m => m.Email!)
+            .ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
 
         var seenNumbers = new HashSet<int>();
         var seenEmails = new HashSet<string>(StringComparer.Ordinal);
@@ -342,6 +353,11 @@ public sealed class MemberRegistryService(
                     if (!seenEmails.Add(row.Email))
                     {
                         rowViolations.Add(new(nameof(Member.Email), MemberRuleCode.DuplicateInFile));
+                    }
+                    else if (systemAccountEmails.Contains(row.Email))
+                    {
+                        rowViolations.Add(new(
+                            nameof(Member.Email), MemberRuleCode.EmailBelongsToSystemAccount));
                     }
                     else if (existingEmails.Contains(row.Email))
                     {
@@ -380,9 +396,16 @@ public sealed class MemberRegistryService(
             .Where(m => m.Email != null)
             .Select(m => m.Email!)
             .ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+        var systemAccountEmails = (await db.Members
+            .OnlySystemAccounts()
+            .Where(m => m.Email != null)
+            .Select(m => m.Email!)
+            .ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
 
         if (preview.ValidRows.Any(r => existingNumbers.Contains(r.MemberNumber))
-            || preview.ValidRows.Any(r => r.Email is not null && existingEmails.Contains(r.Email)))
+            || preview.ValidRows.Any(r => r.Email is not null && existingEmails.Contains(r.Email))
+            || preview.ValidRows.Any(r =>
+                r.Email is not null && systemAccountEmails.Contains(r.Email)))
         {
             throw new MemberValidationException([new(string.Empty, MemberRuleCode.AlreadyExists)]);
         }

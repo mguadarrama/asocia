@@ -1,4 +1,5 @@
 using Asocia.Core.Fees;
+using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,7 +36,9 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
                 ?? throw new KeyNotFoundException($"No existe el tipo de cuota {feeTypeId}.");
 
             // Activo en periodStart: alta anterior o igual y baja posterior (o sin baja).
+            // Las cuentas técnicas no son socios: no entran en las cuotas.
             var activeMemberIds = await db.Members
+                .OnlyRealMembers()
                 .Where(m => m.JoinedOn <= periodStart && (m.LeftOn == null || m.LeftOn > periodStart))
                 .Select(m => m.Id)
                 .ToListAsync(token);
@@ -88,8 +91,14 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
             }
 
             var cleanConcept = CleanConcept(concept);
-            _ = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, token)
+            var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, token)
                 ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
+            if (member.IsSystemAccount)
+            {
+                throw new InvalidOperationException(
+                    $"La cuenta técnica {memberId} no puede tener cuotas.");
+            }
+
             var feeType = await db.FeeTypes.FirstOrDefaultAsync(t => t.Id == feeTypeId, token)
                 ?? throw new KeyNotFoundException($"No existe el tipo de cuota {feeTypeId}.");
 

@@ -3,6 +3,7 @@ using Asocia.Core.Auth;
 using Asocia.Core.Email;
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
+using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Resources.Members;
 using Microsoft.EntityFrameworkCore;
@@ -37,7 +38,10 @@ public sealed class MemberInvitationService(
 
     public async Task<int> InviteNeverLoggedInAsync(CancellationToken ct = default)
     {
+        // El filtro «No han entrado nunca» es de socios, no de cuentas
+        // técnicas: se invita exactamente a lo que enseña la lista.
         var members = await db.Members
+            .OnlyRealMembers()
             .Where(m => m.LeftOn == null && m.LastLoginAtUtc == null && m.Email != null)
             .OrderBy(m => m.MemberNumber)
             .ToListAsync(ct);

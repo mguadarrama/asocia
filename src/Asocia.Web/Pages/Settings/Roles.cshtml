@@ -8,6 +8,10 @@
 {
     <p class="success" role="status">@Model.L["Roles_Saved"]</p>
 }
+@if (Model.SystemAccountMessage is not null)
+{
+    <p class="success" role="status">@Model.SystemAccountMessage</p>
+}
 <form method="get" role="search">
     <label for="q">@Model.L["Roles_Search_Label"]</label>
     <input type="search" id="q" name="q" value="@Model.Q" placeholder="@Model.L["Roles_Search_Placeholder"]" />
@@ -32,3 +36,79 @@
         <button type="submit">@Model.L["Roles_Save"]</button>
     </form>
 }
+
+<section class="system-accounts">
+    <h2>@Model.L["SystemAccounts_Title"]</h2>
+    <p class="muted">@Model.L["SystemAccounts_Help"]</p>
+
+    @if (Model.SystemAccounts.Count == 0)
+    {
+        <p>@Model.L["SystemAccounts_Empty"]</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>@Model.L["SystemAccounts_Name"]</th>
+                        <th>@Model.L["SystemAccounts_Email"]</th>
+                        <th>@Model.L["SystemAccounts_LastAccess"]</th>
+                        <th>@Model.L["Roles_Column_Actions"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.SystemAccounts)
+                    {
+                        <tr>
+                            <td>
+                                @row.FullName
+                                @if (!row.IsActive)
+                                {
+                                    <span class="pill">@Model.L["SystemAccounts_Inactive"]</span>
+                                }
+                                @if (row.IsSelf)
+                                {
+                                    <span class="pill info">@Model.L["SystemAccounts_Self"]</span>
+                                }
+                            </td>
+                            <td>@row.Email</td>
+                            <td>@Model.AccessText(row.LastLoginAtUtc)</td>
+                            <td class="row-actions">
+                                @if (row.IsActive)
+                                {
+                                    <form method="post" asp-page-handler="DeactivateSystemAccount" asp-route-id="@row.MemberId">
+                                        <button type="submit" class="secondary">@Model.L["SystemAccounts_Deactivate"]</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form method="post" asp-page-handler="ActivateSystemAccount" asp-route-id="@row.MemberId">
+                                        <button type="submit" class="secondary">@Model.L["SystemAccounts_Activate"]</button>
+                                    </form>
+                                }
+                                <form method="post" asp-page-handler="DeleteSystemAccount" asp-route-id="@row.MemberId"
+                                      onsubmit="return confirm('@string.Format(Model.L["SystemAccounts_Delete_Confirm"], row.Email)');">
+                                    <button type="submit" class="danger">@Model.L["SystemAccounts_Delete"]</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <h3>@Model.L["SystemAccounts_New"]</h3>
+    <form method="post" asp-page-handler="CreateSystemAccount">
+        <label asp-for="NewAccount.FirstName">@Model.L["SystemAccounts_Name"]</label>
+        <input asp-for="NewAccount.FirstName" autocomplete="off" />
+        <span asp-validation-for="NewAccount.FirstName"></span>
+
+        <label asp-for="NewAccount.Email">@Model.L["SystemAccounts_Email"]</label>
+        <input asp-for="NewAccount.Email" type="email" autocomplete="off" />
+        <span asp-validation-for="NewAccount.Email"></span>
+
+        <button type="submit">@Model.L["SystemAccounts_Create"]</button>
+    </form>
+</section>

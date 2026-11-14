@@ -4,6 +4,7 @@ using Asocia.Core.Banking.Matching;
 using Asocia.Core.Banking.Reconciliation;
 using Asocia.Core.Fees;
 using Asocia.Infrastructure.Banking.Reconciliation;
+using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Infrastructure.Web;
@@ -528,6 +529,7 @@ public sealed class ReconcileModel(
     {
         var feeRows = await db.Members
             .AsNoTracking()
+            .OnlyRealMembers()
             .Where(m => m.RecurringFeeTypeId != null && m.RecurringFeeType != null
                 && m.RecurringFeeType.IsActive && m.RecurringFeeType.Period == FeePeriod.Monthly)
             .Select(m => new
@@ -791,6 +793,7 @@ public sealed class ReconcileModel(
     private async Task<Dictionary<int, string?>> LoadMemberAliasesAsync(CancellationToken ct) =>
         await db.Members
             .AsNoTracking()
+            .OnlyRealMembers()
             .Where(m => m.LeftOn == null)
             .ToDictionaryAsync(m => m.Id, m => m.Alias, ct);
 

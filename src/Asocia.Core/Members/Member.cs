@@ -4,7 +4,14 @@ public sealed class Member
 {
     public int Id { get; set; }
 
-    public int MemberNumber { get; set; }
+    // Los socios siempre tienen número; una cuenta técnica (IsSystemAccount)
+    // no es socio y no ocupa número.
+    public int? MemberNumber { get; set; }
+
+    // Cuenta técnica: puede entrar con el enlace mágico y administrar la
+    // aplicación, pero no es socia (no tiene número, cuota ni cuenta en las
+    // asambleas). Solo puede tener el rol Admin.
+    public bool IsSystemAccount { get; set; }
 
     public string FirstName { get; set; } = "";
 

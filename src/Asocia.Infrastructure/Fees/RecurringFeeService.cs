@@ -1,4 +1,5 @@
 using Asocia.Core.Fees;
+using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +17,9 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
 {
     public async Task<int> EnsureChargesAsync(DateOnly today, CancellationToken ct = default)
     {
+        // Una cuenta técnica no es socio y nunca tiene cuota mensual.
         var members = await db.Members
+            .OnlyRealMembers()
             .Where(m => m.RecurringFeeTypeId != null)
             .Include(m => m.RecurringFeeType)
             .ToListAsync(ct);
@@ -216,6 +219,15 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
             .Include(m => m.RecurringFeeType)
             .FirstOrDefaultAsync(m => m.Id == memberId, ct)
             ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
+
+        // Una cuenta técnica no puede tener cuotas: si alguien lo intenta
+        // (un cargo manual o una confirmación con un id manipulado), es un
+        // error y no un socio sin cuota.
+        if (member.IsSystemAccount)
+        {
+            throw new InvalidOperationException(
+                $"La cuenta técnica {memberId} no puede tener cuotas.");
+        }
 
         var feeType = member.RecurringFeeType
             ?? throw new InvalidOperationException($"El socio {memberId} no tiene cuota mensual asignada.");

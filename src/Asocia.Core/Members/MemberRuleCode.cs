@@ -10,6 +10,7 @@ public enum MemberRuleCode
     InvalidEmail,
     EmailRequired,
     EmailTaken,
+    EmailBelongsToSystemAccount,
     NumberTaken,
     NumberOutOfRange,
     InvalidNumber,

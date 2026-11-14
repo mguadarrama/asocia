@@ -1,4 +1,5 @@
 using Asocia.Core.Fees;
+using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Infrastructure.Web;
@@ -89,6 +90,7 @@ public sealed class GenerateModel(
 
         var start = SelectedRange.Start;
         var activeCount = await db.Members
+            .OnlyRealMembers()
             .CountAsync(m => m.JoinedOn <= start && (m.LeftOn == null || m.LeftOn > start), ct);
         var existingCount = await db.FeeCharges
             .CountAsync(c => c.FeeTypeId == SelectedType.Id && c.PeriodStart == start, ct);

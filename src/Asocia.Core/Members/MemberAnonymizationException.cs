@@ -8,6 +8,7 @@ public enum MemberAnonymizationError
     AlreadyAnonymized,
     AdminNotFound,
     AdminNotActive,
+    NotAMember,
 }
 
 public sealed class MemberAnonymizationException(MemberAnonymizationError error)
