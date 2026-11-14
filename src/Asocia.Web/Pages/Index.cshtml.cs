@@ -105,8 +105,10 @@ public sealed class IndexModel(
         await LoadLatestAsync(ct);
     }
 
-    // Saldo de cada cuenta: el Balance del ultimo movimiento importado. Una
-    // sola consulta para todas las cuentas, sin una por cuenta ni por fila.
+    // Saldo de cada cuenta: el movimiento que cierra su ultimo dia importado,
+    // segun la cadena de saldos (el extracto viene del mas reciente al mas
+    // antiguo, asi que el Id no dice cual va ultimo dentro del dia). Una sola
+    // consulta para todas las cuentas, sin una por cuenta ni por fila.
     private async Task LoadBankAsync(CancellationToken ct)
     {
         var lastDates = db.BankTransactions
@@ -118,33 +120,32 @@ public sealed class IndexModel(
                 BookingDate = g.Max(t => t.BookingDate),
             });
 
-        var candidates = await (
+        var lastDayTransactions = await (
             from transaction in db.BankTransactions.AsNoTracking()
             join last in lastDates
                 on new { transaction.BankAccountId, transaction.BookingDate }
                 equals new { last.BankAccountId, last.BookingDate }
-            select new
-            {
-                transaction.BankAccountId,
-                transaction.Id,
-                transaction.BookingDate,
-                transaction.Balance,
-            })
+            select transaction)
             .ToListAsync(ct);
 
-        var latestPerAccount = candidates
-            .GroupBy(c => c.BankAccountId)
-            .Select(g => g.OrderByDescending(c => c.BookingDate).ThenByDescending(c => c.Id).First())
+        var closingPerAccount = lastDayTransactions
+            .GroupBy(t => t.BankAccountId)
+            .Select(accountDay =>
+            {
+                var ordered = BalanceChain.Order(accountDay, out _, out _);
+                var closing = ordered[^1];
+                return new { closing.BookingDate, closing.Balance };
+            })
             .ToList();
 
-        var total = latestPerAccount
+        var total = closingPerAccount
             .Where(c => c.Balance.HasValue)
             .Sum(c => c.Balance!.Value);
 
         BankBalance = ChargePresentation.Money(total);
-        LastBankMovementDate = latestPerAccount.Count == 0
+        LastBankMovementDate = closingPerAccount.Count == 0
             ? null
-            : DateText.Format(latestPerAccount.Max(c => c.BookingDate));
+            : DateText.Format(closingPerAccount.Max(c => c.BookingDate));
     }
 
     private async Task LoadLatestAsync(CancellationToken ct)

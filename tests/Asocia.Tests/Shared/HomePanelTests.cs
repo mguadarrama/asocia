@@ -62,6 +62,49 @@ public sealed class HomePanelTests : IDisposable
     }
 
     [Fact]
+    public async Task BankBalance_UsesTheChainClosing_WhenSameDayIdsAreReversed()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient();
+        var treasurerId = await SeedTreasurerAsync(factory.Services);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        var account = TestData.BankAccount();
+        db.BankAccounts.Add(account);
+        await db.SaveChangesAsync();
+
+        var import = new BankStatementImport
+        {
+            BankAccountId = account.Id,
+            OriginalFileName = "moviments.xls",
+            FileSha256 = Guid.NewGuid().ToString("N"),
+            ImportedAtUtc = Buk(2027, 3, 30),
+        };
+        db.BankStatementImports.Add(import);
+        await db.SaveChangesAsync();
+
+        // El extracto llega del mas reciente al mas antiguo, asi que los Id van
+        // al reves del dia real: +10 (1.010) cierra con -5 (1.005) y este con
+        // +20 (1.025). El saldo tiene que salir de la cadena, no del Id mayor.
+        db.BankTransactions.AddRange(
+            Transaction(account.Id, import.Id, new DateOnly(2027, 3, 30), 20m, 1025m,
+                "TERCER MOVIMENT", BankTransactionStatus.Unreviewed),
+            Transaction(account.Id, import.Id, new DateOnly(2027, 3, 30), -5m, 1005m,
+                "SEGON MOVIMENT", BankTransactionStatus.Unreviewed),
+            Transaction(account.Id, import.Id, new DateOnly(2027, 3, 30), 10m, 1010m,
+                "PRIMER MOVIMENT", BankTransactionStatus.Unreviewed));
+        await db.SaveChangesAsync();
+
+        var html = await MembersTestHelper.GetStringAsync(client, treasurerId, "/");
+        var tiles = Element(html, "section", "tiles");
+
+        Assert.Contains(Money(1025m), tiles, StringComparison.Ordinal);
+        Assert.DoesNotContain(Money(1010m), tiles, StringComparison.Ordinal);
+        Assert.Contains("Último extracto: 30/03/2027", tiles, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task LatestMovements_ShowFiveAtMost_WithTheAssignedPill()
     {
         using var factory = new AsociaWebFactory(_data.Path);
