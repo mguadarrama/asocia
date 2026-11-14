@@ -46,8 +46,6 @@ public sealed class MemberAnonymizationTests : IDisposable
         member.MemberNumber = 901;
         member.Phone = "600999888";
         member.NationalId = "00000000T";
-        member.BirthDate = new DateOnly(1980, 5, 2);
-        member.Address = "Carrer Inventat 9, 08001 Barcelona";
         member.Alias = "Parella Inventada";
         member.CoHolderName = "Cotitular Inventat";
         member.Notes = "Nota personal inventada";
@@ -181,8 +179,6 @@ public sealed class MemberAnonymizationTests : IDisposable
             Assert.Null(member.Alias);
             Assert.Null(member.Phone);
             Assert.Null(member.NationalId);
-            Assert.Null(member.BirthDate);
-            Assert.Null(member.Address);
             Assert.Null(member.Notes);
             Assert.Null(member.CoHolderName);
             Assert.Null(member.InvitedAtUtc);

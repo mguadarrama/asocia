@@ -11,8 +11,17 @@ public static class MemberCsvParser
     public static readonly string[] ExpectedHeaders =
     [
         "MemberNumber", "FirstName", "LastName", "Email", "Phone",
-        "NationalId", "BirthDate", "Address", "JoinedOn",
+        "NationalId", "JoinedOn",
     ];
+
+    // Columnas opcionales que la exportación añade al final y que la
+    // importación usa si están: Alias, CoHolderName y Notes. Cualquier otra
+    // columna se ignora (por ejemplo, las de ficheros antiguos).
+    public static readonly string[] OptionalHeaders = ["Alias", "CoHolderName", "Notes"];
+
+    public static bool IsKnownHeader(string header) =>
+        ExpectedHeaders.Contains(header, StringComparer.OrdinalIgnoreCase)
+        || OptionalHeaders.Contains(header, StringComparer.OrdinalIgnoreCase);
 
     private static readonly Lock ProviderLock = new();
     private static bool _providersRegistered;

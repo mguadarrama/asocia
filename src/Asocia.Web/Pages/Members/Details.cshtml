@@ -59,16 +59,6 @@ else
             <dd>@Model.Member.Phone</dd>
             <dt>@L["Field_NationalId"]</dt>
             <dd>@Model.Member.NationalId</dd>
-            <dt>@L["Field_BirthDate"]</dt>
-            <dd>
-                @(Model.Member.BirthDate is { } birthDate ? DateText.Format(birthDate) : "")
-                @if (Model.IsMinor)
-                {
-                    <span>(@L["Minor_Yes"])</span>
-                }
-            </dd>
-            <dt>@L["Field_Address"]</dt>
-            <dd>@Model.Member.Address</dd>
             <dt>@L["Field_Alias"]</dt>
             <dd>@Model.Member.Alias</dd>
             <dt>@L["Field_CoHolder"]</dt>

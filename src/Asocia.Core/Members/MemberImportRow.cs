@@ -9,8 +9,6 @@ public sealed record MemberImportRow(
     string? Email,
     string? Phone,
     string? NationalId,
-    DateOnly? BirthDate,
-    string? Address,
     DateOnly JoinedOn,
     string? CoHolderName = null,
     string? Alias = null,

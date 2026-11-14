@@ -28,9 +28,9 @@ public sealed class MemberCsvAliasNotesTests : IDisposable
         var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
 
         const string content =
-            "MemberNumber;FirstName;LastName;Email;Phone;NationalId;BirthDate;Address;JoinedOn;Alias;Notes\n"
-            + "311;Marta;Puig Soler;socia311@example.org;;;;;10/01/2027;La Marta;Viu a la casa del costat\n"
-            + "312;Jordi;Vila Roca;soci312@example.org;;;;;10/01/2027;;\n";
+            "MemberNumber;FirstName;LastName;Email;Phone;NationalId;JoinedOn;Alias;Notes\n"
+            + "311;Marta;Puig Soler;socia311@example.org;;;10/01/2027;La Marta;Viu a la casa del costat\n"
+            + "312;Jordi;Vila Roca;soci312@example.org;;;10/01/2027;;\n";
 
         var preview = await registry.PreviewImportAsync(content);
         Assert.Equal(2, preview.ValidRows.Count);
@@ -57,8 +57,8 @@ public sealed class MemberCsvAliasNotesTests : IDisposable
         var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
 
         const string content =
-            "MemberNumber;FirstName;LastName;Email;Phone;NationalId;BirthDate;Address;JoinedOn\n"
-            + "313;Anna;Roig Gil;socia313@example.org;;;;;10/01/2027\n";
+            "MemberNumber;FirstName;LastName;Email;Phone;NationalId;JoinedOn\n"
+            + "313;Anna;Roig Gil;socia313@example.org;;;10/01/2027\n";
 
         var preview = await registry.PreviewImportAsync(content);
         Assert.Single(preview.ValidRows);
@@ -79,8 +79,8 @@ public sealed class MemberCsvAliasNotesTests : IDisposable
         var registry = scope.ServiceProvider.GetRequiredService<IMemberRegistryService>();
 
         var content =
-            "MemberNumber;FirstName;LastName;Email;Phone;NationalId;BirthDate;Address;JoinedOn;Alias\n"
-            + $"314;Jordi;Vila Roca;soci314@example.org;;;;;10/01/2027;{new string('a', 101)}\n";
+            "MemberNumber;FirstName;LastName;Email;Phone;NationalId;JoinedOn;Alias\n"
+            + $"314;Jordi;Vila Roca;soci314@example.org;;;10/01/2027;{new string('a', 101)}\n";
 
         var preview = await registry.PreviewImportAsync(content);
         Assert.Empty(preview.ValidRows);
@@ -149,8 +149,8 @@ public sealed class MemberCsvAliasNotesTests : IDisposable
             lastName: "Junta", roles: AppRole.Secretary);
 
         const string content =
-            "MemberNumber;FirstName;LastName;Email;Phone;NationalId;BirthDate;Address;JoinedOn;Alias\n"
-            + "317;Marta;Puig Soler;socia317@example.org;;;;;10/01/2027;La Marta\n";
+            "MemberNumber;FirstName;LastName;Email;Phone;NationalId;JoinedOn;Alias\n"
+            + "317;Marta;Puig Soler;socia317@example.org;;;10/01/2027;La Marta\n";
         var response = await MembersTestHelper.PostMultipartAsync(
             client, secretaryId, "/Members/Import?handler=Preview", "socios.csv",
             Encoding.UTF8.GetBytes(content));

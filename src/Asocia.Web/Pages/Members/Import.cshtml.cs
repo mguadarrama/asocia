@@ -33,6 +33,9 @@ public sealed class ImportModel(
 
     public List<PreviewErrorRow> ErrorRows { get; private set; } = [];
 
+    // Columnas de CSV antiguos que la vista previa ha ignorado.
+    public List<string> IgnoredColumns { get; private set; } = [];
+
     public bool HasPreview { get; private set; }
 
     public string? ResultMessage { get; private set; }
@@ -87,6 +90,7 @@ public sealed class ImportModel(
         }
 
         HasPreview = true;
+        IgnoredColumns = [.. preview.IgnoredColumns];
         ValidRows = preview.ValidRows
             .Select(v => new PreviewValidRow(v.LineNumber, v.MemberNumber, v.FirstName, v.LastName, v.Email, v.Alias))
             .ToList();

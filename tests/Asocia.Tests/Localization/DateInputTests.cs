@@ -35,20 +35,20 @@ public sealed class DateInputTests : IDisposable
         var secretaryId = await SeedSecretaryAsync(factory);
         var memberId = await MembersTestHelper.SeedMemberAsync(
             factory.Services, email: "socia@example.org", number: 2,
-            joinedOn: new DateOnly(2026, 1, 10), birthDate: new DateOnly(2026, 3, 5));
+            joinedOn: new DateOnly(2026, 1, 10));
 
         var html = await MembersTestHelper.GetStringAsync(client, secretaryId, $"/Members/Edit/{memberId}");
 
-        Assert.Contains("name=\"Input.BirthDate\"", html, StringComparison.Ordinal);
-        Assert.Contains("id=\"Input_BirthDate\"", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Input.JoinedOn\"", html, StringComparison.Ordinal);
+        Assert.Contains("id=\"Input_JoinedOn\"", html, StringComparison.Ordinal);
         Assert.Contains("type=\"text\"", html, StringComparison.Ordinal);
-        Assert.Contains("value=\"05/03/2026\"", html, StringComparison.Ordinal);
+        Assert.Contains("value=\"10/01/2026\"", html, StringComparison.Ordinal);
         Assert.Contains("placeholder=\"dd/mm/aaaa\"", html, StringComparison.Ordinal);
         Assert.Contains("inputmode=\"numeric\"", html, StringComparison.Ordinal);
         Assert.Contains("autocomplete=\"off\"", html, StringComparison.Ordinal);
         Assert.Contains("pattern=\"\\d{1,2}/\\d{1,2}/\\d{4}\"", html, StringComparison.Ordinal);
-        Assert.Contains("aria-describedby=\"Input_BirthDate-hint\"", html, StringComparison.Ordinal);
-        Assert.Contains("id=\"Input_BirthDate-hint\"", html, StringComparison.Ordinal);
+        Assert.Contains("aria-describedby=\"Input_JoinedOn-hint\"", html, StringComparison.Ordinal);
+        Assert.Contains("id=\"Input_JoinedOn-hint\"", html, StringComparison.Ordinal);
         Assert.Contains("data-val=\"true\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("type=\"date\"", html, StringComparison.Ordinal);
     }

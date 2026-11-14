@@ -23,7 +23,6 @@ public static class MemberRules
         CheckRequired(violations, member.LastName, nameof(Member.LastName), 150);
         CheckOptional(violations, member.Phone, nameof(Member.Phone), 30);
         CheckOptional(violations, member.NationalId, nameof(Member.NationalId), 20);
-        CheckOptional(violations, member.Address, nameof(Member.Address), 300);
         CheckOptional(violations, member.Alias, nameof(Member.Alias), 100);
         CheckOptional(violations, member.CoHolderName, nameof(Member.CoHolderName), 200);
         CheckOptional(violations, member.Notes, nameof(Member.Notes), 2000);
@@ -46,11 +45,6 @@ public static class MemberRules
         if (member.JoinedOn > today)
         {
             violations.Add(new(nameof(Member.JoinedOn), MemberRuleCode.JoinedInFuture));
-        }
-
-        if (member.BirthDate.HasValue && member.BirthDate.Value >= today)
-        {
-            violations.Add(new(nameof(Member.BirthDate), MemberRuleCode.BirthNotInPast));
         }
 
         return violations;

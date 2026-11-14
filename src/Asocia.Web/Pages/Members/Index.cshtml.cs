@@ -154,8 +154,6 @@ public sealed class IndexModel(
                 Email = "socia1@example.org",
                 Phone = "600111222",
                 NationalId = "00000001R",
-                BirthDate = new DateOnly(1985, 5, 12),
-                Address = "Carrer Major 1, 08001 Barcelona",
                 JoinedOn = today,
             },
             new Member

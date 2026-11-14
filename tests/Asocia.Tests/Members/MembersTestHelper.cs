@@ -18,7 +18,6 @@ public static partial class MembersTestHelper
         string firstName = "Marta",
         string lastName = "Puig Soler",
         DateOnly? joinedOn = null,
-        DateOnly? birthDate = null,
         DateOnly? leftOn = null,
         LeaveReason? leaveReason = null,
         TimeProvider? time = null,
@@ -32,11 +31,6 @@ public static partial class MembersTestHelper
         if (number.HasValue)
         {
             member.MemberNumber = number.Value;
-        }
-
-        if (birthDate.HasValue)
-        {
-            member.BirthDate = birthDate.Value;
         }
 
         if (leftOn.HasValue)

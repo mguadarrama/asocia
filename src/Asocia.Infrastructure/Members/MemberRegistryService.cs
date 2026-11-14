@@ -109,8 +109,6 @@ public sealed class MemberRegistryService(
         member.Email = values.Email;
         member.Phone = values.Phone;
         member.NationalId = values.NationalId;
-        member.BirthDate = values.BirthDate;
-        member.Address = values.Address;
         member.Alias = values.Alias;
         member.CoHolderName = values.CoHolderName;
         member.JoinedOn = values.JoinedOn;
@@ -309,6 +307,14 @@ public sealed class MemberRegistryService(
             throw new MemberValidationException([new(string.Empty, MemberRuleCode.InvalidHeaders)]);
         }
 
+        // Las columnas que no se conocen se aceptan pero no se guardan; la
+        // vista previa avisa una sola vez (por ejemplo, con los CSV antiguos).
+        var ignoredColumns = records[0].Fields
+            .Select(h => h.Trim())
+            .Where(h => h.Length > 0 && !MemberCsvParser.IsKnownHeader(h))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
         var today = Today();
         var existingNumbers = (await db.Members.Select(m => m.MemberNumber).ToListAsync(ct)).ToHashSet();
         var existingEmails = (await db.Members
@@ -384,7 +390,7 @@ public sealed class MemberRegistryService(
             throw new MemberValidationException([new(string.Empty, MemberRuleCode.EmptyFile)]);
         }
 
-        return new MemberImportPreview(valid, errors);
+        return new MemberImportPreview(valid, errors, ignoredColumns);
     }
 
     public async Task<int> CommitImportAsync(MemberImportPreview preview, CancellationToken ct = default)
@@ -423,8 +429,6 @@ public sealed class MemberRegistryService(
                 Email = row.Email,
                 Phone = row.Phone,
                 NationalId = row.NationalId,
-                BirthDate = row.BirthDate,
-                Address = row.Address,
                 JoinedOn = row.JoinedOn,
                 Alias = row.Alias,
                 CoHolderName = row.CoHolderName,
@@ -501,7 +505,6 @@ public sealed class MemberRegistryService(
         member.Email = member.Email;
         member.Phone = BlankToNull(member.Phone);
         member.NationalId = BlankToNull(member.NationalId);
-        member.Address = BlankToNull(member.Address);
         member.Alias = BlankToNull(member.Alias);
         member.CoHolderName = BlankToNull(member.CoHolderName);
         member.Notes = BlankToNull(member.Notes);
@@ -544,8 +547,6 @@ public sealed class MemberRegistryService(
         var email = MemberCsvParser.NormalizeEmail(Field(record.Fields, columns, "Email"));
         var phone = BlankToNull(Field(record.Fields, columns, "Phone"));
         var nationalId = BlankToNull(Field(record.Fields, columns, "NationalId"));
-        var birthText = Field(record.Fields, columns, "BirthDate");
-        var address = BlankToNull(Field(record.Fields, columns, "Address"));
         var alias = BlankToNull(Field(record.Fields, columns, "Alias"));
         var coHolderName = BlankToNull(Field(record.Fields, columns, "CoHolderName"));
         var notes = BlankToNull(Field(record.Fields, columns, "Notes"));
@@ -575,23 +576,6 @@ public sealed class MemberRegistryService(
             violations.Add(new(nameof(Member.Email), MemberRuleCode.InvalidEmail));
         }
 
-        DateOnly? birthDate = null;
-        if (!string.IsNullOrWhiteSpace(birthText))
-        {
-            if (!MemberCsvParser.TryParseMemberDate(birthText, out var parsed))
-            {
-                violations.Add(new(nameof(Member.BirthDate), MemberRuleCode.InvalidDate));
-            }
-            else if (parsed >= today)
-            {
-                violations.Add(new(nameof(Member.BirthDate), MemberRuleCode.BirthNotInPast));
-            }
-            else
-            {
-                birthDate = parsed;
-            }
-        }
-
         var joinedOn = today;
         if (!string.IsNullOrWhiteSpace(joinedText))
         {
@@ -611,7 +595,6 @@ public sealed class MemberRegistryService(
 
         CheckOptional(violations, phone, nameof(Member.Phone), 30);
         CheckOptional(violations, nationalId, nameof(Member.NationalId), 20);
-        CheckOptional(violations, address, nameof(Member.Address), 300);
         CheckOptional(violations, alias, nameof(Member.Alias), 100);
         CheckOptional(violations, coHolderName, nameof(Member.CoHolderName), 200);
         CheckOptional(violations, notes, nameof(Member.Notes), 2000);
@@ -619,7 +602,7 @@ public sealed class MemberRegistryService(
         return (new MemberImportRow(
             record.LineNumber, number,
             firstName.Trim(), lastName.Trim(), email, phone, nationalId,
-            birthDate, address, joinedOn, coHolderName, alias, notes), violations);
+            joinedOn, coHolderName, alias, notes), violations);
     }
 
     private static void CheckRequired(

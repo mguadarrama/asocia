@@ -205,12 +205,6 @@
   <data name="Field_NationalId" xml:space="preserve">
     <value>DNI/NIE</value>
   </data>
-  <data name="Field_BirthDate" xml:space="preserve">
-    <value>Data de naixement</value>
-  </data>
-  <data name="Field_Address" xml:space="preserve">
-    <value>Adreça</value>
-  </data>
   <data name="Field_Alias" xml:space="preserve">
     <value>Àlies</value>
   </data>
@@ -280,9 +274,6 @@
   <data name="Details_LeftInfo" xml:space="preserve">
     <value>De baixa des del {0} ({1}).</value>
   </data>
-  <data name="Minor_Yes" xml:space="preserve">
-    <value>Menor</value>
-  </data>
   <data name="List_Empty" xml:space="preserve">
     <value>No hi ha socis amb aquest filtre.</value>
   </data>
@@ -299,7 +290,10 @@
     <value>Format del CSV</value>
   </data>
   <data name="Import_FormatBody" xml:space="preserve">
-    <value>Columnes: MemberNumber;FirstName;LastName;Email;Phone;NationalId;BirthDate;Address;JoinedOn. Alias, CoHolderName i Notes són columnes opcionals. Les dates van en dd/MM/aaaa o aaaa-MM-dd, la codificació en UTF-8 o Windows-1252 i el separador pot ser ; o ,. Primer es mostra una vista prèvia amb els errors de cada fila i no s'importa res fins a confirmar.</value>
+    <value>Columnes: MemberNumber;FirstName;LastName;Email;Phone;NationalId;JoinedOn. Alias, CoHolderName i Notes són columnes opcionals. Les dates van en dd/MM/aaaa o aaaa-MM-dd, la codificació en UTF-8 o Windows-1252 i el separador pot ser ; o ,. Els fitxers antics continuen funcionant: les columnes que Asocia ja no guarda s'ignoren i la vista prèvia ho avisa. Primer es mostra una vista prèvia amb els errors de cada fila i no s'importa res fins a confirmar.</value>
+  </data>
+  <data name="Import_IgnoredColumns" xml:space="preserve">
+    <value>Les columnes {0} s'ignoren: Asocia ja no guarda aquestes dades.</value>
   </data>
   <data name="Import_PreviewTitle" xml:space="preserve">
     <value>Vista prèvia</value>
@@ -345,9 +339,6 @@
   </data>
   <data name="Val_JoinedFuture" xml:space="preserve">
     <value>La data d'alta no pot ser posterior a avui.</value>
-  </data>
-  <data name="Val_BirthFuture" xml:space="preserve">
-    <value>La data de naixement ha de ser al passat.</value>
   </data>
   <data name="Val_LeftFuture" xml:space="preserve">
     <value>La data de baixa no pot ser posterior a avui.</value>
@@ -494,7 +485,7 @@
     <value>Anonimitzar dades personals</value>
   </data>
   <data name="Anonymize_Warning" xml:space="preserve">
-    <value>Aquesta acció no es pot desfer. S'esborraran el nom, el correu electrònic, el telèfon, el DNI, la data de naixement, l'adreça, les notes i el cotitular. Les quotes, els pagaments i els moviments del banc es conserven.</value>
+    <value>Aquesta acció no es pot desfer. S'esborraran el nom, el correu electrònic, el telèfon, el DNI, les notes i el cotitular. Les quotes, els pagaments i els moviments del banc es conserven.</value>
   </data>
   <data name="Anonymize_PendingCharges" xml:space="preserve">
     <value>Aquest soci té mesos pendents de pagament. El deute es conservarà associat a «Exsoci núm. {0}».</value>

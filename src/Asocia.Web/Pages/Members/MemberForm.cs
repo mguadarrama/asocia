@@ -20,10 +20,6 @@ public sealed class MemberFormInput
 
     public string? NationalId { get; set; }
 
-    public DateOnly? BirthDate { get; set; }
-
-    public string? Address { get; set; }
-
     public string? Alias { get; set; }
 
     public string? CoHolderName { get; set; }
@@ -53,8 +49,6 @@ public sealed class MemberFormInput
         Email = Email,
         Phone = Phone,
         NationalId = NationalId,
-        BirthDate = BirthDate,
-        Address = Address,
         Alias = Alias,
         CoHolderName = CoHolderName,
         JoinedOn = JoinedOn,
@@ -174,7 +168,6 @@ public static class MemberViolationText
             MemberRuleCode.NumberTaken => text["Val_NumberTaken"],
             MemberRuleCode.NumberOutOfRange => text["Val_NumberRange"],
             MemberRuleCode.JoinedInFuture => text["Val_JoinedFuture"],
-            MemberRuleCode.BirthNotInPast => text["Val_BirthFuture"],
             MemberRuleCode.LeftInFuture => text["Val_LeftFuture"],
             MemberRuleCode.LeftBeforeJoined => text["Val_LeftBeforeJoined"],
             MemberRuleCode.LeaveReasonRequired => text["Val_LeaveReasonRequired"],
@@ -202,7 +195,6 @@ public static class MemberViolationText
             MemberRuleCode.InvalidDate => text["Val_BadDate"],
             MemberRuleCode.DuplicateInFile => text["Val_DuplicateInFile"],
             MemberRuleCode.JoinedInFuture => text["Val_JoinedFuture"],
-            MemberRuleCode.BirthNotInPast => text["Val_BirthFuture"],
             _ => text["Val_SaveConflict"],
         };
         return message;
@@ -215,7 +207,6 @@ public static class MemberViolationText
         nameof(Member.Email) => 254,
         nameof(Member.Phone) => 30,
         nameof(Member.NationalId) => 20,
-        nameof(Member.Address) => 300,
         nameof(Member.Alias) => 100,
         nameof(Member.CoHolderName) => 200,
         nameof(Member.Notes) => 2000,

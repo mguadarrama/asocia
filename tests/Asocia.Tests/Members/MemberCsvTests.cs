@@ -14,8 +14,6 @@ public sealed class MemberCsvTests
             LastName = lastName,
             Email = "socia7@example.org",
             Phone = "600111222",
-            BirthDate = new DateOnly(1985, 5, 12),
-            Address = "Carrer Major 1",
             JoinedOn = new DateOnly(2027, 1, 10),
             SecurityStamp = Guid.NewGuid().ToString("N"),
         };
@@ -30,9 +28,22 @@ public sealed class MemberCsvTests
         Assert.Equal(0xBF, bytes[2]);
 
         var text = Encoding.UTF8.GetString(bytes);
-        Assert.Contains("MemberNumber;FirstName;LastName;Email;Phone;NationalId;BirthDate;Address;JoinedOn", text, StringComparison.Ordinal);
-        Assert.Contains("7;Núria;Ferrer Casals;socia7@example.org;600111222;;12/05/1985;Carrer Major 1;10/01/2027", text, StringComparison.Ordinal);
+        Assert.Contains("MemberNumber;FirstName;LastName;Email;Phone;NationalId;JoinedOn", text, StringComparison.Ordinal);
+        Assert.Contains("7;Núria;Ferrer Casals;socia7@example.org;600111222;;10/01/2027", text, StringComparison.Ordinal);
         Assert.DoesNotContain(",Núria,", text, StringComparison.Ordinal);
+    }
+
+    // Las columnas que ya no se guardan desaparecen de la exportación.
+    [Fact]
+    public void Export_DoesNotIncludeRemovedColumns()
+    {
+        var text = Encoding.UTF8.GetString(MemberCsvExporter.Export([SampleMember()]));
+
+        Assert.DoesNotContain("BirthDate", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Address", text, StringComparison.Ordinal);
+        Assert.Equal(
+            "MemberNumber;FirstName;LastName;Email;Phone;NationalId;JoinedOn;Alias;CoHolderName;Notes",
+            text.Split('\n')[0].TrimEnd('\r').TrimStart('\uFEFF'));
     }
 
     [Fact]
@@ -96,8 +107,8 @@ public sealed class MemberCsvTests
     [Fact]
     public void Parser_HandlesQuotes_Commas_AndMultilineRecords()
     {
-        const string content = "MemberNumber;FirstName;LastName;Email;Phone;NationalId;BirthDate;Address;JoinedOn\n"
-            + "103;\"Núria, Maria\";\"Ferrer \"\"La Vila\"\" Casals\";socia@example.org;;;03/11/1990;\"Carrer Nou\n5, Girona\";20/02/2027";
+        const string content = "MemberNumber;FirstName;LastName;Email;Phone;NationalId;JoinedOn;Notes\n"
+            + "103;\"Núria, Maria\";\"Ferrer \"\"La Vila\"\" Casals\";socia@example.org;;;20/02/2027;\"Carrer Nou\n5, Girona\"";
 
         var records = MemberCsvParser.SplitRecords(content, ';');
 
