@@ -26,4 +26,5 @@ public enum MemberRuleCode
     LastActiveAdmin,
     InvalidHeaders,
     EmptyFile,
+    Anonymized,
 }

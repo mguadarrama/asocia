@@ -45,6 +45,12 @@
         <span asp-validation-for="Input.TimeZoneId"></span>
     </div>
     <div>
+        <label asp-for="Input.AnonymizeAfterYears">@Model.L["Association_AnonymizeAfterYears"]</label>
+        <input asp-for="Input.AnonymizeAfterYears" type="number" min="1" max="100" />
+        <small>@Model.L["Association_AnonymizeAfterYears_Help"]</small>
+        <span asp-validation-for="Input.AnonymizeAfterYears"></span>
+    </div>
+    <div>
         <label asp-for="Logo">@Model.L["Association_Logo"]</label>
         @if (Model.HasLogo)
         {

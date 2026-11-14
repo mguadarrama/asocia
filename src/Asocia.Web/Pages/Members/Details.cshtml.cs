@@ -1,3 +1,4 @@
+using System.Globalization;
 using Asocia.Core.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
@@ -19,6 +20,8 @@ public sealed class DetailsModel(
     LocalTime clock,
     IAuthorizationService authorization,
     IMemberInvitationService invitations,
+    IMemberAnonymizer anonymizer,
+    ICurrentMember current,
     IStringLocalizer<MembersText> text) : PageModel
 {
     public Member? Member { get; private set; }
@@ -26,6 +29,19 @@ public sealed class DetailsModel(
     public List<MemberHistoryEntry> History { get; private set; } = [];
 
     public bool IsMinor { get; private set; }
+
+    public bool IsAnonymized => Member?.AnonymizedAtUtc is not null;
+
+    // Solo un administrador puede anonimizar, y solo a un exsocio que aún
+    // conserve sus datos.
+    public bool CanAnonymize { get; private set; }
+
+    public bool HasPendingCharges { get; private set; }
+
+    public string? AnonymizeError { get; private set; }
+
+    [TempData]
+    public bool Anonymized { get; set; }
 
     public IStringLocalizer<MembersText> Text => text;
 
@@ -73,24 +89,70 @@ public sealed class DetailsModel(
 
     public async Task<IActionResult> OnGetAsync(int id, CancellationToken ct)
     {
-        Member = await db.Members.AsNoTracking()
-            .Include(m => m.RecurringFeeType)
-            .FirstOrDefaultAsync(m => m.Id == id, ct);
-        if (Member is null)
+        if (!await LoadAsync(id, ct))
         {
             return NotFound();
         }
 
-        History = await db.MemberHistoryEntries
-            .AsNoTracking()
-            .Where(h => h.MemberId == id)
-            .OrderByDescending(h => h.OccurredAtUtc)
-            .ThenByDescending(h => h.Id)
-            .ToListAsync(ct);
-
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
-        IsMinor = Member.IsMinorOn(today);
+        CanAnonymize = !IsAnonymized
+            && !Member!.IsActive
+            && (await authorization.AuthorizeAsync(User, Policies.Admin)).Succeeded;
         return Page();
+    }
+
+    // Anonimizar los datos personales del exsocio. Exige Admin, antiforgery
+    // (automático en Razor Pages) y escribir el número de socio.
+    public async Task<IActionResult> OnPostAnonymizeAsync(
+        int id, string? confirmation, CancellationToken ct)
+    {
+        if (!(await authorization.AuthorizeAsync(User, Policies.Admin)).Succeeded)
+        {
+            return Forbid();
+        }
+
+        var adminId = current.MemberId;
+        if (adminId is null)
+        {
+            return Challenge();
+        }
+
+        if (!await LoadAsync(id, ct))
+        {
+            return NotFound();
+        }
+
+        CanAnonymize = true;
+        var expected = Member!.MemberNumber.ToString(CultureInfo.InvariantCulture);
+        if (!string.Equals((confirmation ?? "").Trim(), expected, StringComparison.Ordinal))
+        {
+            AnonymizeError = string.Format(text["Anonymize_NumberMismatch"], expected);
+            CanAnonymize = !IsAnonymized && !Member.IsActive;
+            return Page();
+        }
+
+        try
+        {
+            await anonymizer.AnonymizeAsync(id, adminId.Value, ct);
+        }
+        catch (MemberAnonymizationException ex)
+        {
+            AnonymizeError = ex.Error switch
+            {
+                MemberAnonymizationError.NotLeft => text["Anonymize_Error_NotLeft"],
+                MemberAnonymizationError.AlreadyAnonymized => text["Anonymize_Error_Already"],
+                _ => text["Anonymize_Error_Admin"],
+            };
+            await LoadAsync(id, ct);
+            CanAnonymize = !IsAnonymized && !Member!.IsActive;
+            return Page();
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+
+        Anonymized = true;
+        return RedirectToPage(new { id });
     }
 
     // Enviar (o reenviar) la invitación al socio. Es un POST con
@@ -113,5 +175,33 @@ public sealed class DetailsModel(
         }
 
         return RedirectToPage(new { id });
+    }
+
+    private async Task<bool> LoadAsync(int id, CancellationToken ct)
+    {
+        Member = await db.Members.AsNoTracking()
+            .Include(m => m.RecurringFeeType)
+            .FirstOrDefaultAsync(m => m.Id == id, ct);
+        if (Member is null)
+        {
+            return false;
+        }
+
+        History = await db.MemberHistoryEntries
+            .AsNoTracking()
+            .Where(h => h.MemberId == id)
+            .OrderByDescending(h => h.OccurredAtUtc)
+            .ThenByDescending(h => h.Id)
+            .ToListAsync(ct);
+
+        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        IsMinor = Member.IsMinorOn(today);
+        HasPendingCharges = !IsAnonymized && !Member.IsActive
+            && await db.FeeCharges.AnyAsync(
+                c => c.MemberId == id
+                    && c.CancelledAtUtc == null
+                    && (c.Payments.Sum(p => (decimal?)p.Amount) ?? 0m) < c.Amount,
+                ct);
+        return true;
     }
 }

@@ -8,4 +8,5 @@ public enum MemberHistoryKind
     Rejoined,
     RolesChanged,
     LeaveUpdated,
+    Anonymized,
 }

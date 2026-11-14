@@ -78,7 +78,13 @@ else
             {
                 <tr>
                     <td>@m.Alias</td>
-                    <td><a asp-page="Details" asp-route-id="@m.Id">@m.FullName</a></td>
+                    <td>
+                        <a asp-page="Details" asp-route-id="@m.Id">@m.FullName</a>
+                        @if (m.AnonymizedAtUtc is not null)
+                        {
+                            <span class="pill">@L["Field_Anonymized"]</span>
+                        }
+                    </td>
                     <td>@m.Email</td>
                     <td>@m.Phone</td>
                     @if (Model.ShowLeaveColumn)

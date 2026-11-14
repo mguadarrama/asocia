@@ -79,6 +79,7 @@ public sealed class MemberRegistryService(
         var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
             ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
 
+        EnsureNotAnonymized(member);
         Normalize(values);
         var violations = MemberRules.ValidateMember(values, Today()).ToList();
         if (values.Email is not null
@@ -154,6 +155,7 @@ public sealed class MemberRegistryService(
         var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
             ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
 
+        EnsureNotAnonymized(member);
         if (!member.IsActive)
         {
             throw new MemberValidationException([new(nameof(Member.LeftOn), MemberRuleCode.AlreadyLeft)]);
@@ -197,6 +199,7 @@ public sealed class MemberRegistryService(
         var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
             ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
 
+        EnsureNotAnonymized(member);
         if (member.IsActive)
         {
             throw new MemberValidationException([new(nameof(Member.LeftOn), MemberRuleCode.AlreadyActive)]);
@@ -240,6 +243,7 @@ public sealed class MemberRegistryService(
         var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
             ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
 
+        EnsureNotAnonymized(member);
         if (member.IsActive)
         {
             throw new MemberValidationException([new(nameof(Member.JoinedOn), MemberRuleCode.AlreadyActive)]);
@@ -448,6 +452,17 @@ public sealed class MemberRegistryService(
         foreach (var chargeId in chargeIds)
         {
             await fees.CancelAsync(chargeId, CancelledAfterLeaveReason, ct);
+        }
+    }
+
+    // Una ficha anonimizada no se puede volver a editar, ni dar de baja,
+    // ni corregir la baja, ni readmitir: no quedan datos personales que
+    // cambiar y readmitirla reutilizaría el email anónimo.
+    private static void EnsureNotAnonymized(Member member)
+    {
+        if (member.AnonymizedAtUtc is not null)
+        {
+            throw new MemberValidationException([new(string.Empty, MemberRuleCode.Anonymized)]);
         }
     }
 

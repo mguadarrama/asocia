@@ -190,4 +190,7 @@
   <data name="Home_AssignedFallback" xml:space="preserve">
     <value>Asignado a socio</value>
   </data>
+  <data name="Footer_Privacy" xml:space="preserve">
+    <value>Privacidad</value>
+  </data>
 </root>
