@@ -75,7 +75,7 @@ else
     else
     {
         <div class="table-scroll">
-        <table>
+        <table class="stack">
             <thead>
                 <tr>
                     <th>@Model.L["Column_BookingDate"]</th>
@@ -90,25 +90,25 @@ else
                 {
                     var transaction = row.Transaction;
                     <tr>
-                        <td>
+                        <td data-label="@Model.L["Column_BookingDate"]">
                             @DateText.Format(transaction.BookingDate)
                             @if (transaction.ValueDate != transaction.BookingDate)
                             {
                                 <div><small class="muted">@string.Format(Model.L["Column_ValueDate_Inline"], DateText.Format(transaction.ValueDate))</small></div>
                             }
                         </td>
-                        <td>
+                        <td data-label="@Model.L["Column_Concept"]">
                             @transaction.Movement
                             @if (!string.IsNullOrWhiteSpace(transaction.Details))
                             {
                                 <div class="muted">@transaction.Details</div>
                             }
                         </td>
-                        <td class="num">
+                        <td class="num" data-label="@Model.L["Column_Amount"]">
                             <span class="@(transaction.Amount < 0 ? "amount-negative" : "amount-positive")">@ChargePresentation.Money(transaction.Amount)</span>
                         </td>
-                        <td class="num">@(transaction.Balance.HasValue ? ChargePresentation.Money(transaction.Balance.Value) : "—")</td>
-                        <td>
+                        <td class="num" data-label="@Model.L["Column_Balance"]">@(transaction.Balance.HasValue ? ChargePresentation.Money(transaction.Balance.Value) : "—")</td>
+                        <td data-label="@Model.L["Column_AssignedTo"]">
                             @if (transaction.Status == BankTransactionStatus.Matched && row.Member is not null)
                             {
                                 <span class="pill ok">

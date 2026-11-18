@@ -57,7 +57,7 @@
 else
 {
     <div class="table-scroll">
-    <table>
+    <table class="stack">
         <thead>
             <tr>
                 <th>@L["Column_Alias"]</th>
@@ -75,21 +75,21 @@ else
             @foreach (var m in Model.Members)
             {
                 <tr>
-                    <td>@m.Alias</td>
-                    <td>
+                    <td data-label="@L["Column_Alias"]">@m.Alias</td>
+                    <td data-label="@L["Column_Name"]">
                         <a asp-page="Details" asp-route-id="@m.Id">@m.FullName</a>
                         @if (m.AnonymizedAtUtc is not null)
                         {
                             <span class="pill">@L["Field_Anonymized"]</span>
                         }
                     </td>
-                    <td>@m.Email</td>
-                    <td>@m.Phone</td>
+                    <td data-label="@L["Column_Email"]">@m.Email</td>
+                    <td data-label="@L["Column_Phone"]">@m.Phone</td>
                     @if (Model.ShowLeaveColumn)
                     {
-                        <td>@(m.LeftOn is { } leftOn ? DateText.Format(leftOn) : "")</td>
+                        <td data-label="@L["Column_LeftOn"]">@(m.LeftOn is { } leftOn ? DateText.Format(leftOn) : "")</td>
                     }
-                    <td class="row-actions">
+                    <td class="row-actions" data-label="@L["Column_Actions"]">
                         <a class="button secondary small" asp-page="Details" asp-route-id="@m.Id">@L["Action_Details"]</a>
                         @if (canManage)
                         {

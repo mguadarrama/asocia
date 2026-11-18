@@ -58,7 +58,7 @@
 else
 {
     <div class="table-scroll">
-    <table>
+    <table class="stack">
         <thead>
             <tr>
                 <th>@Model.L["Charges_Column_Member"]</th>
@@ -75,13 +75,13 @@ else
             @foreach (var row in Model.Rows)
             {
                 <tr>
-                    <td>@(row.Charge.Member?.FullName) (@(row.Charge.Member?.MemberNumber))</td>
-                    <td>@MonthlyFeeLabel.ForCharge(row.Charge.Concept, System.Globalization.CultureInfo.CurrentCulture)</td>
-                    <td class="num">@ChargePresentation.Money(row.Charge.Amount)</td>
-                    <td class="num">@ChargePresentation.Money(row.Paid)</td>
-                    <td class="num">@ChargePresentation.Money(row.Pending)</td>
-                    <td>@DateText.Format(row.Charge.DueDate)</td>
-                    <td>
+                    <td data-label="@Model.L["Charges_Column_Member"]">@(row.Charge.Member?.FullName) (@(row.Charge.Member?.MemberNumber))</td>
+                    <td data-label="@Model.L["Charges_Column_Concept"]">@MonthlyFeeLabel.ForCharge(row.Charge.Concept, System.Globalization.CultureInfo.CurrentCulture)</td>
+                    <td class="num" data-label="@Model.L["Charges_Column_Amount"]">@ChargePresentation.Money(row.Charge.Amount)</td>
+                    <td class="num" data-label="@Model.L["Charges_Column_Paid"]">@ChargePresentation.Money(row.Paid)</td>
+                    <td class="num" data-label="@Model.L["Charges_Column_Pending"]">@ChargePresentation.Money(row.Pending)</td>
+                    <td data-label="@Model.L["Charges_Column_DueDate"]">@DateText.Format(row.Charge.DueDate)</td>
+                    <td data-label="@Model.L["Charges_Column_Status"]">
                         @if (row.Overdue)
                         {
                             <strong class="overdue">@ChargePresentation.StatusLabel(Model.L, row)</strong>
@@ -91,7 +91,7 @@ else
                             @ChargePresentation.StatusLabel(Model.L, row)
                         }
                     </td>
-                    <td class="row-actions">
+                    <td class="row-actions" data-label="@Model.L["Charges_Column_Actions"]">
                         <a class="button secondary small" asp-page="/Fees/Charges/Details" asp-route-id="@row.Charge.Id">@Model.L["Action_Details"]</a>
                     </td>
                 </tr>

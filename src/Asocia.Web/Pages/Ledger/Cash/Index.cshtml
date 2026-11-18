@@ -158,7 +158,7 @@ else
     else
     {
         <div class="table-scroll">
-        <table>
+        <table class="stack">
             <thead>
                 <tr>
                     <th>@Model.L["Cash_Column_Date"]</th>
@@ -174,9 +174,9 @@ else
                 @foreach (var row in Model.Rows)
                 {
                     <tr>
-                        <td>@DateText.Format(row.Entry.Date)</td>
-                        <td>@row.Entry.Description</td>
-                        <td>
+                        <td data-label="@Model.L["Cash_Column_Date"]">@DateText.Format(row.Entry.Date)</td>
+                        <td data-label="@Model.L["Cash_Column_Description"]">@row.Entry.Description</td>
+                        <td data-label="@Model.L["Cash_Column_CategoryOrMember"]">
                             @if (row.MemberName is not null)
                             {
                                 @row.MemberName
@@ -187,12 +187,12 @@ else
                                 @row.Category?.Name
                             }
                         </td>
-                        <td class="num amount-positive">@if (row.Entry.Amount > 0) { @ChargePresentation.Money(row.Entry.Amount) }</td>
-                        <td class="num amount-negative">@if (row.Entry.Amount < 0) { @ChargePresentation.Money(-row.Entry.Amount) }</td>
-                        <td class="num @(row.BalanceAfter < 0 ? "amount-negative" : null)">@ChargePresentation.Money(row.BalanceAfter)</td>
-                        <td class="row-actions">
+                        <td class="num amount-positive" data-label="@Model.L["Cash_Column_In"]">@if (row.Entry.Amount > 0) { @ChargePresentation.Money(row.Entry.Amount) }</td>
+                        <td class="num amount-negative" data-label="@Model.L["Cash_Column_Out"]">@if (row.Entry.Amount < 0) { @ChargePresentation.Money(-row.Entry.Amount) }</td>
+                        <td class="num @(row.BalanceAfter < 0 ? "amount-negative" : null)" data-label="@Model.L["Cash_Column_Balance"]">@ChargePresentation.Money(row.BalanceAfter)</td>
+                        <td class="row-actions" data-label="@Model.L["Cash_Column_Actions"]">
                             <a class="button secondary small" asp-page="/Ledger/Cash/Edit" asp-route-id="@row.Entry.Id">@Model.L["Action_Edit"]</a>
-                            <form method="post" asp-page-handler="Delete" onsubmit="return confirm('@Model.L["Confirm_Delete"]');">
+                            <form method="post" asp-page-handler="Delete" class="danger-action" onsubmit="return confirm('@Model.L["Confirm_Delete"]');">
                                 <input type="hidden" name="entryId" value="@row.Entry.Id" />
                                 <input type="hidden" name="cashAccountId" value="@Model.CashAccountId" />
                                 <input type="hidden" name="month" value="@Model.Month" />
