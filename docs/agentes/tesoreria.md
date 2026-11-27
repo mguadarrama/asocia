@@ -14,12 +14,19 @@ Cuotas (Fees), banco (Banking), contabilidad y caja (Ledger), e informes. Primer
 
 ## Cuotas mensuales
 - `Core/Fees/RecurringFeePlanner.cs` es **puro**: Suggest (mes propuesto), PlanPayments (reparto de un importe: primero el mes elegido y después los pendientes por orden cronológico) y Options (el desplegable). Toda regla nueva de meses va aquí, con tests puros.
+  - Si el mes de referencia todavía no tiene fila, `Suggest` lo trata como una cuota virtual con pendiente `currentAmount`: un pago de un solo mes va ahí y no a un atraso anterior; si el importe da para más de un mes, sigue mandando el pendiente más antiguo (tarea 050).
 - `RecurringFeeCalendar` (dentro de `Core/Fees/IRecurringFeeService.cs`): TargetMonth tiene en cuenta FeeType.EarlyPaymentDays. Un pago hecho pocos días antes de fin de mes cuenta para el mes siguiente.
 - `Infrastructure/Fees/RecurringFeeService.cs`:
-  - **EnsureChargesAsync** crea los meses que faltan, desde el mes de alta hasta el **mes siguiente** al actual.
+  - **EnsureChargesAsync** crea los meses que faltan, desde el mes de alta hasta el **mes siguiente** al actual, sin pasar del mes de baja.
   - Se llama al arrancar y cada 24 h (RecurringFeeHostedService), al abrir Revisar ingresos y «Quién debe qué», al dar de alta o editar un socio, y al «Asignar a los socios activos sin cuota».
-  - Es idempotente gracias al índice único (MemberId, FeeTypeId, PeriodStart). El concepto se guarda como `yyyy-MM`.
-- **Trampa conocida:** si se adelanta una baja, los meses posteriores se **anulan**. Si después se retrasa, no se reactivan, porque «ya existen». Está pendiente.
+  - Es idempotente: cada cuota generada lleva `FeeCharge.IsRecurring = true` y hay un índice único filtrado (MemberId, PeriodStart) para las no anuladas. Un socio solo puede tener **una cuota mensual por mes, sea cual sea el tipo**: cambiar de tipo no duplica enero y los meses ya creados no se tocan; el tipo nuevo se usa a partir del primer mes sin cuota.
+  - **EnsureMonthChargeAsync** (banco, caja y sugerencias) rechaza con `FeeChargeOutsideMembershipException` los meses anteriores al alta o posteriores a la baja; el mes de la baja sí vale. Las páginas traducen el error.
+  - La suspensión de un socio (baja) **anula en la misma transacción** los meses posteriores a la fecha de baja que no tengan pagos. Los que tienen pagos se quedan. `CancelReason = FeeCancelReasons.AfterLeave` distingue esta anulación automática de una hecha a mano.
+  - **Reingreso o corrección de la baja**: los meses que vuelven a estar dentro del periodo de alta y que anuló la baja se rehabilitan solos (EnsureCharges y los dos flujos de socio). Una cuota anulada a mano no vuelve.
+- `FeeCharge.IsRecurring` separa estas cuotas de las periódicas generadas a mano (que pueden compartir mes con la mensual) y de las extraordinarias.
+- FeeChargeStatus puede ser Pending, PartiallyPaid o Paid. Un mes puede tener varios pagos, de banco y de caja.
+- **Importes**: la base de datos guarda céntimos. `MoneyRules.HasMoreThanTwoDecimals` rechaza en los servicios cualquier importe con más de 2 decimales (0,004 € no puede acabar guardado como 0,00 €); las páginas de cuotas ya lo validaban y la caja ahora también.
+- **Fechas de negocio**: «hoy» se calcula con `AssociationSettings.TimeZoneId` (helper `LocalTime` en las páginas), no con la fecha UTC. Afecta a la generación diaria, Revisar ingresos, caja y cuotas. Los instantes de auditoría siguen en UTC.
 - **Rendimiento:** EnsureChargesAsync recorre los socios uno a uno (N consultas). Revisar ingresos hace unas 500 consultas con muchos socios. ReconcilePerformanceTests mide eso: es una colección no paralela, con calentamiento y un límite de 5 s. No rompas esa prueba.
 - FeeChargeStatus puede ser Pending, PartiallyPaid o Paid. Un mes puede tener varios pagos, de banco y de caja.
 

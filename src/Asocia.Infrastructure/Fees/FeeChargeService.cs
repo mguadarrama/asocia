@@ -26,6 +26,11 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
                 throw new ArgumentException("El importe tiene que ser mayor que cero.", nameof(amount));
             }
 
+            if (MoneyRules.HasMoreThanTwoDecimals(amount))
+            {
+                throw new ArgumentException("El importe no puede tener más de 2 decimales.", nameof(amount));
+            }
+
             if (periodEnd < periodStart)
             {
                 throw new ArgumentException("El fin del periodo no puede ser anterior a su inicio.", nameof(periodEnd));
@@ -90,6 +95,11 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
                 throw new ArgumentException("El importe tiene que ser mayor que cero.", nameof(amount));
             }
 
+            if (MoneyRules.HasMoreThanTwoDecimals(amount))
+            {
+                throw new ArgumentException("El importe no puede tener más de 2 decimales.", nameof(amount));
+            }
+
             var cleanConcept = CleanConcept(concept);
             var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, token)
                 ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
@@ -133,6 +143,11 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
             if (amount <= 0)
             {
                 throw new ArgumentException("El importe tiene que ser mayor que cero.", nameof(amount));
+            }
+
+            if (MoneyRules.HasMoreThanTwoDecimals(amount))
+            {
+                throw new ArgumentException("El importe no puede tener más de 2 decimales.", nameof(amount));
             }
 
             var cleanNotes = CleanNotes(notes);

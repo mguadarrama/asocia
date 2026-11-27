@@ -1,6 +1,7 @@
 using Asocia.Core.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
+using Asocia.Web.Localization;
 using Asocia.Web.Resources.Fees;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,6 +17,7 @@ namespace Asocia.Web.Pages.Fees.Charges;
 public sealed class ByMemberModel(
     AsociaDbContext db,
     TimeProvider timeProvider,
+    LocalTime clock,
     IStringLocalizer<FeesText> localizer) : PageModel
 {
     public IStringLocalizer<FeesText> L => localizer;
@@ -36,7 +38,7 @@ public sealed class ByMemberModel(
             return NotFound();
         }
 
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var today = DateOnly.FromDateTime(clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
         var charges = await db.FeeCharges
             .AsNoTracking()
             .Include(c => c.FeeType)

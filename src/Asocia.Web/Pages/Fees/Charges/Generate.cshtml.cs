@@ -3,6 +3,7 @@ using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Infrastructure.Web;
+using Asocia.Web.Localization;
 using Asocia.Web.Resources.Fees;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,6 +20,7 @@ namespace Asocia.Web.Pages.Fees.Charges;
 public sealed class GenerateModel(
     AsociaDbContext db,
     TimeProvider timeProvider,
+    LocalTime clock,
     IFeePeriodCalculator periods,
     IFeeChargeService charges,
     IStringLocalizer<FeesText> localizer) : PageModel
@@ -61,7 +63,7 @@ public sealed class GenerateModel(
 
     public async Task OnGetAsync(CancellationToken ct)
     {
-        CurrentYear = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime).Year;
+        CurrentYear = DateOnly.FromDateTime(clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime)).Year;
         Year ??= CurrentYear;
         FeeTypes = await db.FeeTypes
             .AsNoTracking()

@@ -87,6 +87,37 @@ public sealed class UniqueConstraintTests : IDisposable
         await db.SaveChangesAsync();
     }
 
+    // Una sola cuota mensual recurrente por socio y mes, aunque sea de otro
+    // tipo: el índice filtrado no deja crear la segunda.
+    [Fact]
+    public async Task DuplicateRecurringMonth_WithAnotherFeeType_Fails()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        factory.CreateClient();
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        var member = TestData.Member();
+        var firstType = TestData.FeeType(
+            "Cuota mensual A", FeeKind.Periodic, FeePeriod.Monthly, 150);
+        var secondType = TestData.FeeType(
+            "Cuota mensual B", FeeKind.Periodic, FeePeriod.Monthly, 180);
+        db.Members.Add(member);
+        db.FeeTypes.AddRange(firstType, secondType);
+        await db.SaveChangesAsync();
+
+        var january = new DateOnly(2027, 1, 1);
+        var first = TestData.FeeCharge(member.Id, firstType.Id, amount: 150, periodStart: january);
+        first.IsRecurring = true;
+        db.FeeCharges.Add(first);
+        await db.SaveChangesAsync();
+
+        var second = TestData.FeeCharge(member.Id, secondType.Id, amount: 180, periodStart: january);
+        second.IsRecurring = true;
+        db.FeeCharges.Add(second);
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+    }
+
     [Fact]
     public async Task DuplicateFingerprint_InSameAccount_Fails_ButAllowsAcrossAccounts()
     {

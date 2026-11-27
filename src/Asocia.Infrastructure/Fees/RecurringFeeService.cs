@@ -37,11 +37,22 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
     {
         var first = new DateOnly(periodStart.Year, periodStart.Month, 1);
         var (member, feeType) = await LoadRecurringAsync(memberId, ct);
+        EnsureInsideMembership(member, first);
+
+        // El mes puede existir con otro tipo (antes se cambió el tipo de
+        // cuota): se devuelve el que hay, sin duplicarlo.
         var existing = await db.FeeCharges
             .FirstOrDefaultAsync(
-                c => c.MemberId == memberId && c.FeeTypeId == feeType.Id && c.PeriodStart == first, ct);
+                c => c.MemberId == memberId && c.IsRecurring && c.PeriodStart == first, ct);
         if (existing is not null)
         {
+            if (IsCancelledByLeave(existing))
+            {
+                existing.CancelledAtUtc = null;
+                existing.CancelReason = null;
+                await db.SaveChangesAsync(ct);
+            }
+
             return existing;
         }
 
@@ -56,7 +67,7 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
             DetachAddedCharges();
             return (await db.FeeCharges
                 .FirstOrDefaultAsync(
-                    c => c.MemberId == memberId && c.FeeTypeId == feeType.Id && c.PeriodStart == first, ct))
+                    c => c.MemberId == memberId && c.IsRecurring && c.PeriodStart == first, ct))
                 ?? throw new InvalidOperationException("No se ha podido crear ni encontrar el cargo del mes.");
         }
 
@@ -69,7 +80,7 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
         var (member, feeType) = await LoadRecurringAsync(memberId, ct);
 
         // Solo cuentan cargos no anulados con algo pendiente.
-        var charges = await ActiveMonthlyChargesAsync(memberId, feeType.Id, ct);
+        var charges = await ActiveMonthlyChargesAsync(memberId, ct);
         var planned = RecurringFeePlanner.Suggest(
             bookingDate,
             feeType.EarlyPaymentDays,
@@ -92,7 +103,7 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
         // con Exists=false.
         var (member, feeType) = await LoadRecurringAsync(memberId, ct);
 
-        var charges = await ActiveMonthlyChargesAsync(memberId, feeType.Id, ct);
+        var charges = await ActiveMonthlyChargesAsync(memberId, ct);
         return RecurringFeePlanner.Options(
             charges.Select(c => new MonthlyChargeInput(c.PeriodStart!.Value, c.Charge.Id, c.Charge.Amount, c.Pending)).ToList(),
             member.RecurringFeeAmount ?? feeType.DefaultAmount,
@@ -117,7 +128,7 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
         _ = await LoadRecurringAsync(memberId, ct);
         var charge = await EnsureMonthChargeAsync(memberId, chosen, ct);
 
-        var charges = await ActiveMonthlyChargesAsync(memberId, charge.FeeTypeId, ct);
+        var charges = await ActiveMonthlyChargesAsync(memberId, ct);
         var planned = RecurringFeePlanner.PlanPayments(
             chosen,
             amount,
@@ -156,11 +167,31 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
             return 0;
         }
 
-        var existing = await db.FeeCharges
-            .Where(c => c.MemberId == member.Id && c.FeeTypeId == feeType.Id
+        // Cualquier cuota mensual recurrente del socio cuenta, sea del tipo
+        // que sea: cambiar de tipo no puede duplicar un mes ya existente.
+        // Las anuladas también cuentan (no se recrean), salvo las que anuló
+        // la baja, que se rehabilitan si el mes vuelve a estar dentro del
+        // periodo de alta.
+        var rows = await db.FeeCharges
+            .Where(c => c.MemberId == member.Id && c.IsRecurring
                 && c.PeriodStart != null && c.PeriodStart >= start && c.PeriodStart <= end)
-            .Select(c => c.PeriodStart!.Value)
             .ToListAsync(ct);
+
+        var activeMonths = rows
+            .Where(c => c.CancelledAtUtc is null)
+            .Select(c => c.PeriodStart!.Value)
+            .ToHashSet();
+        foreach (var row in rows.Where(IsCancelledByLeave))
+        {
+            if (activeMonths.Add(row.PeriodStart!.Value))
+            {
+                row.CancelledAtUtc = null;
+                row.CancelReason = null;
+                await db.SaveChangesAsync(ct);
+            }
+        }
+
+        var existing = rows.Select(c => c.PeriodStart!.Value).ToHashSet();
         var missing = new List<DateOnly>();
         for (var month = start; month <= end; month = month.AddMonths(1))
         {
@@ -210,6 +241,7 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
             Amount = member.RecurringFeeAmount ?? feeType.DefaultAmount,
             DueDate = new DateOnly(month.Year, month.Month, Math.Min(dueDay, daysInMonth)),
             CreatedAtUtc = now ?? DateTime.UtcNow,
+            IsRecurring = true,
         };
     }
 
@@ -240,11 +272,11 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
         return (member, feeType);
     }
 
-    private async Task<List<ChargeView>> ActiveMonthlyChargesAsync(int memberId, int feeTypeId, CancellationToken ct)
+    private async Task<List<ChargeView>> ActiveMonthlyChargesAsync(int memberId, CancellationToken ct)
     {
         var charges = await db.FeeCharges
             .Include(c => c.Payments)
-            .Where(c => c.MemberId == memberId && c.FeeTypeId == feeTypeId
+            .Where(c => c.MemberId == memberId && c.IsRecurring
                 && c.CancelledAtUtc == null && c.PeriodStart != null)
             .ToListAsync(ct);
 
@@ -252,6 +284,24 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
             .Select(c => new ChargeView(c, c.Amount - c.Payments.Sum(p => p.Amount)))
             .ToList();
     }
+
+    // Un mes fuera del periodo de alta no se puede asegurar: ni antes del
+    // alta ni después de la baja. El mes de la baja sí cuenta.
+    private static void EnsureInsideMembership(Core.Members.Member member, DateOnly month)
+    {
+        var start = RecurringFeeCalendar.FirstOfMonth(member.JoinedOn);
+        var end = member.LeftOn.HasValue
+            ? RecurringFeeCalendar.FirstOfMonth(member.LeftOn.Value)
+            : (DateOnly?)null;
+        if (month < start || (end.HasValue && month > end.Value))
+        {
+            throw new FeeChargeOutsideMembershipException(member.Id, month);
+        }
+    }
+
+    private static bool IsCancelledByLeave(FeeCharge charge) =>
+        charge.CancelledAtUtc is not null
+        && string.Equals(charge.CancelReason, FeeCancelReasons.AfterLeave, StringComparison.Ordinal);
 
     private static bool IsUniqueViolation(DbUpdateException ex) =>
         ex.InnerException?.Message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase) == true

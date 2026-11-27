@@ -456,6 +456,12 @@
   <data name="Cash_Fee_Error_Overpayment" xml:space="preserve">
     <value>L'import supera el que queda pendent del mes.</value>
   </data>
+  <data name="Cash_Fee_Error_OutsideMembership" xml:space="preserve">
+    <value>El mes no és dins del període d'alta del soci.</value>
+  </data>
+  <data name="Cash_Error_AmountDecimals" xml:space="preserve">
+    <value>L'import pot tenir com a màxim 2 decimals.</value>
+  </data>
   <data name="Cash_Filter_Account" xml:space="preserve">
     <value>Caixa</value>
   </data>

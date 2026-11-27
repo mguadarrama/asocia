@@ -17,6 +17,15 @@ public sealed class FeeChargeConfiguration : IEntityTypeConfiguration<FeeCharge>
             .IsUnique()
             .HasFilter("PeriodStart IS NOT NULL");
 
+        // Un socio solo puede tener una cuota mensual recurrente no anulada
+        // por mes, sea cual sea el tipo (cambiar de tipo no duplica meses).
+        // Las cuotas periódicas generadas a mano (IsRecurring = 0) y las
+        // anuladas quedan fuera del índice.
+        builder.HasIndex(e => new { e.MemberId, e.PeriodStart })
+            .IsUnique()
+            .HasDatabaseName("IX_FeeCharges_Member_Period_Monthly")
+            .HasFilter("IsRecurring = 1 AND PeriodStart IS NOT NULL AND CancelledAtUtc IS NULL");
+
         builder.HasOne(e => e.Member)
             .WithMany()
             .HasForeignKey(e => e.MemberId);

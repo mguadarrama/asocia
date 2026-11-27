@@ -133,6 +133,11 @@ public sealed class CashBookService(
                 throw new ArgumentException("El importe tiene que ser mayor que cero.", nameof(amount));
             }
 
+            if (MoneyRules.HasMoreThanTwoDecimals(amount))
+            {
+                throw new ArgumentException("El importe no puede tener más de 2 decimales.", nameof(amount));
+            }
+
             var account = await db.CashAccounts
                 .FirstOrDefaultAsync(a => a.Id == cashAccountId, token)
                 ?? throw new KeyNotFoundException($"No existe la caja {cashAccountId}.");
@@ -345,6 +350,11 @@ public sealed class CashBookService(
         if (amount == 0)
         {
             throw new ArgumentException("El importe no puede ser cero.", nameof(amount));
+        }
+
+        if (MoneyRules.HasMoreThanTwoDecimals(amount))
+        {
+            throw new ArgumentException("El importe no puede tener más de 2 decimales.", nameof(amount));
         }
     }
 

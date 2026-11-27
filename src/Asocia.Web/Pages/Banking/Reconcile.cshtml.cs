@@ -8,6 +8,7 @@ using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Infrastructure.Web;
+using Asocia.Web.Localization;
 using Asocia.Web.Pages.Fees;
 using Asocia.Web.Pages.Fees.Charges;
 using Asocia.Web.Resources.Banking;
@@ -32,6 +33,7 @@ public sealed class ReconcileModel(
     IRecurringFeeService recurring,
     ICurrentMember current,
     TimeProvider timeProvider,
+    LocalTime clock,
     IStringLocalizer<BankingText> localizer) : PageModel
 {
     // Umbral fijo: la puntación mínima ya no se edita en la pantalla.
@@ -101,42 +103,40 @@ public sealed class ReconcileModel(
             return Challenge();
         }
 
-        IReadOnlyList<int> finalIds;
-        try
+        IReadOnlyList<int> finalIds = [];
+        Exception? failure = null;
+
+        // El mes que falte y la confirmación del pago van en la misma
+        // transacción: si la confirmación falla (por ejemplo, por un exceso
+        // sin autorizar), no queda ningún cargo creado a medias.
+        await using (var transaction = await db.Database.BeginTransactionAsync(ct))
         {
-            finalIds = await ResolveChargeIdsAsync(
-                transactionId, memberId, chargeIds, chosenMonth, extraChargeIds, ct);
-        }
-        catch (ReconciliationException ex) when (ex.Code == ReconciliationErrorCode.NoChargesGiven)
-        {
-            return await ConfirmFailedAsync(
-                transactionId, accountId, page, memberId, chosenMonth,
-                extraChargeIds, learnAlias, NoMonthlyFeeError(memberId), ct);
-        }
-        catch (Exception ex) when (ex is ReconciliationException
-            || ex is InvalidOperationException
-            || ex is KeyNotFoundException
-            || ex is ArgumentException)
-        {
-            return await ConfirmFailedAsync(
-                transactionId, accountId, page, memberId, chosenMonth,
-                extraChargeIds, learnAlias, ex, ct);
+            try
+            {
+                finalIds = await ResolveChargeIdsAsync(
+                    transactionId, memberId, chargeIds, chosenMonth, extraChargeIds, ct);
+
+                await reconciliation.ConfirmAsync(
+                    transactionId, memberId, finalIds, learnAlias, reviewer.Value, allowOverpayment, ct);
+
+                await transaction.CommitAsync(ct);
+            }
+            catch (Exception ex) when (ex is ReconciliationException
+                || ex is FeeOverpaymentException
+                || ex is KeyNotFoundException
+                || ex is InvalidOperationException
+                || ex is ArgumentException)
+            {
+                await transaction.RollbackAsync(ct);
+                failure = ex;
+            }
         }
 
-        try
-        {
-            await reconciliation.ConfirmAsync(
-                transactionId, memberId, finalIds, learnAlias, reviewer.Value, allowOverpayment, ct);
-        }
-        catch (Exception ex) when (ex is ReconciliationException
-            || ex is FeeOverpaymentException
-            || ex is KeyNotFoundException
-            || ex is InvalidOperationException
-            || ex is ArgumentException)
+        if (failure is not null)
         {
             return await ConfirmFailedAsync(
                 transactionId, accountId, page, memberId, chosenMonth,
-                extraChargeIds, learnAlias, ex, ct);
+                extraChargeIds, learnAlias, failure, ct);
         }
 
         if (IsHtmx())
@@ -303,7 +303,7 @@ public sealed class ReconcileModel(
         var matches = ManualSearch(Candidates, q, Aliases).Take(8).ToList();
         var picked = Rows.FirstOrDefault(r => r.Transaction.Id == assign)?.Transaction;
         var booking = picked?.BookingDate
-            ?? DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+            ?? LocalToday();
         var manual = matches
             .Select(m => BuildManual(m, booking, picked?.Amount))
             .ToList();
@@ -339,7 +339,7 @@ public sealed class ReconcileModel(
 
     private async Task LoadAsync(int? accountId, int? page, CancellationToken ct)
     {
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var today = LocalToday();
 
         // La única escritura del GET: generar los meses que falten, una vez
         // por petición. A partir de aquí todo es lectura.
@@ -855,11 +855,6 @@ public sealed class ReconcileModel(
         return member?.RecurringFeeType is { IsActive: true, Period: FeePeriod.Monthly };
     }
 
-    private ReconciliationException NoMonthlyFeeError(int memberId) =>
-        new(
-            ReconciliationErrorCode.NoChargesGiven,
-            $"El socio {memberId} no tiene cuota mensual asignada.");
-
     private async Task<DoneRow> LoadDoneAsync(int transactionId, CancellationToken ct)
     {
         var transaction = await db.BankTransactions
@@ -910,6 +905,11 @@ public sealed class ReconcileModel(
     // Cada código de error tiene su texto en BankingText: nunca se enseña
     // ex.Message (castellano del servicio). El pago de más, además, ofrece
     // reintentar aceptándolo en la última cuota (BuildRetryAsync).
+    // La fecha de negocio («hoy») va en la zona horaria de la asociación;
+    // los instantes de auditoría siguen en UTC.
+    private DateOnly LocalToday() =>
+        DateOnly.FromDateTime(clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
+
     private string FriendlyConfirmError(Exception ex) => ex switch
     {
         ReconciliationException rex => rex.Code switch
@@ -923,6 +923,7 @@ public sealed class ReconcileModel(
             ReconciliationErrorCode.NoChargesGiven => localizer["Reconcile_Error_NoMonthlyFee"],
             _ => localizer["Reconcile_Error_NotFound"],
         },
+        FeeChargeOutsideMembershipException => localizer["Reconcile_Error_OutsideMembership"],
         FeeOverpaymentException over => string.Format(
             localizer["Error_Overpayment_Remaining"],
             ChargePresentation.Money(over.Attempted - over.Pending)),

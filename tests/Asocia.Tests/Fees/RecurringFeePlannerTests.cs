@@ -197,6 +197,40 @@ public sealed class RecurringFeePlannerTests
     }
 
     // Enero pagado y febrero a junio pendientes, 200 € cada uno.
+    // Si el mes de referencia todavía no tiene fila, cuenta como una cuota
+    // virtual de currentAmount: un pago de un solo mes se propone ahí y no
+    // en un atraso anterior.
+    [Fact]
+    public void Suggest_TargetWithoutRow_ChoosesTarget()
+    {
+        var january = new DateOnly(2027, 1, 1);
+        var february = new DateOnly(2027, 2, 1);
+        var charges = new List<MonthlyChargeInput> { new(january, 1, 10, 10) };
+
+        var suggested = RecurringFeePlanner.Suggest(
+            february.AddDays(2), 0, charges, 10m, amount: 10m);
+
+        Assert.Equal(february, suggested.PeriodStart);
+        Assert.Null(suggested.ChargeId);
+        Assert.Equal(10m, suggested.PendingAmount);
+    }
+
+    // Y si el pago da para más de un mes, con el mes de referencia todavía
+    // sin fila, sigue mandando el atraso más antiguo (tarea 050).
+    [Fact]
+    public void Suggest_TargetWithoutRow_ButAmountCoversArrears_ChoosesOldest()
+    {
+        var january = new DateOnly(2027, 1, 1);
+        var february = new DateOnly(2027, 2, 1);
+        var charges = new List<MonthlyChargeInput> { new(january, 2, 10, 10) };
+
+        var suggested = RecurringFeePlanner.Suggest(
+            february.AddDays(2), 0, charges, 10m, amount: 20m);
+
+        Assert.Equal(january, suggested.PeriodStart);
+        Assert.Equal(2, suggested.ChargeId);
+    }
+
     private static List<MonthlyChargeInput> Arrears(decimal amount) =>
     [
         new(new DateOnly(2027, 1, 1), 11, amount, 0),

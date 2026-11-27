@@ -5,6 +5,7 @@ using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Infrastructure.Web;
+using Asocia.Web.Localization;
 using Asocia.Web.Pages.Fees;
 using Asocia.Web.Resources.Ledger;
 using Microsoft.AspNetCore.Authorization;
@@ -26,6 +27,7 @@ public sealed class IndexModel(
     IRecurringFeeService recurring,
     ICurrentMember current,
     TimeProvider timeProvider,
+    LocalTime clock,
     IStringLocalizer<LedgerText> localizer) : PageModel
 {
     public IStringLocalizer<LedgerText> L => localizer;
@@ -97,7 +99,7 @@ public sealed class IndexModel(
     {
         await LoadAsync(cashAccountId, month, from, to, filterCategoryId, ct);
 
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var today = LocalToday();
         var members = await SearchMembersAsync(q, ct);
         var choices = new List<FeeMember>();
         foreach (var member in members)
@@ -132,6 +134,12 @@ public sealed class IndexModel(
         if (!MoneyText.TryParse(NewEntry.AmountText, out var amount) || amount <= 0)
         {
             ErrorMessage = L["Cash_Error_AmountInvalid"];
+            return RedirectToFilters(cashAccountId, month, from, to, filterCategoryId);
+        }
+
+        if (MoneyText.DecimalPlaces(amount) > 2)
+        {
+            ErrorMessage = L["Cash_Error_AmountDecimals"];
             return RedirectToFilters(cashAccountId, month, from, to, filterCategoryId);
         }
 
@@ -212,9 +220,15 @@ public sealed class IndexModel(
             return RedirectToFilters(cashAccountId, month, from, to, filterCategoryId);
         }
 
+        if (MoneyText.DecimalPlaces(amount) > 2)
+        {
+            ErrorMessage = L["Cash_Error_AmountDecimals"];
+            return RedirectToFilters(cashAccountId, month, from, to, filterCategoryId);
+        }
+
         if (!DateText.TryParse(date, out var paidOn))
         {
-            paidOn = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+            paidOn = LocalToday();
         }
 
         try
@@ -238,7 +252,7 @@ public sealed class IndexModel(
         int? cashAccountId, string? month, string? from, string? to, int? filterCategoryId,
         CancellationToken ct)
     {
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var today = LocalToday();
         TodayText = DateText.Format(today);
         NewEntry.Date ??= today;
 
@@ -430,11 +444,17 @@ public sealed class IndexModel(
     private string FriendlyError(Exception ex) => ex switch
     {
         FeeOverpaymentException => L["Cash_Fee_Error_Overpayment"],
+        FeeChargeOutsideMembershipException => L["Cash_Fee_Error_OutsideMembership"],
         ArgumentException => L["Cash_Error_InvalidData"],
         KeyNotFoundException => L["Cash_Error_NotFound"],
         InvalidOperationException => L["Cash_Error_InvalidData"],
         _ => L["Cash_Error_Unexpected"],
     };
+
+    // «Hoy» es la fecha de la asociación (zona horaria configurada), no la
+    // UTC: a las 22:30 UTC del 30 de junio en Madrid ya es 1 de julio.
+    private DateOnly LocalToday() =>
+        DateOnly.FromDateTime(clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
 
     private static string? NormalizeDate(string? value) =>
         string.IsNullOrWhiteSpace(value)

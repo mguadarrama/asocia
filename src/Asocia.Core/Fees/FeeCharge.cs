@@ -24,6 +24,11 @@ public sealed class FeeCharge
 
     public DateTime CreatedAtUtc { get; set; }
 
+    // Cuota mensual generada sola (RecurringFeeService), frente a una cuota
+    // periódica generada a mano o a una extraordinaria. Es lo que permite
+    // exigir una sola cuota mensual por socio y mes sea cual sea el tipo.
+    public bool IsRecurring { get; set; }
+
     public Members.Member? Member { get; set; }
 
     public FeeType? FeeType { get; set; }

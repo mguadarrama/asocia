@@ -472,6 +472,9 @@
   <data name="Reconcile_Error_NoMonthlyFee" xml:space="preserve">
     <value>Este socio no tiene cuota mensual asignada.</value>
   </data>
+  <data name="Reconcile_Error_OutsideMembership" xml:space="preserve">
+    <value>El mes no está dentro del periodo de alta del socio.</value>
+  </data>
   <data name="Reconcile_EditMember" xml:space="preserve">
     <value>Editar socio</value>
   </data>
