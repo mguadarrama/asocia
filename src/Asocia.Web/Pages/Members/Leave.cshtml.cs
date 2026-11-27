@@ -1,3 +1,4 @@
+using Asocia.Core.Fees;
 using Asocia.Core.Members;
 using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
@@ -26,6 +27,10 @@ public sealed class LeaveModel(
 
     public Member? Member { get; private set; }
 
+    // Meses posteriores sin pagos que se anularán al confirmar la baja. Los
+    // que ya tienen pagos se quedan, y la página lo avisa.
+    public int ChargesToCancel { get; private set; }
+
     public IStringLocalizer<MembersText> Text => text;
 
     public async Task<IActionResult> OnGetAsync(int id, CancellationToken ct)
@@ -38,6 +43,15 @@ public sealed class LeaveModel(
         }
 
         LeftOn ??= DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var leaveMonth = new DateOnly(LeftOn.Value.Year, LeftOn.Value.Month, 1);
+        ChargesToCancel = await db.FeeCharges.CountAsync(
+            c => c.MemberId == id
+                && c.IsRecurring
+                && c.CancelledAtUtc == null
+                && c.PeriodStart != null
+                && c.PeriodStart > leaveMonth
+                && !c.Payments.Any(),
+            ct);
         return Page();
     }
 

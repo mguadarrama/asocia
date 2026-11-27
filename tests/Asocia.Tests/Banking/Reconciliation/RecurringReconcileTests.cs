@@ -450,6 +450,104 @@ public sealed class RecurringReconcileTests : IDisposable
         Assert.Contains("Se ha asignado la cuota a 3 socios", after, StringComparison.Ordinal);
     }
 
+    // Un mes posterior a la baja se rechaza también desde Revisar ingresos,
+    // con el texto traducido, y no crea la cuota.
+    [Fact]
+    public async Task ConfirmPost_MonthAfterLeave_ShowsTranslatedError()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient();
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+        var martaId = await SeedMonthlyMemberAsync(
+            factory.Services, number: 5, joinedOn: new DateOnly(2026, 12, 1), amount: 150);
+        var accountId = await SeedAccountAsync(factory.Services);
+        var transactionId = await SeedTransactionAsync(
+            factory.Services, accountId, "TRANSF AL SEU FAVOR", "MARTA PUIG SOLER", 150,
+            booking: new DateOnly(2027, 2, 20));
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var member = (await db.Members.FindAsync(martaId))!;
+            member.LeftOn = new DateOnly(2027, 3, 15);
+            member.LeaveReason = LeaveReason.Voluntary;
+            await db.SaveChangesAsync();
+        }
+
+        var response = await ReconcileTestHelper.PostHtmxFormAsync(
+            client, treasurerId, "/Banking/Reconcile?handler=Confirm",
+            new List<KeyValuePair<string, string?>>
+            {
+                new("transactionId", transactionId.ToString()),
+                new("accountId", accountId.ToString()),
+                new("memberId", martaId.ToString()),
+                new("chosenMonth", "2027-04-01"),
+                new("learnAlias", "false"),
+            });
+        response.EnsureSuccessStatusCode();
+
+        var html = await MembersTestHelper.ReadHtmlAsync(response);
+        Assert.Contains("periodo de alta", html, StringComparison.Ordinal);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            Assert.False(await db.FeeCharges.AnyAsync(
+                c => c.MemberId == martaId && c.PeriodStart == new DateOnly(2027, 4, 1)));
+        }
+    }
+
+    // Si la confirmación falla después de haber creado el mes elegido, el
+    // mes no se queda: revisar ingresos no genera cuotas a medias.
+    [Fact]
+    public async Task ConfirmPost_FailsAfterCreatingMonth_LeavesNoCharge()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient();
+        var treasurerId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
+        var martaId = await SeedMonthlyMemberAsync(
+            factory.Services, number: 5, joinedOn: new DateOnly(2026, 12, 1), amount: 150);
+        var accountId = await SeedAccountAsync(factory.Services);
+        var transactionId = await SeedTransactionAsync(
+            factory.Services, accountId, "TRANSF AL SEU FAVOR", "MARTA PUIG SOLER", 5000,
+            booking: new DateOnly(2027, 2, 20));
+        var chosen = new DateOnly(2027, 8, 1);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            Assert.False(await db.FeeCharges.AnyAsync(
+                c => c.MemberId == martaId && c.PeriodStart == chosen));
+        }
+
+        var response = await ReconcileTestHelper.PostHtmxFormAsync(
+            client, treasurerId, "/Banking/Reconcile?handler=Confirm",
+            new List<KeyValuePair<string, string?>>
+            {
+                new("transactionId", transactionId.ToString()),
+                new("accountId", accountId.ToString()),
+                new("memberId", martaId.ToString()),
+                new("chosenMonth", "2027-08-01"),
+                new("learnAlias", "false"),
+            });
+        response.EnsureSuccessStatusCode();
+
+        var html = await MembersTestHelper.ReadHtmlAsync(response);
+        Assert.Contains("sobran", html, StringComparison.OrdinalIgnoreCase);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            Assert.False(await db.FeeCharges.AnyAsync(
+                c => c.MemberId == martaId && c.PeriodStart == chosen));
+            Assert.Equal(
+                BankTransactionStatus.Unreviewed,
+                (await db.BankTransactions.SingleAsync(t => t.Id == transactionId)).Status);
+        }
+    }
+
     private static async Task<int> SeedMonthlyTypeAsync(IServiceProvider services, decimal amount)
     {
         using var scope = services.CreateScope();

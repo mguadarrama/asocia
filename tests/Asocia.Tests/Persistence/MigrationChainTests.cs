@@ -79,12 +79,19 @@ public sealed class MigrationChainTests : IDisposable
                 .SqlQueryRaw<int>("SELECT Id AS Value FROM FeeTypes WHERE Name = {0}", feeType.Name)
                 .SingleAsync();
 
+            // El modelo actual ya tiene IsRecurring en FeeCharges: la cuota
+            // y su pago se insertan con SQL crudo (columnas de Initial) para
+            // comprobar la migración, no el modelo de hoy.
             var charge = TestData.FeeCharge(memberId, feeTypeId);
-            db.FeeCharges.Add(charge);
-            await db.SaveChangesAsync();
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO FeeCharges (MemberId, FeeTypeId, Concept, PeriodStart, PeriodEnd, Amount, DueDate, CreatedAtUtc) VALUES ({memberId}, {feeTypeId}, {charge.Concept}, {charge.PeriodStart}, {charge.PeriodEnd}, {(long)(charge.Amount * 100)}, {charge.DueDate}, {charge.CreatedAtUtc})");
+            var chargeId = await db.Database
+                .SqlQueryRaw<int>("SELECT Id AS Value FROM FeeCharges LIMIT 1")
+                .SingleAsync();
 
-            db.FeePayments.Add(TestData.FeePayment(charge.Id, charge.Amount));
-            await db.SaveChangesAsync();
+            var payment = TestData.FeePayment(chargeId, charge.Amount);
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO FeePayments (FeeChargeId, Amount, PaidOn, Method, RecordedAtUtc) VALUES ({chargeId}, {(long)(payment.Amount * 100)}, {payment.PaidOn}, {payment.Method.ToString()}, {payment.RecordedAtUtc})");
         }
 
         SqliteConnection.ClearAllPools();
@@ -99,7 +106,6 @@ public sealed class MigrationChainTests : IDisposable
 
             var applied = await db.Database.GetAppliedMigrationsAsync();
             Assert.Equal(db.Database.GetMigrations().Last(), applied.Last());
-
             var member = await db.Members.SingleAsync();
             Assert.Equal("Marta Puig Soler", member.FullName);
             // Los socios que ya existían conservan su número y no se
@@ -142,7 +148,13 @@ public sealed class MigrationChainTests : IDisposable
         using (var db = new AsociaDbContext(options))
         {
             var migrations = db.Database.GetMigrations().ToList();
-            previous = migrations[^2];
+            // La migración que quita BirthDate y Address no es la última de
+            // la cadena: se localiza por su nombre y se usa la anterior para
+            // probar su Up y su Down sin fijar nombres de las demás.
+            var removeColumns = migrations
+                .Select((id, index) => (id, index))
+                .Single(m => m.id.Contains("RemoveBirthDate", StringComparison.Ordinal));
+            previous = migrations[removeColumns.index - 1];
             await db.GetService<IMigrator>().MigrateAsync(previous);
 
             var member = TestData.Member();
@@ -187,6 +199,84 @@ public sealed class MigrationChainTests : IDisposable
                     "SELECT COUNT(*) AS Value FROM Members WHERE BirthDate IS NULL AND Address IS NULL")
                 .SingleAsync();
             Assert.Equal(1, nulls);
+        }
+    }
+
+    // Una base que ya tiene dos cuotas del mismo socio y mes (el fallo
+    // antiguo al cambiar de tipo) migra sin borrar nada: conserva la que
+    // tiene el pago y anula la otra. Los nombres de migración salen de la
+    // cadena, nunca fijos.
+    [Fact]
+    public async Task DuplicateMonthlyCharges_AreCancelled_WithoutLosingPayments()
+    {
+        var options = new DbContextOptionsBuilder<AsociaDbContext>()
+            .UseSqlite($"Data Source={Path.Combine(_data.Path, "app.db")}")
+            .Options;
+
+        var january = new DateOnly(2027, 1, 1);
+        int paidChargeId;
+        using (var db = new AsociaDbContext(options))
+        {
+            var migrations = db.Database.GetMigrations().ToList();
+            var previous = migrations[^2];
+            await db.GetService<IMigrator>().MigrateAsync(previous);
+
+            var member = TestData.Member();
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO Members (MemberNumber, IsSystemAccount, FirstName, LastName, Email, PreferredCulture, JoinedOn, SecurityStamp, CreatedAtUtc, UpdatedAtUtc) VALUES ({member.MemberNumber}, {false}, {member.FirstName}, {member.LastName}, {member.Email}, {member.PreferredCulture}, {member.JoinedOn}, {member.SecurityStamp}, {member.CreatedAtUtc}, {member.UpdatedAtUtc})");
+            var memberId = await db.Database
+                .SqlQueryRaw<int>(
+                    "SELECT Id AS Value FROM Members WHERE MemberNumber = {0}",
+                    member.MemberNumber!.Value)
+                .SingleAsync();
+
+            var firstType = TestData.FeeType(
+                "Cuota mensual A", Core.Fees.FeeKind.Periodic, Core.Fees.FeePeriod.Monthly, 150);
+            var secondType = TestData.FeeType(
+                "Cuota mensual B", Core.Fees.FeeKind.Periodic, Core.Fees.FeePeriod.Monthly, 150);
+            foreach (var feeType in new[] { firstType, secondType })
+            {
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"INSERT INTO FeeTypes (Name, Kind, Period, DefaultAmount, IsActive, DueDay, EarlyPaymentDays) VALUES ({feeType.Name}, {feeType.Kind.ToString()}, {feeType.Period.ToString()}, {(long)(feeType.DefaultAmount * 100)}, {feeType.IsActive}, {10}, {5})");
+            }
+
+            var feeTypeIds = await db.Database
+                .SqlQueryRaw<int>("SELECT Id AS Value FROM FeeTypes ORDER BY Id")
+                .ToListAsync();
+            foreach (var feeTypeId in feeTypeIds)
+            {
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"INSERT INTO FeeCharges (MemberId, FeeTypeId, Concept, PeriodStart, PeriodEnd, Amount, DueDate, CreatedAtUtc) VALUES ({memberId}, {feeTypeId}, {"2027-01"}, {january}, {new DateOnly(2027, 1, 31)}, {15000L}, {new DateOnly(2027, 1, 10)}, {member.CreatedAtUtc})");
+            }
+
+            paidChargeId = await db.Database
+                .SqlQueryRaw<int>(
+                    "SELECT Id AS Value FROM FeeCharges WHERE MemberId = {0} ORDER BY Id LIMIT 1",
+                    memberId)
+                .SingleAsync();
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO FeePayments (FeeChargeId, Amount, PaidOn, Method, RecordedAtUtc) VALUES ({paidChargeId}, {15000L}, {new DateOnly(2027, 1, 20)}, {"Cash"}, {member.CreatedAtUtc})");
+        }
+
+        SqliteConnection.ClearAllPools();
+
+        using (var db = new AsociaDbContext(options))
+        {
+            await db.GetService<IMigrator>().MigrateAsync();
+
+            var charges = await db.FeeCharges
+                .Where(c => c.PeriodStart == january)
+                .Include(c => c.Payments)
+                .ToListAsync();
+
+            Assert.Equal(2, charges.Count);
+            Assert.All(charges, c => Assert.True(c.IsRecurring));
+            var kept = Assert.Single(charges, c => c.CancelledAtUtc == null);
+            Assert.Equal(paidChargeId, kept.Id);
+            var cancelled = Assert.Single(charges, c => c.CancelledAtUtc != null);
+            Assert.Equal(Core.Fees.FeeCancelReasons.MigrationDuplicate, cancelled.CancelReason);
+            // Nada se borra: el pago sigue enlazado a su cuota.
+            Assert.Single(charges.SelectMany(c => c.Payments));
         }
     }
 }

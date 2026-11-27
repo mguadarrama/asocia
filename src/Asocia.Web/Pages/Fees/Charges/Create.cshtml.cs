@@ -2,6 +2,7 @@ using Asocia.Core.Fees;
 using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
+using Asocia.Web.Localization;
 using Asocia.Web.Resources.Fees;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,6 +17,7 @@ namespace Asocia.Web.Pages.Fees.Charges;
 public sealed class CreateModel(
     AsociaDbContext db,
     TimeProvider timeProvider,
+    LocalTime clock,
     IFeeChargeService charges,
     IStringLocalizer<FeesText> localizer) : PageModel
 {
@@ -45,7 +47,7 @@ public sealed class CreateModel(
     public async Task OnGetAsync(CancellationToken ct)
     {
         await LoadAsync(ct);
-        DueDate ??= DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        DueDate ??= DateOnly.FromDateTime(clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)

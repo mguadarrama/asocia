@@ -211,6 +211,9 @@
   <data name="Leave_ImmediateInfo" xml:space="preserve">
     <value>La baixa té efecte immediat: des que es confirma, el soci deixa d'estar actiu, encara que la data que escriguis es desa com a dada.</value>
   </data>
+  <data name="Leave_ChargesInfo" xml:space="preserve">
+    <value>En confirmar la baixa s'anul·laran {0} mes(os) de quota posteriors sense pagaments. Els mesos que ja tenen pagaments es mantenen.</value>
+  </data>
   <data name="EditLeave_Info" xml:space="preserve">
     <value>Els mesos de quota posteriors sense pagaments s'anul·len en avançar la baixa.</value>
   </data>

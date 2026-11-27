@@ -4,6 +4,7 @@ using Asocia.Core.Banking.Reconciliation;
 using Asocia.Core.Fees;
 using Asocia.Core.Members;
 using Asocia.Infrastructure.Persistence;
+using Asocia.Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 
 namespace Asocia.Infrastructure.Banking.Reconciliation;
@@ -65,7 +66,7 @@ public sealed class PaymentReconciliationService(
         CancellationToken ct = default) =>
         TransactAsync(async token =>
         {
-            var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+            var today = await LocalTodayAsync(token);
             await recurring.EnsureChargesAsync(today, token);
 
             var candidates = await ReconciliationCandidates.LoadAsync(db, today, token);
@@ -272,7 +273,7 @@ public sealed class PaymentReconciliationService(
                 "Hay que indicar al menos una deuda para asignar el ingreso.");
         }
 
-        var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+        var today = await LocalTodayAsync(ct);
         var payments = new List<(int ChargeId, decimal Amount, bool Overpaid)>();
         var remaining = transaction.Amount;
         foreach (var chargeId in chargeIds)
@@ -439,6 +440,22 @@ public sealed class PaymentReconciliationService(
             db.MemberPayerAliases.Add(new MemberPayerAlias { MemberId = memberId, Text = alias });
             await db.SaveChangesAsync(ct);
         }
+    }
+
+    // La fecha de negocio va en la zona horaria de la asociación (la misma
+    // fila que usa el resto de la app), sin escribirla: esta llamada puede
+    // correr dentro de una transacción abierta. Los instantes de auditoría
+    // siguen en UTC.
+    private async Task<DateOnly> LocalTodayAsync(CancellationToken ct)
+    {
+        var timeZoneId = await db.AssociationSettings
+            .AsNoTracking()
+            .Where(s => s.Id == 1)
+            .Select(s => s.TimeZoneId)
+            .FirstOrDefaultAsync(ct) ?? "Europe/Madrid";
+        var zone = AssociationTimeZone.Resolve(timeZoneId);
+        var utc = DateTime.SpecifyKind(time.GetUtcNow().UtcDateTime, DateTimeKind.Utc);
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, zone));
     }
 
     private async Task<T> TransactAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken ct)

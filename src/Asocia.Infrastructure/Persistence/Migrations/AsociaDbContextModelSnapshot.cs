@@ -296,6 +296,9 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                     b.Property<int>("FeeTypeId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsRecurring")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("MemberId")
                         .HasColumnType("INTEGER");
 
@@ -308,6 +311,11 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("FeeTypeId");
+
+                    b.HasIndex("MemberId", "PeriodStart")
+                        .IsUnique()
+                        .HasDatabaseName("IX_FeeCharges_Member_Period_Monthly")
+                        .HasFilter("IsRecurring = 1 AND PeriodStart IS NOT NULL AND CancelledAtUtc IS NULL");
 
                     b.HasIndex("MemberId", "FeeTypeId", "PeriodStart")
                         .IsUnique()

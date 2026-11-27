@@ -472,6 +472,9 @@
   <data name="Reconcile_Error_NoMonthlyFee" xml:space="preserve">
     <value>Aquest soci no té quota mensual assignada.</value>
   </data>
+  <data name="Reconcile_Error_OutsideMembership" xml:space="preserve">
+    <value>El mes no és dins del període d'alta del soci.</value>
+  </data>
   <data name="Reconcile_EditMember" xml:space="preserve">
     <value>Editar soci</value>
   </data>

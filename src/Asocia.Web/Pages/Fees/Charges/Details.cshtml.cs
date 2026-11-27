@@ -39,7 +39,7 @@ public sealed class DetailsModel(
             return NotFound();
         }
 
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var today = DateOnly.FromDateTime(clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
         Row = ChargePresentation.ToRow(charge, today);
         return Page();
     }
@@ -65,7 +65,7 @@ public sealed class DetailsModel(
                 return NotFound();
             }
 
-            var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+            var today = DateOnly.FromDateTime(clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
             Row = ChargePresentation.ToRow(charge, today);
             return Page();
         }
@@ -80,7 +80,7 @@ public sealed class DetailsModel(
                 return NotFound();
             }
 
-            var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+            var today = DateOnly.FromDateTime(clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
             Row = ChargePresentation.ToRow(charge, today);
             return Page();
         }
@@ -133,7 +133,7 @@ public sealed class DetailsModel(
 
         if (!ModelState.IsValid)
         {
-            var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+            var today = DateOnly.FromDateTime(clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
             Row = ChargePresentation.ToRow(charge, today);
             return Page();
         }
@@ -149,7 +149,7 @@ public sealed class DetailsModel(
         catch (InvalidOperationException)
         {
             ModelState.AddModelError(string.Empty, localizer["Error_AlreadyCancelled"]);
-            var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+            var today = DateOnly.FromDateTime(clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
             Row = ChargePresentation.ToRow(charge, today);
             return Page();
         }

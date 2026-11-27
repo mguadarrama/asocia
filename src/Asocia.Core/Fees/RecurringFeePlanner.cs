@@ -41,7 +41,11 @@ public static class RecurringFeePlanner
         var target = RecurringFeeCalendar.TargetMonth(bookingDate, earlyPaymentDays);
 
         var targetCharge = charges.FirstOrDefault(c => c.PeriodStart == target);
-        if (amount.HasValue && amount.Value > (targetCharge?.Pending ?? 0))
+        // El mes de referencia puede no tener fila todavía: cuenta como una
+        // cuota virtual con el importe vigente, tanto al comparar como al
+        // elegir.
+        var targetPending = targetCharge?.Pending ?? currentAmount;
+        if (amount.HasValue && amount.Value > targetPending)
         {
             var oldestEarlier = charges
                 .Where(c => c.Pending > 0 && c.PeriodStart < target)
@@ -56,6 +60,11 @@ public static class RecurringFeePlanner
         if (targetCharge is not null && targetCharge.Pending > 0)
         {
             return new PlannedSuggestion(target, targetCharge.ChargeId, targetCharge.Pending);
+        }
+
+        if (targetCharge is null)
+        {
+            return new PlannedSuggestion(target, ChargeId: null, currentAmount);
         }
 
         var oldest = charges

@@ -1,6 +1,7 @@
 using Asocia.Core.Fees;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
+using Asocia.Web.Localization;
 using Asocia.Web.Resources.Fees;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,6 +17,7 @@ namespace Asocia.Web.Pages.Fees.Charges;
 public sealed class RecordPaymentModel(
     AsociaDbContext db,
     TimeProvider timeProvider,
+    LocalTime clock,
     ICurrentMember current,
     IFeeChargeService charges,
     IStringLocalizer<FeesText> localizer) : PageModel
@@ -54,7 +56,7 @@ public sealed class RecordPaymentModel(
 
         Row = row;
         AmountText ??= row.Pending > 0 ? MoneyText.Format(row.Pending) : "";
-        PaidOn ??= DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        PaidOn ??= DateOnly.FromDateTime(clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
         return Page();
     }
 
@@ -156,7 +158,7 @@ public sealed class RecordPaymentModel(
             return null;
         }
 
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var today = DateOnly.FromDateTime(clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
         return ChargePresentation.ToRow(charge, today);
     }
 }

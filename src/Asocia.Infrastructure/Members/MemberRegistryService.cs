@@ -19,7 +19,7 @@ public sealed class MemberRegistryService(
 {
     // Motivo con el que quedan anulados los meses de cuota posteriores a
     // una baja que se adelanta.
-    private const string CancelledAfterLeaveReason = "Posterior a la baja";
+    private const string CancelledAfterLeaveReason = FeeCancelReasons.AfterLeave;
 
     public async Task<Member> CreateAsync(Member member, CancellationToken ct = default)
     {
@@ -203,6 +203,9 @@ public sealed class MemberRegistryService(
         }
 
         var now = time.GetUtcNow().UtcDateTime;
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
         member.LeftOn = leftOn;
         member.LeaveReason = reason;
         // La baja invalida la sesion del socio.
@@ -223,6 +226,12 @@ public sealed class MemberRegistryService(
             Kind = MemberHistoryKind.Left,
             Details = reason.ToString(),
         });
+
+        // Los meses posteriores a la baja que no tienen pagos se anulan en
+        // la misma transaccion. Los que tienen dinero encima se quedan: el
+        // dinero ya entro y anular el cargo descuadraria la caja.
+        await CancelMonthlyChargesAfterLeaveAsync(member, leftOn, ct);
+
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return null;
@@ -268,6 +277,10 @@ public sealed class MemberRegistryService(
         // anular el cargo descuadraria la caja.
         await CancelMonthlyChargesAfterLeaveAsync(member, leftOn, ct);
 
+        // Y al retrasarla, los meses que vuelven a estar dentro del periodo
+        // de alta se rehabilitan (solo los que anulo la baja).
+        await ReactivateMonthlyChargesWithinMembershipAsync(member, ct);
+
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
     }
@@ -308,6 +321,10 @@ public sealed class MemberRegistryService(
         member.LeftOn = null;
         member.LeaveReason = null;
         member.UpdatedAtUtc = now;
+
+        // Los meses que anulo la baja y ahora vuelven a estar dentro del
+        // periodo de alta se rehabilitan. Una cuota anulada a mano no.
+        await ReactivateMonthlyChargesWithinMembershipAsync(member, ct);
 
         db.MemberHistoryEntries.Add(new MemberHistoryEntry
         {
@@ -500,15 +517,10 @@ public sealed class MemberRegistryService(
 
     private async Task CancelMonthlyChargesAfterLeaveAsync(Member member, DateOnly leftOn, CancellationToken ct)
     {
-        if (member.RecurringFeeTypeId is not { } feeTypeId)
-        {
-            return;
-        }
-
         var firstOfLeaveMonth = new DateOnly(leftOn.Year, leftOn.Month, 1);
         var chargeIds = await db.FeeCharges
             .Where(c => c.MemberId == member.Id
-                && c.FeeTypeId == feeTypeId
+                && c.IsRecurring
                 && c.PeriodStart != null
                 && c.PeriodStart > firstOfLeaveMonth
                 && c.CancelledAtUtc == null
@@ -519,6 +531,46 @@ public sealed class MemberRegistryService(
         foreach (var chargeId in chargeIds)
         {
             await fees.CancelAsync(chargeId, CancelledAfterLeaveReason, ct);
+        }
+    }
+
+    // Rehabilita los meses que anulo la baja y que vuelven a estar dentro
+    // del periodo de alta. Solo toca las anulaciones automaticas de la baja:
+    // una cuota anulada a mano se queda anulada.
+    private async Task ReactivateMonthlyChargesWithinMembershipAsync(Member member, CancellationToken ct)
+    {
+        var start = new DateOnly(member.JoinedOn.Year, member.JoinedOn.Month, 1);
+        var end = member.LeftOn.HasValue
+            ? new DateOnly(member.LeftOn.Value.Year, member.LeftOn.Value.Month, 1)
+            : (DateOnly?)null;
+
+        var charges = await db.FeeCharges
+            .Where(c => c.MemberId == member.Id
+                && c.IsRecurring
+                && c.CancelledAtUtc != null
+                && c.CancelReason == CancelledAfterLeaveReason
+                && c.PeriodStart != null
+                && c.PeriodStart >= start)
+            .ToListAsync(ct);
+
+        var activeMonths = await db.FeeCharges
+            .Where(c => c.MemberId == member.Id
+                && c.IsRecurring
+                && c.CancelledAtUtc == null
+                && c.PeriodStart != null)
+            .Select(c => c.PeriodStart!.Value)
+            .ToListAsync(ct);
+
+        foreach (var charge in charges)
+        {
+            var month = charge.PeriodStart!.Value;
+            if ((end.HasValue && month > end.Value) || activeMonths.Contains(month))
+            {
+                continue;
+            }
+
+            charge.CancelledAtUtc = null;
+            charge.CancelReason = null;
         }
     }
 

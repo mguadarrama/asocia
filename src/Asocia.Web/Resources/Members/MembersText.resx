@@ -211,6 +211,9 @@
   <data name="Leave_ImmediateInfo" xml:space="preserve">
     <value>La baja tiene efecto inmediato: desde que se confirma, el socio deja de estar activo, aunque la fecha que escribas se guarda como dato.</value>
   </data>
+  <data name="Leave_ChargesInfo" xml:space="preserve">
+    <value>Al confirmar la baja se anularán {0} mes(es) de cuota posteriores sin pagos. Los meses que ya tienen pagos se mantienen.</value>
+  </data>
   <data name="EditLeave_Info" xml:space="preserve">
     <value>Los meses de cuota posteriores sin pagos se anulan al adelantar la baja.</value>
   </data>

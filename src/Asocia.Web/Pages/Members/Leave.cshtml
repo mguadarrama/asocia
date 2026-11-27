@@ -17,6 +17,7 @@
         <span asp-validation-for="LeftOn"></span>
     </div>
     <p>@L["Leave_ImmediateInfo"]</p>
+    <p>@string.Format(L["Leave_ChargesInfo"].Value, Model.ChargesToCancel)</p>
     <div>
         <label asp-for="LeaveReason">@L["Field_LeaveReason"]</label>
         <select asp-for="LeaveReason">

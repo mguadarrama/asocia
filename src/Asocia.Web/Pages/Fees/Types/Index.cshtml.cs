@@ -2,6 +2,7 @@ using Asocia.Core.Fees;
 using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
+using Asocia.Web.Localization;
 using Asocia.Web.Resources.Fees;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,6 +16,7 @@ namespace Asocia.Web.Pages.Fees.Types;
 public sealed class IndexModel(
     AsociaDbContext db,
     TimeProvider timeProvider,
+    LocalTime clock,
     IRecurringFeeService recurring,
     IStringLocalizer<FeesText> localizer) : PageModel
 {
@@ -97,7 +99,7 @@ public sealed class IndexModel(
 
         await db.SaveChangesAsync(cancellationToken);
 
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var today = DateOnly.FromDateTime(clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
         await recurring.EnsureChargesAsync(today, cancellationToken);
 
         StatusMessage = string.Format(L["Types_Assign_Done"], members.Count, feeType.Name);
