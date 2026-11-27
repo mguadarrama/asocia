@@ -131,23 +131,23 @@ else
                 <a class="button secondary" asp-page="Rejoin" asp-route-id="@Model.Member.Id">@L["Action_Rejoin"]</a>
             }
         }
+        @if (Model.CanConvertToSystemAccount)
+        {
+            <form method="post" asp-page-handler="ConvertToSystemAccount" asp-route-id="@Model.Member.Id" class="danger-action"
+                  onsubmit="return confirm('@string.Format(L["Convert_Confirm"], Model.Member.FullName)');">
+                <button type="submit" class="button danger">@L["Action_ConvertToSystemAccount"]</button>
+            </form>
+        }
         <a class="button secondary" asp-page="Index">@L["Action_Back"]</a>
     </div>
 
     @if (Model.CanConvertToSystemAccount)
     {
-        <section class="danger-zone">
-            <h3>@L["Action_ConvertToSystemAccount"]</h3>
-            <p>@L["Convert_Warning"]</p>
-            @if (Model.ConvertError is not null)
-            {
-                <p class="validation-summary" role="alert">@Model.ConvertError</p>
-            }
-            <form method="post" asp-page-handler="ConvertToSystemAccount" asp-route-id="@Model.Member.Id"
-                  onsubmit="return confirm('@string.Format(L["Convert_Confirm"], Model.Member.FullName)');">
-                <button type="submit" class="danger">@L["Action_ConvertToSystemAccount"]</button>
-            </form>
-        </section>
+        <p class="muted">@L["Convert_Warning"]</p>
+        @if (Model.ConvertError is not null)
+        {
+            <p class="validation-summary" role="alert">@Model.ConvertError</p>
+        }
     }
 
     @if (Model.CanAnonymize)
@@ -187,11 +187,11 @@ else
                     @when —
                     @if (h.Kind == MemberHistoryKind.Anonymized)
                     {
-                        @string.Format(L["History_Anonymized"], h.Details, when)
+                        @string.Format(L["History_Anonymized"], HistoryText.FormatDates(h.Details), when)
                     }
                     else
                     {
-                        @L[$"History_{h.Kind}"]@(!string.IsNullOrEmpty(h.Details) ? $" ({h.Details})" : "")
+                        @L[$"History_{h.Kind}"]@(!string.IsNullOrEmpty(h.Details) ? $" ({HistoryText.FormatDates(h.Details)})" : "")
                     }
                 </li>
             }

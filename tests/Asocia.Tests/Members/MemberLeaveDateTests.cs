@@ -139,6 +139,28 @@ public sealed class MemberLeaveDateTests : IDisposable
     }
 
     [Fact]
+    public async Task Details_ShowsHistoryDatesInTheAppFormat_NotInIso()
+    {
+        using var factory = CreateFactory();
+        var client = NoRedirectClient(factory);
+        var secretaryId = await SeedSecretaryAsync(factory, number: 195);
+        var memberId = await SeedLeftMemberAsync(
+            factory, 196, "Joan", new DateOnly(2027, 1, 10), new DateOnly(2027, 2, 10));
+
+        await UpdateLeaveAsync(factory, memberId, new DateOnly(2027, 3, 15));
+
+        var details = await MembersTestHelper.GetStringAsync(
+            client, secretaryId, $"/Members/Details/{memberId}");
+
+        // El historial sigue guardando ISO, pero la ficha lo enseña como el
+        // resto de fechas de la aplicacion.
+        Assert.Contains("10/02/2027", details, StringComparison.Ordinal);
+        Assert.Contains("15/03/2027", details, StringComparison.Ordinal);
+        Assert.DoesNotContain("2027-02-10", details, StringComparison.Ordinal);
+        Assert.DoesNotContain("2027-03-15", details, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task EditLeave_DateBeforeJoined_IsRejected()
     {
         using var factory = CreateFactory();

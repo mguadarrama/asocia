@@ -34,6 +34,12 @@ Primero lee [README.md](README.md).
 - `td.row-actions` sigue siendo el contenedor de las acciones de una tabla: alinea a la
   derecha, no parte la línea y sus acciones son siempre pequeñas. Aun así se les pone
   `button secondary small` / `button danger small` para que el marcado diga qué es cada una.
+  La acción peligrosa va en un `<form class="danger-action">` para que la tarjeta la
+  separe de las demás, como en Caja y en las cuentas técnicas de Ajustes → Roles.
+- **Sin restos del sistema antiguo** (tarea 056): las páginas ya no usan `class="secondary"`
+  ni `class="danger"` a secas. En `site.css` solo quedan `.button.secondary` y
+  `.button.danger`; los selectores `button.secondary` / `button.danger` se quitaron porque
+  no los usaba ninguna vista.
 - **Siguen siendo enlaces de texto, sin `.button`**: el texto corrido, las migas, el menú, el
   pie, el nombre de un socio u otro dato de una celda que lleva a su ficha, «Ver todos» de una
   tarjeta y la paginación. Tampoco son botones las `.pill` de estado que navegan.
@@ -104,7 +110,8 @@ Primero lee [README.md](README.md).
   `danger-action` y es él quien se separa: el `margin-left` del botón no sirve dentro
   de un `form` en línea.
 - **Tablas como tarjetas (`table.stack`):** las tablas largas de datos (Socios,
-  Movimientos del banco, Caja, Quién debe qué) llevan `class="stack"` y cada `<td>`
+  Movimientos del banco, Caja, Quién debe qué, y las cuentas técnicas de
+  Ajustes → Roles desde la tarea 056) llevan `class="stack"` y cada `<td>`
   su `data-label` **con el mismo recurso que su `<th>`**. En el móvil la fila es una
   tarjeta y cada celda enseña su etiqueta con `td::before { content: attr(data-label) }`;
   la cabecera se aparta de la vista con `position: absolute` + `clip` (no con

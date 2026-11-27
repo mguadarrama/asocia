@@ -52,6 +52,7 @@ Registro de socios, roles, login con enlace mágico, ajustes, RGPD y emails. Pri
 
 ## Trampas conocidas
 - El historial guarda **nombres de campos**, no valores. Una ficha con historial anterior a la tarea 055 puede tener entradas con `BirthDate` o `Address`: se muestran tal cual y no rompen la página; no hay que tocarlas.
+- **Fechas del historial** (tarea 056): `LeaveUpdated` y `Rejoined` guardan la fecha en ISO (`yyyy-MM-dd`) dentro de `Details`. No se cambia lo guardado: al mostrar, `HistoryText.FormatDates` cambia cada fecha ISO completa por `DateText.Format`. Una fecha imposible o un número que no es una fecha se dejan igual. Lo hace así porque el historial ya escrito no se puede reescribir sin tocarlo a mano.
 - Cambiar el email sin renovar `SecurityStamp` deja la sesión vieja viva. El servicio ya lo hace en la misma transacción.
 - El contador «No han entrado nunca» y la invitación masiva deben usar el mismo filtro (`OnlyRealMembers`), o invitan a cuentas técnicas que no salen en la lista.
 - `MemberNumber` nullable: no lo imprimas con `.ToString()` directo ni lo asignes a `int`; usa `?.ToString()` o `?? 0` según el contexto.

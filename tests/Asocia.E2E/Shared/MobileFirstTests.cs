@@ -89,6 +89,34 @@ public sealed class MobileFirstTests(ITestOutputHelper output) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Roles_At390px_SystemAccountButtonsAreBigEnough()
+    {
+        var (page, trace) = await OpenAsync(390, 844, nameof(Roles_At390px_SystemAccountButtonsAreBigEnough));
+        await using var _ = trace;
+
+        await page.GotoAsync($"{_baseUrl}Settings/Roles");
+        await page.GetByText("Tecnica E2E").First.WaitForAsync();
+
+        var overflow = await page.EvaluateAsync<int>(
+            "document.documentElement.scrollWidth - document.documentElement.clientWidth");
+        Assert.True(overflow <= 0, $"«Ajustes, roles» desborda {overflow}px a 390px de ancho.");
+
+        var count = await page.Locator("td.row-actions button").CountAsync();
+        Assert.True(count >= 2, $"Se esperaban las acciones de la cuenta tecnica y hay {count}.");
+
+        var small = await page.EvaluateAsync<string[]>(
+            @"() => [...document.querySelectorAll('td.row-actions button')]
+                .filter(el => el.getBoundingClientRect().width > 0)
+                .filter(el => el.getBoundingClientRect().height < 44)
+                .map(el => '«' + el.textContent.trim() + '» ' + el.getBoundingClientRect().height.toFixed(1) + 'px')");
+        Assert.True(
+            small.Length == 0,
+            $"En Ajustes, roles hay botones de cuentas tecnicas de menos de 44 px: {string.Join(", ", small)}.");
+
+        trace.MarkPassed();
+    }
+
+    [Fact]
     public async Task MovementsAndCash_At390px_AreCardsWithTheirColumnLabel()
     {
         var (page, trace) = await OpenAsync(390, 844, nameof(MovementsAndCash_At390px_AreCardsWithTheirColumnLabel));
@@ -279,6 +307,24 @@ public sealed class MobileFirstTests(ITestOutputHelper output) : IAsyncLifetime
         {
             db.MemberRoles.Add(new MemberRole { MemberId = admin.Id, Role = role });
         }
+
+        // Cuenta tecnica inventada para que Ajustes > Roles tenga acciones de
+        // fila en el movil.
+        var systemAccount = new Member
+        {
+            IsSystemAccount = true,
+            FirstName = "Tecnica",
+            LastName = "E2E",
+            Email = "sistema@example.org",
+            JoinedOn = new DateOnly(2026, 1, 10),
+            SecurityStamp = Guid.NewGuid().ToString("N"),
+            CreatedAtUtc = now,
+            UpdatedAtUtc = now,
+        };
+        db.Members.Add(systemAccount);
+
+        await db.SaveChangesAsync();
+        db.MemberRoles.Add(new MemberRole { MemberId = systemAccount.Id, Role = AppRole.Admin });
 
         await db.SaveChangesAsync();
 
