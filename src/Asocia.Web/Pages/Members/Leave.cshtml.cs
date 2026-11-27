@@ -1,4 +1,5 @@
 using Asocia.Core.Members;
+using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Resources.Members;
@@ -29,7 +30,8 @@ public sealed class LeaveModel(
 
     public async Task<IActionResult> OnGetAsync(int id, CancellationToken ct)
     {
-        Member = await db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, ct);
+        Member = await db.Members.AsNoTracking().OnlyRealMembers()
+            .FirstOrDefaultAsync(m => m.Id == id, ct);
         if (Member is null)
         {
             return NotFound();
@@ -41,7 +43,8 @@ public sealed class LeaveModel(
 
     public async Task<IActionResult> OnPostAsync(int id, CancellationToken ct)
     {
-        var member = await db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, ct);
+        var member = await db.Members.AsNoTracking().OnlyRealMembers()
+            .FirstOrDefaultAsync(m => m.Id == id, ct);
         if (member is null)
         {
             return NotFound();

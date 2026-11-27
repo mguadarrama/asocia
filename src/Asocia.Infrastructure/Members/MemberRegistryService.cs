@@ -73,7 +73,8 @@ public sealed class MemberRegistryService(
         return member;
     }
 
-    public async Task<IReadOnlyList<string>> UpdateAsync(int memberId, Member values, CancellationToken ct = default)
+    public async Task<IReadOnlyList<string>> UpdateAsync(
+        int memberId, Member values, CancellationToken ct = default, bool actorIsAdmin = false)
     {
         ArgumentNullException.ThrowIfNull(values);
 
@@ -82,7 +83,18 @@ public sealed class MemberRegistryService(
 
         EnsureNotAnonymized(member);
         Normalize(values);
+        var emailChanged = !string.Equals(member.Email, values.Email, StringComparison.Ordinal);
         var violations = MemberRules.ValidateMember(values, Today()).ToList();
+
+        // El email es la llave del login. En una ficha con cargo solo lo
+        // puede cambiar un Admin: si no, un secretario podria quedarse con
+        // la cuenta de un tesorero, un presidente o otro administrador.
+        if (emailChanged && !actorIsAdmin
+            && await db.MemberRoles.AnyAsync(r => r.MemberId == memberId, ct))
+        {
+            violations.Add(new(nameof(Member.Email), MemberRuleCode.EmailRequiresAdmin));
+        }
+
         if (values.Email is not null
             && await db.Members.AnyAsync(m => m.Id != memberId && m.Email == values.Email, ct))
         {
@@ -102,7 +114,6 @@ public sealed class MemberRegistryService(
         }
 
         var changed = MemberChanges.Detect(member, values);
-        var emailChanged = !string.Equals(member.Email, values.Email, StringComparison.Ordinal);
         member.MemberNumber = values.MemberNumber;
         member.FirstName = values.FirstName;
         member.LastName = values.LastName;
@@ -153,8 +164,22 @@ public sealed class MemberRegistryService(
 
     public async Task<MemberRuleCode?> LeaveAsync(int memberId, DateOnly leftOn, LeaveReason reason, CancellationToken ct = default)
     {
+        // La comprobacion del ultimo administrador y la escritura van en la
+        // misma transaccion de escritura, que se abre antes de contar. Con
+        // BEGIN IMMEDIATE (el inicio de transaccion de SQLite por defecto en
+        // EF Core), dos bajas simultaneas se serializan: la segunda ya ve el
+        // resultado de la primera y no puede quitar al otro administrador.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
         var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
             ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
+
+        // Una cuenta tecnica no es un socio: no se da de baja desde el
+        // registro, solo se desactiva en Ajustes -> Roles.
+        if (member.IsSystemAccount)
+        {
+            return MemberRuleCode.SystemAccount;
+        }
 
         EnsureNotAnonymized(member);
         if (!member.IsActive)
@@ -184,6 +209,13 @@ public sealed class MemberRegistryService(
         member.SecurityStamp = Guid.NewGuid().ToString("N");
         member.UpdatedAtUtc = now;
 
+        // Y tambien los enlaces magicos pendientes: si el socio se reingresa
+        // antes de que caduquen, el enlace pedido antes de la baja no puede
+        // volver a valer. Se revocan en la misma transaccion que la baja.
+        await db.MagicLinkTokens
+            .Where(t => t.MemberId == member.Id && t.UsedAtUtc == null)
+            .ExecuteUpdateAsync(t => t.SetProperty(x => x.UsedAtUtc, now), ct);
+
         db.MemberHistoryEntries.Add(new MemberHistoryEntry
         {
             MemberId = member.Id,
@@ -192,6 +224,7 @@ public sealed class MemberRegistryService(
             Details = reason.ToString(),
         });
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return null;
     }
 
@@ -243,6 +276,13 @@ public sealed class MemberRegistryService(
     {
         var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
             ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
+
+        // Una cuenta tecnica no se reingresa: se activa en Ajustes -> Roles.
+        if (member.IsSystemAccount)
+        {
+            throw new MemberValidationException(
+                [new(string.Empty, MemberRuleCode.SystemAccount)]);
+        }
 
         EnsureNotAnonymized(member);
         if (member.IsActive)

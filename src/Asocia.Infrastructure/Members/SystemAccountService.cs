@@ -93,6 +93,11 @@ public static class SystemAccountService
         int? currentMemberId,
         CancellationToken ct = default)
     {
+        // Igual que en la baja de socios: la comprobacion del ultimo
+        // administrador y la escritura van en la misma transaccion de
+        // escritura, abierta antes de contar.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
         var account = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct);
         if (account is null)
         {
@@ -125,6 +130,16 @@ public static class SystemAccountService
         account.SecurityStamp = Guid.NewGuid().ToString("N");
         account.UpdatedAtUtc = now;
 
+        // Desactivar quita el acceso: los enlaces magicos pendientes se
+        // revocan en la misma transaccion, para que no sobrevivan si la
+        // cuenta se vuelve a activar antes de que caduquen.
+        if (!active)
+        {
+            await db.MagicLinkTokens
+                .Where(t => t.MemberId == memberId && t.UsedAtUtc == null)
+                .ExecuteUpdateAsync(t => t.SetProperty(x => x.UsedAtUtc, now), ct);
+        }
+
         // Una cuenta técnica siempre conserva el rol Admin.
         if (active && !await db.MemberRoles.AnyAsync(
                 r => r.MemberId == memberId && r.Role == AppRole.Admin, ct))
@@ -140,6 +155,7 @@ public static class SystemAccountService
             ByMemberId = currentMemberId,
         });
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return SystemAccountError.None;
     }
 
@@ -152,6 +168,11 @@ public static class SystemAccountService
         int? currentMemberId,
         CancellationToken ct = default)
     {
+        // La comprobacion del ultimo administrador, la de datos enlazados y
+        // el borrado van en la misma transaccion de escritura, abierta antes
+        // de contar.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
         var account = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct);
         if (account is null)
         {
@@ -177,8 +198,6 @@ public static class SystemAccountService
         {
             return SystemAccountError.HasLinkedData;
         }
-
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
         // Hijos propios de la cuenta (historial, enlaces, roles y alias) se
         // borran con ella. Los datos contables ya se han descartado arriba.

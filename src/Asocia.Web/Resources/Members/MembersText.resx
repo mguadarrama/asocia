@@ -232,6 +232,9 @@
   <data name="Help_OptionalData" xml:space="preserve">
     <value>Pide estos datos solo si la asociación los necesita (RGPD: solo los datos necesarios).</value>
   </data>
+  <data name="Help_EmailRequiresAdmin" xml:space="preserve">
+    <value>El correo es la llave de acceso: como esta ficha tiene un cargo, solo un administrador puede cambiarlo.</value>
+  </data>
   <data name="LeaveReason_Voluntary" xml:space="preserve">
     <value>Voluntaria</value>
   </data>
@@ -327,6 +330,9 @@
   </data>
   <data name="Val_EmailTaken" xml:space="preserve">
     <value>Ese correo ya está registrado.</value>
+  </data>
+  <data name="Val_EmailRequiresAdmin" xml:space="preserve">
+    <value>Solo un administrador puede cambiar el correo de una persona con cargo.</value>
   </data>
   <data name="Val_NumberTaken" xml:space="preserve">
     <value>Ese número de socio ya existe.</value>
@@ -516,6 +522,9 @@
   </data>
   <data name="Val_Anonymized" xml:space="preserve">
     <value>El socio está anonimizado y la ficha no se puede modificar.</value>
+  </data>
+  <data name="Val_SystemAccount" xml:space="preserve">
+    <value>Una cuenta técnica no es un socio: se gestiona desde Ajustes → Roles.</value>
   </data>
   <data name="Invite_Privacy" xml:space="preserve">
     <value>Cómo tratamos tus datos: {0}</value>

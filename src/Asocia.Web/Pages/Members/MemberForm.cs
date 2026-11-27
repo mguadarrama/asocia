@@ -165,6 +165,7 @@ public static class MemberViolationText
             MemberRuleCode.EmailRequired => text["Val_EmailRequired"],
             MemberRuleCode.EmailTaken => text["Val_EmailTaken"],
             MemberRuleCode.EmailBelongsToSystemAccount => text["Val_EmailSystemAccount"],
+            MemberRuleCode.EmailRequiresAdmin => text["Val_EmailRequiresAdmin"],
             MemberRuleCode.NumberTaken => text["Val_NumberTaken"],
             MemberRuleCode.NumberOutOfRange => text["Val_NumberRange"],
             MemberRuleCode.JoinedInFuture => text["Val_JoinedFuture"],
@@ -175,6 +176,7 @@ public static class MemberViolationText
             MemberRuleCode.AlreadyActive => text["Val_AlreadyActive"],
             MemberRuleCode.LastActiveAdmin => text["Val_LastActiveAdmin"],
             MemberRuleCode.Anonymized => text["Val_Anonymized"],
+            MemberRuleCode.SystemAccount => text["Val_SystemAccount"],
             _ => text["Val_SaveConflict"],
         };
         return message;

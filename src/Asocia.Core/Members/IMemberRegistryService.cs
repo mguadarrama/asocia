@@ -11,14 +11,21 @@ public interface IMemberRegistryService
 
     // Aplica los datos y devuelve los nombres de los campos cambiados
     // (entrada DataChanged, sin valores). Sin cambios no hay entrada.
-    Task<IReadOnlyList<string>> UpdateAsync(int memberId, Member values, CancellationToken ct = default);
+    // El email es la llave del login: cambiar el de un socio con algun rol
+    // exige actorIsAdmin = true (EmailRequiresAdmin si no).
+    Task<IReadOnlyList<string>> UpdateAsync(
+        int memberId,
+        Member values,
+        CancellationToken ct = default,
+        bool actorIsAdmin = false);
 
     // Baja logica: fija fecha y motivo, renueva el SecurityStamp (el
     // socio pierde la sesion) y deja la entrada Left. Devuelve null si
     // la baja se hace, o el codigo de error si se rechaza: un socio con
     // rol Admin no puede darse de baja si es el ultimo administrador
     // activo (LastActiveAdmin). Es un resultado y no una excepcion porque
-    // lo decide el servicio con una consulta, no el formulario.
+    // lo decide el servicio con una consulta, no el formulario. Una cuenta
+    // tecnica devuelve SystemAccount: no se da de baja desde el registro.
     Task<MemberRuleCode?> LeaveAsync(int memberId, DateOnly leftOn, LeaveReason reason, CancellationToken ct = default);
 
     // Corrige la fecha y el motivo de una baja ya hecha. Solo vale para

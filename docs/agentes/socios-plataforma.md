@@ -23,6 +23,7 @@ Registro de socios, roles, login con enlace mágico, ajustes, RGPD y emails. Pri
 - Viven en `Infrastructure/Members/SystemAccountService.cs` (servicio estático, sin DI): alta, activar/desactivar, borrar y convertir. Devuelve `SystemAccountError`; la página traduce.
 - **Alta**: nombre y email obligatorios; email único entre todos los `Members`; crea el rol Admin y la entrada de historial.
 - **Desactivar** = `LeftOn` (quita el acceso: el enlace mágico solo se emite para activos). No se puede desactivar ni borrar la propia cuenta ni dejar la instalación sin ninguna Admin activa.
+- **No se gestionan desde Socios:** cualquier id suyo en `Pages/Members` (ficha, editar, baja, corregir baja, reingreso) da **404** con `OnlyRealMembers()`. En el servicio, `LeaveAsync` devuelve `SystemAccount` y `RejoinAsync` lanza el mismo código; la invitación por id también exige un socio real. Solo se administran en Ajustes → Roles.
 - **Borrar** solo si no hay cuotas, pagos, apuntes, importaciones, revisiones, reglas ni historial ajeno enlazado. Si los hay, solo se puede desactivar. Se borran con ella sus roles, enlaces mágicos, alias e historial.
 - **Convertir** un socio con rol Admin y sin cuotas, pagos ni apuntes: pierde número, cuota y fechas; conserva el rol Admin. La ficha enseña el botón (con confirmación) y `CanConvertAsync` decide. Es el camino para el administrador inicial de instalaciones existentes.
 - **Arranque** (`BootstrapAdminInitializer`): si el email no existe crea una cuenta técnica; si ya es socio, solo le da el rol Admin, sin convertirlo.
@@ -31,12 +32,15 @@ Registro de socios, roles, login con enlace mágico, ajustes, RGPD y emails. Pri
 - `AppRole`: Treasurer, Secretary, President, Admin. Ser socio activo con email implica el permiso básico y no se guarda.
 - Políticas en `PlatformModule`: `Member` (autenticado), `Treasury`, `Secretary`, `Board` y `Admin`. Admin entra en Treasury, Secretary y Board.
 - `IRoleAssignmentService.SetRolesAsync` cambia el `SecurityStamp`, guarda el historial (solo nombres de campos, nunca valores) y **no deja quitar el Admin al último administrador activo**.
+- **El email de quien tiene cargo solo lo cambia un Admin** (tarea 058): en la ficha, si quien edita no es Admin y el socio tiene algún rol, el campo sale de solo lectura con aviso traducido; el servicio lo revalida (`EmailRequiresAdmin`) porque el POST se puede manipular. El secretario sigue editando el resto de la ficha y el email de los socios sin rol.
 - Una cuenta técnica nunca debe perder el Admin: la página rechaza cualquier combinación distinta de `[Admin]`.
 
 ## Login, sesiones y SecurityStamp
 - Flujo: `/Auth/Login` (POST) → cola en memoria → email con token de un uso (15 min) → `/Auth/Verify` guarda el token en TempData y redirige sin query → POST consume. El GET no consume: los antivirus que abren el enlace no lo gastan.
 - Límite de 3 enlaces por email cada 15 minutos. El token se guarda como hash; nunca en claro ni en el log.
 - `SecurityStamp` invalida sesiones: se renueva al cambiar email, al dar de baja, al desactivar una cuenta, al cambiar roles y al anonimizar. `AuthSessionValidator` revisa la cookie cada 5 minutos.
+- **La baja y la desactivación revocan los enlaces mágicos pendientes** en la misma transacción (`UsedAtUtc`): un enlace pedido antes de la baja no revive al reingresar. Se revoca la fila en lugar de ligar el token al `SecurityStamp` porque el token no guarda el sello y así no hace falta migración.
+- **Último administrador y concurrencia** (tarea 058): quitar el rol, dar de baja a un admin, desactivar y borrar una cuenta técnica abren la transacción de escritura **antes** de contar. EF Core con SQLite usa `BEGIN IMMEDIATE`, así que dos operaciones simultáneas se serializan y la segunda ve el resultado de la primera; la que pierde devuelve `LastAdmin`.
 - Un socio de baja o anonimizado no puede entrar. Una cuenta técnica desactivada tampoco.
 
 ## Ajustes y RGPD
@@ -62,6 +66,7 @@ Registro de socios, roles, login con enlace mágico, ajustes, RGPD y emails. Pri
 ## Tests útiles
 - Filtro: `FullyQualifiedName~Members|FullyQualifiedName~Auth|FullyQualifiedName~Settings|FullyQualifiedName~Persistence|FullyQualifiedName~Shared`.
 - `Members/SystemAccountTests.cs` cubre arranque, login, listas, cuotas, emparejador, roles, borrado, conversión e importación.
+- Tarea 058: `Members/RoleHolderEmailPermissionTests`, `Members/SystemAccountAccessTests`, `Auth/MagicLinkRevocationTests` y `Settings/LastAdminConcurrencyTests` (dos `DbContext` sobre el mismo fichero y una barrera en la primera lectura de `MemberRoles`).
 - `Persistence/MigrationChainTests.cs` comprueba que una base antigua migra sin perder número ni convertir socios en cuentas técnicas, y que quitar `BirthDate` y `Address` conserva el resto de la ficha.
 - `Members/RemovedMemberFieldsTests.cs` impide que vuelvan `BirthDate` o `Address` al código y a los textos (salvo Migrations y las direcciones de email).
 - Si añades una migración, solo una tarea a la vez; nunca edites una publicada y no uses nombres fijos en la cadena de migraciones.

@@ -31,6 +31,12 @@ public sealed class RoleAssignmentService(AsociaDbContext db, TimeProvider timeP
     {
         var wanted = roles.Distinct().OrderBy(role => role).ToList();
 
+        // La comprobacion de «ultimo administrador» y la escritura van en la
+        // misma transaccion de escritura, que empieza antes de contar. Con
+        // BEGIN IMMEDIATE, dos cambios de roles simultaneos se serializan y
+        // no pueden quitar cada uno a un administrador distinto.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
         var member = await db.Members
             .Include(m => m.Roles)
             .SingleOrDefaultAsync(m => m.Id == memberId && m.LeftOn == null, ct);
@@ -75,6 +81,7 @@ public sealed class RoleAssignmentService(AsociaDbContext db, TimeProvider timeP
         });
 
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return RoleAssignmentResult.Ok;
     }
 }

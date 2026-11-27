@@ -232,6 +232,9 @@
   <data name="Help_OptionalData" xml:space="preserve">
     <value>Demana aquestes dades només si l'associació les necessita (RGPD: només les dades necessàries).</value>
   </data>
+  <data name="Help_EmailRequiresAdmin" xml:space="preserve">
+    <value>El correu és la clau d'accés: com que aquesta fitxa té un càrrec, només un administrador pot canviar-lo.</value>
+  </data>
   <data name="LeaveReason_Voluntary" xml:space="preserve">
     <value>Voluntària</value>
   </data>
@@ -327,6 +330,9 @@
   </data>
   <data name="Val_EmailTaken" xml:space="preserve">
     <value>Aquest correu ja està registrat.</value>
+  </data>
+  <data name="Val_EmailRequiresAdmin" xml:space="preserve">
+    <value>Només un administrador pot canviar el correu d'una persona amb càrrec.</value>
   </data>
   <data name="Val_NumberTaken" xml:space="preserve">
     <value>Aquest número de soci ja existeix.</value>
@@ -516,6 +522,9 @@
   </data>
   <data name="Val_Anonymized" xml:space="preserve">
     <value>El soci està anonimitzat i la fitxa no es pot modificar.</value>
+  </data>
+  <data name="Val_SystemAccount" xml:space="preserve">
+    <value>Un compte tècnic no és un soci: es gestiona des d'Ajustos → Rols.</value>
   </data>
   <data name="Invite_Privacy" xml:space="preserve">
     <value>Com tractem les teves dades: {0}</value>
