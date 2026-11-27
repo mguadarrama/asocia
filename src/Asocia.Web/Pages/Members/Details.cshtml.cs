@@ -142,7 +142,8 @@ public sealed class DetailsModel(
             return Page();
         }
 
-        return RedirectToPage(new { id });
+        // Ya es una cuenta técnica: su ficha vive en Ajustes → Roles.
+        return RedirectToPage("/Settings/Roles");
     }
 
     // Anonimizar los datos personales del exsocio. Exige Admin, antiforgery
@@ -227,6 +228,7 @@ public sealed class DetailsModel(
     private async Task<bool> LoadAsync(int id, CancellationToken ct)
     {
         Member = await db.Members.AsNoTracking()
+            .OnlyRealMembers()
             .Include(m => m.RecurringFeeType)
             .FirstOrDefaultAsync(m => m.Id == id, ct);
         if (Member is null)

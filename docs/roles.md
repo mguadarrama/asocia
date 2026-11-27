@@ -37,6 +37,8 @@ Este documento explica **quién puede hacer qué** en Asocia y **cómo se trabaj
 | Anonimizar a un exsocio (RGPD) | — | — | — | — | ✅ |
 | Convertir un socio en cuenta técnica | — | — | — | — | ✅ |
 
+**El correo de una persona con cargo** (tesorero, secretario, presidente o administrador) solo lo puede cambiar un administrador: el correo es la llave del login y, si no, un secretario podría quedarse con esa cuenta. El secretario puede cambiar el resto de sus datos y el correo de los socios sin cargo.
+
 ### Tesorería
 
 | Acción | Socio | Tesorero | Secretario | Presidente | Admin |
@@ -64,6 +66,8 @@ Este documento explica **quién puede hacer qué** en Asocia y **cómo se trabaj
 - Los movimientos del banco no se pueden borrar desde la web. Lo que sí se puede es deshacer un emparejamiento.
 - Un socio con historial no se borra: se le da de baja. Pasados los años de conservación, se le puede anonimizar.
 - Una ficha anonimizada ya no se puede editar, dar de baja ni reingresar.
+- El correo de una persona con cargo solo lo puede cambiar un administrador.
+- Una cuenta técnica no se da de baja ni se reingresa desde Socios: se desactiva y se activa en Ajustes → Roles.
 
 ## Cómo se entra
 
@@ -92,7 +96,7 @@ No hay contraseñas. Un exsocio, una ficha anonimizada o una cuenta técnica des
 - **Carga inicial:** en Socios → Importar, se sube un CSV. La aplicación enseña una vista previa con los errores antes de guardar nada. También se puede descargar un CSV de ejemplo.
 - **Alta de un socio nuevo:** Socios → Nuevo socio. El email es obligatorio, porque es con lo que el socio entra en la web.
 - **Invitar:** desde la lista de socios se puede invitar de una vez a todos los que no han entrado nunca, o a uno desde su ficha. La invitación es un email que explica cómo entrar.
-- **Cambios de datos:** desde la ficha, con **Editar**. Cada cambio queda en el historial del socio. El historial guarda qué campo cambió, no el valor que tenía.
+- **Cambios de datos:** desde la ficha, con **Editar**. Cada cambio queda en el historial del socio. El historial guarda qué campo cambió, no el valor que tenía. El correo de alguien con cargo solo lo puede cambiar un administrador: el secretario lo ve en solo lectura y puede editar el resto.
 - **Baja:**
   1. Desde la ficha, **Dar de baja**, con la fecha de baja.
   2. Desde ese momento, el socio ya no puede entrar y no se le generan más cuotas.

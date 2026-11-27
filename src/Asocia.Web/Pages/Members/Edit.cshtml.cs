@@ -1,5 +1,6 @@
 using Asocia.Core.Fees;
 using Asocia.Core.Members;
+using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Resources.Members;
@@ -27,18 +28,24 @@ public sealed class EditModel(
 
     public List<FeeType> MonthlyFeeTypes { get; private set; } = [];
 
+    // El email es la llave del login: si la ficha tiene algun cargo, solo
+    // un Admin puede cambiarlo. El secretario sigue editando el resto.
+    public bool CanEditEmail { get; private set; } = true;
+
     public IStringLocalizer<MembersText> Text => text;
 
     public async Task<IActionResult> OnGetAsync(int id, CancellationToken ct)
     {
-        var member = await db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, ct);
-        if (member is null || member.IsSystemAccount)
+        var member = await db.Members.AsNoTracking().OnlyRealMembers()
+            .FirstOrDefaultAsync(m => m.Id == id, ct);
+        if (member is null)
         {
             // Las cuentas técnicas se administran en Ajustes → Roles.
             return NotFound();
         }
 
         MemberName = member.FullName;
+        CanEditEmail = await CanEditEmailAsync(member, ct);
         MonthlyFeeTypes = await MonthlyTypesAsync(ct);
         Input = new MemberFormInput
         {
@@ -62,14 +69,16 @@ public sealed class EditModel(
 
     public async Task<IActionResult> OnPostAsync(int id, CancellationToken ct)
     {
-        var member = await db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, ct);
-        if (member is null || member.IsSystemAccount)
+        var member = await db.Members.AsNoTracking().OnlyRealMembers()
+            .FirstOrDefaultAsync(m => m.Id == id, ct);
+        if (member is null)
         {
             // Las cuentas técnicas se administran en Ajustes → Roles.
             return NotFound();
         }
 
         MemberName = member.FullName;
+        CanEditEmail = await CanEditEmailAsync(member, ct);
         MonthlyFeeTypes = await MonthlyTypesAsync(ct);
         var oldEmail = member.Email;
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
@@ -86,7 +95,10 @@ public sealed class EditModel(
         var oldJoinedOn = member.JoinedOn;
         try
         {
-            await registry.UpdateAsync(id, Input.ToMember(), ct);
+            // El flag sale de la sesión, no del formulario: el servicio
+            // vuelve a comprobarlo porque el POST se puede manipular.
+            await registry.UpdateAsync(
+                id, Input.ToMember(), ct, actorIsAdmin: User.IsInRole(nameof(AppRole.Admin)));
         }
         catch (MemberValidationException ex)
         {
@@ -135,4 +147,10 @@ public sealed class EditModel(
             .Where(t => t.IsActive && t.Kind == FeeKind.Periodic && t.Period == FeePeriod.Monthly)
             .OrderBy(t => t.Name)
             .ToListAsync(ct);
+
+    // Un Admin siempre puede; el resto, solo si la ficha no tiene ningún
+    // cargo (una persona sin cargo no puede quedarse con otra cuenta).
+    private async Task<bool> CanEditEmailAsync(Member member, CancellationToken ct) =>
+        User.IsInRole(nameof(AppRole.Admin))
+        || !await db.MemberRoles.AnyAsync(r => r.MemberId == member.Id, ct);
 }

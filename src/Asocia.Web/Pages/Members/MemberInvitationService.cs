@@ -31,7 +31,10 @@ public sealed class MemberInvitationService(
 
     public async Task<bool> InviteAsync(int memberId, CancellationToken ct = default)
     {
-        var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
+        // Las cuentas técnicas no son socios: no se invitan desde el
+        // registro (solo desde Ajustes → Roles, como cualquier acceso).
+        var member = await db.Members.OnlyRealMembers()
+            .FirstOrDefaultAsync(m => m.Id == memberId, ct)
             ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
         return await InviteMemberAsync(member, ct);
     }

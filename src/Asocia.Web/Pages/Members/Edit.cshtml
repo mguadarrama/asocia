@@ -27,7 +27,11 @@
     </div>
     <div>
         <label asp-for="Input.Email">@L["Field_Email"]</label>
-        <input asp-for="Input.Email" type="email" maxlength="254" />
+        <input asp-for="Input.Email" type="email" maxlength="254" readonly="@(!Model.CanEditEmail)" />
+        @if (!Model.CanEditEmail)
+        {
+            <span>@L["Help_EmailRequiresAdmin"]</span>
+        }
         <span asp-validation-for="Input.Email"></span>
     </div>
     <div>

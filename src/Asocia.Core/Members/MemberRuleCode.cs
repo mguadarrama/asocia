@@ -11,6 +11,10 @@ public enum MemberRuleCode
     EmailRequired,
     EmailTaken,
     EmailBelongsToSystemAccount,
+
+    // El email es la llave del login: solo un Admin puede cambiarlo en una
+    // ficha que tiene algun cargo (Treasurer, Secretary, President o Admin).
+    EmailRequiresAdmin,
     NumberTaken,
     NumberOutOfRange,
     InvalidNumber,
@@ -27,4 +31,8 @@ public enum MemberRuleCode
     InvalidHeaders,
     EmptyFile,
     Anonymized,
+
+    // Una cuenta tecnica no es un socio: no pasa por el registro (ni alta,
+    // ni baja, ni reingreso). Se gestiona en Ajustes -> Roles.
+    SystemAccount,
 }
