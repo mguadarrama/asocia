@@ -204,8 +204,8 @@ public sealed class MemberRegistryService(
 
         var now = time.GetUtcNow().UtcDateTime;
 
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-
+        // La transaccion abierta al principio cubre tambien la baja, la
+        // revocacion de enlaces y la anulacion de cuotas posteriores.
         member.LeftOn = leftOn;
         member.LeaveReason = reason;
         // La baja invalida la sesion del socio.
