@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Asocia.Core.Members;
+using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Tests.Ledger;
 using Asocia.Tests.Members;
@@ -159,9 +160,57 @@ public sealed class ActionButtonsTests : IDisposable
         Assert.DoesNotContain("danger", tokens);
     }
 
+    [Fact]
+    public async Task SystemAccounts_UseSmallRowButtons_AndDangerForDeleting()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient();
+        var adminId = await SeedAdminAsync(factory);
+        await SeedSystemAccountAsync(factory, "tecnic@example.org");
+
+        var html = await MembersTestHelper.GetStringAsync(client, adminId, "/Settings/Roles");
+
+        AssertButton(html, "Desactivar", primary: false, "secondary", "small");
+
+        var delete = FindElement(html, "button", "Borrar");
+        Assert.NotNull(delete);
+        var tokens = ClassTokens(delete!).ToList();
+        Assert.Contains("button", tokens);
+        Assert.Contains("danger", tokens);
+        Assert.Contains("small", tokens);
+    }
+
+    [Fact]
+    public async Task MemberDetails_ConvertToSystemAccount_IsADangerButton()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var client = factory.CreateClient();
+        var adminId = await SeedAdminAsync(factory);
+        var memberId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "administradora@example.org", number: 2, roles: AppRole.Admin);
+
+        var details = await MembersTestHelper.GetStringAsync(client, adminId, $"/Members/Details/{memberId}");
+
+        var button = FindElement(details, "button", "Convertir en cuenta técnica");
+        Assert.NotNull(button);
+        var tokens = ClassTokens(button!).ToList();
+        Assert.Contains("button", tokens);
+        Assert.Contains("danger", tokens);
+    }
+
     private static Task<int> SeedAdminAsync(AsociaWebFactory factory) =>
         MembersTestHelper.SeedMemberAsync(
             factory.Services, email: "admin@example.org", number: 1, roles: AppRole.Admin);
+
+    private static async Task<int> SeedSystemAccountAsync(AsociaWebFactory factory, string email)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        var time = scope.ServiceProvider.GetRequiredService<TimeProvider>();
+        var (account, error) = await SystemAccountService.CreateAsync(db, time, "Tècnica Prova", email);
+        Assert.Equal(SystemAccountError.None, error);
+        return account!.Id;
+    }
 
     private static async Task SeedFeeTypeAsync(AsociaWebFactory factory)
     {

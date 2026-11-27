@@ -893,29 +893,25 @@ button:focus-visible,
   outline-offset: 2px;
 }
 
-.button.secondary,
-button.secondary {
+.button.secondary {
   background: var(--card);
   border-color: var(--primary);
   color: var(--primary-dark);
 }
 
-.button.secondary:hover,
-button.secondary:hover:not(:disabled) {
+.button.secondary:hover {
   background: var(--primary-soft);
   border-color: var(--primary-dark);
   color: var(--primary-dark);
 }
 
-.button.danger,
-button.danger {
+.button.danger {
   background: var(--card);
   border-color: var(--error-fg);
   color: var(--error-fg);
 }
 
-.button.danger:hover,
-button.danger:hover:not(:disabled) {
+.button.danger:hover {
   background: var(--error-bg);
   border-color: var(--error-fg);
   color: var(--error-fg);
@@ -984,8 +980,7 @@ td.row-actions > * + * {
   margin-left: var(--space-2);
 }
 
-td.row-actions .danger,
-td.row-actions button.danger {
+td.row-actions .danger {
   color: var(--error-fg);
   border-color: color-mix(in srgb, var(--error-fg) 45%, var(--border));
 }
@@ -1006,8 +1001,7 @@ td.row-actions button:hover:not(:disabled) {
   color: var(--primary-dark);
 }
 
-td.row-actions .danger:hover,
-td.row-actions button.danger:hover:not(:disabled) {
+td.row-actions .danger:hover {
   background: var(--error-bg);
   border-color: var(--error-fg);
   color: var(--error-fg);
@@ -1033,7 +1027,6 @@ table.stack td.row-actions > * + * {
 /* Una acción peligrosa (Borrar, Dar de baja) se separa de las demás: en la
    tarjeta se va al otro extremo de la fila. */
 table.stack td.row-actions .danger,
-table.stack td.row-actions button.danger,
 table.stack td.row-actions > .danger-action {
   margin-left: auto;
 }
@@ -1796,8 +1789,7 @@ dd {
     text-align: right;
   }
 
-  td.row-actions .danger,
-  td.row-actions button.danger {
+  td.row-actions .danger {
     margin-left: 0;
   }
 
@@ -1811,8 +1803,7 @@ dd {
     margin-left: 0.35rem;
   }
 
-  table.stack td.row-actions .danger,
-  table.stack td.row-actions button.danger {
+  table.stack td.row-actions .danger {
     margin-left: 0;
   }
 

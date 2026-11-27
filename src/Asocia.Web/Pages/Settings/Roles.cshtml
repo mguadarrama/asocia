@@ -48,7 +48,7 @@
     else
     {
         <div class="table-scroll">
-            <table>
+            <table class="stack">
                 <thead>
                     <tr>
                         <th>@Model.L["SystemAccounts_Name"]</th>
@@ -61,7 +61,7 @@
                     @foreach (var row in Model.SystemAccounts)
                     {
                         <tr>
-                            <td>
+                            <td data-label="@Model.L["SystemAccounts_Name"]">
                                 @row.FullName
                                 @if (!row.IsActive)
                                 {
@@ -72,24 +72,24 @@
                                     <span class="pill info">@Model.L["SystemAccounts_Self"]</span>
                                 }
                             </td>
-                            <td>@row.Email</td>
-                            <td>@Model.AccessText(row.LastLoginAtUtc)</td>
-                            <td class="row-actions">
+                            <td data-label="@Model.L["SystemAccounts_Email"]">@row.Email</td>
+                            <td data-label="@Model.L["SystemAccounts_LastAccess"]">@Model.AccessText(row.LastLoginAtUtc)</td>
+                            <td class="row-actions" data-label="@Model.L["Roles_Column_Actions"]">
                                 @if (row.IsActive)
                                 {
                                     <form method="post" asp-page-handler="DeactivateSystemAccount" asp-route-id="@row.MemberId">
-                                        <button type="submit" class="secondary">@Model.L["SystemAccounts_Deactivate"]</button>
+                                        <button type="submit" class="button secondary small">@Model.L["SystemAccounts_Deactivate"]</button>
                                     </form>
                                 }
                                 else
                                 {
                                     <form method="post" asp-page-handler="ActivateSystemAccount" asp-route-id="@row.MemberId">
-                                        <button type="submit" class="secondary">@Model.L["SystemAccounts_Activate"]</button>
+                                        <button type="submit" class="button secondary small">@Model.L["SystemAccounts_Activate"]</button>
                                     </form>
                                 }
-                                <form method="post" asp-page-handler="DeleteSystemAccount" asp-route-id="@row.MemberId"
+                                <form method="post" asp-page-handler="DeleteSystemAccount" asp-route-id="@row.MemberId" class="danger-action"
                                       onsubmit="return confirm('@string.Format(Model.L["SystemAccounts_Delete_Confirm"], row.Email)');">
-                                    <button type="submit" class="danger">@Model.L["SystemAccounts_Delete"]</button>
+                                    <button type="submit" class="button danger small">@Model.L["SystemAccounts_Delete"]</button>
                                 </form>
                             </td>
                         </tr>
