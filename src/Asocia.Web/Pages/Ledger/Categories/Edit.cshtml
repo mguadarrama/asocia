@@ -1,0 +1,33 @@
+@page
+@model Asocia.Web.Pages.Ledger.Categories.EditModel
+@{
+    ViewData["Title"] = Model.L["Categories_Edit_Title"];
+}
+<h1>@Model.L["Categories_Edit_Title"]</h1>
+
+<div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+<form method="post">
+    <div>
+        <label for="name">@Model.L["Categories_Form_Name"]</label>
+        <input id="name" name="Input.Name" value="@Model.Input.Name" maxlength="100" required />
+    </div>
+    <div>
+        <p>@Model.L["Categories_Form_Kind"]: <strong>@Model.L[$"Kind_{Model.Category?.Kind}"]</strong></p>
+    </div>
+    <div>
+        <label for="sortOrder">@Model.L["Categories_Form_SortOrder"]</label>
+        <input id="sortOrder" name="Input.SortOrder" type="number" value="@Model.Input.SortOrder" />
+    </div>
+    <div>
+        <label>
+            <input type="checkbox" name="Input.IsActive" value="true" checked="@Model.Input.IsActive" />
+            <input type="hidden" name="Input.IsActive" value="false" />
+            @Model.L["Categories_Form_IsActive"]
+        </label>
+    </div>
+    <div class="actions">
+        <button type="submit">@Model.L["Action_Save"]</button>
+        <a class="button secondary" asp-page="/Ledger/Categories/Index">@Model.L["Action_Back"]</a>
+    </div>
+</form>

@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="App_Name" xml:space="preserve">
+    <value>Asocia</value>
+  </data>
+  <data name="Nav_Home" xml:space="preserve">
+    <value>Inici</value>
+  </data>
+  <data name="Language_Label" xml:space="preserve">
+    <value>Idioma</value>
+  </data>
+  <data name="Language_Spanish" xml:space="preserve">
+    <value>Castellà</value>
+  </data>
+  <data name="Language_Catalan" xml:space="preserve">
+    <value>Català</value>
+  </data>
+  <data name="Welcome_Title" xml:space="preserve">
+    <value>Et donem la benvinguda a Asocia</value>
+  </data>
+  <data name="Welcome_Body" xml:space="preserve">
+    <value>Asocia ajuda les associacions sense ànim de lucre a portar el seu dia a dia: socis, quotes, tresoreria i assemblees.</value>
+  </data>
+  <data name="Footer_Text" xml:space="preserve">
+    <value>Programari lliure amb llicència AGPL-3.0.</value>
+  </data>
+  <data name="Nav_Menu" xml:space="preserve">
+    <value>Menú</value>
+  </data>
+  <data name="Nav_Group_Treasury" xml:space="preserve">
+    <value>Tresoreria</value>
+  </data>
+  <data name="Nav_Group_Settings" xml:space="preserve">
+    <value>Configuració</value>
+  </data>
+  <data name="Nav_Section_Treasury" xml:space="preserve">
+    <value>Tresoreria</value>
+  </data>
+  <data name="Nav_Section_Association" xml:space="preserve">
+    <value>Associació</value>
+  </data>
+  <data name="Skip_ToContent" xml:space="preserve">
+    <value>Salta al contingut principal</value>
+  </data>
+  <data name="Date_Placeholder" xml:space="preserve">
+    <value>dd/mm/aaaa</value>
+  </data>
+  <data name="Home_Card_Import" xml:space="preserve">
+    <value>Importar extracte</value>
+  </data>
+  <data name="Home_Card_Statement" xml:space="preserve">
+    <value>Estat de comptes</value>
+  </data>
+  <data name="Home_Greeting" xml:space="preserve">
+    <value>Hola, {0}</value>
+  </data>
+  <data name="Home_Tile_Bank" xml:space="preserve">
+    <value>Saldo del banc</value>
+  </data>
+  <data name="Home_Tile_BankSubtitle" xml:space="preserve">
+    <value>Darrer extracte: {0}</value>
+  </data>
+  <data name="Home_Tile_NoStatement" xml:space="preserve">
+    <value>Sense extractes importats</value>
+  </data>
+  <data name="Home_Tile_Cash" xml:space="preserve">
+    <value>Saldo de caixa</value>
+  </data>
+  <data name="Home_Tile_Reconcile" xml:space="preserve">
+    <value>Ingressos per revisar</value>
+  </data>
+  <data name="Home_Tile_Classify" xml:space="preserve">
+    <value>Despeses sense classificar</value>
+  </data>
+  <data name="Home_Latest" xml:space="preserve">
+    <value>Darrers moviments</value>
+  </data>
+  <data name="Home_ViewAll" xml:space="preserve">
+    <value>Veure'ls tots</value>
+  </data>
+  <data name="Home_NoMovements" xml:space="preserve">
+    <value>Encara no hi ha moviments.</value>
+  </data>
+  <data name="Home_Tasks" xml:space="preserve">
+    <value>Tasques</value>
+  </data>
+  <data name="Home_UpToDate" xml:space="preserve">
+    <value>Al dia</value>
+  </data>
+  <data name="Home_TaskReconcile" xml:space="preserve">
+    <value>Revisar ingressos</value>
+  </data>
+  <data name="Home_TaskClassify" xml:space="preserve">
+    <value>Classificar moviments</value>
+  </data>
+  <data name="Home_TaskDebts" xml:space="preserve">
+    <value>Qui deu què</value>
+  </data>
+  <data name="Home_ActionReconcile" xml:space="preserve">
+    <value>Revisar</value>
+  </data>
+  <data name="Home_ActionClassify" xml:space="preserve">
+    <value>Classificar</value>
+  </data>
+  <data name="Home_ActionDebts" xml:space="preserve">
+    <value>Veure</value>
+  </data>
+  <data name="Home_ColumnDate" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Home_ColumnConcept" xml:space="preserve">
+    <value>Concepte</value>
+  </data>
+  <data name="Home_ColumnAmount" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Home_ColumnAssignedTo" xml:space="preserve">
+    <value>Assignat a</value>
+  </data>
+  <data name="Home_StatusReview" xml:space="preserve">
+    <value>Per revisar</value>
+  </data>
+  <data name="Home_StatusClassify" xml:space="preserve">
+    <value>Sense classificar</value>
+  </data>
+  <data name="Home_StatusNotAFee" xml:space="preserve">
+    <value>No és quota</value>
+  </data>
+  <data name="Home_StatusIgnored" xml:space="preserve">
+    <value>Ignorat</value>
+  </data>
+  <data name="Home_AssignedFallback" xml:space="preserve">
+    <value>Assignat a soci</value>
+  </data>
+  <data name="Footer_Privacy" xml:space="preserve">
+    <value>Privacitat</value>
+  </data>
+</root>

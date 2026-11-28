@@ -1,0 +1,20 @@
+using Asocia.Core.Settings;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Asocia.Infrastructure.Persistence.Configurations.Settings;
+
+public sealed class AssociationSettingsConfiguration : IEntityTypeConfiguration<AssociationSettings>
+{
+    public void Configure(EntityTypeBuilder<AssociationSettings> builder)
+    {
+        builder.Property(e => e.Name).HasMaxLength(200).IsRequired();
+        builder.Property(e => e.ShortName).HasMaxLength(50);
+        builder.Property(e => e.TaxId).HasMaxLength(20);
+        builder.Property(e => e.ContactEmail).HasMaxLength(200);
+        builder.Property(e => e.LogoFileName).HasMaxLength(200);
+        builder.Property(e => e.DefaultCulture).HasMaxLength(5).IsRequired();
+        builder.Property(e => e.TimeZoneId).HasMaxLength(64).IsRequired();
+        builder.Property(e => e.PrivacyNotice).HasMaxLength(20000);
+    }
+}

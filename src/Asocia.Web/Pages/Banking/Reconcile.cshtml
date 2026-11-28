@@ -1,0 +1,88 @@
+@page
+@using System.Globalization
+@model Asocia.Web.Pages.Banking.ReconcileModel
+@{
+    ViewData["Title"] = Model.L["Reconcile_Title"];
+}
+<h1>@Model.L["Reconcile_Title"]</h1>
+
+@if (Model.StatusMessage is not null)
+{
+    <p role="status">@Model.StatusMessage</p>
+}
+
+@if (Model.ErrorMessage is not null)
+{
+    <p role="alert">@Model.ErrorMessage</p>
+}
+
+@if (Model.Accounts.Count == 0)
+{
+    <p>@Model.L["Reconcile_Empty"]</p>
+}
+else
+{
+    <p class="muted">@Model.Accounts.FirstOrDefault(a => a.Id == Model.AccountId)?.DisplayName</p>
+    <p role="status"><strong>@string.Format(Model.L["Reconcile_PendingCount"], Model.TotalPending)</strong></p>
+
+    <div class="card">
+        <form method="get" class="filters">
+            <div class="filters__field">
+                <label for="accountId">@Model.L["Filter_Account"]</label>
+                <select id="accountId" name="accountId">
+                    @foreach (var account in Model.Accounts)
+                    {
+                        <option value="@account.Id" selected="@(account.Id == Model.AccountId)">@account.DisplayName</option>
+                    }
+                </select>
+            </div>
+            <div class="filters__actions">
+                <button type="submit">@Model.L["Action_Filter"]</button>
+            </div>
+        </form>
+    </div>
+
+    @if (Model.TotalPending > 0)
+    {
+        <div class="card">
+            <form method="post" asp-page-handler="ConfirmAll"
+                  onsubmit="return confirm('@string.Format(Model.L["Reconcile_ConfirmAll_Confirm"], Model.ConfirmableCount)')">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="accountId" value="@Model.AccountId" />
+                <input type="hidden" name="page" value="@Model.PageNumber" />
+                <p>@string.Format(Model.L["Reconcile_ConfirmAll_Count"], Model.ConfirmableCount)</p>
+                <button type="submit">@string.Format(Model.L["Reconcile_Action_ConfirmAll"], Model.ConfirmableCount)</button>
+            </form>
+        </div>
+
+        <div class="stack">
+            @foreach (var row in Model.Rows)
+            {
+                <partial name="_ReconcileRow" model="row" />
+            }
+        </div>
+
+        @if (Model.PageCount > 1)
+        {
+            <p>@string.Format(Model.L["Paging_Page"], Model.PageNumber, Model.PageCount)</p>
+            <p>
+                @if (Model.PageNumber > 1)
+                {
+                    <a asp-page="/Banking/Reconcile" asp-route-accountId="@Model.AccountId" asp-route-page="@(Model.PageNumber - 1)">@Model.L["Action_Previous"]</a>
+                }
+                @if (Model.PageNumber < Model.PageCount)
+                {
+                    <a asp-page="/Banking/Reconcile" asp-route-accountId="@Model.AccountId" asp-route-page="@(Model.PageNumber + 1)">@Model.L["Action_Next"]</a>
+                }
+            </p>
+        }
+    }
+    else
+    {
+        <p>@Model.L["Reconcile_Empty"]</p>
+    }
+}
+
+<div class="actions">
+    <a class="button secondary" asp-page="/Banking/Index">@Model.L["Action_Back"]</a>
+</div>

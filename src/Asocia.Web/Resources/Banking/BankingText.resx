@@ -1,0 +1,565 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Nav_Banking" xml:space="preserve">
+    <value>Banco</value>
+  </data>
+  <data name="Nav_Movements" xml:space="preserve">
+    <value>Movimientos del banco</value>
+  </data>
+  <data name="Link_Movements" xml:space="preserve">
+    <value>Movimientos</value>
+  </data>
+  <data name="Link_Import" xml:space="preserve">
+    <value>Importar extracto</value>
+  </data>
+  <data name="Link_Imports" xml:space="preserve">
+    <value>Historial de importaciones</value>
+  </data>
+  <data name="Link_Accounts" xml:space="preserve">
+    <value>Cuentas</value>
+  </data>
+  <data name="Action_Back" xml:space="preserve">
+    <value>Volver</value>
+  </data>
+  <data name="Action_Filter" xml:space="preserve">
+    <value>Filtrar</value>
+  </data>
+  <data name="Action_Previous" xml:space="preserve">
+    <value>Anterior</value>
+  </data>
+  <data name="Action_Next" xml:space="preserve">
+    <value>Siguiente</value>
+  </data>
+  <data name="Action_Save" xml:space="preserve">
+    <value>Guardar</value>
+  </data>
+  <data name="Action_Import" xml:space="preserve">
+    <value>Importar</value>
+  </data>
+  <data name="Action_View" xml:space="preserve">
+    <value>Ver ficha</value>
+  </data>
+  <data name="Action_Rename" xml:space="preserve">
+    <value>Cambiar nombre</value>
+  </data>
+  <data name="Movements_Title" xml:space="preserve">
+    <value>Movimientos bancarios</value>
+  </data>
+  <data name="Movements_Empty" xml:space="preserve">
+    <value>No hay movimientos con estos filtros.</value>
+  </data>
+  <data name="Movements_NoAccounts" xml:space="preserve">
+    <value>Todavía no hay ninguna cuenta. Importa un extracto para crear una.</value>
+  </data>
+  <data name="Filter_Account" xml:space="preserve">
+    <value>Cuenta</value>
+  </data>
+  <data name="Filter_From" xml:space="preserve">
+    <value>Desde</value>
+  </data>
+  <data name="Filter_To" xml:space="preserve">
+    <value>Hasta</value>
+  </data>
+  <data name="Filter_Kind" xml:space="preserve">
+    <value>Tipo</value>
+  </data>
+  <data name="Filter_Status" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="Filter_Search" xml:space="preserve">
+    <value>Buscar</value>
+  </data>
+  <data name="Kind_All" xml:space="preserve">
+    <value>Todos</value>
+  </data>
+  <data name="Kind_Income" xml:space="preserve">
+    <value>Ingresos</value>
+  </data>
+  <data name="Kind_Expense" xml:space="preserve">
+    <value>Gastos</value>
+  </data>
+  <data name="Status_All" xml:space="preserve">
+    <value>Todos</value>
+  </data>
+  <data name="Status_Unreviewed" xml:space="preserve">
+    <value>Pendientes</value>
+  </data>
+  <data name="Status_Matched" xml:space="preserve">
+    <value>Asignados a socio</value>
+  </data>
+  <data name="Status_NotAFee" xml:space="preserve">
+    <value>No es cuota</value>
+  </data>
+  <data name="Status_Ignored" xml:space="preserve">
+    <value>Ignorados</value>
+  </data>
+  <data name="Status_Categorized" xml:space="preserve">
+    <value>Clasificados</value>
+  </data>
+  <data name="Column_BookingDate" xml:space="preserve">
+    <value>Fecha</value>
+  </data>
+  <data name="Column_ValueDate" xml:space="preserve">
+    <value>Fecha valor</value>
+  </data>
+  <data name="Column_Movement" xml:space="preserve">
+    <value>Movimiento</value>
+  </data>
+  <data name="Column_Details" xml:space="preserve">
+    <value>Detalle</value>
+  </data>
+  <data name="Column_Amount" xml:space="preserve">
+    <value>Importe</value>
+  </data>
+  <data name="Column_Balance" xml:space="preserve">
+    <value>Saldo</value>
+  </data>
+  <data name="Column_Status" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="Paging_Page" xml:space="preserve">
+    <value>Página {0} de {1}</value>
+  </data>
+  <data name="Import_Title" xml:space="preserve">
+    <value>Importar extracto</value>
+  </data>
+  <data name="Import_File" xml:space="preserve">
+    <value>Fichero</value>
+  </data>
+  <data name="Import_File_Hint" xml:space="preserve">
+    <value>Extracto .xls de CaixaBank (máx. 5 MB). El fichero no se guarda: solo se lee en memoria.</value>
+  </data>
+  <data name="Import_Account" xml:space="preserve">
+    <value>Cuenta</value>
+  </data>
+  <data name="Import_Account_Hint" xml:space="preserve">
+    <value>Solo hace falta si el fichero no indica la cuenta.</value>
+  </data>
+  <data name="Import_Account_Auto" xml:space="preserve">
+    <value>Detectar del fichero</value>
+  </data>
+  <data name="Import_FromDate" xml:space="preserve">
+    <value>Importar solo movimientos desde</value>
+  </data>
+  <data name="Import_FromDate_Hint" xml:space="preserve">
+    <value>Opcional: los movimientos anteriores a esta fecha no se importan.</value>
+  </data>
+  <data name="Import_ToDate" xml:space="preserve">
+    <value>Importar solo movimientos hasta</value>
+  </data>
+  <data name="Import_ToDate_Hint" xml:space="preserve">
+    <value>Opcional: los movimientos posteriores a esta fecha no se importan.</value>
+  </data>
+  <data name="Result_NewAndDuplicates" xml:space="preserve">
+    <value>{0} nuevos, {1} duplicados.</value>
+  </data>
+  <data name="Result_Account" xml:space="preserve">
+    <value>Cuenta: {0}.</value>
+  </data>
+  <data name="Result_Range" xml:space="preserve">
+    <value>Del {0} al {1}.</value>
+  </data>
+  <data name="Result_AlreadyImported" xml:space="preserve">
+    <value>Este fichero ya se importó el {0} y no se ha creado nada.</value>
+  </data>
+  <data name="Result_SkippedBeforeDate" xml:space="preserve">
+    <value>{0} movimientos anteriores al {1} no se han importado.</value>
+  </data>
+  <data name="Result_SkippedAfterDate" xml:space="preserve">
+    <value>{0} movimientos posteriores al {1} no se han importado.</value>
+  </data>
+  <data name="Result_BalanceWarning" xml:space="preserve">
+    <value>Aviso: los saldos no cuadran a partir de la fila {0}. La importación ha seguido igual.</value>
+  </data>
+  <data name="Error_NoFile" xml:space="preserve">
+    <value>Elige un fichero para importar.</value>
+  </data>
+  <data name="Error_TooBig" xml:space="preserve">
+    <value>El fichero no puede superar los 5 MB.</value>
+  </data>
+  <data name="Error_BadExtension" xml:space="preserve">
+    <value>El fichero tiene que ser .xls, .xlsx o .csv.</value>
+  </data>
+  <data name="Error_AccountRequired" xml:space="preserve">
+    <value>El fichero no indica ninguna cuenta: elige una cuenta en el formulario.</value>
+  </data>
+  <data name="Error_InvalidDateRange" xml:space="preserve">
+    <value>La fecha «desde» no puede ser posterior a la fecha «hasta».</value>
+  </data>
+  <data name="Error_Format" xml:space="preserve">
+    <value>Fila {0}: {1}.</value>
+  </data>
+  <data name="Error_Format_InvalidDate" xml:space="preserve">
+    <value>fecha no válida</value>
+  </data>
+  <data name="Error_Format_InvalidAmount" xml:space="preserve">
+    <value>importe no válido</value>
+  </data>
+  <data name="Error_Format_MissingColumn" xml:space="preserve">
+    <value>falta una columna de la cabecera</value>
+  </data>
+  <data name="Error_Format_EmptyStatement" xml:space="preserve">
+    <value>el extracto no tiene movimientos</value>
+  </data>
+  <data name="Error_Format_Other" xml:space="preserve">
+    <value>fichero no válido</value>
+  </data>
+  <data name="Error_Format_NotRecognized" xml:space="preserve">
+    <value>formato no reconocido: no es un extracto bancario</value>
+  </data>
+  <data name="Imports_Title" xml:space="preserve">
+    <value>Historial de importaciones</value>
+  </data>
+  <data name="Imports_Empty" xml:space="preserve">
+    <value>Todavía no hay ninguna importación.</value>
+  </data>
+  <data name="Column_ImportedAt" xml:space="preserve">
+    <value>Fecha</value>
+  </data>
+  <data name="Column_File" xml:space="preserve">
+    <value>Fichero</value>
+  </data>
+  <data name="Column_ImportedBy" xml:space="preserve">
+    <value>Importado por</value>
+  </data>
+  <data name="Column_TotalRows" xml:space="preserve">
+    <value>Filas</value>
+  </data>
+  <data name="Column_NewRows" xml:space="preserve">
+    <value>Nuevos</value>
+  </data>
+  <data name="Column_DuplicateRows" xml:space="preserve">
+    <value>Duplicados</value>
+  </data>
+  <data name="Column_SkippedBeforeDate" xml:space="preserve">
+    <value>Omitidos (anteriores)</value>
+  </data>
+  <data name="Column_SkippedAfterDate" xml:space="preserve">
+    <value>Omitidos (posteriores)</value>
+  </data>
+  <data name="ImportedBy_Unknown" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="Accounts_Title" xml:space="preserve">
+    <value>Cuentas bancarias</value>
+  </data>
+  <data name="Accounts_Empty" xml:space="preserve">
+    <value>Todavía no hay ninguna cuenta.</value>
+  </data>
+  <data name="Column_DisplayName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Column_Iban" xml:space="preserve">
+    <value>IBAN</value>
+  </data>
+  <data name="Column_Actions" xml:space="preserve">
+    <value>Acciones</value>
+  </data>
+  <data name="Account_Title" xml:space="preserve">
+    <value>Cuenta {0}</value>
+  </data>
+  <data name="Account_FullIban" xml:space="preserve">
+    <value>IBAN completo</value>
+  </data>
+  <data name="Account_Parser" xml:space="preserve">
+    <value>Formato</value>
+  </data>
+  <data name="Account_CreatedAt" xml:space="preserve">
+    <value>Creada el</value>
+  </data>
+  <data name="Error_NameRequired" xml:space="preserve">
+    <value>El nombre es obligatorio.</value>
+  </data>
+  <data name="Error_NameTooLong" xml:space="preserve">
+    <value>El nombre no puede tener más de 100 caracteres.</value>
+  </data>
+  <data name="Reconcile_Title" xml:space="preserve">
+    <value>Revisar ingresos</value>
+  </data>
+  <data name="Reconcile_Subtitle" xml:space="preserve">
+    <value>{0} por revisar en {1}.</value>
+  </data>
+  <data name="Reconcile_Link" xml:space="preserve">
+    <value>{0} ingresos por revisar</value>
+  </data>
+  <data name="Reconcile_Empty" xml:space="preserve">
+    <value>No hay ingresos por revisar en esta cuenta.</value>
+  </data>
+  <data name="Reconcile_Column_Date" xml:space="preserve">
+    <value>Fecha</value>
+  </data>
+  <data name="Reconcile_Column_Movement" xml:space="preserve">
+    <value>Movimiento</value>
+  </data>
+  <data name="Reconcile_Column_Amount" xml:space="preserve">
+    <value>Importe</value>
+  </data>
+  <data name="Reconcile_Column_Suggestion" xml:space="preserve">
+    <value>Sugerencia</value>
+  </data>
+  <data name="Reconcile_Column_Actions" xml:space="preserve">
+    <value>Acciones</value>
+  </data>
+  <data name="Reconcile_NoSuggestion" xml:space="preserve">
+    <value>Sin sugerencia: asigna a mano o marca qué es.</value>
+  </data>
+  <data name="Reconcile_Score" xml:space="preserve">
+    <value>Puntuación {0:P0}</value>
+  </data>
+  <data name="Reconcile_OtherSuggestions" xml:space="preserve">
+    <value>Otras sugerencias</value>
+  </data>
+  <data name="Reconcile_Action_Confirm" xml:space="preserve">
+    <value>Confirmar</value>
+  </data>
+  <data name="Reconcile_Action_NotAFee" xml:space="preserve">
+    <value>No es cuota</value>
+  </data>
+  <data name="Reconcile_Action_Ignore" xml:space="preserve">
+    <value>Ignorar</value>
+  </data>
+  <data name="Reconcile_Action_Undo" xml:space="preserve">
+    <value>Deshacer</value>
+  </data>
+  <data name="Reconcile_Action_AssignManual" xml:space="preserve">
+    <value>Asignar a mano</value>
+  </data>
+  <data name="Reconcile_Action_ConfirmAll" xml:space="preserve">
+    <value>Confirmar todos los muy probables ({0})</value>
+  </data>
+  <data name="Reconcile_ConfirmAll_Count" xml:space="preserve">
+    <value>{0} ingresos muy probables por confirmar.</value>
+  </data>
+  <data name="Reconcile_ConfirmAll_Confirm" xml:space="preserve">
+    <value>Se van a confirmar {0} ingresos. ¿Seguir?</value>
+  </data>
+  <data name="Reconcile_ConfirmAll_Done" xml:space="preserve">
+    <value>Se han confirmado {0} ingresos y se han saltado {1}.</value>
+  </data>
+  <data name="Reconcile_MinScore" xml:space="preserve">
+    <value>Puntuación mínima</value>
+  </data>
+  <data name="Reconcile_LearnAlias" xml:space="preserve">
+    <value>Recordar este ordenante para este socio</value>
+  </data>
+  <data name="Reconcile_SearchPlaceholder" xml:space="preserve">
+    <value>Nombre o número del socio…</value>
+  </data>
+  <data name="Reconcile_Search" xml:space="preserve">
+    <value>Buscar socio</value>
+  </data>
+  <data name="Reconcile_NoMembersFound" xml:space="preserve">
+    <value>Ningún socio coincide con esa búsqueda.</value>
+  </data>
+  <data name="Reconcile_MatchedSummary" xml:space="preserve">
+    <value>Asignado a {0} · {1}</value>
+  </data>
+  <data name="Reconcile_NotAFeeSummary" xml:space="preserve">
+    <value>Marcado como no cuota.</value>
+  </data>
+  <data name="Reconcile_LinkClassify" xml:space="preserve">
+    <value>Clasificar</value>
+  </data>
+  <data name="Reconcile_IgnoredSummary" xml:space="preserve">
+    <value>Ignorado.</value>
+  </data>
+  <data name="Reconcile_DebtOption" xml:space="preserve">
+    <value>{0} · {1} pendientes</value>
+  </data>
+  <data name="Reason_NameMatch" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Reason_AliasMatch" xml:space="preserve">
+    <value>Ordenante conocido</value>
+  </data>
+  <data name="Reason_MemberNumberInText" xml:space="preserve">
+    <value>Número de socio</value>
+  </data>
+  <data name="Reason_AmountMatchesCharge" xml:space="preserve">
+    <value>Importe igual a la cuota</value>
+  </data>
+  <data name="Reason_AmountMatchesSumOfCharges" xml:space="preserve">
+    <value>Importe igual a la suma de cuotas</value>
+  </data>
+  <data name="Reconcile_AllowOverpayment" xml:space="preserve">
+    <value>Aceptar el pago de más en la última cuota</value>
+  </data>
+  <data name="Reconcile_Error_AlreadyReviewed" xml:space="preserve">
+    <value>El movimiento ya está revisado.</value>
+  </data>
+  <data name="Reconcile_Error_AlreadyCategorized" xml:space="preserve">
+    <value>Este movimiento ya está clasificado. Quita la categoría en Contabilidad antes de deshacerlo.</value>
+  </data>
+  <data name="Reconcile_Error_NotIncome" xml:space="preserve">
+    <value>El movimiento no es un ingreso y no se puede emparejar.</value>
+  </data>
+  <data name="Reconcile_Error_NotMemberCharge" xml:space="preserve">
+    <value>Una de las cuotas no es de este socio.</value>
+  </data>
+  <data name="Reconcile_Error_CancelledCharge" xml:space="preserve">
+    <value>Una de las cuotas está anulada.</value>
+  </data>
+  <data name="Reconcile_Error_PaidCharge" xml:space="preserve">
+    <value>Una de las cuotas ya está pagada.</value>
+  </data>
+  <data name="Reconcile_Error_TooManyCharges" xml:space="preserve">
+    <value>El importe no da para tantas cuotas: sobran cuotas en la lista.</value>
+  </data>
+  <data name="Reconcile_Error_NotFound" xml:space="preserve">
+    <value>No existe el movimiento, el socio o la cuota.</value>
+  </data>
+  <data name="Reconcile_Error_NoDebts" xml:space="preserve">
+    <value>Hay que elegir al menos una cuota para asignar el ingreso.</value>
+  </data>
+  <data name="Reconcile_Error_NoMonthlyFee" xml:space="preserve">
+    <value>Este socio no tiene cuota mensual asignada.</value>
+  </data>
+  <data name="Reconcile_Error_OutsideMembership" xml:space="preserve">
+    <value>El mes no está dentro del periodo de alta del socio.</value>
+  </data>
+  <data name="Reconcile_EditMember" xml:space="preserve">
+    <value>Editar socio</value>
+  </data>
+  <data name="Reconcile_Month" xml:space="preserve">
+    <value>Mes</value>
+  </data>
+  <data name="Reconcile_CoversMonths" xml:space="preserve">
+    <value>Cubre {0}</value>
+  </data>
+  <data name="Reconcile_ExtraCharges" xml:space="preserve">
+    <value>Cargos puntuales</value>
+  </data>
+  <data name="Reconcile_Error_Unexpected" xml:space="preserve">
+    <value>No se ha podido revisar el movimiento.</value>
+  </data>
+  <data name="Reconcile_Ambiguous" xml:space="preserve">
+    <value>Hay varios socios posibles: elige a mano.</value>
+  </data>
+  <data name="Error_Confirm_Failed" xml:space="preserve">
+    <value>No se ha podido confirmar: {0}</value>
+  </data>
+  <data name="Error_Overpayment_Remaining" xml:space="preserve">
+    <value>sobran {0} sin cuota a la que asignarlos</value>
+  </data>
+  <data name="Reconcile_PendingCount" xml:space="preserve">
+    <value>{0} movimientos pendientes.</value>
+  </data>
+  <data name="Reconcile_Confidence_High" xml:space="preserve">
+    <value>Muy probable</value>
+  </data>
+  <data name="Reconcile_Confidence_Medium" xml:space="preserve">
+    <value>Probable</value>
+  </data>
+  <data name="Reconcile_Confidence_Low" xml:space="preserve">
+    <value>Dudosa</value>
+  </data>
+  <data name="Reconcile_MoreOptions" xml:space="preserve">
+    <value>Más opciones</value>
+  </data>
+  <data name="Reconcile_Action_AssignOther" xml:space="preserve">
+    <value>Otro socio</value>
+  </data>
+  <data name="Reconcile_Action_Assign" xml:space="preserve">
+    <value>Asignar</value>
+  </data>
+  <data name="Reconcile_MonthPaid" xml:space="preserve">
+    <value>(pagado)</value>
+  </data>
+  <data name="Column_Concept" xml:space="preserve">
+    <value>Concepto</value>
+  </data>
+  <data name="Column_AssignedTo" xml:space="preserve">
+    <value>Asignado a</value>
+  </data>
+  <data name="Column_ValueDate_Inline" xml:space="preserve">
+    <value>valor: {0}</value>
+  </data>
+  <data name="Filter_More" xml:space="preserve">
+    <value>Más filtros</value>
+  </data>
+  <data name="Filter_Clear" xml:space="preserve">
+    <value>Limpiar</value>
+  </data>
+  <data name="Filter_SearchPlaceholder" xml:space="preserve">
+    <value>Buscar por concepto, socio o categoría</value>
+  </data>
+  <data name="Action_Review" xml:space="preserve">
+    <value>Revisar</value>
+  </data>
+  <data name="Assigned_MatchedFallback" xml:space="preserve">
+    <value>Asignado a socio</value>
+  </data>
+  <data name="Assigned_Ignored" xml:space="preserve">
+    <value>Ignorado</value>
+  </data>
+  <data name="Totals_Label" xml:space="preserve">
+    <value>Totales de todos los movimientos filtrados</value>
+  </data>
+  <data name="Totals_Incomes" xml:space="preserve">
+    <value>Ingresos</value>
+  </data>
+  <data name="Totals_Expenses" xml:space="preserve">
+    <value>Gastos</value>
+  </data>
+  <data name="Totals_Balance" xml:space="preserve">
+    <value>Saldo neto</value>
+  </data>
+</root>

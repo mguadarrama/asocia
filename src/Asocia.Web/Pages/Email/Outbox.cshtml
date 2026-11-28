@@ -1,0 +1,54 @@
+@page
+@model Asocia.Web.Pages.Email.OutboxModel
+@{
+    ViewData["Title"] = Model.L["Outbox_Title"];
+}
+<h1>@Model.L["Outbox_Title"]</h1>
+<p>@Model.L["Outbox_Intro"]</p>
+
+@if (Model.Notice is not null)
+{
+    <p role="status">@Model.Notice</p>
+}
+
+<ul>
+    <li>@Model.L["Outbox_Pending"]: @Model.Stats.Pending</li>
+    <li>@Model.L["Outbox_SentToday"]: @Model.Stats.SentToday</li>
+    <li>@Model.L["Outbox_DailyLimit"]: @(Model.Stats.DailyLimit == 0 ? Model.L["Outbox_Unlimited"] : Model.Stats.DailyLimit.ToString())</li>
+    <li>@Model.L["Outbox_Failed"]: @Model.Stats.Failed</li>
+</ul>
+
+<h2>@Model.L["Outbox_Failed"]</h2>
+@if (Model.Failed.Count == 0)
+{
+    <p>@Model.L["Outbox_NoFailed"]</p>
+}
+else
+{
+    <form method="post" asp-page-handler="Retry">
+        <button type="submit">@Model.L["Outbox_Retry"]</button>
+    </form>
+    <table>
+        <thead>
+            <tr>
+                <th>@Model.L["Outbox_TableTo"]</th>
+                <th>@Model.L["Outbox_TableSubject"]</th>
+                <th>@Model.L["Outbox_TableAttempts"]</th>
+                <th>@Model.L["Outbox_TableError"]</th>
+                <th>@Model.L["Outbox_TableDate"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.Failed)
+            {
+                <tr>
+                    <td>@row.ToAddress</td>
+                    <td>@row.Subject</td>
+                    <td>@row.Attempts</td>
+                    <td>@row.LastError</td>
+                    <td>@DateText.Format(Model.Clock.ToLocal(row.CreatedAtUtc))</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

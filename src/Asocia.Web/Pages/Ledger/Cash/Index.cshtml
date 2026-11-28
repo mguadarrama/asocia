@@ -1,0 +1,256 @@
+@page
+@using Asocia.Web.Infrastructure.Web
+@using Asocia.Web.Pages.Fees.Charges
+@model Asocia.Web.Pages.Ledger.Cash.IndexModel
+@{
+    ViewData["Title"] = Model.L["Cash_Title"];
+}
+<h1>@Model.L["Cash_Title"]</h1>
+
+@if (Model.StatusMessage is not null)
+{
+    <p role="status">@Model.StatusMessage</p>
+}
+
+@if (Model.ErrorMessage is not null)
+{
+    <p role="alert">@Model.ErrorMessage</p>
+}
+
+@if (Model.Accounts.Count == 0)
+{
+    <p>
+        @Model.L["Cash_NoAccounts"]
+        <a class="button" asp-page="/Ledger/CashAccounts/Create">@Model.L["CashAccounts_Create_Title"]</a>
+    </p>
+}
+else
+{
+    <div class="card">
+        <p>@Model.L["Cash_CurrentBalance"]</p>
+        <p class="tx-amount @(Model.CurrentBalance < 0 ? "amount-negative" : "amount-positive")">@ChargePresentation.Money(Model.CurrentBalance)</p>
+    </div>
+
+    <div class="card">
+        <h2>@Model.L["Cash_NewEntry"]</h2>
+        <form method="post" asp-page-handler="Add">
+            <input type="hidden" name="cashAccountId" value="@Model.CashAccountId" />
+            <input type="hidden" name="month" value="@Model.Month" />
+            <input type="hidden" name="from" value="@Model.From" />
+            <input type="hidden" name="to" value="@Model.To" />
+            <input type="hidden" name="filterCategoryId" value="@Model.CategoryId" />
+            <div>
+                <label asp-for="NewEntry.Date">@Model.L["Cash_Form_Date"]</label>
+                <date-input asp-for="NewEntry.Date" required />
+            </div>
+            <div>
+                <label asp-for="NewEntry.Description">@Model.L["Cash_Form_Description"]</label>
+                <input asp-for="NewEntry.Description" maxlength="300" required />
+            </div>
+            <div>
+                <label asp-for="NewEntry.Type">@Model.L["Cash_Form_Type"]</label>
+                <select asp-for="NewEntry.Type" id="entryType">
+                    <option value="in">@Model.L["Cash_Type_In"]</option>
+                    <option value="out">@Model.L["Cash_Type_Out"]</option>
+                </select>
+            </div>
+            <div>
+                <label asp-for="NewEntry.AmountText">@Model.L["Cash_Form_Amount"]</label>
+                <input asp-for="NewEntry.AmountText" inputmode="decimal" required />
+            </div>
+            <div>
+                <label asp-for="NewEntry.CategoryId">@Model.L["Cash_Form_Category"]</label>
+                <select asp-for="NewEntry.CategoryId" id="entryCategory">
+                    <option value="">@Model.L["Cash_Form_NoCategory"]</option>
+                    @foreach (var category in Model.Categories.Where(c => c.IsActive))
+                    {
+                        <option value="@category.Id" data-kind="@Asocia.Web.Pages.Ledger.Cash.CashEntryInput.KindOf(category)">@category.Name</option>
+                    }
+                </select>
+            </div>
+            <button type="submit">@Model.L["Cash_Action_Add"]</button>
+        </form>
+    </div>
+
+    <details class="card">
+        <summary class="button secondary">@Model.L["Cash_Action_RecordFee"]</summary>
+        <form method="get" asp-page="/Ledger/Cash/Index"
+              hx-get="@Url.Page("/Ledger/Cash/Index", "SearchMembers")"
+              hx-target="#fee-results" hx-swap="innerHTML">
+            <input type="hidden" name="handler" value="SearchMembers" />
+            <input type="hidden" name="cashAccountId" value="@Model.CashAccountId" />
+            <input type="hidden" name="month" value="@Model.Month" />
+            <input type="hidden" name="from" value="@Model.From" />
+            <input type="hidden" name="to" value="@Model.To" />
+            <input type="hidden" name="filterCategoryId" value="@Model.CategoryId" />
+            <div>
+                <label for="fee-q">@Model.L["Cash_Fee_Search"]</label>
+                <input id="fee-q" name="q" type="search" placeholder="@Model.L["Cash_Fee_SearchPlaceholder"]" />
+            </div>
+            <button type="submit" class="button secondary">@Model.L["Cash_Fee_Search"]</button>
+        </form>
+        <div id="fee-results">
+            @if (Model.Picker is not null)
+            {
+                <partial name="_FeeMemberPicker" model="Model.Picker" />
+            }
+        </div>
+    </details>
+
+    <div class="card">
+        <form method="get" class="filters">
+            <div class="filters__field">
+                <label for="cashAccountId">@Model.L["Cash_Filter_Account"]</label>
+                <select id="cashAccountId" name="cashAccountId">
+                    @foreach (var account in Model.Accounts)
+                    {
+                        <option value="@account.Id" selected="@(account.Id == Model.CashAccountId)">@account.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="filters__field">
+                <label for="month">@Model.L["Cash_Filter_Month"]</label>
+                <select id="month" name="month">
+                    <option value="" selected="@(Model.Month is null)">@Model.L["Cash_Filter_AllMonths"]</option>
+                    @foreach (var month in Model.Months)
+                    {
+                        <option value="@month.Value" selected="@(month.Value == Model.Month)">@month.Label</option>
+                    }
+                </select>
+            </div>
+            <div class="filters__field">
+                <label for="filterCategoryId">@Model.L["Cash_Filter_Category"]</label>
+                <select id="filterCategoryId" name="filterCategoryId">
+                    <option value="" selected="@(Model.CategoryId is null)">@Model.L["Cash_Filter_AllCategories"]</option>
+                    @foreach (var category in Model.Categories)
+                    {
+                        <option value="@category.Id" selected="@(category.Id == Model.CategoryId)">@category.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="filters__actions">
+                <button type="submit">@Model.L["Action_Filter"]</button>
+                @if (Model.HasFilters)
+                {
+                    <a class="button secondary" asp-page="/Ledger/Cash/Index" asp-route-cashAccountId="@Model.CashAccountId">@Model.L["Cash_Filter_Clear"]</a>
+                }
+            </div>
+            <details class="filters__more" open="@(Model.DatesFiltered && Model.Month is null ? "open" : null)">
+                <summary>@Model.L["Cash_Filter_More"]</summary>
+                <div class="filters__more-fields">
+                    <div class="filters__field">
+                        <label for="from">@Model.L["Cash_Filter_From"]</label>
+                        <date-input id="from" name="from" value="@Model.From" />
+                    </div>
+                    <div class="filters__field">
+                        <label for="to">@Model.L["Cash_Filter_To"]</label>
+                        <date-input id="to" name="to" value="@Model.To" />
+                    </div>
+                </div>
+            </details>
+        </form>
+    </div>
+
+    @if (Model.Rows.Count == 0)
+    {
+        <p>@Model.L["Cash_Empty"]</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+        <table class="stack">
+            <thead>
+                <tr>
+                    <th>@Model.L["Cash_Column_Date"]</th>
+                    <th>@Model.L["Cash_Column_Description"]</th>
+                    <th>@Model.L["Cash_Column_CategoryOrMember"]</th>
+                    <th class="num">@Model.L["Cash_Column_In"]</th>
+                    <th class="num">@Model.L["Cash_Column_Out"]</th>
+                    <th class="num">@Model.L["Cash_Column_Balance"]</th>
+                    <th>@Model.L["Cash_Column_Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td data-label="@Model.L["Cash_Column_Date"]">@DateText.Format(row.Entry.Date)</td>
+                        <td data-label="@Model.L["Cash_Column_Description"]">@row.Entry.Description</td>
+                        <td data-label="@Model.L["Cash_Column_CategoryOrMember"]">
+                            @if (row.MemberName is not null)
+                            {
+                                @row.MemberName
+                                <div class="muted"><small>@Model.L["Cash_Fee_Badge"]</small></div>
+                            }
+                            else
+                            {
+                                @row.Category?.Name
+                            }
+                        </td>
+                        <td class="num amount-positive" data-label="@Model.L["Cash_Column_In"]">@if (row.Entry.Amount > 0) { @ChargePresentation.Money(row.Entry.Amount) }</td>
+                        <td class="num amount-negative" data-label="@Model.L["Cash_Column_Out"]">@if (row.Entry.Amount < 0) { @ChargePresentation.Money(-row.Entry.Amount) }</td>
+                        <td class="num @(row.BalanceAfter < 0 ? "amount-negative" : null)" data-label="@Model.L["Cash_Column_Balance"]">@ChargePresentation.Money(row.BalanceAfter)</td>
+                        <td class="row-actions" data-label="@Model.L["Cash_Column_Actions"]">
+                            <a class="button secondary small" asp-page="/Ledger/Cash/Edit" asp-route-id="@row.Entry.Id">@Model.L["Action_Edit"]</a>
+                            <form method="post" asp-page-handler="Delete" class="danger-action" onsubmit="return confirm('@Model.L["Confirm_Delete"]');">
+                                <input type="hidden" name="entryId" value="@row.Entry.Id" />
+                                <input type="hidden" name="cashAccountId" value="@Model.CashAccountId" />
+                                <input type="hidden" name="month" value="@Model.Month" />
+                                <input type="hidden" name="from" value="@Model.From" />
+                                <input type="hidden" name="to" value="@Model.To" />
+                                <input type="hidden" name="filterCategoryId" value="@Model.CategoryId" />
+                                <button type="submit" class="button danger small">@Model.L["Action_Delete"]</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        </div>
+
+        <div class="table-scroll">
+        <table>
+            <caption>@Model.L["Cash_Totals_Title"]</caption>
+            <tbody>
+                <tr>
+                    <th scope="row">@Model.L["Cash_Totals_Incomes"]</th>
+                    <td class="num amount-positive">@ChargePresentation.Money(Model.TotalIncomes)</td>
+                    <th scope="row">@Model.L["Cash_Totals_Expenses"]</th>
+                    <td class="num amount-negative">@ChargePresentation.Money(Model.TotalExpenses)</td>
+                    <th scope="row">@Model.L["Cash_Totals_Net"]</th>
+                    <td class="num @(Model.TotalNet < 0 ? "amount-negative" : "amount-positive")">@ChargePresentation.Money(Model.TotalNet)</td>
+                </tr>
+            </tbody>
+        </table>
+        </div>
+    }
+}
+
+<script>
+    (() => {
+        const type = document.getElementById('entryType');
+        const category = document.getElementById('entryCategory');
+        if (!type || !category) {
+            return;
+        }
+
+        const apply = () => {
+            let keep = false;
+            for (const option of category.options) {
+                const kind = option.dataset.kind;
+                const ok = !kind || kind === 'both' || kind === type.value;
+                option.disabled = !ok;
+                option.hidden = !ok;
+                if (ok && option.selected) {
+                    keep = true;
+                }
+            }
+            if (!keep) {
+                category.value = '';
+            }
+        };
+
+        type.addEventListener('change', apply);
+        apply();
+    })();
+</script>

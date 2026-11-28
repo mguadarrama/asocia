@@ -1,0 +1,32 @@
+# Litestream replica la base de datos de Asocia (/data/app.db) en un
+# almacenamiento compatible con S3. Ninguna credencial va en este fichero:
+# todas llegan como variables de entorno desde /opt/asocia/.env.
+#
+# Funciona sin cambios con OVH Object Storage, Cloudflare R2 y Backblaze B2;
+# solo cambian el endpoint, la region y el bucket de .env.
+
+# Copia completa cada 24 h y se guardan 30 dias de historial (720 h), para
+# poder volver atras si un error se descubre dias despues.
+snapshot:
+  interval: 24h
+  retention: 720h
+
+dbs:
+  - path: /data/app.db
+    replica:
+      type: s3
+      bucket: ${LITESTREAM_BUCKET}
+      path: ${LITESTREAM_PATH}
+      endpoint: ${LITESTREAM_ENDPOINT}
+      region: ${LITESTREAM_REGION}
+      access-key-id: ${LITESTREAM_ACCESS_KEY_ID}
+      secret-access-key: ${LITESTREAM_SECRET_ACCESS_KEY}
+      # Cifrado en el servidor del bucket con clave propia (SSE-C, Litestream
+      # >= 0.5.6). Litestream 0.5.18 NO admite cifrado en el cliente con age.
+      # Si LITESTREAM_SSE_CUSTOMER_KEY está vacía, Litestream ignora estas
+      # dos opciones y replica sin SSE-C (compatible con instalaciones que ya
+      # tenían copias sin cifrar).
+      sse-customer-algorithm: AES256
+      sse-customer-key: ${LITESTREAM_SSE_CUSTOMER_KEY}
+      # Cada 10 s se suben los cambios; el coste del proveedor es bajo.
+      sync-interval: 10s

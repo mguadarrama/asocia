@@ -1,0 +1,77 @@
+# Zona: Socios y plataforma
+
+Registro de socios, roles, login con enlace mágico, ajustes, RGPD y emails. Primero lee [README.md](README.md).
+
+## Decisiones del usuario (no cambiar sin preguntar)
+- **Cada asociación instala su copia** y configura nombre, logo, idioma, plazos y cuotas. Nada de una asociación concreta va en el código.
+- **Login solo con enlace mágico**: sin contraseñas, sin Google y solo para emails del registro. Sesión de semanas por dispositivo.
+- **El email es la llave del login** y es único entre todos los `Members` (socios y cuentas técnicas). Al cambiarlo se invalida la sesión.
+- **El administrador no tiene por qué ser socio** (tarea 052): puede ser una cuenta técnica.
+
+## Socios
+- `Member.IsActive` es `LeftOn == null`. La baja es lógica: nunca se borra un socio con historial.
+- **La ficha no guarda fecha de nacimiento ni dirección** (tarea 055): se quitaron del modelo, de la base de datos, de la interfaz y del CSV por **minimización de datos (decisión del usuario)**. Tampoco hay regla ni distintivo de menores: la asociación ha decidido que no tiene socios menores. Los CSV antiguos que traen esas columnas se siguen importando; la vista previa avisa una vez de que se ignoran.
+- `MemberNumber` es nullable: un socio siempre lo tiene (lo exige `MemberRules`); una cuenta técnica nunca. El índice único es filtrado (`MemberNumber IS NOT NULL`), así que las cuentas técnicas no chocan entre ellas.
+- Reglas puras en `Core/Members/MemberRules.cs`; unicidad y escrituras en `Infrastructure/Members/MemberRegistryService.cs`. Si añades una regla, devuelve un `MemberRuleCode` y traduce en `Pages/Members/MemberForm.cs` (es y ca).
+- `JoinedOn` no es nullable. Una cuenta técnica guarda ahí su fecha de creación y **no se muestra**; convertir un socio en cuenta técnica la reescribe.
+- **Filtro central: `MemberQueryExtensions.OnlyRealMembers()`** (`Infrastructure/Members/MemberQueryExtensions.cs`). Úsalo en cualquier consulta que espere socios: listas, exportación, contadores, generación de cuotas, emparejador, caja, «Quién debe qué», retención. La fase de asambleas lo reutilizará.
+- La importación CSV valida contra todos los emails: si el email es de una cuenta técnica da `EmailBelongsToSystemAccount`, no «ya existe».
+- El CSV de ejemplo y los tests usan datos inventados. Nunca subas extractos, emails ni DNIs reales.
+
+## Cuentas técnicas (tarea 052)
+- `Member.IsSystemAccount = true`, sin número, sin cuota y **solo con rol Admin**. Los cargos de Junta (tesorero, secretario, presidente) son de socios: intentar ponérselos desde Roles da un error traducido.
+- Viven en `Infrastructure/Members/SystemAccountService.cs` (servicio estático, sin DI): alta, activar/desactivar, borrar y convertir. Devuelve `SystemAccountError`; la página traduce.
+- **Alta**: nombre y email obligatorios; email único entre todos los `Members`; crea el rol Admin y la entrada de historial.
+- **Desactivar** = `LeftOn` (quita el acceso: el enlace mágico solo se emite para activos). No se puede desactivar ni borrar la propia cuenta ni dejar la instalación sin ninguna Admin activa.
+- **No se gestionan desde Socios:** cualquier id suyo en `Pages/Members` (ficha, editar, baja, corregir baja, reingreso) da **404** con `OnlyRealMembers()`. En el servicio, `LeaveAsync` devuelve `SystemAccount` y `RejoinAsync` lanza el mismo código; la invitación por id también exige un socio real. Solo se administran en Ajustes → Roles.
+- **Borrar** solo si no hay cuotas, pagos, apuntes, importaciones, revisiones, reglas ni historial ajeno enlazado. Si los hay, solo se puede desactivar. Se borran con ella sus roles, enlaces mágicos, alias e historial.
+- **Convertir** un socio con rol Admin y sin cuotas, pagos ni apuntes: pierde número, cuota y fechas; conserva el rol Admin. La ficha enseña el botón (con confirmación) y `CanConvertAsync` decide. Es el camino para el administrador inicial de instalaciones existentes.
+- **Arranque** (`BootstrapAdminInitializer`): si el email no existe crea una cuenta técnica; si ya es socio, solo le da el rol Admin, sin convertirlo.
+
+## Roles y permisos
+- `AppRole`: Treasurer, Secretary, President, Admin. Ser socio activo con email implica el permiso básico y no se guarda.
+- Políticas en `PlatformModule`: `Member` (autenticado), `Treasury`, `Secretary`, `Board` y `Admin`. Admin entra en Treasury, Secretary y Board.
+- `IRoleAssignmentService.SetRolesAsync` cambia el `SecurityStamp`, guarda el historial (solo nombres de campos, nunca valores) y **no deja quitar el Admin al último administrador activo**.
+- **El email de quien tiene cargo solo lo cambia un Admin** (tarea 058): en la ficha, si quien edita no es Admin y el socio tiene algún rol, el campo sale de solo lectura con aviso traducido; el servicio lo revalida (`EmailRequiresAdmin`) porque el POST se puede manipular. El secretario sigue editando el resto de la ficha y el email de los socios sin rol.
+- Una cuenta técnica nunca debe perder el Admin: la página rechaza cualquier combinación distinta de `[Admin]`.
+
+## Login, sesiones y SecurityStamp
+- Flujo: `/Auth/Login` (POST) → cola en memoria → email con token de un uso (15 min) → `/Auth/Verify` guarda el token en TempData y redirige sin query → POST consume. El GET no consume: los antivirus que abren el enlace no lo gastan.
+- Límite de 3 enlaces por email cada 15 minutos. El token se guarda como hash; nunca en claro ni en el log.
+- `SecurityStamp` invalida sesiones: se renueva al cambiar email, al dar de baja, al desactivar una cuenta, al cambiar roles y al anonimizar. `AuthSessionValidator` revisa la cookie cada 5 minutos.
+- **La baja y la desactivación revocan los enlaces mágicos pendientes** en la misma transacción (`UsedAtUtc`): un enlace pedido antes de la baja no revive al reingresar. Se revoca la fila en lugar de ligar el token al `SecurityStamp` porque el token no guarda el sello y así no hace falta migración.
+- **Último administrador y concurrencia** (tarea 058): quitar el rol, dar de baja a un admin, desactivar y borrar una cuenta técnica abren la transacción de escritura **antes** de contar. EF Core con SQLite usa `BEGIN IMMEDIATE`, así que dos operaciones simultáneas se serializan y la segunda ve el resultado de la primera; la que pierde devuelve `LastAdmin`.
+- Un socio de baja o anonimizado no puede entrar. Una cuenta técnica desactivada tampoco.
+
+## Ajustes y RGPD
+- `Settings/Association` y `Settings/Privacy` son de Admin. Los textos van en `.resx` (es y ca) y nunca escritos en el código.
+- Roles (`Pages/Settings/Roles`) muestra socios con cargos y, en una sección aparte, las cuentas técnicas con su último acceso, alta y activar/desactivar/borrar.
+- RGPD (`Infrastructure/Members/MemberAnonymizer.cs`): solo exsocios (nunca cuentas técnicas). Por defecto, solo pasada la retención que lista `PrivacyCandidates`; la regla compartida es `MemberRetention.HasElapsed` (baja anterior a «hoy menos los años configurados»; sin plazo, nadie la ha superado).
+- **Adelantar la anonimización:** solo si el Admin marca «El exsocio ha pedido que se borren sus datos» (derecho de supresión). La ficha avisa y el botón está desactivado hasta marcar la casilla; el servicio lo revalida (`MemberAnonymizationError.RetentionNotElapsed`) porque el POST se puede manipular. El historial queda como `AnonymizedAtRequest`, sin datos personales.
+- **Qué borra:** ficha (nombre, email, teléfono, DNI, notas, cotitular, alias, motivo de baja), roles, alias de pagador, enlaces mágicos pendientes, historial propio y los emails de la outbox del socio (por `OutboxMessage.MemberId`, que `EfEmailQueue` rellena al encolar; también por la dirección actual, para filas antiguas). Reescribe la descripción de sus apuntes de caja, borra las notas de sus pagos y las reglas de categoría cuya clave normalizada es su nombre, su alias o un alias de pagador.
+- **Qué conserva:** cuotas, pagos, importes, movimientos del banco y apuntes, con «Exsocio nº X»; el texto original del banco (`Movement`/`Details`) no se toca (es el justificante de la entidad). Una ficha anonimizada no se edita, ni se da de baja, ni se readmite.
+- **El historial no guarda nombres de personas:** quien anonimizó va en `ByMemberId` y la ficha muestra el nombre sacado de esa ficha (o «Exsocio nº X» si también se anonimizó). Al anonimizar a un administrador se limpian las apariciones antiguas que quedaran en el `Details` de historiales ajenos.
+- La anonimización exige escribir el número de socio. Las cuentas técnicas no se anonimizan.
+
+## Emails (outbox)
+- `IEmailQueue` guarda en `OutboxMessages`; `OutboxProcessor` envía por SMTP con límite diario. Los enlaces mágicos van con prioridad High; las invitaciones y avisos, Normal.
+- El cuerpo se guarda cifrado con Data Protection (`EmailBodyProtection`). `OutboxMessage.MemberId` liga el mensaje a la ficha al encolarlo (búsqueda por email en `EfEmailQueue`), así que al anonimizar se borran también los dirigidos a una dirección que el socio ya había cambiado. La migración `OutboxMemberLink` añadió esa columna con FK `SetNull`.
+- Las invitaciones no llevan token: solo avisan y enlazan a `/Auth/Login`.
+
+## Trampas conocidas
+- El historial guarda **nombres de campos**, no valores. Una ficha con historial anterior a la tarea 055 puede tener entradas con `BirthDate` o `Address`: se muestran tal cual y no rompen la página; no hay que tocarlas.
+- **Fechas del historial** (tarea 056): `LeaveUpdated` y `Rejoined` guardan la fecha en ISO (`yyyy-MM-dd`) dentro de `Details`. No se cambia lo guardado: al mostrar, `HistoryText.FormatDates` cambia cada fecha ISO completa por `DateText.Format`. Una fecha imposible o un número que no es una fecha se dejan igual. Lo hace así porque el historial ya escrito no se puede reescribir sin tocarlo a mano.
+- Cambiar el email sin renovar `SecurityStamp` deja la sesión vieja viva. El servicio ya lo hace en la misma transacción.
+- El contador «No han entrado nunca» y la invitación masiva deben usar el mismo filtro (`OnlyRealMembers`), o invitan a cuentas técnicas que no salen en la lista.
+- `MemberNumber` nullable: no lo imprimas con `.ToString()` directo ni lo asignes a `int`; usa `?.ToString()` o `?? 0` según el contexto.
+- Las cuentas técnicas no pueden tener cuotas: `RecurringFeeService` lanza `InvalidOperationException` y `FeeChargeService` las excluye. Si aparece una cuota suya, es un dato mal puesto.
+- Al filtrar `db.Members` en una consulta nueva, pregúntate si debe incluir cuentas técnicas. Por defecto, no.
+
+## Tests útiles
+- Filtro: `FullyQualifiedName~Members|FullyQualifiedName~Auth|FullyQualifiedName~Settings|FullyQualifiedName~Persistence|FullyQualifiedName~Shared`.
+- `Members/SystemAccountTests.cs` cubre arranque, login, listas, cuotas, emparejador, roles, borrado, conversión e importación.
+- Tarea 058: `Members/RoleHolderEmailPermissionTests`, `Members/SystemAccountAccessTests`, `Auth/MagicLinkRevocationTests` y `Settings/LastAdminConcurrencyTests` (dos `DbContext` sobre el mismo fichero y una barrera en la primera lectura de `MemberRoles`).
+- `Persistence/MigrationChainTests.cs` comprueba que una base antigua migra sin perder número ni convertir socios en cuentas técnicas, y que quitar `BirthDate` y `Address` conserva el resto de la ficha.
+- `Members/RemovedMemberFieldsTests.cs` impide que vuelvan `BirthDate` o `Address` al código y a los textos (salvo Migrations y las direcciones de email).
+- Si añades una migración, solo una tarea a la vez; nunca edites una publicada y no uses nombres fijos en la cadena de migraciones.
+- Los helpers de `tests/*/Support` son un contrato compartido: si el administrador de prueba se crea como socio, adáptate en tus tests en lugar de cambiar Support.

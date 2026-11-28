@@ -1,0 +1,577 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Nav_Members" xml:space="preserve">
+    <value>Socis</value>
+  </data>
+  <data name="Title_List" xml:space="preserve">
+    <value>Socis</value>
+  </data>
+  <data name="Title_Details" xml:space="preserve">
+    <value>Fitxa del soci</value>
+  </data>
+  <data name="Title_Create" xml:space="preserve">
+    <value>Alta de soci</value>
+  </data>
+  <data name="Title_Edit" xml:space="preserve">
+    <value>Editar soci</value>
+  </data>
+  <data name="Title_Leave" xml:space="preserve">
+    <value>Baixa de soci</value>
+  </data>
+  <data name="Title_EditLeave" xml:space="preserve">
+    <value>Canviar la baixa</value>
+  </data>
+  <data name="Title_Rejoin" xml:space="preserve">
+    <value>Reingrés de soci</value>
+  </data>
+  <data name="Title_Import" xml:space="preserve">
+    <value>Importar socis</value>
+  </data>
+  <data name="Search_Label" xml:space="preserve">
+    <value>Cercar</value>
+  </data>
+  <data name="Search_Placeholder" xml:space="preserve">
+    <value>Nom, cognoms, àlies, cotitular, número o correu…</value>
+  </data>
+  <data name="Search_Button" xml:space="preserve">
+    <value>Cercar</value>
+  </data>
+  <data name="Filter_Label" xml:space="preserve">
+    <value>Mostrar</value>
+  </data>
+  <data name="Filter_Active" xml:space="preserve">
+    <value>Actius</value>
+  </data>
+  <data name="Filter_Left" xml:space="preserve">
+    <value>De baixa</value>
+  </data>
+  <data name="Filter_All" xml:space="preserve">
+    <value>Tots</value>
+  </data>
+  <data name="Status_Active" xml:space="preserve">
+    <value>Actiu</value>
+  </data>
+  <data name="Status_Left" xml:space="preserve">
+    <value>De baixa</value>
+  </data>
+  <data name="Column_Number" xml:space="preserve">
+    <value>Número</value>
+  </data>
+  <data name="Column_Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="Column_Alias" xml:space="preserve">
+    <value>Àlies</value>
+  </data>
+  <data name="Column_Email" xml:space="preserve">
+    <value>Correu electrònic</value>
+  </data>
+  <data name="Column_Phone" xml:space="preserve">
+    <value>Telèfon</value>
+  </data>
+  <data name="Column_LeftOn" xml:space="preserve">
+    <value>Baixa</value>
+  </data>
+  <data name="Column_Status" xml:space="preserve">
+    <value>Estat</value>
+  </data>
+  <data name="Column_JoinedOn" xml:space="preserve">
+    <value>Alta</value>
+  </data>
+  <data name="Column_Actions" xml:space="preserve">
+    <value>Accions</value>
+  </data>
+  <data name="Action_New" xml:space="preserve">
+    <value>Nova alta</value>
+  </data>
+  <data name="Action_Import" xml:space="preserve">
+    <value>Importar</value>
+  </data>
+  <data name="Action_Export" xml:space="preserve">
+    <value>Exportar CSV</value>
+  </data>
+  <data name="Action_Details" xml:space="preserve">
+    <value>Veure</value>
+  </data>
+  <data name="Action_Edit" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="Action_Leave" xml:space="preserve">
+    <value>Donar de baixa</value>
+  </data>
+  <data name="Action_EditLeave" xml:space="preserve">
+    <value>Canviar la baixa</value>
+  </data>
+  <data name="Action_Rejoin" xml:space="preserve">
+    <value>Reingressar</value>
+  </data>
+  <data name="Action_Save" xml:space="preserve">
+    <value>Desar</value>
+  </data>
+  <data name="Action_Cancel" xml:space="preserve">
+    <value>Cancel·lar</value>
+  </data>
+  <data name="Action_Back" xml:space="preserve">
+    <value>Tornar a la llista</value>
+  </data>
+  <data name="Action_ConfirmLeave" xml:space="preserve">
+    <value>Confirmar baixa</value>
+  </data>
+  <data name="Action_ConfirmRejoin" xml:space="preserve">
+    <value>Confirmar reingrés</value>
+  </data>
+  <data name="Action_ConfirmImport" xml:space="preserve">
+    <value>Confirmar importació</value>
+  </data>
+  <data name="Action_Preview" xml:space="preserve">
+    <value>Vista prèvia</value>
+  </data>
+  <data name="Action_DownloadSample" xml:space="preserve">
+    <value>Descarregar exemple</value>
+  </data>
+  <data name="Field_MemberNumber" xml:space="preserve">
+    <value>Número de soci</value>
+  </data>
+  <data name="Field_FirstName" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="Field_LastName" xml:space="preserve">
+    <value>Cognoms</value>
+  </data>
+  <data name="Field_Email" xml:space="preserve">
+    <value>Correu electrònic</value>
+  </data>
+  <data name="Field_Phone" xml:space="preserve">
+    <value>Telèfon</value>
+  </data>
+  <data name="Field_NationalId" xml:space="preserve">
+    <value>DNI/NIE</value>
+  </data>
+  <data name="Field_Alias" xml:space="preserve">
+    <value>Àlies</value>
+  </data>
+  <data name="Leave_ImmediateInfo" xml:space="preserve">
+    <value>La baixa té efecte immediat: des que es confirma, el soci deixa d'estar actiu, encara que la data que escriguis es desa com a dada.</value>
+  </data>
+  <data name="Leave_ChargesInfo" xml:space="preserve">
+    <value>En confirmar la baixa s'anul·laran {0} mes(os) de quota posteriors sense pagaments. Els mesos que ja tenen pagaments es mantenen.</value>
+  </data>
+  <data name="EditLeave_Info" xml:space="preserve">
+    <value>Els mesos de quota posteriors sense pagaments s'anul·len en avançar la baixa.</value>
+  </data>
+  <data name="Field_JoinedOn" xml:space="preserve">
+    <value>Data d'alta</value>
+  </data>
+  <data name="Field_LeftOn" xml:space="preserve">
+    <value>Data de baixa</value>
+  </data>
+  <data name="Field_LeaveReason" xml:space="preserve">
+    <value>Motiu de la baixa</value>
+  </data>
+  <data name="Field_NewJoinedOn" xml:space="preserve">
+    <value>Nova data d'alta</value>
+  </data>
+  <data name="Field_File" xml:space="preserve">
+    <value>Fitxer CSV</value>
+  </data>
+  <data name="Help_OptionalData" xml:space="preserve">
+    <value>Demana aquestes dades només si l'associació les necessita (RGPD: només les dades necessàries).</value>
+  </data>
+  <data name="Help_EmailRequiresAdmin" xml:space="preserve">
+    <value>El correu és la clau d'accés: com que aquesta fitxa té un càrrec, només un administrador pot canviar-lo.</value>
+  </data>
+  <data name="LeaveReason_Voluntary" xml:space="preserve">
+    <value>Voluntària</value>
+  </data>
+  <data name="LeaveReason_UnpaidFees" xml:space="preserve">
+    <value>Impagament de quotes</value>
+  </data>
+  <data name="LeaveReason_StatuteBreach" xml:space="preserve">
+    <value>Incompliment d'estatuts</value>
+  </data>
+  <data name="LeaveReason_Deceased" xml:space="preserve">
+    <value>Defunció</value>
+  </data>
+  <data name="LeaveReason_Other" xml:space="preserve">
+    <value>Altre</value>
+  </data>
+  <data name="History_Title" xml:space="preserve">
+    <value>Historial</value>
+  </data>
+  <data name="History_Joined" xml:space="preserve">
+    <value>Alta</value>
+  </data>
+  <data name="History_DataChanged" xml:space="preserve">
+    <value>Dades modificades</value>
+  </data>
+  <data name="History_Left" xml:space="preserve">
+    <value>Baixa</value>
+  </data>
+  <data name="History_LeaveUpdated" xml:space="preserve">
+    <value>Baixa modificada</value>
+  </data>
+  <data name="History_Rejoined" xml:space="preserve">
+    <value>Reingrés</value>
+  </data>
+  <data name="History_RolesChanged" xml:space="preserve">
+    <value>Rols modificats</value>
+  </data>
+  <data name="History_Empty" xml:space="preserve">
+    <value>Sense moviments.</value>
+  </data>
+  <data name="Details_LeftInfo" xml:space="preserve">
+    <value>De baixa des del {0} ({1}).</value>
+  </data>
+  <data name="List_Empty" xml:space="preserve">
+    <value>No hi ha socis amb aquest filtre.</value>
+  </data>
+  <data name="List_Showing" xml:space="preserve">
+    <value>Mostrant {0} de {1}.</value>
+  </data>
+  <data name="Pager_Previous" xml:space="preserve">
+    <value>Anterior</value>
+  </data>
+  <data name="Pager_Next" xml:space="preserve">
+    <value>Següent</value>
+  </data>
+  <data name="Import_FormatTitle" xml:space="preserve">
+    <value>Format del CSV</value>
+  </data>
+  <data name="Import_FormatBody" xml:space="preserve">
+    <value>Columnes: MemberNumber;FirstName;LastName;Email;Phone;NationalId;JoinedOn. Alias, CoHolderName i Notes són columnes opcionals. Les dates van en dd/MM/aaaa o aaaa-MM-dd, la codificació en UTF-8 o Windows-1252 i el separador pot ser ; o ,. Els fitxers antics continuen funcionant: les columnes que Asocia ja no guarda s'ignoren i la vista prèvia ho avisa. Primer es mostra una vista prèvia amb els errors de cada fila i no s'importa res fins a confirmar.</value>
+  </data>
+  <data name="Import_IgnoredColumns" xml:space="preserve">
+    <value>Les columnes {0} s'ignoren: Asocia ja no guarda aquestes dades.</value>
+  </data>
+  <data name="Import_PreviewTitle" xml:space="preserve">
+    <value>Vista prèvia</value>
+  </data>
+  <data name="Import_ValidCount" xml:space="preserve">
+    <value>{0} files vàlides</value>
+  </data>
+  <data name="Import_ErrorCount" xml:space="preserve">
+    <value>{0} files amb errors</value>
+  </data>
+  <data name="Import_ConfirmInfo" xml:space="preserve">
+    <value>En confirmar s'importaran les files vàlides en una sola operació; les files amb errors es descartaran.</value>
+  </data>
+  <data name="Import_Result" xml:space="preserve">
+    <value>S'han importat {0} socis; {1} files descartades per errors.</value>
+  </data>
+  <data name="Import_NoValid" xml:space="preserve">
+    <value>No hi ha files vàlides per importar.</value>
+  </data>
+  <data name="Import_Line" xml:space="preserve">
+    <value>Línia {0}</value>
+  </data>
+  <data name="Import_LineHeader" xml:space="preserve">
+    <value>Línia</value>
+  </data>
+  <data name="Val_Required" xml:space="preserve">
+    <value>Camp obligatori.</value>
+  </data>
+  <data name="Val_EmailInvalid" xml:space="preserve">
+    <value>El correu no té un format vàlid.</value>
+  </data>
+  <data name="Val_EmailTaken" xml:space="preserve">
+    <value>Aquest correu ja està registrat.</value>
+  </data>
+  <data name="Val_EmailRequiresAdmin" xml:space="preserve">
+    <value>Només un administrador pot canviar el correu d'una persona amb càrrec.</value>
+  </data>
+  <data name="Val_NumberTaken" xml:space="preserve">
+    <value>Aquest número de soci ja existeix.</value>
+  </data>
+  <data name="Val_NumberRange" xml:space="preserve">
+    <value>El número de soci ha de ser més gran que zero.</value>
+  </data>
+  <data name="Val_Length" xml:space="preserve">
+    <value>No pot superar els {0} caràcters.</value>
+  </data>
+  <data name="Val_JoinedFuture" xml:space="preserve">
+    <value>La data d'alta no pot ser posterior a avui.</value>
+  </data>
+  <data name="Val_LeftFuture" xml:space="preserve">
+    <value>La data de baixa no pot ser posterior a avui.</value>
+  </data>
+  <data name="Val_LeftBeforeJoined" xml:space="preserve">
+    <value>La data de baixa no pot ser anterior a la data d'alta.</value>
+  </data>
+  <data name="Val_LeaveReasonRequired" xml:space="preserve">
+    <value>Tria el motiu de la baixa.</value>
+  </data>
+  <data name="Val_AlreadyLeft" xml:space="preserve">
+    <value>El soci ja està de baixa.</value>
+  </data>
+  <data name="Val_AlreadyActive" xml:space="preserve">
+    <value>El soci ja està d'alta.</value>
+  </data>
+  <data name="Val_LastActiveAdmin" xml:space="preserve">
+    <value>No es pot donar de baixa l'últim administrador actiu.</value>
+  </data>
+  <data name="Val_SaveConflict" xml:space="preserve">
+    <value>Un altre registre amb les mateixes dades ja existeix; revisa el correu i el número.</value>
+  </data>
+  <data name="Val_FileRequired" xml:space="preserve">
+    <value>Tria un fitxer CSV.</value>
+  </data>
+  <data name="Val_FileTooLarge" xml:space="preserve">
+    <value>El fitxer és massa gran (màxim 2 MB).</value>
+  </data>
+  <data name="Val_BadHeaders" xml:space="preserve">
+    <value>La capçalera no coincideix amb el format esperat.</value>
+  </data>
+  <data name="Val_NoRows" xml:space="preserve">
+    <value>El fitxer no conté files.</value>
+  </data>
+  <data name="Val_BadDate" xml:space="preserve">
+    <value>Data no vàlida (fes servir dd/MM/aaaa o aaaa-MM-dd).</value>
+  </data>
+  <data name="Val_BadNumber" xml:space="preserve">
+    <value>Número de soci no vàlid.</value>
+  </data>
+  <data name="Val_DuplicateInFile" xml:space="preserve">
+    <value>Repetit al fitxer.</value>
+  </data>
+  <data name="Val_AlreadyExists" xml:space="preserve">
+    <value>Ja existeix al registre.</value>
+  </data>
+  <data name="Val_EmailRequired" xml:space="preserve">
+    <value>El correu electrònic és obligatori.</value>
+  </data>
+  <data name="Val_ImportExpired" xml:space="preserve">
+    <value>La vista prèvia ha caducat; torna a pujar el fitxer.</value>
+  </data>
+  <data name="Field_CoHolder" xml:space="preserve">
+    <value>Cotitular</value>
+  </data>
+  <data name="Field_Access" xml:space="preserve">
+    <value>Accés</value>
+  </data>
+  <data name="Filter_Never" xml:space="preserve">
+    <value>No han entrat mai</value>
+  </data>
+  <data name="Filter_NoEmail" xml:space="preserve">
+    <value>Sense correu</value>
+  </data>
+  <data name="Access_Never" xml:space="preserve">
+    <value>No ha entrat mai</value>
+  </data>
+  <data name="Access_Invited" xml:space="preserve">
+    <value>Convidat el {0}</value>
+  </data>
+  <data name="Access_LastLogin" xml:space="preserve">
+    <value>Últim accés: {0}</value>
+  </data>
+  <data name="Invite_SendOnCreate" xml:space="preserve">
+    <value>Enviar invitació per correu electrònic</value>
+  </data>
+  <data name="Invite_SendOnEmailChange" xml:space="preserve">
+    <value>Enviar invitació al correu nou</value>
+  </data>
+  <data name="Invite_Send" xml:space="preserve">
+    <value>Enviar invitació</value>
+  </data>
+  <data name="Invite_Resend" xml:space="preserve">
+    <value>Reenviar invitació</value>
+  </data>
+  <data name="InviteAll" xml:space="preserve">
+    <value>Convidar tothom d'aquest filtre</value>
+  </data>
+  <data name="InviteAll_Confirm" xml:space="preserve">
+    <value>Es convidarà {0} socis per correu. Vols continuar?</value>
+  </data>
+  <data name="InviteAll_Result" xml:space="preserve">
+    <value>S'han posat a la cua {0} invitacions.</value>
+  </data>
+  <data name="Invite_Subject" xml:space="preserve">
+    <value>Et convidem a entrar a {0}</value>
+  </data>
+  <data name="Invite_Title" xml:space="preserve">
+    <value>Et convidem a entrar</value>
+  </data>
+  <data name="Invite_Body" xml:space="preserve">
+    <value>L'associació {0} t'ha donat d'alta al web de socis. Prem el botó per entrar amb el teu correu electrònic.</value>
+  </data>
+  <data name="Invite_Button" xml:space="preserve">
+    <value>Entrar al web de socis</value>
+  </data>
+  <data name="Invite_Footer" xml:space="preserve">
+    <value>Reps aquest correu perquè ets soci de {0}.</value>
+  </data>
+  <data name="Field_RecurringFeeType" xml:space="preserve">
+    <value>Quota mensual</value>
+  </data>
+  <data name="Field_RecurringFeeAmount" xml:space="preserve">
+    <value>Import propi</value>
+  </data>
+  <data name="Help_RecurringFeeAmount" xml:space="preserve">
+    <value>Si és buit, s'utilitza l'import del tipus.</value>
+  </data>
+  <data name="RecurringFee_None" xml:space="preserve">
+    <value>Sense quota</value>
+  </data>
+  <data name="Val_RecurringFeeTypeInvalid" xml:space="preserve">
+    <value>Tria una quota mensual de la llista.</value>
+  </data>
+  <data name="Val_RecurringFeeAmountInvalid" xml:space="preserve">
+    <value>Escriu un import vàlid, per exemple 12,50.</value>
+  </data>
+  <data name="Val_RecurringFeeAmountPositive" xml:space="preserve">
+    <value>L'import ha de ser més gran que zero.</value>
+  </data>
+  <data name="Val_RecurringFeeAmountDecimals" xml:space="preserve">
+    <value>L'import pot tenir com a màxim 2 decimals.</value>
+  </data>
+  <data name="Field_Anonymized" xml:space="preserve">
+    <value>Anonimitzat</value>
+  </data>
+  <data name="Field_AnonymizedAt" xml:space="preserve">
+    <value>Data d'anonimització</value>
+  </data>
+  <data name="Details_AnonymizedNotice" xml:space="preserve">
+    <value>Les dades personals d'aquest soci s'han esborrat. La fitxa es conserva només per mantenir la comptabilitat i no es pot editar.</value>
+  </data>
+  <data name="Anonymize_Title" xml:space="preserve">
+    <value>Anonimitzar dades personals</value>
+  </data>
+  <data name="Anonymize_Warning" xml:space="preserve">
+    <value>Aquesta acció no es pot desfer. S'esborraran el nom, el correu electrònic, el telèfon, el DNI, les notes i el cotitular. Les quotes, els pagaments i els moviments del banc es conserven.</value>
+  </data>
+  <data name="Anonymize_PendingCharges" xml:space="preserve">
+    <value>Aquest soci té mesos pendents de pagament. El deute es conservarà associat a «Exsoci núm. {0}».</value>
+  </data>
+  <data name="Anonymize_ConfirmLabel" xml:space="preserve">
+    <value>Escriu el número de soci ({0}) per confirmar</value>
+  </data>
+  <data name="Anonymize_NumberMismatch" xml:space="preserve">
+    <value>El número no coincideix. Escriu {0} per confirmar.</value>
+  </data>
+  <data name="Anonymize_RetentionWarning" xml:space="preserve">
+    <value>Encara no ha passat el termini de conservació configurat. Només es pot anonimitzar ara si l'exsoci ha demanat que s'esborrin les seves dades (dret de supressió): s'avança el termini.</value>
+  </data>
+  <data name="Anonymize_RequestLabel" xml:space="preserve">
+    <value>L'exsoci ha demanat que s'esborrin les seves dades (dret de supressió)</value>
+  </data>
+  <data name="Anonymize_Error_Retention" xml:space="preserve">
+    <value>No ha passat el termini de conservació configurat. Marca que l'exsoci ha demanat que s'esborrin les seves dades per anonimitzar-lo ara.</value>
+  </data>
+  <data name="Anonymize_Done" xml:space="preserve">
+    <value>Dades personals anonimitzades.</value>
+  </data>
+  <data name="Action_Anonymize" xml:space="preserve">
+    <value>Anonimitzar dades personals</value>
+  </data>
+  <data name="Anonymize_Error_NotLeft" xml:space="preserve">
+    <value>Només es poden anonimitzar socis donats de baixa.</value>
+  </data>
+  <data name="Anonymize_Error_Already" xml:space="preserve">
+    <value>Aquest soci ja està anonimitzat.</value>
+  </data>
+  <data name="Anonymize_Error_Admin" xml:space="preserve">
+    <value>No s'ha pogut identificar l'administrador.</value>
+  </data>
+  <data name="History_Anonymized" xml:space="preserve">
+    <value>Anonimitzat per {0} el {1}</value>
+  </data>
+  <data name="History_AnonymizedAtRequest" xml:space="preserve">
+    <value>Anonimitzat a petició de l'exsoci per {0} el {1}</value>
+  </data>
+  <data name="Val_Anonymized" xml:space="preserve">
+    <value>El soci està anonimitzat i la fitxa no es pot modificar.</value>
+  </data>
+  <data name="Val_SystemAccount" xml:space="preserve">
+    <value>Un compte tècnic no és un soci: es gestiona des d'Ajustos → Rols.</value>
+  </data>
+  <data name="Invite_Privacy" xml:space="preserve">
+    <value>Com tractem les teves dades: {0}</value>
+  </data>
+  <data name="SystemAccount_Label" xml:space="preserve">
+    <value>Compte tècnic</value>
+  </data>
+  <data name="SystemAccount_NotMember" xml:space="preserve">
+    <value>No és soci: només administra l'aplicació</value>
+  </data>
+  <data name="Action_ConvertToSystemAccount" xml:space="preserve">
+    <value>Converteix en compte tècnic</value>
+  </data>
+  <data name="Convert_Warning" xml:space="preserve">
+    <value>Es trauran el número de soci, la quota i les dates de soci. El compte podrà continuar entrant com a administrador.</value>
+  </data>
+  <data name="Convert_Confirm" xml:space="preserve">
+    <value>Vols convertir {0} en compte tècnic?</value>
+  </data>
+  <data name="Convert_Error_NotAdmin" xml:space="preserve">
+    <value>Només un soci amb rol Admin es pot convertir en compte tècnic.</value>
+  </data>
+  <data name="Convert_Error_HasData" xml:space="preserve">
+    <value>El soci té quotes, pagaments o apunts: no es pot convertir en compte tècnic.</value>
+  </data>
+  <data name="Convert_Error_Unexpected" xml:space="preserve">
+    <value>No s'ha pogut convertir el soci en compte tècnic.</value>
+  </data>
+  <data name="Val_EmailSystemAccount" xml:space="preserve">
+    <value>Aquest correu és d'un compte tècnic, que no és un soci.</value>
+  </data>
+  <data name="Anonymize_Error_NotAMember" xml:space="preserve">
+    <value>Els comptes tècnics no són socis i no s'anonimitzen.</value>
+  </data>
+</root>

@@ -1,0 +1,45 @@
+@page
+@using Asocia.Core.Banking
+@model Asocia.Web.Pages.Banking.AccountsModel
+@{
+    ViewData["Title"] = Model.L["Accounts_Title"];
+}
+<h1>@Model.L["Accounts_Title"]</h1>
+
+<div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+@if (Model.Accounts.Count == 0)
+{
+    <p>@Model.L["Accounts_Empty"]</p>
+}
+else
+{
+    <div class="table-scroll">
+    <table>
+        <thead>
+            <tr>
+                <th>@Model.L["Column_DisplayName"]</th>
+                <th>@Model.L["Column_Iban"]</th>
+                <th>@Model.L["Column_Actions"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var account in Model.Accounts)
+            {
+                <tr>
+                    <td>@account.DisplayName</td>
+                    <td>@BankAccountDisplay.MaskIban(account.Iban)</td>
+                    <td>
+                        <a class="button secondary small" asp-page="/Banking/Account" asp-route-id="@account.Id">@Model.L["Action_View"]</a>
+                        <form method="post" asp-page-handler="Rename" asp-route-id="@account.Id">
+                            <label for="name-@account.Id">@Model.L["Action_Rename"]</label>
+                            <input id="name-@account.Id" name="displayName" value="@account.DisplayName" maxlength="100" />
+                            <button type="submit" class="button">@Model.L["Action_Save"]</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    </div>
+}

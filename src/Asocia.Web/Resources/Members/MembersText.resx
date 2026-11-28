@@ -1,0 +1,577 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Nav_Members" xml:space="preserve">
+    <value>Socios</value>
+  </data>
+  <data name="Title_List" xml:space="preserve">
+    <value>Socios</value>
+  </data>
+  <data name="Title_Details" xml:space="preserve">
+    <value>Ficha del socio</value>
+  </data>
+  <data name="Title_Create" xml:space="preserve">
+    <value>Alta de socio</value>
+  </data>
+  <data name="Title_Edit" xml:space="preserve">
+    <value>Editar socio</value>
+  </data>
+  <data name="Title_Leave" xml:space="preserve">
+    <value>Baja de socio</value>
+  </data>
+  <data name="Title_EditLeave" xml:space="preserve">
+    <value>Cambiar la baja</value>
+  </data>
+  <data name="Title_Rejoin" xml:space="preserve">
+    <value>Reingreso de socio</value>
+  </data>
+  <data name="Title_Import" xml:space="preserve">
+    <value>Importar socios</value>
+  </data>
+  <data name="Search_Label" xml:space="preserve">
+    <value>Buscar</value>
+  </data>
+  <data name="Search_Placeholder" xml:space="preserve">
+    <value>Nombre, apellidos, alias, cotitular, número o email…</value>
+  </data>
+  <data name="Search_Button" xml:space="preserve">
+    <value>Buscar</value>
+  </data>
+  <data name="Filter_Label" xml:space="preserve">
+    <value>Mostrar</value>
+  </data>
+  <data name="Filter_Active" xml:space="preserve">
+    <value>Activos</value>
+  </data>
+  <data name="Filter_Left" xml:space="preserve">
+    <value>De baja</value>
+  </data>
+  <data name="Filter_All" xml:space="preserve">
+    <value>Todos</value>
+  </data>
+  <data name="Status_Active" xml:space="preserve">
+    <value>Activo</value>
+  </data>
+  <data name="Status_Left" xml:space="preserve">
+    <value>De baja</value>
+  </data>
+  <data name="Column_Number" xml:space="preserve">
+    <value>Número</value>
+  </data>
+  <data name="Column_Name" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Column_Alias" xml:space="preserve">
+    <value>Alias</value>
+  </data>
+  <data name="Column_Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Column_Phone" xml:space="preserve">
+    <value>Teléfono</value>
+  </data>
+  <data name="Column_LeftOn" xml:space="preserve">
+    <value>Baja</value>
+  </data>
+  <data name="Column_Status" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="Column_JoinedOn" xml:space="preserve">
+    <value>Alta</value>
+  </data>
+  <data name="Column_Actions" xml:space="preserve">
+    <value>Acciones</value>
+  </data>
+  <data name="Action_New" xml:space="preserve">
+    <value>Nueva alta</value>
+  </data>
+  <data name="Action_Import" xml:space="preserve">
+    <value>Importar</value>
+  </data>
+  <data name="Action_Export" xml:space="preserve">
+    <value>Exportar CSV</value>
+  </data>
+  <data name="Action_Details" xml:space="preserve">
+    <value>Ver</value>
+  </data>
+  <data name="Action_Edit" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="Action_Leave" xml:space="preserve">
+    <value>Dar de baja</value>
+  </data>
+  <data name="Action_EditLeave" xml:space="preserve">
+    <value>Cambiar baja</value>
+  </data>
+  <data name="Action_Rejoin" xml:space="preserve">
+    <value>Reingresar</value>
+  </data>
+  <data name="Action_Save" xml:space="preserve">
+    <value>Guardar</value>
+  </data>
+  <data name="Action_Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="Action_Back" xml:space="preserve">
+    <value>Volver a la lista</value>
+  </data>
+  <data name="Action_ConfirmLeave" xml:space="preserve">
+    <value>Confirmar baja</value>
+  </data>
+  <data name="Action_ConfirmRejoin" xml:space="preserve">
+    <value>Confirmar reingreso</value>
+  </data>
+  <data name="Action_ConfirmImport" xml:space="preserve">
+    <value>Confirmar importación</value>
+  </data>
+  <data name="Action_Preview" xml:space="preserve">
+    <value>Vista previa</value>
+  </data>
+  <data name="Action_DownloadSample" xml:space="preserve">
+    <value>Descargar ejemplo</value>
+  </data>
+  <data name="Field_MemberNumber" xml:space="preserve">
+    <value>Número de socio</value>
+  </data>
+  <data name="Field_FirstName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Field_LastName" xml:space="preserve">
+    <value>Apellidos</value>
+  </data>
+  <data name="Field_Email" xml:space="preserve">
+    <value>Correo electrónico</value>
+  </data>
+  <data name="Field_Phone" xml:space="preserve">
+    <value>Teléfono</value>
+  </data>
+  <data name="Field_NationalId" xml:space="preserve">
+    <value>DNI/NIE</value>
+  </data>
+  <data name="Field_Alias" xml:space="preserve">
+    <value>Alias</value>
+  </data>
+  <data name="Leave_ImmediateInfo" xml:space="preserve">
+    <value>La baja tiene efecto inmediato: desde que se confirma, el socio deja de estar activo, aunque la fecha que escribas se guarda como dato.</value>
+  </data>
+  <data name="Leave_ChargesInfo" xml:space="preserve">
+    <value>Al confirmar la baja se anularán {0} mes(es) de cuota posteriores sin pagos. Los meses que ya tienen pagos se mantienen.</value>
+  </data>
+  <data name="EditLeave_Info" xml:space="preserve">
+    <value>Los meses de cuota posteriores sin pagos se anulan al adelantar la baja.</value>
+  </data>
+  <data name="Field_JoinedOn" xml:space="preserve">
+    <value>Fecha de alta</value>
+  </data>
+  <data name="Field_LeftOn" xml:space="preserve">
+    <value>Fecha de baja</value>
+  </data>
+  <data name="Field_LeaveReason" xml:space="preserve">
+    <value>Motivo de la baja</value>
+  </data>
+  <data name="Field_NewJoinedOn" xml:space="preserve">
+    <value>Nueva fecha de alta</value>
+  </data>
+  <data name="Field_File" xml:space="preserve">
+    <value>Fichero CSV</value>
+  </data>
+  <data name="Help_OptionalData" xml:space="preserve">
+    <value>Pide estos datos solo si la asociación los necesita (RGPD: solo los datos necesarios).</value>
+  </data>
+  <data name="Help_EmailRequiresAdmin" xml:space="preserve">
+    <value>El correo es la llave de acceso: como esta ficha tiene un cargo, solo un administrador puede cambiarlo.</value>
+  </data>
+  <data name="LeaveReason_Voluntary" xml:space="preserve">
+    <value>Voluntaria</value>
+  </data>
+  <data name="LeaveReason_UnpaidFees" xml:space="preserve">
+    <value>Impago de cuotas</value>
+  </data>
+  <data name="LeaveReason_StatuteBreach" xml:space="preserve">
+    <value>Incumplimiento de estatutos</value>
+  </data>
+  <data name="LeaveReason_Deceased" xml:space="preserve">
+    <value>Fallecimiento</value>
+  </data>
+  <data name="LeaveReason_Other" xml:space="preserve">
+    <value>Otro</value>
+  </data>
+  <data name="History_Title" xml:space="preserve">
+    <value>Historial</value>
+  </data>
+  <data name="History_Joined" xml:space="preserve">
+    <value>Alta</value>
+  </data>
+  <data name="History_DataChanged" xml:space="preserve">
+    <value>Datos modificados</value>
+  </data>
+  <data name="History_Left" xml:space="preserve">
+    <value>Baja</value>
+  </data>
+  <data name="History_LeaveUpdated" xml:space="preserve">
+    <value>Baja modificada</value>
+  </data>
+  <data name="History_Rejoined" xml:space="preserve">
+    <value>Reingreso</value>
+  </data>
+  <data name="History_RolesChanged" xml:space="preserve">
+    <value>Roles modificados</value>
+  </data>
+  <data name="History_Empty" xml:space="preserve">
+    <value>Sin movimientos.</value>
+  </data>
+  <data name="Details_LeftInfo" xml:space="preserve">
+    <value>De baja desde el {0} ({1}).</value>
+  </data>
+  <data name="List_Empty" xml:space="preserve">
+    <value>No hay socios con ese filtro.</value>
+  </data>
+  <data name="List_Showing" xml:space="preserve">
+    <value>Mostrando {0} de {1}.</value>
+  </data>
+  <data name="Pager_Previous" xml:space="preserve">
+    <value>Anterior</value>
+  </data>
+  <data name="Pager_Next" xml:space="preserve">
+    <value>Siguiente</value>
+  </data>
+  <data name="Import_FormatTitle" xml:space="preserve">
+    <value>Formato del CSV</value>
+  </data>
+  <data name="Import_FormatBody" xml:space="preserve">
+    <value>Columnas: MemberNumber;FirstName;LastName;Email;Phone;NationalId;JoinedOn. Alias, CoHolderName y Notes son columnas opcionales. Las fechas van en dd/MM/yyyy o yyyy-MM-dd, la codificación en UTF-8 o Windows-1252 y el separador puede ser ; o ,. Los ficheros antiguos siguen funcionando: las columnas que Asocia ya no guarda se ignoran y la vista previa lo avisa. Primero se muestra una vista previa con los errores de cada fila y no se importa nada hasta confirmar.</value>
+  </data>
+  <data name="Import_IgnoredColumns" xml:space="preserve">
+    <value>Las columnas {0} se ignoran: Asocia ya no guarda esos datos.</value>
+  </data>
+  <data name="Import_PreviewTitle" xml:space="preserve">
+    <value>Vista previa</value>
+  </data>
+  <data name="Import_ValidCount" xml:space="preserve">
+    <value>{0} filas válidas</value>
+  </data>
+  <data name="Import_ErrorCount" xml:space="preserve">
+    <value>{0} filas con errores</value>
+  </data>
+  <data name="Import_ConfirmInfo" xml:space="preserve">
+    <value>Al confirmar se importarán las filas válidas en una sola operación; las filas con errores se descartarán.</value>
+  </data>
+  <data name="Import_Result" xml:space="preserve">
+    <value>Se han importado {0} socios; {1} filas descartadas por errores.</value>
+  </data>
+  <data name="Import_NoValid" xml:space="preserve">
+    <value>No hay filas válidas para importar.</value>
+  </data>
+  <data name="Import_Line" xml:space="preserve">
+    <value>Línea {0}</value>
+  </data>
+  <data name="Import_LineHeader" xml:space="preserve">
+    <value>Línea</value>
+  </data>
+  <data name="Val_Required" xml:space="preserve">
+    <value>Campo obligatorio.</value>
+  </data>
+  <data name="Val_EmailInvalid" xml:space="preserve">
+    <value>El correo no tiene un formato válido.</value>
+  </data>
+  <data name="Val_EmailTaken" xml:space="preserve">
+    <value>Ese correo ya está registrado.</value>
+  </data>
+  <data name="Val_EmailRequiresAdmin" xml:space="preserve">
+    <value>Solo un administrador puede cambiar el correo de una persona con cargo.</value>
+  </data>
+  <data name="Val_NumberTaken" xml:space="preserve">
+    <value>Ese número de socio ya existe.</value>
+  </data>
+  <data name="Val_NumberRange" xml:space="preserve">
+    <value>El número de socio tiene que ser mayor que cero.</value>
+  </data>
+  <data name="Val_Length" xml:space="preserve">
+    <value>No puede superar los {0} caracteres.</value>
+  </data>
+  <data name="Val_JoinedFuture" xml:space="preserve">
+    <value>La fecha de alta no puede ser posterior a hoy.</value>
+  </data>
+  <data name="Val_LeftFuture" xml:space="preserve">
+    <value>La fecha de baja no puede ser posterior a hoy.</value>
+  </data>
+  <data name="Val_LeftBeforeJoined" xml:space="preserve">
+    <value>La fecha de baja no puede ser anterior a la fecha de alta.</value>
+  </data>
+  <data name="Val_LeaveReasonRequired" xml:space="preserve">
+    <value>Elige el motivo de la baja.</value>
+  </data>
+  <data name="Val_AlreadyLeft" xml:space="preserve">
+    <value>El socio ya está de baja.</value>
+  </data>
+  <data name="Val_AlreadyActive" xml:space="preserve">
+    <value>El socio ya está de alta.</value>
+  </data>
+  <data name="Val_LastActiveAdmin" xml:space="preserve">
+    <value>No se puede dar de baja al último administrador activo.</value>
+  </data>
+  <data name="Val_SaveConflict" xml:space="preserve">
+    <value>Otro registro con los mismos datos ya existe; revisa el correo y el número.</value>
+  </data>
+  <data name="Val_FileRequired" xml:space="preserve">
+    <value>Elige un fichero CSV.</value>
+  </data>
+  <data name="Val_FileTooLarge" xml:space="preserve">
+    <value>El fichero es demasiado grande (máximo 2 MB).</value>
+  </data>
+  <data name="Val_BadHeaders" xml:space="preserve">
+    <value>La cabecera no coincide con el formato esperado.</value>
+  </data>
+  <data name="Val_NoRows" xml:space="preserve">
+    <value>El fichero no contiene filas.</value>
+  </data>
+  <data name="Val_BadDate" xml:space="preserve">
+    <value>Fecha no válida (usa dd/MM/yyyy o yyyy-MM-dd).</value>
+  </data>
+  <data name="Val_BadNumber" xml:space="preserve">
+    <value>Número de socio no válido.</value>
+  </data>
+  <data name="Val_DuplicateInFile" xml:space="preserve">
+    <value>Repetido en el fichero.</value>
+  </data>
+  <data name="Val_AlreadyExists" xml:space="preserve">
+    <value>Ya existe en el registro.</value>
+  </data>
+  <data name="Val_EmailRequired" xml:space="preserve">
+    <value>El correo electrónico es obligatorio.</value>
+  </data>
+  <data name="Val_ImportExpired" xml:space="preserve">
+    <value>La vista previa ha caducado; vuelve a subir el fichero.</value>
+  </data>
+  <data name="Field_CoHolder" xml:space="preserve">
+    <value>Cotitular</value>
+  </data>
+  <data name="Field_Access" xml:space="preserve">
+    <value>Acceso</value>
+  </data>
+  <data name="Filter_Never" xml:space="preserve">
+    <value>No han entrado nunca</value>
+  </data>
+  <data name="Filter_NoEmail" xml:space="preserve">
+    <value>Sin email</value>
+  </data>
+  <data name="Access_Never" xml:space="preserve">
+    <value>Nunca ha entrado</value>
+  </data>
+  <data name="Access_Invited" xml:space="preserve">
+    <value>Invitado el {0}</value>
+  </data>
+  <data name="Access_LastLogin" xml:space="preserve">
+    <value>Último acceso: {0}</value>
+  </data>
+  <data name="Invite_SendOnCreate" xml:space="preserve">
+    <value>Enviar invitación por email</value>
+  </data>
+  <data name="Invite_SendOnEmailChange" xml:space="preserve">
+    <value>Enviar invitación al email nuevo</value>
+  </data>
+  <data name="Invite_Send" xml:space="preserve">
+    <value>Enviar invitación</value>
+  </data>
+  <data name="Invite_Resend" xml:space="preserve">
+    <value>Reenviar invitación</value>
+  </data>
+  <data name="InviteAll" xml:space="preserve">
+    <value>Invitar a todos los de este filtro</value>
+  </data>
+  <data name="InviteAll_Confirm" xml:space="preserve">
+    <value>Se invitará a {0} socios por email. ¿Continuar?</value>
+  </data>
+  <data name="InviteAll_Result" xml:space="preserve">
+    <value>Se han puesto en cola {0} invitaciones.</value>
+  </data>
+  <data name="Invite_Subject" xml:space="preserve">
+    <value>Te invitamos a entrar en {0}</value>
+  </data>
+  <data name="Invite_Title" xml:space="preserve">
+    <value>Te invitamos a entrar</value>
+  </data>
+  <data name="Invite_Body" xml:space="preserve">
+    <value>La asociación {0} te ha dado de alta en la web de socios. Pulsa el botón para entrar con tu correo electrónico.</value>
+  </data>
+  <data name="Invite_Button" xml:space="preserve">
+    <value>Entrar en la web de socios</value>
+  </data>
+  <data name="Invite_Footer" xml:space="preserve">
+    <value>Recibes este correo porque eres socio de {0}.</value>
+  </data>
+  <data name="Field_RecurringFeeType" xml:space="preserve">
+    <value>Cuota mensual</value>
+  </data>
+  <data name="Field_RecurringFeeAmount" xml:space="preserve">
+    <value>Importe propio</value>
+  </data>
+  <data name="Help_RecurringFeeAmount" xml:space="preserve">
+    <value>Si está vacío, se usa el importe del tipo.</value>
+  </data>
+  <data name="RecurringFee_None" xml:space="preserve">
+    <value>Sin cuota</value>
+  </data>
+  <data name="Val_RecurringFeeTypeInvalid" xml:space="preserve">
+    <value>Elige una cuota mensual de la lista.</value>
+  </data>
+  <data name="Val_RecurringFeeAmountInvalid" xml:space="preserve">
+    <value>Escribe un importe válido, por ejemplo 12,50.</value>
+  </data>
+  <data name="Val_RecurringFeeAmountPositive" xml:space="preserve">
+    <value>El importe tiene que ser mayor que cero.</value>
+  </data>
+  <data name="Val_RecurringFeeAmountDecimals" xml:space="preserve">
+    <value>El importe puede tener como máximo 2 decimales.</value>
+  </data>
+  <data name="Field_Anonymized" xml:space="preserve">
+    <value>Anonimizado</value>
+  </data>
+  <data name="Field_AnonymizedAt" xml:space="preserve">
+    <value>Fecha de anonimización</value>
+  </data>
+  <data name="Details_AnonymizedNotice" xml:space="preserve">
+    <value>Los datos personales de este socio se han borrado. La ficha se conserva solo para mantener la contabilidad y no se puede editar.</value>
+  </data>
+  <data name="Anonymize_Title" xml:space="preserve">
+    <value>Anonimizar datos personales</value>
+  </data>
+  <data name="Anonymize_Warning" xml:space="preserve">
+    <value>Esta acción no se puede deshacer. Se borrarán el nombre, el email, el teléfono, el DNI, las notas y el cotitular. Las cuotas, los pagos y los movimientos del banco se conservan.</value>
+  </data>
+  <data name="Anonymize_PendingCharges" xml:space="preserve">
+    <value>Este socio tiene meses pendientes de pago. La deuda se conservará asociada a «Exsocio nº {0}».</value>
+  </data>
+  <data name="Anonymize_ConfirmLabel" xml:space="preserve">
+    <value>Escribe el número de socio ({0}) para confirmar</value>
+  </data>
+  <data name="Anonymize_NumberMismatch" xml:space="preserve">
+    <value>El número no coincide. Escribe {0} para confirmar.</value>
+  </data>
+  <data name="Anonymize_RetentionWarning" xml:space="preserve">
+    <value>Todavía no ha pasado el plazo de conservación configurado. Solo se puede anonimizar ahora si el exsocio ha pedido que se borren sus datos (derecho de supresión): se adelanta el plazo.</value>
+  </data>
+  <data name="Anonymize_RequestLabel" xml:space="preserve">
+    <value>El exsocio ha pedido que se borren sus datos (derecho de supresión)</value>
+  </data>
+  <data name="Anonymize_Error_Retention" xml:space="preserve">
+    <value>No ha pasado el plazo de conservación configurado. Marca que el exsocio ha pedido que se borren sus datos para anonimizarlo ahora.</value>
+  </data>
+  <data name="Anonymize_Done" xml:space="preserve">
+    <value>Datos personales anonimizados.</value>
+  </data>
+  <data name="Action_Anonymize" xml:space="preserve">
+    <value>Anonimizar datos personales</value>
+  </data>
+  <data name="Anonymize_Error_NotLeft" xml:space="preserve">
+    <value>Solo se pueden anonimizar socios dados de baja.</value>
+  </data>
+  <data name="Anonymize_Error_Already" xml:space="preserve">
+    <value>Este socio ya está anonimizado.</value>
+  </data>
+  <data name="Anonymize_Error_Admin" xml:space="preserve">
+    <value>No se ha podido identificar al administrador.</value>
+  </data>
+  <data name="History_Anonymized" xml:space="preserve">
+    <value>Anonimizado por {0} el {1}</value>
+  </data>
+  <data name="History_AnonymizedAtRequest" xml:space="preserve">
+    <value>Anonimizado a petición del exsocio por {0} el {1}</value>
+  </data>
+  <data name="Val_Anonymized" xml:space="preserve">
+    <value>El socio está anonimizado y la ficha no se puede modificar.</value>
+  </data>
+  <data name="Val_SystemAccount" xml:space="preserve">
+    <value>Una cuenta técnica no es un socio: se gestiona desde Ajustes → Roles.</value>
+  </data>
+  <data name="Invite_Privacy" xml:space="preserve">
+    <value>Cómo tratamos tus datos: {0}</value>
+  </data>
+  <data name="SystemAccount_Label" xml:space="preserve">
+    <value>Cuenta técnica</value>
+  </data>
+  <data name="SystemAccount_NotMember" xml:space="preserve">
+    <value>No es socio: solo administra la aplicación</value>
+  </data>
+  <data name="Action_ConvertToSystemAccount" xml:space="preserve">
+    <value>Convertir en cuenta técnica</value>
+  </data>
+  <data name="Convert_Warning" xml:space="preserve">
+    <value>Se quitarán el número de socio, la cuota y las fechas de socio. La cuenta seguirá pudiendo entrar como administradora.</value>
+  </data>
+  <data name="Convert_Confirm" xml:space="preserve">
+    <value>¿Convertir a {0} en cuenta técnica?</value>
+  </data>
+  <data name="Convert_Error_NotAdmin" xml:space="preserve">
+    <value>Solo un socio con rol Admin puede convertirse en cuenta técnica.</value>
+  </data>
+  <data name="Convert_Error_HasData" xml:space="preserve">
+    <value>El socio tiene cuotas, pagos o apuntes: no se puede convertir en cuenta técnica.</value>
+  </data>
+  <data name="Convert_Error_Unexpected" xml:space="preserve">
+    <value>No se ha podido convertir el socio en cuenta técnica.</value>
+  </data>
+  <data name="Val_EmailSystemAccount" xml:space="preserve">
+    <value>Este email es de una cuenta técnica, que no es un socio.</value>
+  </data>
+  <data name="Anonymize_Error_NotAMember" xml:space="preserve">
+    <value>Las cuentas técnicas no son socios y no se anonimizan.</value>
+  </data>
+</root>

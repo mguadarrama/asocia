@@ -1,0 +1,18 @@
+@page
+@model Asocia.Web.Pages.Fees.IndexModel
+@{
+    ViewData["Title"] = Model.L["Fees_Title"];
+}
+<h1>@Model.L["Fees_Title"]</h1>
+<p>@Model.L["Fees_Subtitle"]</p>
+
+<ul>
+    <li>
+        <a asp-page="/Fees/Types/Index">@Model.L["Fees_Types_Link"]</a>
+        <p>@Model.L["Fees_Types_Description"]</p>
+    </li>
+    <li>
+        <a asp-page="/Fees/Charges/Index">@Model.L["Fees_Debts_Link"]</a>
+        <p>@Model.L["Fees_Debts_Description"]</p>
+    </li>
+</ul>

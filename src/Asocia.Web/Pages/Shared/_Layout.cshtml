@@ -1,0 +1,59 @@
+@using System.Globalization
+@using Microsoft.AspNetCore.Localization
+@using Microsoft.Extensions.Localization
+@using Asocia.Web.Resources.Shared
+@inject IStringLocalizer<SharedText> L
+@{
+    var currentLanguage = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<!DOCTYPE html>
+<html lang="@currentLanguage">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    @* La app es privada: ninguna página se indexa salvo que lo pida con
+       ViewData["Indexable"] = true (la futura web pública, fase 5). Así el
+       email de contacto del aviso de privacidad no acaba en los buscadores. *@
+    @if (ViewData["Indexable"] is not true)
+    {
+        <meta name="robots" content="noindex, nofollow" />
+    }
+    <title>@ViewData["Title"] - @L["App_Name"]</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+    <script src="~/lib/htmx/htmx.min.js" defer></script>
+    <script src="~/js/date-input.js" defer></script>
+    <script src="~/js/nav-menu.js" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#main">@L["Skip_ToContent"]</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="brand" asp-page="/Index">@await Component.InvokeAsync("AssociationBrand")</a>
+            <details class="site-nav">
+                <summary>@L["Nav_Menu"]</summary>
+                <partial name="_Menu" />
+            </details>
+            <div class="site-header__tools">
+                <form asp-page="/SetCulture" method="post" class="language-switcher">
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <span id="language-label">@L["Language_Label"]</span>
+                    <span role="group" aria-labelledby="language-label">
+                        <button type="submit" name="culture" value="es" disabled="@(currentLanguage == "es")">@L["Language_Spanish"]</button>
+                        <button type="submit" name="culture" value="ca" disabled="@(currentLanguage == "ca")">@L["Language_Catalan"]</button>
+                    </span>
+                </form>
+                @await Component.InvokeAsync("LoginStatus")
+            </div>
+        </div>
+    </header>
+    <main id="main" class="content">
+        @RenderBody()
+    </main>
+    <footer class="site-footer">
+        <p>@L["Footer_Text"]</p>
+        <p><a asp-page="/Privacy">@L["Footer_Privacy"]</a></p>
+    </footer>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

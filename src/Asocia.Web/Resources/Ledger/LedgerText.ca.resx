@@ -1,0 +1,711 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Nav_Ledger" xml:space="preserve">
+    <value>Comptabilitat</value>
+  </data>
+  <data name="Nav_CashAccounts" xml:space="preserve">
+    <value>Caixes</value>
+  </data>
+  <data name="Action_Back" xml:space="preserve">
+    <value>Tornar</value>
+  </data>
+  <data name="Action_Filter" xml:space="preserve">
+    <value>Filtrar</value>
+  </data>
+  <data name="Action_Save" xml:space="preserve">
+    <value>Desar</value>
+  </data>
+  <data name="Action_Create" xml:space="preserve">
+    <value>Nova categoria</value>
+  </data>
+  <data name="Action_Edit" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="Action_Activate" xml:space="preserve">
+    <value>Activar</value>
+  </data>
+  <data name="Action_Deactivate" xml:space="preserve">
+    <value>Desactivar</value>
+  </data>
+  <data name="Action_Delete" xml:space="preserve">
+    <value>Esborrar</value>
+  </data>
+  <data name="Action_Undo" xml:space="preserve">
+    <value>Desfer</value>
+  </data>
+  <data name="Action_Classify" xml:space="preserve">
+    <value>Classificar</value>
+  </data>
+  <data name="Action_Remove" xml:space="preserve">
+    <value>Treure</value>
+  </data>
+  <data name="Action_ChangeCategory" xml:space="preserve">
+    <value>Canviar categoria</value>
+  </data>
+  <data name="Action_Previous" xml:space="preserve">
+    <value>Anterior</value>
+  </data>
+  <data name="Action_Next" xml:space="preserve">
+    <value>Següent</value>
+  </data>
+  <data name="Confirm_Delete" xml:space="preserve">
+    <value>Segur que ho vols esborrar?</value>
+  </data>
+  <data name="Paging_Page" xml:space="preserve">
+    <value>Pàgina {0} de {1}</value>
+  </data>
+  <data name="Kind_All" xml:space="preserve">
+    <value>Tots</value>
+  </data>
+  <data name="Kind_Expense" xml:space="preserve">
+    <value>Despesa</value>
+  </data>
+  <data name="Kind_Income" xml:space="preserve">
+    <value>Ingrés</value>
+  </data>
+  <data name="Status_Active" xml:space="preserve">
+    <value>Activa</value>
+  </data>
+  <data name="Status_Inactive" xml:space="preserve">
+    <value>Inactiva</value>
+  </data>
+  <data name="Link_Categories" xml:space="preserve">
+    <value>Categories</value>
+  </data>
+  <data name="Link_Classify" xml:space="preserve">
+    <value>Classificar moviments</value>
+  </data>
+  <data name="Link_Movements" xml:space="preserve">
+    <value>Moviments classificats</value>
+  </data>
+  <data name="Link_Rules" xml:space="preserve">
+    <value>Regles</value>
+  </data>
+  <data name="Categories_Title" xml:space="preserve">
+    <value>Categories</value>
+  </data>
+  <data name="Categories_Empty" xml:space="preserve">
+    <value>Encara no hi ha categories. Crea la primera per poder classificar moviments.</value>
+  </data>
+  <data name="Categories_Column_Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="Categories_Column_Kind" xml:space="preserve">
+    <value>Tipus</value>
+  </data>
+  <data name="Categories_Column_SortOrder" xml:space="preserve">
+    <value>Ordre</value>
+  </data>
+  <data name="Categories_Column_Status" xml:space="preserve">
+    <value>Estat</value>
+  </data>
+  <data name="Categories_Column_Actions" xml:space="preserve">
+    <value>Accions</value>
+  </data>
+  <data name="Categories_Create_Title" xml:space="preserve">
+    <value>Nova categoria</value>
+  </data>
+  <data name="Categories_Edit_Title" xml:space="preserve">
+    <value>Editar categoria</value>
+  </data>
+  <data name="Categories_Form_Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="Categories_Form_Kind" xml:space="preserve">
+    <value>Tipus</value>
+  </data>
+  <data name="Categories_Form_SortOrder" xml:space="preserve">
+    <value>Ordre</value>
+  </data>
+  <data name="Categories_Form_IsActive" xml:space="preserve">
+    <value>Activa</value>
+  </data>
+  <data name="Categories_Created" xml:space="preserve">
+    <value>Categoria creada.</value>
+  </data>
+  <data name="Categories_Updated" xml:space="preserve">
+    <value>Categoria desada.</value>
+  </data>
+  <data name="Categories_Toggled" xml:space="preserve">
+    <value>Categoria actualitzada.</value>
+  </data>
+  <data name="Error_NameRequired" xml:space="preserve">
+    <value>El nom és obligatori.</value>
+  </data>
+  <data name="Error_NameTooLong" xml:space="preserve">
+    <value>El nom pot tenir com a màxim 100 caràcters.</value>
+  </data>
+  <data name="Error_NameDuplicate" xml:space="preserve">
+    <value>Ja existeix una categoria amb aquest nom.</value>
+  </data>
+  <data name="Classify_Title" xml:space="preserve">
+    <value>Classificar moviments</value>
+  </data>
+  <data name="Classify_PendingCount" xml:space="preserve">
+    <value>{0} moviments per classificar</value>
+  </data>
+  <data name="Classify_ApplyAll" xml:space="preserve">
+    <value>Aplicar tots els suggeriments ({0})</value>
+  </data>
+  <data name="Classify_ApplyAll_Confirm" xml:space="preserve">
+    <value>Es classificaran {0} moviments amb la seva categoria suggerida. Vols continuar?</value>
+  </data>
+  <data name="Classify_ApplyAll_Done" xml:space="preserve">
+    <value>S'han classificat {0} moviments.</value>
+  </data>
+  <data name="Classify_Empty" xml:space="preserve">
+    <value>No hi ha moviments per classificar.</value>
+  </data>
+  <data name="Classify_NoAccounts" xml:space="preserve">
+    <value>Encara no hi ha cap compte. Importa un extracte per crear-ne una.</value>
+  </data>
+  <data name="Classify_SelectCategory" xml:space="preserve">
+    <value>Categoria</value>
+  </data>
+  <data name="Classify_MoreOptions" xml:space="preserve">
+    <value>Més opcions</value>
+  </data>
+  <data name="Classify_Remember" xml:space="preserve">
+    <value>Recordar per a la propera vegada</value>
+  </data>
+  <data name="Classify_Scope_Both" xml:space="preserve">
+    <value>Mateix Moviment i Més dades</value>
+  </data>
+  <data name="Classify_Scope_Movement" xml:space="preserve">
+    <value>Només Moviment</value>
+  </data>
+  <data name="Classify_Scope_None" xml:space="preserve">
+    <value>No recordar</value>
+  </data>
+  <data name="Classify_Badge_Suggested" xml:space="preserve">
+    <value>Suggerida per regla</value>
+  </data>
+  <data name="Classify_Done" xml:space="preserve">
+    <value>Classificat com a {0}</value>
+  </data>
+  <data name="Classify_NoCategories" xml:space="preserve">
+    <value>No hi ha categories d'aquest tipus. Crea'n una a «Categories».</value>
+  </data>
+  <data name="Classify_Filter_Kind" xml:space="preserve">
+    <value>Tipus</value>
+  </data>
+  <data name="Classify_Filter_Account" xml:space="preserve">
+    <value>Compte</value>
+  </data>
+  <data name="Classify_Error_NotClassifiable" xml:space="preserve">
+    <value>Aquest moviment ja no es pot classificar.</value>
+  </data>
+  <data name="Classify_Error_KindMismatch" xml:space="preserve">
+    <value>La categoria no és del tipus del moviment.</value>
+  </data>
+  <data name="Classify_Error_Inactive" xml:space="preserve">
+    <value>La categoria està desactivada.</value>
+  </data>
+  <data name="Classify_Error_NotFound" xml:space="preserve">
+    <value>No s'ha trobat el moviment o la categoria.</value>
+  </data>
+  <data name="Classify_Error_Unexpected" xml:space="preserve">
+    <value>No s'ha pogut classificar el moviment.</value>
+  </data>
+  <data name="Movements_Title" xml:space="preserve">
+    <value>Moviments classificats</value>
+  </data>
+  <data name="Movements_Empty" xml:space="preserve">
+    <value>No hi ha moviments classificats amb aquests filtres.</value>
+  </data>
+  <data name="Movements_Year" xml:space="preserve">
+    <value>Any</value>
+  </data>
+  <data name="Movements_Category" xml:space="preserve">
+    <value>Categoria</value>
+  </data>
+  <data name="Movements_AllCategories" xml:space="preserve">
+    <value>Totes</value>
+  </data>
+  <data name="Movements_Column_Date" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Movements_Column_Text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="Movements_Column_Amount" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Movements_Column_Category" xml:space="preserve">
+    <value>Categoria</value>
+  </data>
+  <data name="Movements_Column_Actions" xml:space="preserve">
+    <value>Accions</value>
+  </data>
+  <data name="Movements_Totals_Title" xml:space="preserve">
+    <value>Totals per categoria</value>
+  </data>
+  <data name="Movements_Totals_Category" xml:space="preserve">
+    <value>Categoria</value>
+  </data>
+  <data name="Movements_Totals_Expenses" xml:space="preserve">
+    <value>Despeses</value>
+  </data>
+  <data name="Movements_Totals_Incomes" xml:space="preserve">
+    <value>Ingressos</value>
+  </data>
+  <data name="Movements_Totals_Balance" xml:space="preserve">
+    <value>Saldo</value>
+  </data>
+  <data name="Movements_Totals_Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Movements_Changed" xml:space="preserve">
+    <value>Categoria del moviment canviada.</value>
+  </data>
+  <data name="Movements_Removed" xml:space="preserve">
+    <value>Categoria treta al moviment.</value>
+  </data>
+  <data name="Rules_Title" xml:space="preserve">
+    <value>Regles</value>
+  </data>
+  <data name="Rules_Empty" xml:space="preserve">
+    <value>Encara no hi ha regles. S'aprenen en classificar moviments.</value>
+  </data>
+  <data name="Rules_Column_Movement" xml:space="preserve">
+    <value>Moviment</value>
+  </data>
+  <data name="Rules_Column_Details" xml:space="preserve">
+    <value>Més dades</value>
+  </data>
+  <data name="Rules_Column_Category" xml:space="preserve">
+    <value>Categoria</value>
+  </data>
+  <data name="Rules_Column_Actions" xml:space="preserve">
+    <value>Accions</value>
+  </data>
+  <data name="Rules_AnyDetails" xml:space="preserve">
+    <value>(només Moviment)</value>
+  </data>
+  <data name="Rules_Changed" xml:space="preserve">
+    <value>Regla actualitzada.</value>
+  </data>
+  <data name="Rules_Deleted" xml:space="preserve">
+    <value>Regla esborrada.</value>
+  </data>
+  <data name="Nav_Cash" xml:space="preserve">
+    <value>Caixa</value>
+  </data>
+  <data name="Link_Cash" xml:space="preserve">
+    <value>Caixa</value>
+  </data>
+  <data name="Link_CashAccounts" xml:space="preserve">
+    <value>Caixes d'efectiu</value>
+  </data>
+  <data name="Kind_Transfer" xml:space="preserve">
+    <value>Traspàs</value>
+  </data>
+  <data name="CashAccounts_Title" xml:space="preserve">
+    <value>Caixes d'efectiu</value>
+  </data>
+  <data name="CashAccounts_Empty" xml:space="preserve">
+    <value>Encara no hi ha cap caixa d'efectiu. Crea la primera amb el seu saldo inicial.</value>
+  </data>
+  <data name="CashAccounts_Column_Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="CashAccounts_Column_OpeningBalance" xml:space="preserve">
+    <value>Saldo inicial</value>
+  </data>
+  <data name="CashAccounts_Column_OpeningDate" xml:space="preserve">
+    <value>Data inicial</value>
+  </data>
+  <data name="CashAccounts_Column_Balance" xml:space="preserve">
+    <value>Saldo actual</value>
+  </data>
+  <data name="CashAccounts_Column_Status" xml:space="preserve">
+    <value>Estat</value>
+  </data>
+  <data name="CashAccounts_Column_Actions" xml:space="preserve">
+    <value>Accions</value>
+  </data>
+  <data name="CashAccounts_Create_Title" xml:space="preserve">
+    <value>Nova caixa d'efectiu</value>
+  </data>
+  <data name="CashAccounts_Edit_Title" xml:space="preserve">
+    <value>Editar caixa d'efectiu</value>
+  </data>
+  <data name="CashAccounts_Form_Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="CashAccounts_Form_OpeningBalance" xml:space="preserve">
+    <value>Saldo inicial</value>
+  </data>
+  <data name="CashAccounts_Form_OpeningDate" xml:space="preserve">
+    <value>Data del saldo inicial</value>
+  </data>
+  <data name="CashAccounts_Form_IsActive" xml:space="preserve">
+    <value>Activa</value>
+  </data>
+  <data name="CashAccounts_Created" xml:space="preserve">
+    <value>Caixa creada.</value>
+  </data>
+  <data name="CashAccounts_Updated" xml:space="preserve">
+    <value>Caixa desada.</value>
+  </data>
+  <data name="CashAccounts_Toggled" xml:space="preserve">
+    <value>Caixa actualitzada.</value>
+  </data>
+  <data name="CashAccounts_Error_OpeningBalanceRequired" xml:space="preserve">
+    <value>El saldo inicial és obligatori.</value>
+  </data>
+  <data name="CashAccounts_Error_OpeningBalanceInvalid" xml:space="preserve">
+    <value>El saldo inicial no és un import vàlid.</value>
+  </data>
+  <data name="CashAccounts_Error_OpeningBalanceDecimals" xml:space="preserve">
+    <value>El saldo inicial pot tenir com a màxim dos decimals.</value>
+  </data>
+  <data name="CashAccounts_Error_OpeningDateRequired" xml:space="preserve">
+    <value>La data del saldo inicial és obligatòria.</value>
+  </data>
+  <data name="Cash_Title" xml:space="preserve">
+    <value>Caixa</value>
+  </data>
+  <data name="Cash_NoAccounts" xml:space="preserve">
+    <value>Encara no hi ha cap caixa d'efectiu.</value>
+  </data>
+  <data name="Cash_CurrentBalance" xml:space="preserve">
+    <value>Saldo actual</value>
+  </data>
+  <data name="Cash_NewEntry" xml:space="preserve">
+    <value>Nou apunt</value>
+  </data>
+  <data name="Cash_Form_Date" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Cash_Form_Description" xml:space="preserve">
+    <value>Descripció</value>
+  </data>
+  <data name="Cash_Form_Type" xml:space="preserve">
+    <value>Tipus</value>
+  </data>
+  <data name="Cash_Form_Amount" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Cash_Form_Category" xml:space="preserve">
+    <value>Categoria</value>
+  </data>
+  <data name="Cash_Form_NoCategory" xml:space="preserve">
+    <value>Sense categoria</value>
+  </data>
+  <data name="Cash_Type_In" xml:space="preserve">
+    <value>Entrada</value>
+  </data>
+  <data name="Cash_Type_Out" xml:space="preserve">
+    <value>Sortida</value>
+  </data>
+  <data name="Cash_Action_Add" xml:space="preserve">
+    <value>Afegir apunt</value>
+  </data>
+  <data name="Cash_Action_RecordFee" xml:space="preserve">
+    <value>Cobrament de quota en efectiu</value>
+  </data>
+  <data name="Cash_Fee_Search" xml:space="preserve">
+    <value>Cercar soci</value>
+  </data>
+  <data name="Cash_Fee_SearchPlaceholder" xml:space="preserve">
+    <value>Nom, àlies o número de soci</value>
+  </data>
+  <data name="Cash_Fee_NoMembers" xml:space="preserve">
+    <value>No s'ha trobat cap soci.</value>
+  </data>
+  <data name="Cash_Fee_NoMonthlyFee" xml:space="preserve">
+    <value>Aquest soci no té quota mensual assignada.</value>
+  </data>
+  <data name="Cash_Fee_Month" xml:space="preserve">
+    <value>Mes</value>
+  </data>
+  <data name="Cash_Fee_MonthPaid" xml:space="preserve">
+    <value>(pagat)</value>
+  </data>
+  <data name="Cash_Fee_Amount" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Cash_Fee_Date" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Cash_Fee_Record" xml:space="preserve">
+    <value>Registrar cobrament</value>
+  </data>
+  <data name="Cash_Fee_Recorded" xml:space="preserve">
+    <value>Cobrament registrat.</value>
+  </data>
+  <data name="Cash_Fee_Badge" xml:space="preserve">
+    <value>Cobrament de quota</value>
+  </data>
+  <data name="Cash_Fee_Error_MonthRequired" xml:space="preserve">
+    <value>Tria el mes de la quota.</value>
+  </data>
+  <data name="Cash_Fee_Error_Overpayment" xml:space="preserve">
+    <value>L'import supera el que queda pendent del mes.</value>
+  </data>
+  <data name="Cash_Fee_Error_OutsideMembership" xml:space="preserve">
+    <value>El mes no és dins del període d'alta del soci.</value>
+  </data>
+  <data name="Cash_Error_AmountDecimals" xml:space="preserve">
+    <value>L'import pot tenir com a màxim 2 decimals.</value>
+  </data>
+  <data name="Cash_Filter_Account" xml:space="preserve">
+    <value>Caixa</value>
+  </data>
+  <data name="Cash_Filter_Month" xml:space="preserve">
+    <value>Mes</value>
+  </data>
+  <data name="Cash_Filter_AllMonths" xml:space="preserve">
+    <value>Tots</value>
+  </data>
+  <data name="Cash_Filter_Category" xml:space="preserve">
+    <value>Categoria</value>
+  </data>
+  <data name="Cash_Filter_AllCategories" xml:space="preserve">
+    <value>Totes</value>
+  </data>
+  <data name="Cash_Filter_More" xml:space="preserve">
+    <value>Més filtres</value>
+  </data>
+  <data name="Cash_Filter_From" xml:space="preserve">
+    <value>Des de</value>
+  </data>
+  <data name="Cash_Filter_To" xml:space="preserve">
+    <value>Fins a</value>
+  </data>
+  <data name="Cash_Filter_Clear" xml:space="preserve">
+    <value>Netejar</value>
+  </data>
+  <data name="Cash_Column_Date" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Cash_Column_Description" xml:space="preserve">
+    <value>Descripció</value>
+  </data>
+  <data name="Cash_Column_CategoryOrMember" xml:space="preserve">
+    <value>Categoria o soci</value>
+  </data>
+  <data name="Cash_Column_In" xml:space="preserve">
+    <value>Entrada</value>
+  </data>
+  <data name="Cash_Column_Out" xml:space="preserve">
+    <value>Sortida</value>
+  </data>
+  <data name="Cash_Column_Balance" xml:space="preserve">
+    <value>Saldo</value>
+  </data>
+  <data name="Cash_Column_Actions" xml:space="preserve">
+    <value>Accions</value>
+  </data>
+  <data name="Cash_Totals_Title" xml:space="preserve">
+    <value>Totals del filtre</value>
+  </data>
+  <data name="Cash_Totals_Incomes" xml:space="preserve">
+    <value>Entrades</value>
+  </data>
+  <data name="Cash_Totals_Expenses" xml:space="preserve">
+    <value>Sortides</value>
+  </data>
+  <data name="Cash_Totals_Net" xml:space="preserve">
+    <value>Net</value>
+  </data>
+  <data name="Cash_Empty" xml:space="preserve">
+    <value>No hi ha apunts amb aquests filtres.</value>
+  </data>
+  <data name="Cash_EntryCreated" xml:space="preserve">
+    <value>Apunt afegit.</value>
+  </data>
+  <data name="Cash_EntryUpdated" xml:space="preserve">
+    <value>Apunt desat.</value>
+  </data>
+  <data name="Cash_EntryDeleted" xml:space="preserve">
+    <value>Apunt esborrat.</value>
+  </data>
+  <data name="Cash_Edit_Title" xml:space="preserve">
+    <value>Editar apunt</value>
+  </data>
+  <data name="Cash_Edit_FeeLocked" xml:space="preserve">
+    <value>Aquest apunt és un cobrament de quota: per canviar l'import o la data, esborra'l (també s'esborrarà el pagament i el mes tornarà a estar pendent).</value>
+  </data>
+  <data name="Cash_Error_AmountInvalid" xml:space="preserve">
+    <value>L'import ha de ser un número més gran que zero.</value>
+  </data>
+  <data name="Cash_Error_DateRequired" xml:space="preserve">
+    <value>La data és obligatòria.</value>
+  </data>
+  <data name="Cash_Error_InvalidData" xml:space="preserve">
+    <value>No s'ha pogut desar: revisa la descripció i la categoria.</value>
+  </data>
+  <data name="Cash_Error_NotFound" xml:space="preserve">
+    <value>No s'ha trobat la caixa o l'apunt.</value>
+  </data>
+  <data name="Cash_Error_Unexpected" xml:space="preserve">
+    <value>No s'ha pogut desar l'apunt.</value>
+  </data>
+  <data name="Link_Statement" xml:space="preserve">
+    <value>Estat de comptes</value>
+  </data>
+  <data name="Statement_Title" xml:space="preserve">
+    <value>Estat de comptes</value>
+  </data>
+  <data name="Statement_Period" xml:space="preserve">
+    <value>Del {0} al {1}</value>
+  </data>
+  <data name="Statement_Filter_From" xml:space="preserve">
+    <value>Des de</value>
+  </data>
+  <data name="Statement_Filter_To" xml:space="preserve">
+    <value>Fins a</value>
+  </data>
+  <data name="Statement_Action_View" xml:space="preserve">
+    <value>Veure</value>
+  </data>
+  <data name="Statement_Action_Print" xml:space="preserve">
+    <value>Imprimir / PDF</value>
+  </data>
+  <data name="Statement_Range_ThisYear" xml:space="preserve">
+    <value>Aquest any</value>
+  </data>
+  <data name="Statement_Range_PreviousYear" xml:space="preserve">
+    <value>Any anterior</value>
+  </data>
+  <data name="Statement_Range_Last12Months" xml:space="preserve">
+    <value>Últims 12 mesos</value>
+  </data>
+  <data name="Statement_Balances_Title" xml:space="preserve">
+    <value>Saldos</value>
+  </data>
+  <data name="Statement_Balances_Bank" xml:space="preserve">
+    <value>Banc</value>
+  </data>
+  <data name="Statement_Balances_Cash" xml:space="preserve">
+    <value>Caixa</value>
+  </data>
+  <data name="Statement_Balances_Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Statement_Balances_Account" xml:space="preserve">
+    <value>Compte</value>
+  </data>
+  <data name="Statement_Balances_Opening" xml:space="preserve">
+    <value>Saldo inicial</value>
+  </data>
+  <data name="Statement_Balances_Closing" xml:space="preserve">
+    <value>Saldo final</value>
+  </data>
+  <data name="Statement_Balances_TotalRow" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Statement_Monthly_Title" xml:space="preserve">
+    <value>Resum mensual</value>
+  </data>
+  <data name="Statement_Monthly_Month" xml:space="preserve">
+    <value>Mes</value>
+  </data>
+  <data name="Statement_Monthly_Incomes" xml:space="preserve">
+    <value>Ingressos</value>
+  </data>
+  <data name="Statement_Monthly_Expenses" xml:space="preserve">
+    <value>Despeses</value>
+  </data>
+  <data name="Statement_Monthly_Transfers" xml:space="preserve">
+    <value>Traspàs</value>
+  </data>
+  <data name="Statement_Monthly_Balance" xml:space="preserve">
+    <value>Saldo</value>
+  </data>
+  <data name="Statement_Monthly_TotalBalance" xml:space="preserve">
+    <value>Saldo total</value>
+  </data>
+  <data name="Statement_Monthly_Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Statement_Categories_Title" xml:space="preserve">
+    <value>Totals per categoria</value>
+  </data>
+  <data name="Statement_Categories_Income" xml:space="preserve">
+    <value>Ingressos per categoria</value>
+  </data>
+  <data name="Statement_Categories_Expense" xml:space="preserve">
+    <value>Despeses per categoria</value>
+  </data>
+  <data name="Statement_Categories_Category" xml:space="preserve">
+    <value>Categoria</value>
+  </data>
+  <data name="Statement_Categories_Amount" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Statement_Categories_MemberFees" xml:space="preserve">
+    <value>Quotes de socis</value>
+  </data>
+  <data name="Statement_Categories_Unclassified" xml:space="preserve">
+    <value>Sense classificar</value>
+  </data>
+  <data name="Statement_Categories_Transfers" xml:space="preserve">
+    <value>Traspàs</value>
+  </data>
+  <data name="Statement_Categories_Empty" xml:space="preserve">
+    <value>Sense dades al període.</value>
+  </data>
+  <data name="Statement_Details_Title" xml:space="preserve">
+    <value>Detall per mes</value>
+  </data>
+  <data name="Statement_Details_Open" xml:space="preserve">
+    <value>Veure moviments</value>
+  </data>
+  <data name="Statement_Details_Bank" xml:space="preserve">
+    <value>Moviments del banc</value>
+  </data>
+  <data name="Statement_Details_Cash" xml:space="preserve">
+    <value>Apunts de caixa</value>
+  </data>
+  <data name="Statement_Details_Date" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Statement_Details_Movement" xml:space="preserve">
+    <value>Concepte</value>
+  </data>
+  <data name="Statement_Details_Description" xml:space="preserve">
+    <value>Descripció</value>
+  </data>
+  <data name="Statement_Details_Amount" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Statement_Details_AssignedTo" xml:space="preserve">
+    <value>Assignat a</value>
+  </data>
+  <data name="Statement_Details_CategoryOrMember" xml:space="preserve">
+    <value>Categoria o soci</value>
+  </data>
+  <data name="Statement_Details_MemberFee" xml:space="preserve">
+    <value>Cobrament de quota</value>
+  </data>
+  <data name="Statement_Details_Empty" xml:space="preserve">
+    <value>Sense moviments en aquest mes.</value>
+  </data>
+  <data name="Statement_Footer_Generated" xml:space="preserve">
+    <value>Generat el {0}</value>
+  </data>
+  <data name="Statement_Warning_Title" xml:space="preserve">
+    <value>Avisos</value>
+  </data>
+  <data name="Statement_Warning_BankChain" xml:space="preserve">
+    <value>Compte {0}: no s'ha pogut reconstruir l'ordre dels moviments d'un mateix dia amb el saldo; s'ha fet servir l'ordre d'importació.</value>
+  </data>
+  <data name="Statement_Warning_BankBalance" xml:space="preserve">
+    <value>Compte {0}: hi ha moviments sense saldo; els saldos calculats poden no ser exactes.</value>
+  </data>
+</root>

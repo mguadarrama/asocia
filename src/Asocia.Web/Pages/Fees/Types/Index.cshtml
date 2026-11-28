@@ -1,0 +1,75 @@
+@page
+@using Asocia.Core.Fees
+@model Asocia.Web.Pages.Fees.Types.IndexModel
+@{
+    ViewData["Title"] = Model.L["Types_Title"];
+}
+<h1>@Model.L["Types_Title"]</h1>
+
+@if (Model.StatusMessage is not null)
+{
+    <p role="status">@Model.StatusMessage</p>
+}
+
+<div class="actions">
+    <a class="button" asp-page="/Fees/Types/Create">@Model.L["Action_Create"]</a>
+</div>
+
+<div class="actions">
+    <a class="button secondary small" asp-page="/Fees/Types/Index" asp-route-show="@(Model.ShowAll ? null : "all")">@(Model.ShowAll ? Model.L["Types_Filter_Active"] : Model.L["Types_Filter_All"])</a>
+</div>
+
+<div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+@if (Model.FeeTypes.Count == 0)
+{
+    <p>@(Model.ShowAll ? Model.L["Types_Empty_All"] : Model.L["Types_Empty_Active"])</p>
+}
+else
+{
+    <div class="table-scroll">
+    <table>
+        <thead>
+            <tr>
+                <th>@Model.L["Types_Column_Name"]</th>
+                <th>@Model.L["Types_Column_Kind"]</th>
+                <th>@Model.L["Types_Column_Period"]</th>
+                <th class="num">@Model.L["Types_Column_Amount"]</th>
+                <th>@Model.L["Types_Column_Status"]</th>
+                <th>@Model.L["Types_Column_Actions"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var feeType in Model.FeeTypes)
+            {
+                <tr>
+                    <td>@feeType.Name</td>
+                    <td>@Model.L[$"Kind_{feeType.Kind}"]</td>
+                    <td>@Model.L[$"Period_{feeType.Period}"]</td>
+                    <td class="num">@(feeType.DefaultAmount.ToString("N2") + " €")</td>
+                    <td>@(feeType.IsActive ? Model.L["Status_Active"] : Model.L["Status_Inactive"])</td>
+                    <td class="row-actions">
+                        <a class="button secondary small" asp-page="/Fees/Types/Edit" asp-route-id="@feeType.Id">@Model.L["Action_Edit"]</a>
+                        @if (feeType is { Kind: FeeKind.Periodic, Period: FeePeriod.Monthly, IsActive: true })
+                        {
+                            <form method="post" asp-page-handler="Assign" asp-route-id="@feeType.Id" asp-route-show="@(Model.ShowAll ? "all" : null)" onsubmit="return confirm('@string.Format(Model.L["Types_Assign_Confirm"], Model.ActiveMembersWithoutFee)')">
+                                <button type="submit" class="button secondary small">@Model.L["Action_AssignMonthly"]</button>
+                            </form>
+                        }
+                        <form method="post" asp-page-handler="ToggleActive" asp-route-id="@feeType.Id" asp-route-show="@(Model.ShowAll ? "all" : null)">
+                            <button type="submit" class="button secondary small">@(feeType.IsActive ? Model.L["Action_Deactivate"] : Model.L["Action_Activate"])</button>
+                        </form>
+                        <form method="post" asp-page-handler="Delete" asp-route-id="@feeType.Id" asp-route-show="@(Model.ShowAll ? "all" : null)" onsubmit="return confirm('@Model.L["Confirm_Delete"]');">
+                            <button type="submit" class="button danger small">@Model.L["Action_Delete"]</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    </div>
+}
+
+<div class="actions">
+    <a class="button secondary" asp-page="/Fees/Index">@Model.L["Action_Back"]</a>
+</div>

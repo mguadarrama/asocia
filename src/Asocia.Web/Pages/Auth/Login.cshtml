@@ -1,0 +1,25 @@
+@page
+@using Microsoft.Extensions.Localization
+@using Asocia.Web.Resources.Auth
+@model Asocia.Web.Pages.Auth.LoginModel
+@inject IStringLocalizer<AuthText> L
+@{
+    ViewData["Title"] = L["Login_Title"];
+}
+<h1>@L["Login_Title"]</h1>
+<p>@L["Login_Intro"]</p>
+
+@if (Model.Sent)
+{
+    <p role="status">@L["Login_Sent"]</p>
+}
+
+<form method="post">
+    <div asp-validation-summary="ModelOnly"></div>
+    <div>
+        <label asp-for="Email">@L["Login_Email"]</label>
+        <input asp-for="Email" type="email" autocomplete="email" />
+        <span asp-validation-for="Email"></span>
+    </div>
+    <button type="submit">@L["Login_Submit"]</button>
+</form>

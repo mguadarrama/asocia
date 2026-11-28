@@ -1,0 +1,34 @@
+namespace Asocia.Core.Settings;
+
+// Fila unica de configuracion de la asociacion (Id = 1).
+// La crea la tarea 010 si no existe.
+public sealed class AssociationSettings
+{
+    public int Id { get; set; }
+
+    public string Name { get; set; } = "";
+
+    public string? ShortName { get; set; }
+
+    public string? TaxId { get; set; }
+
+    public string? ContactEmail { get; set; }
+
+    public string? LogoFileName { get; set; }
+
+    public string DefaultCulture { get; set; } = "es";
+
+    public string TimeZoneId { get; set; } = "Europe/Madrid";
+
+    // Años que se conservan los datos personales de un exsocio antes de
+    // proponer su anonimización. Null = plazo desactivado. Nunca se
+    // anonimiza nada automáticamente: solo se listan los candidatos.
+    public int? AnonymizeAfterYears { get; set; }
+
+    // Aviso de privacidad propio de la asociación, en texto plano con
+    // párrafos separados por una línea en blanco. Null o vacío = se usa el
+    // texto por defecto de los recursos. Nunca se interpreta como HTML.
+    public string? PrivacyNotice { get; set; }
+
+    public DateTime UpdatedAtUtc { get; set; }
+}

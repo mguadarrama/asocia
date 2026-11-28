@@ -1,0 +1,1960 @@
+/* Sistema visual común de Asocia. Solo CSS propio, sin frameworks.
+   La web no usa estilos inline ni <style>: todo va aquí.
+
+   El CSS está escrito MOBILE FIRST (tarea 054): las reglas de la base son
+   las del móvil (390 px de referencia) y todo lo que cambia en pantalla
+   grande va en un único bloque `@media (min-width: 48rem)` al final, antes
+   de la impresión. Así una pantalla nueva nace bien en el móvil y el
+   escritorio solo añade lo imprescindible. No hay `max-width` en media
+   queries: si algún día hace falta un punto intermedio, se usa otro
+   `min-width` (64rem).
+
+   Índice
+   1. Tipografía propia
+   2. Tokens del estilo «Natura»
+   3. Base y tipografía
+   4. Cabecera y menú (plegado en móvil, en fila en escritorio)
+   5. Contenido y pie
+   6. Tablas: scroll horizontal y `table.stack` (tarjetas en móvil)
+   7. Formularios y filtros
+   8. Botones y acciones (44 px en móvil)
+   9. Mensajes
+   10. Utilidades
+   11. Inicio como panel
+   12. Emparejar movimientos
+   13. Listas de definición
+   14. Estado de cuentas
+   15. Escritorio (min-width: 48rem)
+   16. Impresión
+*/
+
+/* 1. Tipografía propia (Outfit variable, licencia OFL): los ficheros se sirven
+   desde wwwroot/fonts/outfit. Nunca se carga nada de Google Fonts ni de un
+   CDN en tiempo de ejecución, para no enviar la IP de los socios a terceros. */
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/outfit/outfit-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191,
+    U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/outfit/outfit-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF,
+    U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* 2. Tokens del estilo «Natura». */
+
+:root {
+  color-scheme: light;
+
+  /* Estilo «Natura»: verde bosque sobre papel claro. Todo el texto
+     principal llega a AA sobre su fondo (>= 4.5:1). */
+  --primary: #1f6b47;
+  --primary-dark: #175337;
+  --primary-soft: #e2f0e6;
+  --primary-contrast: #ffffff;
+
+  --background: #f6f8f5;
+  --foreground: #17251c;
+  --muted: #5a6b5f;
+  --surface: #eef3ec;
+  --card: #ffffff;
+  --table-head: #eef3ec;
+  --border: #d5e0d6;
+
+  /* Cabecera: banda verde a todo el ancho. */
+  --header-bg: #173f2c;
+  --header-fg: #eef6f0;
+  --header-active: #9fd8b6;
+  --badge-bg: #f2c14e;
+  --badge-fg: #173f2c;
+
+  /* Importes: verde si suman, teja si restan. */
+  --amount-positive: #1f6b47;
+  --amount-negative: #b3361d;
+
+  /* Estados: texto oscuro sobre fondo claro, siempre AA. */
+  --ok-fg: #1f6b47;
+  --ok-bg: #e2f0e6;
+  --ok-border: #b6d7bf;
+  --warn-fg: #7a4a00;
+  --warn-bg: #fbf0d6;
+  --warn-border: #e3c878;
+  --info-fg: #15584a;
+  --info-bg: #e0efea;
+  --info-border: #a7c9bf;
+  --error-fg: #b3361d;
+  --error-bg: #fdeeeb;
+  --error-border: #efb3ae;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.5rem;
+
+  /* 16 px en tarjetas, 10 px en botones y campos. */
+  --radius: 1rem;
+  --radius-control: 0.625rem;
+  --shadow: 0 2px 8px rgb(23 63 44 / 0.08);
+
+  --content-max: 69rem; /* unos 1100 px */
+  --field-max: 30rem;
+}
+
+/* 3. Base y tipografía. */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  font-family: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--foreground);
+  background: var(--background);
+  overflow-x: clip;
+}
+
+h1 {
+  font-size: 1.7rem;
+  line-height: 1.25;
+  margin: 0 0 var(--space-3);
+}
+
+h2 {
+  font-size: 1.3rem;
+  line-height: 1.3;
+  margin: var(--space-4) 0 var(--space-2);
+}
+
+h3 {
+  font-size: 1.1rem;
+  margin: var(--space-3) 0 var(--space-2);
+}
+
+p {
+  margin: 0 0 var(--space-3);
+}
+
+img {
+  max-width: 100%;
+}
+
+a {
+  color: var(--primary);
+  text-underline-offset: 0.15em;
+}
+
+a:hover {
+  color: var(--primary-dark);
+}
+
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-2);
+  top: -4rem;
+  z-index: 100;
+  background: var(--primary);
+  color: var(--primary-contrast);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  transition: top 0.15s ease-in;
+}
+
+.skip-link:focus-visible {
+  top: var(--space-2);
+  color: var(--primary-contrast);
+}
+
+/* 4. Cabecera y menú. La cabecera es una banda verde a todo el ancho con
+   el nombre de la asociación y el menú dentro. En el móvil el menú se
+   pliega con <details>/<summary> (sin JavaScript) y los paneles de grupo
+   van en flujo; en escritorio el summary se oculta, los paneles flotan y
+   todo cabe en una fila. Un solo <nav> en el DOM: los tests buscan un
+   único enlace. */
+
+.site-header {
+  background: var(--header-bg);
+  color: var(--header-fg);
+}
+
+.site-header__inner {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.site-header .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+  font-size: 1.2rem;
+  color: var(--header-fg);
+  text-decoration: none;
+}
+
+.site-header .brand:hover {
+  color: var(--header-active);
+}
+
+/* Sobre la banda verde, el foco se marca en claro para que se vea. */
+.site-header :focus-visible {
+  outline-color: var(--header-active);
+}
+
+.association-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.association-logo {
+  height: 2rem;
+  width: auto;
+  vertical-align: middle;
+  border-radius: 0.4rem;
+}
+
+.site-nav {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  flex-basis: 100%;
+}
+
+.site-nav > summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--header-fg);
+  padding: var(--space-2) 0;
+  list-style: none;
+}
+
+.site-nav > summary::-webkit-details-marker {
+  display: none;
+}
+
+.site-nav > summary::marker {
+  content: "";
+}
+
+.site-nav > summary::after {
+  content: "▾";
+  display: inline-block;
+  font-size: 0.8em;
+  margin-left: var(--space-1);
+}
+
+.site-nav[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+.site-nav nav {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) 0 var(--space-3);
+}
+
+/* Menú agrupado: enlaces sueltos y desplegables con <details>. */
+.nav-root {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-1);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nav-root__item {
+  position: relative;
+  margin: 0;
+  width: 100%;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--header-fg);
+  text-decoration: none;
+  white-space: normal;
+}
+
+.nav-link:hover {
+  background: rgb(255 255 255 / 0.12);
+  color: var(--header-fg);
+}
+
+.nav-link--current {
+  background: transparent;
+  color: var(--header-active);
+  font-weight: 700;
+  border-bottom: 2px solid var(--header-active);
+  border-radius: 0;
+}
+
+.nav-link__badge {
+  background: var(--badge-bg);
+  border-color: var(--badge-bg);
+  color: var(--badge-fg);
+  padding: 0 0.45rem;
+}
+
+.nav-group {
+  margin: 0;
+}
+
+.nav-group > summary {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 2.75rem;
+  list-style: none;
+  cursor: pointer;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  font-weight: 600;
+  color: var(--header-fg);
+}
+
+.nav-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.nav-group > summary::marker {
+  content: "";
+}
+
+.nav-group > summary::after {
+  content: "▾";
+  display: inline-block;
+  font-size: 0.8em;
+}
+
+.nav-group > summary:hover {
+  background: rgb(255 255 255 / 0.12);
+  color: var(--header-fg);
+}
+
+.nav-group--current > summary {
+  background: transparent;
+  color: var(--header-active);
+}
+
+.nav-group[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+/* El panel del menú es una tarjeta blanca: no hereda el color de la cabecera. */
+.nav-panel {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2);
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.nav-panel .nav-link {
+  color: var(--foreground);
+}
+
+.nav-panel .nav-link:hover {
+  background: var(--surface);
+  color: var(--primary-dark);
+}
+
+.nav-panel .nav-link--current {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-weight: 700;
+  border-bottom: 0;
+  border-radius: var(--radius-control);
+}
+
+.nav-panel__heading {
+  padding: var(--space-2) var(--space-2) var(--space-1);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.nav-panel__separator {
+  border-top: 1px solid var(--border);
+  margin: var(--space-2) 0;
+}
+
+.site-header__tools {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.language-switcher {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--header-fg);
+  font-size: 0.9rem;
+}
+
+.site-header__tools .language-switcher button {
+  font: inherit;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid rgb(238 246 240 / 0.45);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--header-fg);
+  cursor: pointer;
+}
+
+.site-header__tools .language-switcher button:hover:not(:disabled) {
+  border-color: var(--header-active);
+  color: var(--header-active);
+}
+
+.site-header__tools .language-switcher button:disabled {
+  background: rgb(255 255 255 / 0.16);
+  color: var(--header-fg);
+  border-color: transparent;
+  cursor: default;
+}
+
+.member-name {
+  font-weight: 600;
+}
+
+.logout-form {
+  margin: 0;
+}
+
+.site-header__tools .logout-form button {
+  font: inherit;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid rgb(238 246 240 / 0.45);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--header-fg);
+  cursor: pointer;
+}
+
+.site-header__tools .logout-form button:hover {
+  border-color: var(--header-active);
+  color: var(--header-active);
+}
+
+/* 5. Contenido y pie. */
+
+.content {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-3) var(--space-4);
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  padding: var(--space-3);
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+/* 6. Tablas. En el móvil el ancho lo pone el dedo: las tablas largas de
+   datos usan `table.stack` y cada fila pasa a ser una tarjeta con la
+   etiqueta de su columna delante (la cabecera sigue en el HTML, solo se
+   oculta a la vista, así el lector de pantalla la sigue leyendo como
+   tabla). El resto de tablas se quedan dentro de `.table-scroll`, con su
+   propio desplazamiento horizontal. En escritorio todas vuelven a ser
+   tablas normales. */
+
+.table-scroll {
+  overflow-x: auto;
+  margin: 0 calc(var(--space-3) * -1);
+  padding: 0 var(--space-3);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: var(--space-4);
+  background: var(--card);
+}
+
+caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: var(--space-2);
+}
+
+th,
+td {
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  background: var(--table-head);
+  border-bottom: 2px solid var(--border);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+  z-index: 1;
+}
+
+tbody tr:hover {
+  background: rgb(226 240 230 / 0.5);
+}
+
+th.num,
+td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+td .amount-negative {
+  color: var(--amount-negative);
+}
+
+.amount-positive {
+  color: var(--amount-positive);
+}
+
+.amount-negative {
+  color: var(--amount-negative);
+}
+
+/* Tarjetas en el móvil: la fila es la tarjeta y cada celda lleva delante el
+   texto de su cabecera, que la página pone en `data-label` con el mismo
+   recurso que el <th>. */
+table.stack {
+  border-collapse: separate;
+  border-spacing: 0;
+  background: transparent;
+}
+
+/* La cabecera se aparta a la vista (sin display: none) para que siga
+   presente para los lectores de pantalla y la tabla conserve su semántica. */
+table.stack thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+table.stack tbody,
+table.stack tr,
+table.stack td {
+  display: block;
+}
+
+table.stack tbody tr {
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+table.stack tbody tr:hover {
+  background: var(--card);
+}
+
+table.stack td {
+  padding: var(--space-1) 0;
+  border-bottom: 0;
+}
+
+table.stack td::before {
+  content: attr(data-label);
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* El importe es lo que más se mira: se destaca dentro de la tarjeta. */
+table.stack td.num {
+  text-align: left;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+/* 7. Formularios y filtros. En el móvil los campos van a una columna (los
+   dos de fecha, en dos) y el botón de filtrar ocupa todo el ancho. Los
+   campos llevan 16 px como mínimo para que iOS no haga zoom al escribir. */
+
+form {
+  margin-bottom: var(--space-3);
+}
+
+form > div {
+  margin-bottom: var(--space-3);
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: var(--space-1);
+}
+
+label > input[type="checkbox"],
+label > input[type="radio"] {
+  margin-right: var(--space-2);
+}
+
+input[type="text"],
+input[type="search"],
+input[type="number"],
+input[type="date"],
+input[type="email"],
+input[type="file"],
+select,
+textarea {
+  font: inherit;
+  font-size: 1rem;
+  color: inherit;
+  display: block;
+  width: 100%;
+  max-width: var(--field-max);
+  padding: var(--space-2) 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--card);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--primary);
+  vertical-align: middle;
+}
+
+input[type="file"] {
+  padding: var(--space-2);
+}
+
+/* Barra de filtros reutilizable: en el móvil es una columna que no necesita
+   scroll horizontal; en escritorio vuelve a ser una sola fila. */
+.filters {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.filters > div {
+  margin-bottom: 0;
+}
+
+.filters__field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.filters label {
+  display: inline-block;
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.filters input,
+.filters select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--space-2) 0.65rem;
+  font-size: 1rem;
+}
+
+.filters select {
+  text-overflow: ellipsis;
+}
+
+.filters .date-input {
+  width: 100%;
+}
+
+.filters__search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.filters__search input {
+  flex: 1;
+  width: 100%;
+}
+
+.filters__actions {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-2);
+  margin-left: 0;
+}
+
+.filters__actions button,
+.filters__actions .button {
+  width: 100%;
+}
+
+.filters__more {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.filters__more > summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+/* Las fechas secundarias caben de dos en dos también en el móvil. */
+.filters__more-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.filters__more-fields > div {
+  margin-bottom: 0;
+}
+
+fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  padding: var(--space-3);
+  margin: 0 0 var(--space-4);
+  max-width: var(--field-max);
+}
+
+legend {
+  font-weight: 700;
+  padding: 0 var(--space-2);
+}
+
+.validation-summary-errors,
+.field-validation-error,
+span[data-valmsg-for]:not(:empty) {
+  color: var(--error-fg);
+  font-weight: 600;
+}
+
+.validation-summary-errors ul {
+  margin: var(--space-2) 0;
+  padding-left: var(--space-4);
+}
+
+/* 8. Sistema de botones y acciones (tarea 053).
+   Una acción se ve como un botón, navegue o envíe un formulario: un
+   <a class="button"> y un <button class="button"> comparten altura, radio y
+   línea base. Siguen siendo enlaces de texto, sin .button, los enlaces del
+   texto corrido, las migas, el menú, el pie, el nombre de un socio u otro
+   dato de una celda que lleva a su ficha, «Ver todos» y la paginación.
+   Variantes:
+   - .button: primario (verde relleno). Como máximo uno por formulario o
+     cabecera de página.
+   - .button.secondary: blanco con borde verde (Cancelar, Editar, Volver,
+     Exportar, Activar o Desactivar...).
+   - .button.danger: blanco con texto y borde rojos (Borrar, Dar de baja,
+     Deshacer una asignación, Anonimizar...).
+   - .button.small: tamaño compacto de las acciones de fila y de las listas.
+     En el móvil NO se encoge: todo botón mide 44 px de alto como mínimo
+     (tarea 054) y recupera su tamaño compacto desde 48rem.
+   Varios botones juntos van en un contenedor .actions, que los separa con
+   gap y mantiene la fila aunque haya formularios en línea.
+   button[type="submit"] sigue siendo primario aunque no lleve la clase:
+   el formulario ya dice que es la acción principal. */
+
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  min-height: 2.75rem;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-control);
+  background: var(--primary);
+  color: var(--primary-contrast);
+  text-decoration: none;
+  cursor: pointer;
+  vertical-align: middle;
+  white-space: nowrap;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+button:hover:not(:disabled),
+.button:hover {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: var(--primary-contrast);
+  text-decoration: none;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* En la cabecera el botón desactivado indica el idioma actual: sin velo. */
+.site-header button:disabled {
+  opacity: 1;
+}
+
+/* Foco visible: el contorno oscuro se separa del verde relleno. */
+button:focus-visible,
+.button:focus-visible {
+  outline: 3px solid var(--primary-dark);
+  outline-offset: 2px;
+}
+
+.button.secondary {
+  background: var(--card);
+  border-color: var(--primary);
+  color: var(--primary-dark);
+}
+
+.button.secondary:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary-dark);
+  color: var(--primary-dark);
+}
+
+.button.danger {
+  background: var(--card);
+  border-color: var(--error-fg);
+  color: var(--error-fg);
+}
+
+.button.danger:hover {
+  background: var(--error-bg);
+  border-color: var(--error-fg);
+  color: var(--error-fg);
+}
+
+/* Las acciones de fila y de las listas. En el móvil conservan el alto de
+   pulsación (44 px) y una letra legible; desde 48rem vuelven a ser
+   compactas. */
+.button.small,
+td.row-actions a,
+td.row-actions button {
+  font-size: 0.95rem;
+  padding: 0.5rem 0.85rem;
+}
+
+/* Un grupo de botones: misma fila, separados con gap, sin depender de
+   puntos ni espacios en el marcado. Los formularios en línea no la rompen. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.actions > * {
+  margin-bottom: 0;
+}
+
+.actions > form,
+.row > form,
+td.row-actions > form {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  vertical-align: middle;
+}
+
+/* Un <summary> con .button (buscador «Otro socio») se ve como los demás y
+   no enseña el triángulo del desplegable. */
+.button::marker {
+  content: "";
+}
+
+.button::-webkit-details-marker {
+  display: none;
+}
+
+details.tx-picker[open] {
+  flex-basis: 100%;
+}
+
+/* Acciones de fila (Editar, Borrar, Activar…): siempre botones, naveguen o
+   envíen un formulario. En el móvil se separan 8 px como mínimo, así que
+   un dedo no pulsa dos a la vez. */
+td.row-actions {
+  white-space: normal;
+  text-align: left;
+}
+
+td.row-actions > * {
+  margin-left: 0;
+}
+
+td.row-actions > * + * {
+  margin-left: var(--space-2);
+}
+
+td.row-actions .danger {
+  color: var(--error-fg);
+  border-color: color-mix(in srgb, var(--error-fg) 45%, var(--border));
+}
+
+td.row-actions a,
+td.row-actions button {
+  background: var(--card);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-control);
+  color: var(--primary-dark);
+  text-decoration: none;
+}
+
+td.row-actions a:hover,
+td.row-actions button:hover:not(:disabled) {
+  background: var(--primary-soft);
+  border-color: var(--primary-dark);
+  color: var(--primary-dark);
+}
+
+td.row-actions .danger:hover {
+  background: var(--error-bg);
+  border-color: var(--error-fg);
+  color: var(--error-fg);
+}
+
+/* Dentro de una tarjeta (tabla apilada) las acciones son una fila propia, a
+   todo el ancho y bien separadas: la acción peligrosa se va al otro extremo
+   (o a otra línea) para no quedar pegada a Editar. */
+table.stack td.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--border);
+}
+
+table.stack td.row-actions > * + * {
+  margin-left: 0;
+}
+
+/* Una acción peligrosa (Borrar, Dar de baja) se separa de las demás: en la
+   tarjeta se va al otro extremo de la fila. */
+table.stack td.row-actions .danger,
+table.stack td.row-actions > .danger-action {
+  margin-left: auto;
+}
+
+/* En una tarjeta, una celda sin dato no ocupa una línea con su etiqueta. */
+table.stack td:empty {
+  display: none;
+}
+
+table.stack td.row-actions::before {
+  flex-basis: 100%;
+}
+
+/* 9. Mensajes por rol. */
+
+[role="alert"] {
+  border: 1px solid var(--error-border);
+  background: var(--error-bg);
+  color: var(--error-fg);
+  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-3);
+}
+
+[role="note"] {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-3);
+}
+
+[role="status"] {
+  border: 1px solid var(--info-border);
+  background: var(--info-bg);
+  color: var(--info-fg);
+  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-3);
+}
+
+/* 10. Utilidades. */
+
+.card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+/* `.stack` apila tarjetas (Reconciliar, Clasificar). `table.stack` es otra
+   cosa: la tabla que se convierte en tarjetas en el móvil. */
+.stack:not(table) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.stack:not(table) > * {
+  margin-bottom: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+
+.row > * {
+  margin-bottom: 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* Oculta a la vista pero deja el texto disponible para lectores de pantalla
+   y para los tests (la etiqueta sigue asociada a su campo). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.badge {
+  display: inline-block;
+  padding: var(--space-1) 0.65rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.85em;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.badge.ok {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: var(--ok-fg);
+}
+
+.badge.warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: var(--warn-fg);
+}
+
+.badge.info {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+  color: var(--info-fg);
+}
+
+/* Etiquetas de estado redondas y pequeñas (tablas y panel). */
+.pill {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.12rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-decoration: none;
+  vertical-align: middle;
+}
+
+.pill.ok {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: var(--ok-fg);
+}
+
+.pill.warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: var(--warn-fg);
+}
+
+.pill.info {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+  color: var(--info-fg);
+}
+
+.pill a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.1em;
+}
+
+.pill__meta {
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+a.pill:hover {
+  filter: brightness(0.96);
+  text-decoration: none;
+}
+
+.overdue {
+  color: var(--error-fg);
+  font-weight: 700;
+}
+
+/* 11. Inicio como panel: saludo, cifras grandes, últimos movimientos y
+   tareas. En el móvil todo va en una columna. */
+
+.home-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--space-4);
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+}
+
+.home-cards .card {
+  display: block;
+  margin-bottom: 0;
+  font-weight: 600;
+  font-size: 1.15rem;
+  text-decoration: none;
+  color: var(--foreground);
+}
+
+.home-cards .card:hover {
+  border-color: var(--primary);
+  color: var(--primary-dark);
+}
+
+.home-cards .card small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin-top: var(--space-1);
+}
+
+.home-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.home-header h1 {
+  margin-bottom: var(--space-1);
+}
+
+.home-header__date {
+  margin: 0;
+  font-weight: 600;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.tile:hover {
+  border-color: var(--primary);
+  color: var(--foreground);
+}
+
+.tile--pending {
+  background: var(--primary-soft);
+  border-color: var(--ok-border);
+}
+
+.tile__label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.tile__value {
+  font-size: clamp(1.4rem, 5vw, 2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.tile__hint {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.home-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.home-columns .home-panel {
+  margin-bottom: 0;
+}
+
+.home-panel h2 {
+  margin-top: 0;
+}
+
+.home-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.home-panel__head h2 {
+  margin: 0;
+}
+
+.home-latest {
+  margin-bottom: 0;
+}
+
+.home-latest td,
+.home-latest th {
+  padding: 0.6rem 0.5rem;
+}
+
+.tasks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+
+.task:first-child {
+  border-top: 0;
+}
+
+.task__label {
+  flex: 1 1 8rem;
+  font-weight: 600;
+}
+
+/* 12. Emparejar movimientos: una tarjeta por movimiento. */
+
+.tx-card {
+  padding: var(--space-3);
+}
+
+.tx-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.tx-date {
+  font-weight: 600;
+}
+
+.tx-bank {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.tx-amount {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--ok-fg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tx-suggestion {
+  border-top: 1px dashed var(--border);
+  padding-top: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.tx-suggestion p {
+  margin-bottom: var(--space-2);
+}
+
+.tx-debts {
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-4);
+}
+
+.tx-score {
+  font-size: 0.9rem;
+  margin-bottom: var(--space-2);
+}
+
+.tx-confirm {
+  font-size: 1.1rem;
+  padding: 0.7rem 1.4rem;
+}
+
+.tx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tx-actions > * {
+  margin-bottom: 0;
+}
+
+.tx-more {
+  border-top: 1px dashed var(--border);
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+}
+
+.tx-more summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.tx-more .tx-other {
+  border-top: 1px dotted var(--border);
+  padding-top: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.tx-picker-results ul {
+  list-style: none;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+}
+
+.tx-picker-results li {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.tx-done {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+}
+
+/* 13. Listas de definición. */
+
+dl {
+  margin: 0 0 var(--space-3);
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0 0 var(--space-2) 0;
+}
+
+/* 14. Estado de cuentas: cabecera del informe, tarjetas de saldos, resumen
+   mensual, totales por categoría y detalle por mes. */
+
+.report-header {
+  margin-bottom: var(--space-3);
+}
+
+.report-header h1 {
+  margin-bottom: var(--space-1);
+}
+
+.report-header__association {
+  margin: 0;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.report-header__period {
+  margin: 0;
+  color: var(--muted);
+}
+
+.report-warnings {
+  margin-bottom: var(--space-3);
+}
+
+.report-warnings ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-4);
+}
+
+.statement-balances,
+.statement-categories {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.statement-balances .card,
+.statement-categories .card {
+  margin-bottom: 0;
+}
+
+.statement-balances h2,
+.statement-categories h2 {
+  margin-top: 0;
+}
+
+.statement-total {
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.statement-transfers {
+  margin-bottom: var(--space-4);
+}
+
+.statement-month h3 {
+  margin-bottom: var(--space-2);
+}
+
+.statement-month__details > summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.statement-month h4 {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: 1rem;
+}
+
+.report-footer {
+  display: none;
+}
+
+/* 15. Escritorio (48rem en adelante). Aquí va TODO lo que cambia respecto al
+   móvil, agrupado en un solo bloque. */
+
+@media (min-width: 48rem) {
+  /* Cabecera: el menú deja de estar plegado y los paneles flotan. */
+  .site-nav {
+    flex-basis: auto;
+  }
+
+  .site-nav > summary {
+    display: none;
+  }
+
+  /* El contenido de un details cerrado lo oculta el navegador con
+     content-visibility en ::details-content: se puede reabrir desde CSS
+     propio, que prevalece sobre el del navegador. */
+  .site-nav::details-content {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    content-visibility: visible;
+  }
+
+  .site-nav nav {
+    flex-direction: row;
+    gap: var(--space-1) var(--space-3);
+    padding: 0;
+  }
+
+  .nav-root {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .nav-root__item {
+    width: auto;
+  }
+
+  .nav-link,
+  .nav-group > summary {
+    display: inline-flex;
+    width: auto;
+    min-height: auto;
+    white-space: nowrap;
+  }
+
+  /* En escritorio el panel flota bajo su summary y no empuja el contenido. */
+  .nav-panel {
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    left: 0;
+    z-index: 60;
+    min-width: 15rem;
+    max-width: min(22rem, calc(100vw - var(--space-3) * 2));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    box-shadow: 0 10px 28px rgb(23 63 44 / 0.18);
+  }
+
+  .nav-panel .nav-link {
+    display: flex;
+    width: 100%;
+    white-space: normal;
+  }
+
+  /* Contenido con más aire. */
+  .content {
+    padding: var(--space-4) var(--space-3) var(--space-5);
+  }
+
+  /* Tablas: `table.stack` deja de ser tarjetas y vuelve a ser una tabla. */
+  table.stack {
+    display: table;
+    border-collapse: collapse;
+    border-spacing: 2px;
+    background: var(--card);
+  }
+
+  table.stack thead {
+    display: table-header-group;
+    position: static;
+    width: auto;
+    height: auto;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+    border: 0;
+  }
+
+  table.stack tbody {
+    display: table-row-group;
+  }
+
+  table.stack tr {
+    display: table-row;
+  }
+
+  table.stack tbody tr {
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+  }
+
+  table.stack tbody tr:hover {
+    background: rgb(226 240 230 / 0.5);
+  }
+
+  table.stack td {
+    display: table-cell;
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  table.stack td::before {
+    content: none;
+    display: none;
+  }
+
+  table.stack td:empty {
+    display: table-cell;
+  }
+
+  table.stack td.num {
+    text-align: right;
+    font-size: 1rem;
+    font-weight: 400;
+  }
+
+  table.stack td.row-actions {
+    display: table-cell;
+    gap: 0;
+    margin-top: 0;
+    padding-top: 0.8rem;
+    border-top: 0;
+  }
+
+  /* Filtros en una sola fila compacta, sin scroll horizontal. */
+  .filters {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .filters__field {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .filters input,
+  .filters select {
+    width: auto;
+    max-width: 100%;
+    padding: var(--space-1) 0.45rem;
+    font-size: 0.95rem;
+  }
+
+  .filters .date-input {
+    width: 7rem;
+  }
+
+  .filters__search {
+    flex: 1 1 12rem;
+    min-width: 12rem;
+  }
+
+  .filters__actions {
+    flex-direction: row;
+    align-items: center;
+    margin-left: auto;
+  }
+
+  .filters__actions button,
+  .filters__actions .button {
+    width: auto;
+    padding: var(--space-1) 0.8rem;
+  }
+
+  .filters__more > summary {
+    display: list-item;
+    min-height: auto;
+  }
+
+  .filters__more-fields {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  /* Los botones recuperan su tamaño natural (nada de 44 px mínimos) y las
+     acciones de fila vuelven a ser compactas. */
+  button,
+  .button {
+    min-height: auto;
+    padding: 0.55rem 1.1rem;
+  }
+
+  .button.small,
+  td.row-actions a,
+  td.row-actions button {
+    font-size: 0.85rem;
+    padding: 0.3rem 0.75rem;
+  }
+
+  td.row-actions {
+    display: table-cell;
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  td.row-actions .danger {
+    margin-left: 0;
+  }
+
+  td.row-actions > * + * {
+    margin-left: 0.35rem;
+  }
+
+  /* En una tabla normal vuelve el margen entre acciones también en la
+     variante apilada. */
+  table.stack td.row-actions > * + * {
+    margin-left: 0.35rem;
+  }
+
+  table.stack td.row-actions .danger {
+    margin-left: 0;
+  }
+
+  table.stack td.row-actions > .danger-action {
+    margin-left: 0.35rem;
+  }
+
+  /* Inicio en dos columnas. */
+  .home-columns {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-4);
+  }
+
+  .home-header {
+    align-items: flex-end;
+  }
+
+  .tx-amount {
+    font-size: 1.6rem;
+  }
+
+  .tx-more summary {
+    display: list-item;
+    min-height: auto;
+  }
+
+  .statement-month__details > summary {
+    display: list-item;
+    min-height: auto;
+  }
+}
+
+/* 16. Impresión: A4, sin cabecera ni filtros, cada mes empieza en una página
+   y el detalle de cada mes siempre abierto. */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm 12mm;
+  }
+
+  body {
+    font-size: 10pt;
+    background: #fff;
+    color: #000;
+  }
+
+  .site-header,
+  .site-footer,
+  .skip-link,
+  .no-print,
+  .filters,
+  button,
+  .button {
+    display: none !important;
+  }
+
+  /* El Estado de cuentas sale en blanco y negro limpio: ni banda verde ni
+     importes en color. */
+  a,
+  .amount-positive,
+  .amount-negative,
+  .overdue,
+  .pill,
+  .badge,
+  .muted {
+    color: #000;
+  }
+
+  .pill,
+  .badge,
+  .tile,
+  .tile--pending,
+  .card {
+    background: #fff;
+    border-color: #999;
+  }
+
+  .tile {
+    box-shadow: none;
+  }
+
+  thead th {
+    background: #fff;
+    color: #000;
+  }
+
+  .content {
+    max-width: none;
+    padding: 0;
+  }
+
+  .card {
+    box-shadow: none;
+    border: 1px solid #999;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .table-scroll {
+    overflow: visible;
+  }
+
+  table {
+    font-size: 9pt;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .report-header {
+    border-bottom: 1mm solid #333;
+    padding-bottom: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+
+  .statement-month {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  .statement-details .statement-month:first-child {
+    break-before: auto;
+    page-break-before: auto;
+  }
+
+  .statement-month__details > summary {
+    display: none;
+  }
+
+  .statement-month__details::details-content {
+    content-visibility: visible;
+    display: block;
+  }
+
+  .statement-month__details > *:not(summary) {
+    display: block;
+  }
+
+  .report-footer {
+    display: block;
+    margin-top: var(--space-4);
+    padding-top: var(--space-2);
+    border-top: 1px solid #999;
+    font-size: 9pt;
+    color: var(--muted);
+  }
+}

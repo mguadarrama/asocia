@@ -1,0 +1,76 @@
+@page
+@using Asocia.Core.Banking
+@model Asocia.Web.Pages.Banking.ImportModel
+@{
+    ViewData["Title"] = Model.L["Import_Title"];
+}
+<h1>@Model.L["Import_Title"]</h1>
+
+<form method="post" enctype="multipart/form-data">
+    <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+    <div>
+        <label asp-for="Upload">@Model.L["Import_File"]</label>
+        <input asp-for="Upload" type="file" accept=".xls,.xlsx,.csv" />
+        <span>@Model.L["Import_File_Hint"]</span>
+        <span asp-validation-for="Upload"></span>
+    </div>
+    <div>
+        <label asp-for="AccountId">@Model.L["Import_Account"]</label>
+        <select asp-for="AccountId">
+            <option value="">@Model.L["Import_Account_Auto"]</option>
+            @foreach (var account in Model.Accounts)
+            {
+                <option value="@account.Id">@account.DisplayName (@BankAccountDisplay.MaskIban(account.Iban))</option>
+            }
+        </select>
+        <span>@Model.L["Import_Account_Hint"]</span>
+        <span asp-validation-for="AccountId"></span>
+    </div>
+    <div class="row">
+        <div>
+            <label asp-for="FromDate">@Model.L["Import_FromDate"]</label>
+            <date-input asp-for="FromDate" />
+            <span>@Model.L["Import_FromDate_Hint"]</span>
+            <span asp-validation-for="FromDate"></span>
+        </div>
+        <div>
+            <label asp-for="ToDate">@Model.L["Import_ToDate"]</label>
+            <date-input asp-for="ToDate" />
+            <span>@Model.L["Import_ToDate_Hint"]</span>
+            <span asp-validation-for="ToDate"></span>
+        </div>
+    </div>
+    <button type="submit">@Model.L["Action_Import"]</button>
+</form>
+
+@if (Model.Result is not null && Model.Result.Outcome == BankStatementImportOutcome.Imported)
+{
+    <div class="card">
+    <h2>@string.Format(Model.L["Result_NewAndDuplicates"], Model.Result.NewRows, Model.Result.DuplicateRows)</h2>
+    <p>@string.Format(Model.L["Result_Account"], Model.Result.Account?.DisplayName)</p>
+    @if (Model.Result.SkippedBeforeDate > 0 && Model.FromDate.HasValue)
+    {
+        <p>@string.Format(Model.L["Result_SkippedBeforeDate"], Model.Result.SkippedBeforeDate, DateText.Format(Model.FromDate.Value))</p>
+    }
+    @if (Model.Result.SkippedAfterDate > 0 && Model.ToDate.HasValue)
+    {
+        <p>@string.Format(Model.L["Result_SkippedAfterDate"], Model.Result.SkippedAfterDate, DateText.Format(Model.ToDate.Value))</p>
+    }
+    @if (Model.Result.Import?.FirstBookingDate.HasValue == true && Model.Result.Import?.LastBookingDate.HasValue == true)
+    {
+        <p>@string.Format(Model.L["Result_Range"], DateText.Format(Model.Result.Import.FirstBookingDate.Value), DateText.Format(Model.Result.Import.LastBookingDate.Value))</p>
+    }
+    @if (Model.Result.BalanceWarningRow.HasValue)
+    {
+        <p>@string.Format(Model.L["Result_BalanceWarning"], Model.Result.BalanceWarningRow)</p>
+    }
+    <div class="actions">
+        <a class="button secondary" asp-page="/Banking/Index" asp-route-accountId="@Model.Result.Account?.Id">@Model.L["Link_Movements"]</a>
+    </div>
+    </div>
+}
+
+@if (Model.Result is not null && Model.Result.Outcome == BankStatementImportOutcome.AlreadyImported && Model.Result.Import is not null)
+{
+    <p>@string.Format(Model.L["Result_AlreadyImported"], Model.FormatDate(Model.Result.Import.ImportedAtUtc))</p>
+}

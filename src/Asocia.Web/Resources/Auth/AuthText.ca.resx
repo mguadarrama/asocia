@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Login_Title" xml:space="preserve">
+    <value>Entra</value>
+  </data>
+  <data name="Login_Intro" xml:space="preserve">
+    <value>Escriu el correu amb què estàs registrat com a soci i t'enviarem un enllaç per entrar.</value>
+  </data>
+  <data name="Login_Email" xml:space="preserve">
+    <value>Correu electrònic</value>
+  </data>
+  <data name="Login_Submit" xml:space="preserve">
+    <value>Envia l'enllaç</value>
+  </data>
+  <data name="Login_Sent" xml:space="preserve">
+    <value>Si aquest correu és al registre, rebràs un enllaç per entrar.</value>
+  </data>
+  <data name="Verify_Title" xml:space="preserve">
+    <value>Entra a Asocia</value>
+  </data>
+  <data name="Verify_Intro" xml:space="preserve">
+    <value>Prem el botó per entrar amb aquest enllaç.</value>
+  </data>
+  <data name="Verify_Submit" xml:space="preserve">
+    <value>Entra</value>
+  </data>
+  <data name="Verify_Invalid_Title" xml:space="preserve">
+    <value>Aquest enllaç ja no és vàlid</value>
+  </data>
+  <data name="Verify_Invalid_Body" xml:space="preserve">
+    <value>L'enllaç ha caducat o ja s'ha fet servir. Demana'n un altre i torna-ho a provar.</value>
+  </data>
+  <data name="Verify_NewLink" xml:space="preserve">
+    <value>Demana un altre enllaç</value>
+  </data>
+  <data name="LoginStatus_Login" xml:space="preserve">
+    <value>Entra</value>
+  </data>
+  <data name="Logout_Submit" xml:space="preserve">
+    <value>Surt</value>
+  </data>
+  <data name="MagicLinkEmail_Subject" xml:space="preserve">
+    <value>El teu enllaç per entrar a {0}</value>
+  </data>
+  <data name="MagicLinkEmail_Title" xml:space="preserve">
+    <value>El teu enllaç per entrar</value>
+  </data>
+  <data name="MagicLinkEmail_Expires" xml:space="preserve">
+    <value>Aquest enllaç caduca en {0} minuts i només es pot fer servir una vegada.</value>
+  </data>
+  <data name="MagicLinkEmail_Ignore" xml:space="preserve">
+    <value>Si no l'has demanat tu, pots ignorar aquest correu.</value>
+  </data>
+  <data name="MagicLinkEmail_Button" xml:space="preserve">
+    <value>Entra</value>
+  </data>
+  <data name="MagicLinkEmail_Footer" xml:space="preserve">
+    <value>Reps aquest correu perquè ets soci de {0}.</value>
+  </data>
+</root>

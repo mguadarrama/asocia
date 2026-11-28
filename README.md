@@ -1,5 +1,7 @@
 # Asocia
 
+[![CI](https://github.com/mguadarrama/asocia/actions/workflows/ci.yml/badge.svg)](https://github.com/mguadarrama/asocia/actions/workflows/ci.yml)
+
 **La web gratuita y de código abierto para tu asociación.**
 *El web gratuït i de codi obert per a la teva associació.*
 
@@ -17,6 +19,19 @@ Asocia ayuda a las asociaciones sin ánimo de lucro a llevar su día a día: el 
 
 ## Tecnología
 ASP.NET Core (.NET 10), Razor Pages + htmx, SQLite, Docker, Caddy y Litestream.
+
+## Desarrollo
+
+```sh
+dotnet build   # compila sin avisos
+dotnet test    # unitarios, integración y Playwright
+```
+
+Los tests de navegador (Playwright) necesitan instalar Chromium una vez:
+
+```sh
+pwsh tests/Asocia.E2E/bin/Debug/net10.0/playwright.ps1 install chromium
+```
 
 ## Contribuir
 Lee [AGENTS.md](AGENTS.md): es la guía del proyecto tanto para personas como para agentes de IA. **No subas nunca datos reales de ninguna asociación.**
