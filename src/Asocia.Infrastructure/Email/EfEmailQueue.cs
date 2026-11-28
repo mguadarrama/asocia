@@ -1,6 +1,7 @@
 using Asocia.Core.Email;
 using Asocia.Infrastructure.Persistence;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.EntityFrameworkCore;
 
 namespace Asocia.Infrastructure.Email;
 
@@ -22,10 +23,22 @@ public sealed class EfEmailQueue(
         ArgumentNullException.ThrowIfNull(message);
 
         var now = time.GetUtcNow().UtcDateTime;
+
+        // La dirección del socio es única: si el destinatario es una ficha,
+        // el mensaje se liga a ella. Así se puede borrar al anonimizarlo
+        // aunque después cambie de email.
+        var toAddress = message.ToAddress.Trim().ToLowerInvariant();
+        var memberId = await db.Members
+            .AsNoTracking()
+            .Where(m => m.Email == toAddress)
+            .Select(m => (int?)m.Id)
+            .FirstOrDefaultAsync(ct);
+
         db.OutboxMessages.Add(
             new OutboxMessage
             {
                 ToAddress = message.ToAddress,
+                MemberId = memberId,
                 ToName = message.ToName,
                 Subject = message.Subject,
                 HtmlBody = _protector.Protect(message.HtmlBody),

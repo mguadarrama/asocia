@@ -1,4 +1,5 @@
 using Asocia.Core.Email;
+using Asocia.Core.Members;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -19,5 +20,14 @@ public sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outbox
         builder.Property(e => e.LastError).HasMaxLength(2000);
 
         builder.HasIndex(e => new { e.Status, e.Priority, e.NotBeforeUtc });
+
+        // Vínculo con el socio destinatario. Si algún día se borra una
+        // cuenta técnica, el mensaje pierde el vínculo pero no impide el
+        // borrado: los emails no son un registro contable.
+        builder.HasIndex(e => e.MemberId);
+        builder.HasOne<Member>()
+            .WithMany()
+            .HasForeignKey(e => e.MemberId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

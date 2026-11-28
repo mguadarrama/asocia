@@ -69,7 +69,10 @@ public sealed class CashBookServiceTests : IDisposable
         Assert.NotNull(entry.FeePaymentId);
         Assert.Equal(30, entry.Amount);
         Assert.Contains("Cuota", entry.Description, StringComparison.Ordinal);
-        Assert.Contains("Marta", entry.Description, StringComparison.Ordinal);
+        // El nombre no se copia: la vista de Caja lo saca de la ficha
+        // enlazada por el pago, y al anonimizar desaparece solo.
+        Assert.DoesNotContain("Marta", entry.Description, StringComparison.Ordinal);
+        Assert.DoesNotContain("Puig", entry.Description, StringComparison.Ordinal);
 
         var paidCharge = await CashTestHelper.LoadMonthlyChargeAsync(factory.Services, memberId, april);
         Assert.Equal(30, paidCharge.Payments.Sum(p => p.Amount));

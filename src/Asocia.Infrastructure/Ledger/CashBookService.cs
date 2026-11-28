@@ -164,9 +164,6 @@ public sealed class CashBookService(
                 .ToListAsync(token);
             var byId = loaded.ToDictionary(c => c.Id);
 
-            var label = string.IsNullOrWhiteSpace(member.Alias)
-                ? member.FullName
-                : member.Alias!;
             var culture = CultureInfo.CurrentCulture;
             var now = time.GetUtcNow().UtcDateTime;
             var remaining = amount;
@@ -195,7 +192,7 @@ public sealed class CashBookService(
                     bankTransactionId: null,
                     recordedByMemberId: reviewerId,
                     ct: token);
-                entries.Add(BuildFeeEntry(payment, charge, account.Id, label, culture, now));
+                entries.Add(BuildFeeEntry(payment, charge, account.Id, culture, now));
                 remaining -= pay;
                 lastChargeId = charge.Id;
             }
@@ -220,7 +217,7 @@ public sealed class CashBookService(
                     recordedByMemberId: reviewerId,
                     allowOverpayment: true,
                     ct: token);
-                entries.Add(BuildFeeEntry(payment, charge, account.Id, label, culture, now));
+                entries.Add(BuildFeeEntry(payment, charge, account.Id, culture, now));
             }
 
             if (entries.Count == 0)
@@ -278,7 +275,6 @@ public sealed class CashBookService(
         FeePayment payment,
         FeeCharge charge,
         int cashAccountId,
-        string memberLabel,
         CultureInfo culture,
         DateTime now)
     {
@@ -291,7 +287,10 @@ public sealed class CashBookService(
         {
             CashAccountId = cashAccountId,
             Date = payment.PaidOn,
-            Description = $"Cuota {RecurringFeeCalendar.FormatMonth(month, culture)} · {memberLabel}",
+            // Sin el nombre ni el alias del socio: la vista de Caja (y el
+            // Estado de cuentas) los saca de la ficha enlazada por el pago.
+            // Así, al anonimizar, desaparecen solos.
+            Description = $"Cuota {RecurringFeeCalendar.FormatMonth(month, culture)}",
             Amount = payment.Amount,
             FeePaymentId = payment.Id,
             CreatedAtUtc = now,

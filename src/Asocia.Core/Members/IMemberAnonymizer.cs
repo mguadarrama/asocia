@@ -5,7 +5,15 @@ namespace Asocia.Core.Members;
 // Infrastructure/Members y trabaja siempre en una transacción.
 public interface IMemberAnonymizer
 {
-    Task AnonymizeAsync(int memberId, int adminMemberId, CancellationToken ct = default);
+    // atMemberRequest: el administrador ha marcado que el exsocio pidió que
+    // se borren sus datos (derecho de supresión). Solo con esa marca se
+    // permite adelantar la anonimización al plazo de conservación; sin ella,
+    // el socio tiene que haberlo superado.
+    Task AnonymizeAsync(
+        int memberId,
+        int adminMemberId,
+        bool atMemberRequest = false,
+        CancellationToken ct = default);
 
     // Varias anonimizaciones en una sola transacción (botón «Anonimizar
     // todos»). Si una falla, no se guarda ninguna.

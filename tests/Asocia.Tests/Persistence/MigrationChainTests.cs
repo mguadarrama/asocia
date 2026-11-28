@@ -217,8 +217,14 @@ public sealed class MigrationChainTests : IDisposable
         int paidChargeId;
         using (var db = new AsociaDbContext(options))
         {
+            // La migración que anula las cuotas duplicadas se localiza por su
+            // nombre y se usa la anterior: no se fija el número de
+            // migraciones de la cadena (tarea 060 añadió otra detrás).
             var migrations = db.Database.GetMigrations().ToList();
-            var previous = migrations[^2];
+            var duplicate = migrations
+                .Select((id, index) => (id, index))
+                .Single(m => m.id.Contains("UniqueMonthlyCharge", StringComparison.Ordinal));
+            var previous = migrations[duplicate.index - 1];
             await db.GetService<IMigrator>().MigrateAsync(previous);
 
             var member = TestData.Member();

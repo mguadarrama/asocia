@@ -48,6 +48,7 @@ Cuotas (Fees), banco (Banking), contabilidad y caja (Ledger), e informes. Primer
 - **Caja:** está en `Infrastructure/Ledger/CashBookService.cs`.
   - Los apuntes **sí** se pueden editar y borrar.
   - Un apunte con FeePaymentId es un cobro de cuota en efectivo: no se le puede cambiar el importe ni la fecha. Al borrarlo se borra también su pago, en una transacción, y el mes vuelve a quedar pendiente.
+  - La descripción de un cobro de cuota es «Cuota <mes>» y **no copia el nombre ni el alias**: la vista de Caja y el Estado de cuentas sacan el socio del pago enlazado. Así, al anonimizar, el nombre desaparece solo. Al anonimizar también se reescriben las descripciones antiguas (las que sí lo llevaban) y se borran las notas de los pagos del socio.
 - Un pago en efectivo **no** se puede quitar desde Cuotas: da CashPaymentRemovalException, con un texto traducido. Uno del banco da BankPaymentRemovalException. Ninguno de los dos puede acabar en un 500.
 - **Estado de cuentas:** `Infrastructure/Ledger/AccountStatementReportService.cs` hace un número fijo de consultas.
   - Los traspasos (Transfer) quedan fuera de los ingresos y los gastos, pero cuentan para el saldo.

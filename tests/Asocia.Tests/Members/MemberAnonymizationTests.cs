@@ -42,7 +42,7 @@ public sealed class MemberAnonymizationTests : IDisposable
             email: "baixa@example.org",
             firstName: "Jordi",
             lastName: "Vila Roca",
-            joinedOn: today.AddYears(-4));
+            joinedOn: today.AddYears(-10));
         member.MemberNumber = 901;
         member.Phone = "600999888";
         member.NationalId = "00000000T";
@@ -53,12 +53,27 @@ public sealed class MemberAnonymizationTests : IDisposable
         member.LastLoginAtUtc = now.AddDays(-1);
         if (!active)
         {
-            member.LeftOn = today.AddDays(-10);
+            // Bien pasada la retención configurada abajo: este seed prueba la
+            // anonimización normal, sin la marca de petición del exsocio.
+            member.LeftOn = today.AddYears(-6);
             member.LeaveReason = LeaveReason.Deceased;
         }
 
         db.Members.AddRange(admin, member);
         await db.SaveChangesAsync();
+
+        var settings = await db.AssociationSettings.FindAsync(1);
+        if (settings is null)
+        {
+            settings = new Asocia.Core.Settings.AssociationSettings { Id = 1, Name = "Asocia" };
+            db.AssociationSettings.Add(settings);
+        }
+
+        settings.AnonymizeAfterYears = 5;
+        await db.SaveChangesAsync();
+        scope.ServiceProvider
+            .GetRequiredService<Asocia.Core.Settings.IAssociationSettingsProvider>()
+            .Invalidate();
         db.MemberRoles.Add(TestData.Role(admin.Id, AppRole.Admin));
         db.MemberRoles.Add(TestData.Role(member.Id, AppRole.Treasurer));
         db.MemberPayerAliases.Add(new MemberPayerAlias { MemberId = member.Id, Text = "Parella Inventada" });
@@ -206,7 +221,8 @@ public sealed class MemberAnonymizationTests : IDisposable
                 .ToListAsync();
             var entry = Assert.Single(history);
             Assert.Equal(MemberHistoryKind.Anonymized, entry.Kind);
-            Assert.Equal("Ada Ministra", entry.Details);
+            // El historial no guarda el nombre de quien lo hizo: solo su id.
+            Assert.Null(entry.Details);
             Assert.Equal(seed.AdminId, entry.ByMemberId);
         }
     }
@@ -367,7 +383,9 @@ public sealed class MemberAnonymizationTests : IDisposable
         using (var scope = fixture.Services.CreateScope())
         {
             var anonymizer = scope.ServiceProvider.GetRequiredService<IMemberAnonymizer>();
-            await anonymizer.AnonymizeAsync(member.Id, admin.Id);
+            // Derecho de supresión: el exsocio acaba de darse de baja y pide
+            // que se borren sus datos.
+            await anonymizer.AnonymizeAsync(member.Id, admin.Id, atMemberRequest: true);
         }
 
         // La sesión anterior caduca en la siguiente validación (5 minutos).

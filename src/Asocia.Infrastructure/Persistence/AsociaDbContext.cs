@@ -102,10 +102,15 @@ public class AsociaDbContext(DbContextOptions<AsociaDbContext> options) : DbCont
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AsociaDbContext).Assembly);
 
         // Las bajas de socios son bajas logicas (LeftOn); nunca se borra
-        // un socio con historial. Todo es Restrict.
+        // un socio con historial. Todo es Restrict salvo lo que una
+        // configuracion haya marcado como SetNull a proposito (por ejemplo,
+        // el socio destinatario de un email de la cola).
         foreach (var foreignKey in modelBuilder.Model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()))
         {
-            foreignKey.DeleteBehavior = DeleteBehavior.Restrict;
+            if (foreignKey.DeleteBehavior != DeleteBehavior.SetNull)
+            {
+                foreignKey.DeleteBehavior = DeleteBehavior.Restrict;
+            }
         }
     }
 }

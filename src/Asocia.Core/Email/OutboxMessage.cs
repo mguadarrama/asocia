@@ -6,6 +6,11 @@ public sealed class OutboxMessage
 
     public string ToAddress { get; set; } = "";
 
+    // Socio al que va dirigido el mensaje, si la dirección es la suya en el
+    // momento de encolarlo. Permite borrar sus emails al anonimizarlo aunque
+    // después haya cambiado de dirección.
+    public int? MemberId { get; set; }
+
     public string? ToName { get; set; }
 
     public string Subject { get; set; } = "";

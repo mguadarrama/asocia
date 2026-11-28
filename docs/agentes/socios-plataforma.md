@@ -46,12 +46,16 @@ Registro de socios, roles, login con enlace mágico, ajustes, RGPD y emails. Pri
 ## Ajustes y RGPD
 - `Settings/Association` y `Settings/Privacy` son de Admin. Los textos van en `.resx` (es y ca) y nunca escritos en el código.
 - Roles (`Pages/Settings/Roles`) muestra socios con cargos y, en una sección aparte, las cuentas técnicas con su último acceso, alta y activar/desactivar/borrar.
-- RGPD (`Infrastructure/Members/MemberAnonymizer.cs`): solo exsocios pasada la retención (`PrivacyCandidates`, que excluye cuentas técnicas). Borra datos personales, roles, alias, enlaces pendientes, emails de la outbox e historial; **conserva cuotas, pagos, movimientos y apuntes** con «Exsocio nº X». Una ficha anonimizada no se edita, ni se da de baja, ni se readmite.
+- RGPD (`Infrastructure/Members/MemberAnonymizer.cs`): solo exsocios (nunca cuentas técnicas). Por defecto, solo pasada la retención que lista `PrivacyCandidates`; la regla compartida es `MemberRetention.HasElapsed` (baja anterior a «hoy menos los años configurados»; sin plazo, nadie la ha superado).
+- **Adelantar la anonimización:** solo si el Admin marca «El exsocio ha pedido que se borren sus datos» (derecho de supresión). La ficha avisa y el botón está desactivado hasta marcar la casilla; el servicio lo revalida (`MemberAnonymizationError.RetentionNotElapsed`) porque el POST se puede manipular. El historial queda como `AnonymizedAtRequest`, sin datos personales.
+- **Qué borra:** ficha (nombre, email, teléfono, DNI, notas, cotitular, alias, motivo de baja), roles, alias de pagador, enlaces mágicos pendientes, historial propio y los emails de la outbox del socio (por `OutboxMessage.MemberId`, que `EfEmailQueue` rellena al encolar; también por la dirección actual, para filas antiguas). Reescribe la descripción de sus apuntes de caja, borra las notas de sus pagos y las reglas de categoría cuya clave normalizada es su nombre, su alias o un alias de pagador.
+- **Qué conserva:** cuotas, pagos, importes, movimientos del banco y apuntes, con «Exsocio nº X»; el texto original del banco (`Movement`/`Details`) no se toca (es el justificante de la entidad). Una ficha anonimizada no se edita, ni se da de baja, ni se readmite.
+- **El historial no guarda nombres de personas:** quien anonimizó va en `ByMemberId` y la ficha muestra el nombre sacado de esa ficha (o «Exsocio nº X» si también se anonimizó). Al anonimizar a un administrador se limpian las apariciones antiguas que quedaran en el `Details` de historiales ajenos.
 - La anonimización exige escribir el número de socio. Las cuentas técnicas no se anonimizan.
 
 ## Emails (outbox)
 - `IEmailQueue` guarda en `OutboxMessages`; `OutboxProcessor` envía por SMTP con límite diario. Los enlaces mágicos van con prioridad High; las invitaciones y avisos, Normal.
-- El cuerpo se guarda cifrado con Data Protection (`EmailBodyProtection`). Al anonimizar se borran los emails dirigidos a la dirección antigua.
+- El cuerpo se guarda cifrado con Data Protection (`EmailBodyProtection`). `OutboxMessage.MemberId` liga el mensaje a la ficha al encolarlo (búsqueda por email en `EfEmailQueue`), así que al anonimizar se borran también los dirigidos a una dirección que el socio ya había cambiado. La migración `OutboxMemberLink` añadió esa columna con FK `SetNull`.
 - Las invitaciones no llevan token: solo avisan y enlazan a `/Auth/Login`.
 
 ## Trampas conocidas
