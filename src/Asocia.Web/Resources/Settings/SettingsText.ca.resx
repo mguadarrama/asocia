@@ -274,6 +274,9 @@
   <data name="Anonymize_Error_Admin" xml:space="preserve">
     <value>No s'ha pogut identificar l'administrador.</value>
   </data>
+  <data name="Anonymize_Error_Retention" xml:space="preserve">
+    <value>No ha passat el termini de conservació d'aquest exsoci. Només es pot anonimitzar des de la seva fitxa marcant que l'exsoci ha demanat que s'esborrin les seves dades.</value>
+  </data>
   <data name="Roles_Column_Actions" xml:space="preserve">
     <value>Accions</value>
   </data>

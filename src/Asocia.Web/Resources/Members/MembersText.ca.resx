@@ -505,6 +505,15 @@
   <data name="Anonymize_NumberMismatch" xml:space="preserve">
     <value>El número no coincideix. Escriu {0} per confirmar.</value>
   </data>
+  <data name="Anonymize_RetentionWarning" xml:space="preserve">
+    <value>Encara no ha passat el termini de conservació configurat. Només es pot anonimitzar ara si l'exsoci ha demanat que s'esborrin les seves dades (dret de supressió): s'avança el termini.</value>
+  </data>
+  <data name="Anonymize_RequestLabel" xml:space="preserve">
+    <value>L'exsoci ha demanat que s'esborrin les seves dades (dret de supressió)</value>
+  </data>
+  <data name="Anonymize_Error_Retention" xml:space="preserve">
+    <value>No ha passat el termini de conservació configurat. Marca que l'exsoci ha demanat que s'esborrin les seves dades per anonimitzar-lo ara.</value>
+  </data>
   <data name="Anonymize_Done" xml:space="preserve">
     <value>Dades personals anonimitzades.</value>
   </data>
@@ -522,6 +531,9 @@
   </data>
   <data name="History_Anonymized" xml:space="preserve">
     <value>Anonimitzat per {0} el {1}</value>
+  </data>
+  <data name="History_AnonymizedAtRequest" xml:space="preserve">
+    <value>Anonimitzat a petició de l'exsoci per {0} el {1}</value>
   </data>
   <data name="Val_Anonymized" xml:space="preserve">
     <value>El soci està anonimitzat i la fitxa no es pot modificar.</value>

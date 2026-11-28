@@ -104,12 +104,19 @@ public sealed class MemberAnonymizeTests(ITestOutputHelper output) : IAsyncLifet
             .ToBeVisibleAsync();
         await Expect(page.GetByText("De baja desde el 01/04/2027")).ToBeVisibleAsync();
 
+        // Sin plazo de conservación configurado, la ficha avisa y exige la
+        // marca del derecho de supresión del exsocio.
+        await Expect(page.GetByText("Todavía no ha pasado el plazo de conservación")).ToBeVisibleAsync();
+        await page.GetByLabel("El exsocio ha pedido que se borren sus datos (derecho de supresión)")
+            .CheckAsync();
         await page.GetByLabel("Escribe el número de socio (2) para confirmar").FillAsync("2");
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Anonimizar datos personales" }).ClickAsync();
 
         await Expect(page.GetByText("Exsocio nº 2")).ToBeVisibleAsync();
         await Expect(page.GetByText("Anonimizado").First).ToBeVisibleAsync();
         await Expect(page.GetByText("Los datos personales de este socio se han borrado")).ToBeVisibleAsync();
+        // El historial saca el nombre del administrador de su ficha.
+        await Expect(page.GetByText("Anonimizado a petición del exsocio por Ada Ministra")).ToBeVisibleAsync();
 
         trace.MarkPassed();
     }

@@ -64,7 +64,7 @@ Este documento explica **quién puede hacer qué** en Asocia y **cómo se trabaj
 
 **Algunas reglas que no se pueden saltar, ni siquiera el administrador:**
 - Los movimientos del banco no se pueden borrar desde la web. Lo que sí se puede es deshacer un emparejamiento.
-- Un socio con historial no se borra: se le da de baja. Pasados los años de conservación, se le puede anonimizar.
+- Un socio con historial no se borra: se le da de baja. Pasados los años de conservación, se le puede anonimizar. Antes de ese plazo solo se puede si el exsocio ha pedido que se borren sus datos (derecho de supresión) y el administrador lo marca expresamente.
 - Una ficha anonimizada ya no se puede editar, dar de baja ni reingresar.
 - El correo de una persona con cargo solo lo puede cambiar un administrador.
 - Una cuenta técnica no se da de baja ni se reingresa desde Socios: se desactiva y se activa en Ajustes → Roles.
@@ -89,6 +89,7 @@ No hay contraseñas. Un exsocio, una ficha anonimizada o una cuenta técnica des
 
 **De vez en cuando:**
 - Revisar en **Privacidad** los exsocios que ya han pasado el plazo de conservación y anonimizarlos desde su ficha. Para confirmarlo, hay que escribir su número de socio.
+- Si el exsocio pide que se borren sus datos antes de que acabe el plazo, se hace desde su ficha marcando **«El exsocio ha pedido que se borren sus datos»**. Sin esa marca, la aplicación no deja adelantar la anonimización, y el historial deja constancia de que fue a petición suya.
 - Cuando cambia la Junta, actualizar los roles y quitarle el rol a quien deje el cargo.
 
 ### Secretario: llevar el registro de socios

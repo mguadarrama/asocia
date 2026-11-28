@@ -108,7 +108,9 @@ public sealed class PrivacyModel(
 
         try
         {
-            await anonymizer.AnonymizeAsync(id, adminId.Value, ct);
+            // Esta lista solo muestra exsocios que ya han superado el plazo
+            // de conservación: nunca se adelanta la anonimización.
+            await anonymizer.AnonymizeAsync(id, adminId.Value, atMemberRequest: false, ct);
         }
         catch (MemberAnonymizationException ex)
         {
@@ -170,6 +172,7 @@ public sealed class PrivacyModel(
         MemberAnonymizationError.NotLeft => localizer["Anonymize_Error_NotLeft"],
         MemberAnonymizationError.AlreadyAnonymized => localizer["Anonymize_Error_Already"],
         MemberAnonymizationError.NotAMember => localizer["Anonymize_Error_NotAMember"],
+        MemberAnonymizationError.RetentionNotElapsed => localizer["Anonymize_Error_Retention"],
         _ => localizer["Anonymize_Error_Admin"],
     };
 

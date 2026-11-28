@@ -505,6 +505,15 @@
   <data name="Anonymize_NumberMismatch" xml:space="preserve">
     <value>El número no coincide. Escribe {0} para confirmar.</value>
   </data>
+  <data name="Anonymize_RetentionWarning" xml:space="preserve">
+    <value>Todavía no ha pasado el plazo de conservación configurado. Solo se puede anonimizar ahora si el exsocio ha pedido que se borren sus datos (derecho de supresión): se adelanta el plazo.</value>
+  </data>
+  <data name="Anonymize_RequestLabel" xml:space="preserve">
+    <value>El exsocio ha pedido que se borren sus datos (derecho de supresión)</value>
+  </data>
+  <data name="Anonymize_Error_Retention" xml:space="preserve">
+    <value>No ha pasado el plazo de conservación configurado. Marca que el exsocio ha pedido que se borren sus datos para anonimizarlo ahora.</value>
+  </data>
   <data name="Anonymize_Done" xml:space="preserve">
     <value>Datos personales anonimizados.</value>
   </data>
@@ -522,6 +531,9 @@
   </data>
   <data name="History_Anonymized" xml:space="preserve">
     <value>Anonimizado por {0} el {1}</value>
+  </data>
+  <data name="History_AnonymizedAtRequest" xml:space="preserve">
+    <value>Anonimizado a petición del exsocio por {0} el {1}</value>
   </data>
   <data name="Val_Anonymized" xml:space="preserve">
     <value>El socio está anonimizado y la ficha no se puede modificar.</value>

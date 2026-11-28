@@ -1,5 +1,6 @@
 using System.Globalization;
 using Asocia.Core.Members;
+using Asocia.Core.Settings;
 using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
@@ -22,6 +23,7 @@ public sealed class DetailsModel(
     IAuthorizationService authorization,
     IMemberInvitationService invitations,
     IMemberAnonymizer anonymizer,
+    IAssociationSettingsProvider settings,
     ICurrentMember current,
     IStringLocalizer<MembersText> text) : PageModel
 {
@@ -29,11 +31,22 @@ public sealed class DetailsModel(
 
     public List<MemberHistoryEntry> History { get; private set; } = [];
 
+    // Nombre de quien hizo cada entrada del historial, sacado de su ficha
+    // (nunca guardado en el historial). Si esa ficha está anonimizada, el
+    // nombre es «Exsocio nº X».
+    public Dictionary<int, string> HistoryActorNames { get; private set; } = [];
+
     public bool IsAnonymized => Member?.AnonymizedAtUtc is not null;
 
     // Solo un administrador puede anonimizar, y solo a un exsocio que aún
     // conserve sus datos.
     public bool CanAnonymize { get; private set; }
+
+    // Si la baja todavía no ha superado el plazo de conservación, solo se
+    // puede anonimizar marcando que el exsocio lo ha pedido.
+    public bool RetentionElapsed { get; private set; }
+
+    public bool RequiresSuppressionRequest => CanAnonymize && !RetentionElapsed;
 
     public bool HasPendingCharges { get; private set; }
 
@@ -147,9 +160,10 @@ public sealed class DetailsModel(
     }
 
     // Anonimizar los datos personales del exsocio. Exige Admin, antiforgery
-    // (automático en Razor Pages) y escribir el número de socio.
+    // (automático en Razor Pages), escribir el número de socio y, si el
+    // plazo de conservación no ha pasado, marcar que el exsocio lo pidió.
     public async Task<IActionResult> OnPostAnonymizeAsync(
-        int id, string? confirmation, CancellationToken ct)
+        int id, string? confirmation, bool atMemberRequest, CancellationToken ct)
     {
         if (!(await authorization.AuthorizeAsync(User, Policies.Admin)).Succeeded)
         {
@@ -176,9 +190,18 @@ public sealed class DetailsModel(
             return Page();
         }
 
+        // El plazo no ha pasado y no llega la marca: se avisa sin llamar al
+        // servicio. El servicio lo vuelve a comprobar por su cuenta.
+        if (!RetentionElapsed && !atMemberRequest)
+        {
+            AnonymizeError = text["Anonymize_Error_Retention"];
+            CanAnonymize = !IsAnonymized && !Member.IsActive;
+            return Page();
+        }
+
         try
         {
-            await anonymizer.AnonymizeAsync(id, adminId.Value, ct);
+            await anonymizer.AnonymizeAsync(id, adminId.Value, atMemberRequest, ct);
         }
         catch (MemberAnonymizationException ex)
         {
@@ -187,6 +210,7 @@ public sealed class DetailsModel(
                 MemberAnonymizationError.NotLeft => text["Anonymize_Error_NotLeft"],
                 MemberAnonymizationError.AlreadyAnonymized => text["Anonymize_Error_Already"],
                 MemberAnonymizationError.NotAMember => text["Anonymize_Error_NotAMember"],
+                MemberAnonymizationError.RetentionNotElapsed => text["Anonymize_Error_Retention"],
                 _ => text["Anonymize_Error_Admin"],
             };
             await LoadAsync(id, ct);
@@ -242,6 +266,23 @@ public sealed class DetailsModel(
             .OrderByDescending(h => h.OccurredAtUtc)
             .ThenByDescending(h => h.Id)
             .ToListAsync(ct);
+
+        var actorIds = History
+            .Where(h => h.ByMemberId.HasValue)
+            .Select(h => h.ByMemberId!.Value)
+            .Distinct()
+            .ToList();
+        HistoryActorNames = actorIds.Count == 0
+            ? []
+            : await db.Members
+                .AsNoTracking()
+                .Where(m => actorIds.Contains(m.Id))
+                .Select(m => new { m.Id, m.FirstName, m.LastName })
+                .ToDictionaryAsync(m => m.Id, m => $"{m.FirstName} {m.LastName}".Trim(), ct);
+
+        var retentionYears = (await settings.GetAsync(ct)).AnonymizeAfterYears;
+        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        RetentionElapsed = MemberRetention.HasElapsed(Member.LeftOn, today, retentionYears);
 
         HasPendingCharges = !IsAnonymized && !Member.IsActive
             && await db.FeeCharges.AnyAsync(

@@ -274,6 +274,9 @@
   <data name="Anonymize_Error_Admin" xml:space="preserve">
     <value>No se ha podido identificar al administrador.</value>
   </data>
+  <data name="Anonymize_Error_Retention" xml:space="preserve">
+    <value>No ha pasado el plazo de conservación de este exsocio. Solo se puede anonimizar desde su ficha marcando que el exsocio ha pedido que se borren sus datos.</value>
+  </data>
   <data name="Roles_Column_Actions" xml:space="preserve">
     <value>Acciones</value>
   </data>

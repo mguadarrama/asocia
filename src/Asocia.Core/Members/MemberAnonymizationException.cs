@@ -9,6 +9,10 @@ public enum MemberAnonymizationError
     AdminNotFound,
     AdminNotActive,
     NotAMember,
+
+    // La baja todavía no ha superado el plazo de conservación y no llega la
+    // marca de que el exsocio ha pedido el borrado (derecho de supresión).
+    RetentionNotElapsed,
 }
 
 public sealed class MemberAnonymizationException(MemberAnonymizationError error)

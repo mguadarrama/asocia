@@ -165,9 +165,18 @@ else
                 {
                     <p class="validation-summary" role="alert">@Model.AnonymizeError</p>
                 }
+                @if (Model.RequiresSuppressionRequest)
+                {
+                    <p class="warn">@L["Anonymize_RetentionWarning"]</p>
+                    <label for="anonymize-request">
+                        <input id="anonymize-request" name="atMemberRequest" type="checkbox" value="true" required />
+                        @L["Anonymize_RequestLabel"]
+                    </label>
+                }
                 <label for="anonymize-confirmation">@string.Format(L["Anonymize_ConfirmLabel"], Model.Member.MemberNumber)</label>
                 <input id="anonymize-confirmation" name="confirmation" inputmode="numeric" autocomplete="off" required />
-                <button type="submit" class="button danger">@L["Action_Anonymize"]</button>
+                <button id="anonymize-submit" type="submit" class="button danger"
+                        disabled="@Model.RequiresSuppressionRequest">@L["Action_Anonymize"]</button>
             </form>
         </section>
     }
@@ -185,9 +194,15 @@ else
                 var when = DateText.Format(Model.Clock.ToLocal(h.OccurredAtUtc));
                 <li>
                     @when —
-                    @if (h.Kind == MemberHistoryKind.Anonymized)
+                    @if (h.Kind is MemberHistoryKind.Anonymized or MemberHistoryKind.AnonymizedAtRequest)
                     {
-                        @string.Format(L["History_Anonymized"], HistoryText.FormatDates(h.Details), when)
+                        var actor = h.ByMemberId is { } byId && Model.HistoryActorNames.TryGetValue(byId, out var actorName)
+                            ? actorName
+                            : "";
+                        var key = h.Kind == MemberHistoryKind.AnonymizedAtRequest
+                            ? "History_AnonymizedAtRequest"
+                            : "History_Anonymized";
+                        @string.Format(L[key], actor, when)
                     }
                     else
                     {
@@ -197,4 +212,21 @@ else
             }
         </ul>
     }
+}
+
+@if (Model.RequiresSuppressionRequest)
+{
+    <script>
+        (() => {
+            const request = document.getElementById('anonymize-request');
+            const submit = document.getElementById('anonymize-submit');
+            if (!request || !submit) {
+                return;
+            }
+
+            const apply = () => { submit.disabled = !request.checked; };
+            request.addEventListener('change', apply);
+            apply();
+        })();
+    </script>
 }

@@ -228,6 +228,9 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("MemberId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime>("NotBeforeUtc")
                         .HasColumnType("TEXT");
 
@@ -260,6 +263,8 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("MemberId");
 
                     b.HasIndex("Status", "Priority", "NotBeforeUtc");
 
@@ -830,6 +835,14 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                     b.Navigation("BankAccount");
 
                     b.Navigation("Import");
+                });
+
+            modelBuilder.Entity("Asocia.Core.Email.OutboxMessage", b =>
+                {
+                    b.HasOne("Asocia.Core.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("Asocia.Core.Fees.FeeCharge", b =>
