@@ -4,6 +4,7 @@
 # Salida de compilacion y herramientas
 **/bin/
 **/obj/
+**/node_modules/
 **/*.user
 .git/
 .gitignore
@@ -12,6 +13,10 @@
 .vscode/
 .idea/
 TestResults/
+
+# Frontend: las dependencias y el resultado de Vite los genera la etapa
+# `client` del Dockerfile, no se copian del contexto local.
+src/Asocia.Web/wwwroot/app/
 
 # Datos locales de desarrollo y secretos
 .data/

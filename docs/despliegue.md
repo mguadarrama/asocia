@@ -183,6 +183,10 @@ Volumen Docker `asocia_asocia-data` → /data dentro de los contenedores
   uploads/           logo de la asociación
 ```
 
+La imagen incluye la app de React ya compilada (en `/app/wwwroot/app`): no hay
+que compilar nada al desplegar ni instalar Node en el servidor, y el
+procedimiento de instalación y actualización es el mismo de siempre.
+
 La app no publica ningún puerto en el servidor: solo Caddy llega a ella por la
 red interna de Docker. Caddy sí abre 80 y 443. La app confía en las cabeceras
 `X-Forwarded-For` y `X-Forwarded-Proto` porque `compose.yml` pone

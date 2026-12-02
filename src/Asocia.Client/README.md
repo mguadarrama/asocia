@@ -52,6 +52,8 @@ npm test          # Vitest + Testing Library, una pasada
 npm run test:watch
 ```
 
+La CI (`.github/workflows/ci.yml`) ejecuta `npm run check:colors`, `npm test` y `npm run build` antes de los tests de .NET.
+
 La API se simula sustituyendo `fetch` con `vi.stubGlobal`; no hay paquetes de mocking adicionales. Ayudas en `src/test/` (`renderWithProviders`, `installFetch`, respuestas ProblemDetails y un socio inventado).
 
 ## Scripts
