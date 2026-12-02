@@ -17,6 +17,9 @@ public static class SettingsModule
         // que solo quede un IAssociationSettingsProvider, en singleton.
         services.Replace(ServiceDescriptor.Singleton<IAssociationSettingsProvider, DbAssociationSettingsProvider>());
         services.AddScoped<IRoleAssignmentService, RoleAssignmentService>();
+        services.AddScoped<IAssociationSettingsService, AssociationSettingsService>();
+        services.AddScoped<IPrivacySettingsService, PrivacySettingsService>();
+        services.AddScoped<ISystemAccountManagementService, SystemAccountManagementService>();
         services.AddScoped<PrivacyCandidatesBadge>();
 
         services.AddSingleton(new NavigationItem(

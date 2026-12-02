@@ -142,10 +142,7 @@ public sealed class OutboxPageTests : IDisposable
         {
             var services = scope.ServiceProvider;
             var model = new Asocia.Web.Pages.Email.OutboxModel(
-                services.GetRequiredService<AsociaDbContext>(),
-                services.GetRequiredService<OutboxProcessor>(),
-                services.GetRequiredService<Asocia.Infrastructure.Email.OutboxSignal>(),
-                services.GetRequiredService<TimeProvider>(),
+                services.GetRequiredService<IOutboxService>(),
                 services.GetRequiredService<Asocia.Web.Localization.LocalTime>(),
                 services.GetRequiredService<IStringLocalizer<Asocia.Web.Resources.Email.EmailText>>());
             var httpContext = new DefaultHttpContext

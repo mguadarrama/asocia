@@ -1,22 +1,17 @@
 using System.ComponentModel.DataAnnotations;
 using Asocia.Core.Settings;
-using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Resources.Settings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Options;
 
 namespace Asocia.Web.Pages.Settings;
 
 [Authorize(Policy = Policies.Admin)]
 public sealed class AssociationModel(
-    AsociaDbContext db,
-    IAssociationSettingsProvider provider,
-    IOptions<AsociaOptions> options,
-    TimeProvider timeProvider,
+    IAssociationSettingsService settingsService,
     IStringLocalizer<SettingsText> localizer) : PageModel
 {
     public IStringLocalizer<SettingsText> L => localizer;
@@ -27,7 +22,7 @@ public sealed class AssociationModel(
     [BindProperty]
     public IFormFile? Logo { get; set; }
 
-    public List<TimeZoneOption> TimeZones { get; private set; } = [];
+    public IReadOnlyList<TimeZoneOption> TimeZones { get; private set; } = [];
 
     public bool HasLogo { get; private set; }
 
@@ -53,11 +48,9 @@ public sealed class AssociationModel(
         public int? AnonymizeAfterYears { get; set; }
     }
 
-    public sealed record TimeZoneOption(string Id, string DisplayName);
-
     public async Task OnGetAsync(CancellationToken ct)
     {
-        var settings = await provider.GetAsync(ct);
+        var settings = await settingsService.GetAsync(ct);
         Input = new InputModel
         {
             Name = settings.Name,
@@ -68,15 +61,14 @@ public sealed class AssociationModel(
             TimeZoneId = settings.TimeZoneId,
             AnonymizeAfterYears = settings.AnonymizeAfterYears,
         };
-        TimeZones = BuildTimeZones();
-        HasLogo = settings.LogoFileName is not null;
+        TimeZones = settings.TimeZones;
+        HasLogo = settings.HasLogo;
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
-        TimeZones = BuildTimeZones();
-        byte[]? logoBytes = null;
-        string? logoContentType = null;
+        TimeZones = AssociationTimeZones.List();
+        AssociationLogoUpload? logo = null;
 
         if (Logo is not null)
         {
@@ -88,61 +80,90 @@ public sealed class AssociationModel(
             {
                 using var buffer = new MemoryStream();
                 await Logo.CopyToAsync(buffer, ct);
-                logoBytes = buffer.ToArray();
-                logoContentType = AssociationLogo.DetectContentType(Logo.FileName, logoBytes);
-                if (logoContentType is null)
+                var content = buffer.ToArray();
+                if (AssociationLogo.DetectContentType(Logo.FileName, content) is null)
                 {
-                    logoBytes = null;
                     ModelState.AddModelError(nameof(Logo), localizer["Association_Logo_InvalidType"]);
+                }
+                else
+                {
+                    logo = new AssociationLogoUpload(content, Logo.FileName);
                 }
             }
         }
 
         ValidateInput();
 
-        var current = await provider.GetAsync(ct);
-        HasLogo = current.LogoFileName is not null;
+        var current = await settingsService.GetAsync(ct);
+        HasLogo = current.HasLogo;
 
         if (!ModelState.IsValid)
         {
             return Page();
         }
 
-        var settings = await db.AssociationSettings.FindAsync([1], ct);
-        if (settings is null)
+        try
         {
-            settings = new AssociationSettings { Id = 1 };
-            db.AssociationSettings.Add(settings);
+            await settingsService.SaveAsync(
+                new AssociationSettingsUpdateCommand(
+                    Input.Name,
+                    Input.ShortName,
+                    Input.TaxId,
+                    Input.ContactEmail,
+                    Input.DefaultCulture,
+                    Input.TimeZoneId,
+                    Input.AnonymizeAfterYears,
+                    logo),
+                ct);
+        }
+        catch (AssociationSettingsException ex)
+        {
+            AddServiceError(ex.Code);
+            return Page();
         }
 
-        settings.Name = Input.Name.Trim();
-        settings.ShortName = string.IsNullOrWhiteSpace(Input.ShortName) ? null : Input.ShortName.Trim();
-        settings.TaxId = string.IsNullOrWhiteSpace(Input.TaxId) ? null : Input.TaxId.Trim();
-        settings.ContactEmail = string.IsNullOrWhiteSpace(Input.ContactEmail) ? null : Input.ContactEmail.Trim();
-        settings.DefaultCulture = Input.DefaultCulture;
-        settings.TimeZoneId = Input.TimeZoneId;
-        settings.AnonymizeAfterYears = Input.AnonymizeAfterYears;
-        settings.UpdatedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
-
-        if (logoBytes is not null && logoContentType is not null)
-        {
-            var fileName = $"logo-{Guid.NewGuid():N}{AssociationLogo.ExtensionForContentType(logoContentType)}";
-            var uploads = Path.Combine(options.Value.DataPath, "uploads");
-            Directory.CreateDirectory(uploads);
-            await System.IO.File.WriteAllBytesAsync(Path.Combine(uploads, fileName), logoBytes, ct);
-            var previous = settings.LogoFileName;
-            settings.LogoFileName = fileName;
-            await db.SaveChangesAsync(ct);
-            DeleteQuietly(uploads, previous);
-        }
-        else
-        {
-            await db.SaveChangesAsync(ct);
-        }
-
-        provider.Invalidate();
         Saved = true;
         return RedirectToPage();
+    }
+
+    private void AddServiceError(AssociationSettingsErrorCode code)
+    {
+        switch (code)
+        {
+            case AssociationSettingsErrorCode.NameRequired:
+                SetError("Input.Name", localizer["Validation_Required", localizer["Association_Name"]]);
+                break;
+            case AssociationSettingsErrorCode.NameTooLong:
+                SetError("Input.Name", localizer["Validation_MaxLength", localizer["Association_Name"], 200]);
+                break;
+            case AssociationSettingsErrorCode.ShortNameTooLong:
+                SetError("Input.ShortName", localizer["Validation_MaxLength", localizer["Association_ShortName"], 50]);
+                break;
+            case AssociationSettingsErrorCode.TaxIdTooLong:
+                SetError("Input.TaxId", localizer["Validation_MaxLength", localizer["Association_TaxId"], 20]);
+                break;
+            case AssociationSettingsErrorCode.ContactEmailTooLong:
+                SetError("Input.ContactEmail", localizer["Validation_MaxLength", localizer["Association_ContactEmail"], 200]);
+                break;
+            case AssociationSettingsErrorCode.ContactEmailInvalid:
+                SetError("Input.ContactEmail", localizer["Validation_Email", localizer["Association_ContactEmail"]]);
+                break;
+            case AssociationSettingsErrorCode.CultureInvalid:
+                SetError("Input.DefaultCulture", localizer["Validation_Culture"]);
+                break;
+            case AssociationSettingsErrorCode.TimeZoneInvalid:
+                SetError("Input.TimeZoneId", localizer["Validation_TimeZone"]);
+                break;
+            case AssociationSettingsErrorCode.AnonymizeAfterYearsInvalid:
+                SetError("Input.AnonymizeAfterYears", localizer["Association_AnonymizeAfterYears_Invalid"]);
+                break;
+            case AssociationSettingsErrorCode.LogoTooBig:
+                SetError(nameof(Logo), localizer["Association_Logo_TooBig"]);
+                break;
+            case AssociationSettingsErrorCode.LogoInvalidType:
+                SetError(nameof(Logo), localizer["Association_Logo_InvalidType"]);
+                break;
+        }
     }
 
     private void ValidateInput()
@@ -210,48 +231,6 @@ public sealed class AssociationModel(
         if (value.Trim().Length > maxLength)
         {
             SetError(key, localizer["Validation_MaxLength", field, maxLength]);
-        }
-    }
-
-    // Europe/Madrid siempre es elegible y sale la primera, aunque el sistema
-    // (por ejemplo Windows) no la traiga en su lista.
-    internal static List<TimeZoneOption> BuildTimeZones()
-    {
-        const string Pinned = "Europe/Madrid";
-        var zones = TimeZoneInfo.GetSystemTimeZones();
-        var list = new List<TimeZoneOption>(zones.Count + 1)
-        {
-            zones.FirstOrDefault(z => z.Id == Pinned) is { } madrid
-                ? new TimeZoneOption(madrid.Id, madrid.DisplayName)
-                : new TimeZoneOption(Pinned, Pinned),
-        };
-        foreach (var zone in zones)
-        {
-            if (zone.Id != Pinned)
-            {
-                list.Add(new TimeZoneOption(zone.Id, zone.DisplayName));
-            }
-        }
-
-        return list;
-    }
-
-    private static void DeleteQuietly(string directory, string? fileName)
-    {
-        if (string.IsNullOrEmpty(fileName) || fileName != Path.GetFileName(fileName))
-        {
-            return;
-        }
-
-        try
-        {
-            System.IO.File.Delete(Path.Combine(directory, fileName));
-        }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
-        {
         }
     }
 }

@@ -18,6 +18,7 @@ public static class EmailModule
         services.Replace(ServiceDescriptor.Scoped<IEmailQueue, EfEmailQueue>());
         services.AddScoped<IEmailTransport, SmtpEmailTransport>();
         services.AddScoped<OutboxProcessor>();
+        services.AddScoped<IOutboxService, OutboxService>();
         services.AddTransient<IEmailComposer, EmailComposer>();
         services.AddSingleton<OutboxSignal>();
         services.AddHostedService<OutboxDispatcher>();
