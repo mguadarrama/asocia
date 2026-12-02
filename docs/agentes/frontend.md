@@ -73,7 +73,14 @@ export function useMembers() {
 - `useMe()` devuelve el socio con sesión (`null` si no hay) y `usePublicSettings()` el nombre de la asociación y el idioma por defecto.
 - **CSRF es automático**: el middleware añade `X-XSRF-TOKEN` en POST, PUT, PATCH y DELETE, pide el token a `/api/v1/auth/csrf` y lo repite una vez si el servidor responde `csrf.invalid`. No lo gestiones desde las pantallas.
 - Si una ruta protegida devuelve **401**, el cliente avisa a `App.tsx`, que limpia `useMe` y lleva al login con la ruta de vuelta.
-- Cuando la tarea 200 publique el contrato definitivo, sustituye `openapi/v1.json` y ejecuta `npm run api:gen`.
+
+## Tipos de la API
+
+- `src/api/schema.d.ts` se genera desde `openapi/v1.json` con `npm run api:gen`. **No se edita a mano.**
+- Los tipos se toman de `components['schemas'][...]` con **el mismo nombre que el DTO de .NET**, no con un alias inventado: `components['schemas']['MeResponse']`, `components['schemas']['PublicSettingsResponse']`. Si el servidor renombra el DTO, se regenera y el compilador avisa.
+- En `src/api/*.ts` puedes exportar un alias corto para la pantalla (`export type Me = components['schemas']['MeResponse']`), pero el nombre del contrato siempre es el del DTO.
+- Ids e importes son `number` (no `string | number`): si aparece la unión, el contrato se ha generado con `NumberHandling` laxo. No la tapes con `Number(...)`; regénéralo tras arreglar la API.
+- Las fechas sin hora son `string` con formato `date` (`"2026-01-15"`), no `Date` de JavaScript.
 
 ## Errores de la API
 

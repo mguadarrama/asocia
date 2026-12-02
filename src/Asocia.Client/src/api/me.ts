@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from './client'
 import type { components } from './schema'
 
-export type Me = components['schemas']['Me']
+export type Me = components['schemas']['MeResponse']
 export type Role = Me['roles'][number]
 
 export const meQueryKey = ['me'] as const

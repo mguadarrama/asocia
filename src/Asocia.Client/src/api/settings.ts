@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from './client'
 import type { components } from './schema'
 
-export type PublicSettings = components['schemas']['PublicSettings']
+export type PublicSettings = components['schemas']['PublicSettingsResponse']
 export type LanguageCode = PublicSettings['defaultCulture']
 
 export const publicSettingsQueryKey = ['settings', 'public'] as const
