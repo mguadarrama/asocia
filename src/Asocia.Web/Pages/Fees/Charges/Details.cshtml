@@ -12,17 +12,17 @@
     <h2>@Model.L["Details_Section_Charge"]</h2>
     <dl>
         <dt>@Model.L["Charges_Column_Member"]</dt>
-        <dd>@(row.Charge.Member?.FullName) (@(row.Charge.Member?.MemberNumber))</dd>
+        <dd>@row.MemberName (@row.MemberNumber)</dd>
         <dt>@Model.L["Charges_Column_Concept"]</dt>
-        <dd>@MonthlyFeeLabel.ForCharge(row.Charge.Concept, System.Globalization.CultureInfo.CurrentCulture)</dd>
+        <dd>@MonthlyFeeLabel.ForCharge(row.Concept, System.Globalization.CultureInfo.CurrentCulture)</dd>
         <dt>@Model.L["Charges_Column_Amount"]</dt>
-        <dd>@ChargePresentation.Money(row.Charge.Amount)</dd>
+        <dd>@ChargePresentation.Money(row.Amount)</dd>
         <dt>@Model.L["Charges_Column_Paid"]</dt>
         <dd>@ChargePresentation.Money(row.Paid)</dd>
         <dt>@Model.L["Charges_Column_Pending"]</dt>
         <dd>@ChargePresentation.Money(row.Pending)</dd>
         <dt>@Model.L["Charges_Column_DueDate"]</dt>
-        <dd>@DateText.Format(row.Charge.DueDate)</dd>
+        <dd>@DateText.Format(row.DueDate)</dd>
         <dt>@Model.L["Charges_Column_Status"]</dt>
         <dd>
             @if (row.Overdue)
@@ -38,19 +38,19 @@
 
     @if (row.Status == Asocia.Core.Fees.FeeChargeStatus.Cancelled)
     {
-        <p>@string.Format(Model.L["Details_Cancelled_Label"].Value, row.Charge.CancelledAtUtc is null ? "" : DateText.Format(Model.Clock.ToLocal(row.Charge.CancelledAtUtc.Value)), row.Charge.CancelReason)</p>
+        <p>@string.Format(Model.L["Details_Cancelled_Label"].Value, row.CancelledAtUtc is null ? "" : DateText.Format(Model.Clock.ToLocal(row.CancelledAtUtc.Value)), row.CancelReason)</p>
     }
     else
     {
         <div class="actions">
-            <a class="button" asp-page="/Fees/Charges/RecordPayment" asp-route-chargeId="@row.Charge.Id">@Model.L["Action_RecordPayment"]</a>
+            <a class="button" asp-page="/Fees/Charges/RecordPayment" asp-route-chargeId="@row.Id">@Model.L["Action_RecordPayment"]</a>
         </div>
     }
 
     <h2>@Model.L["Details_Payments_Title"]</h2>
     <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
 
-    @if (row.Charge.Payments.Count == 0)
+    @if (row.Payments.Count == 0)
     {
         <p>@Model.L["Details_NoPayments"]</p>
     }
@@ -68,7 +68,7 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var payment in row.Charge.Payments.OrderBy(p => p.PaidOn).ThenBy(p => p.Id))
+                @foreach (var payment in row.Payments)
                 {
                     <tr>
                         <td>@DateText.Format(payment.PaidOn)</td>
@@ -78,13 +78,13 @@
                         <td class="row-actions">
                             @if (payment.BankTransactionId.HasValue)
                             {
-                                <form method="post" asp-page-handler="UndoReconciliation" asp-route-id="@row.Charge.Id" asp-route-paymentId="@payment.Id" onsubmit="return confirm('@Model.L["Details_Remove_Confirm"]');">
+                                <form method="post" asp-page-handler="UndoReconciliation" asp-route-id="@row.Id" asp-route-paymentId="@payment.Id" onsubmit="return confirm('@Model.L["Details_Remove_Confirm"]');">
                                     <button type="submit" class="button danger small">@Model.L["Details_Action_UndoReconciliation"]</button>
                                 </form>
                             }
                             else
                             {
-                                <form method="post" asp-page-handler="RemovePayment" asp-route-id="@row.Charge.Id" asp-route-paymentId="@payment.Id" onsubmit="return confirm('@Model.L["Details_Remove_Confirm"]');">
+                                <form method="post" asp-page-handler="RemovePayment" asp-route-id="@row.Id" asp-route-paymentId="@payment.Id" onsubmit="return confirm('@Model.L["Details_Remove_Confirm"]');">
                                     <button type="submit" class="button danger small">@Model.L["Action_RemovePayment"]</button>
                                 </form>
                             }
@@ -99,7 +99,7 @@
     @if (row.Status != Asocia.Core.Fees.FeeChargeStatus.Cancelled)
     {
         <h2>@Model.L["Details_Section_Cancel"]</h2>
-        <form method="post" asp-page-handler="Cancel" asp-route-id="@row.Charge.Id" onsubmit="return confirm('@Model.L["Details_Cancel_Confirm"]');">
+        <form method="post" asp-page-handler="Cancel" asp-route-id="@row.Id" onsubmit="return confirm('@Model.L["Details_Cancel_Confirm"]');">
             <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
             <div>
                 <label asp-for="Reason">@Model.L["Field_CancelReason"]</label>

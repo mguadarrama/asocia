@@ -11,11 +11,11 @@
 {
     <dl>
         <dt>@Model.L["Charges_Column_Member"]</dt>
-        <dd>@(row.Charge.Member?.FullName) (@(row.Charge.Member?.MemberNumber))</dd>
+        <dd>@row.MemberName (@row.MemberNumber)</dd>
         <dt>@Model.L["Charges_Column_Concept"]</dt>
-        <dd>@row.Charge.Concept</dd>
+        <dd>@row.Concept</dd>
         <dt>@Model.L["Charges_Column_Amount"]</dt>
-        <dd>@ChargePresentation.Money(row.Charge.Amount)</dd>
+        <dd>@ChargePresentation.Money(row.Amount)</dd>
     </dl>
 
     <p>@string.Format(Model.L["RecordPayment_Pending"].Value, ChargePresentation.Money(row.Pending))</p>
@@ -56,6 +56,6 @@
     </form>
 
     <div class="actions">
-        <a class="button secondary" asp-page="/Fees/Charges/Details" asp-route-id="@row.Charge.Id">@Model.L["Action_Back"]</a>
+        <a class="button secondary" asp-page="/Fees/Charges/Details" asp-route-id="@row.Id">@Model.L["Action_Back"]</a>
     </div>
 }

@@ -34,11 +34,11 @@
                 @foreach (var row in Model.Rows)
                 {
                     <tr>
-                        <td>@MonthlyFeeLabel.ForCharge(row.Charge.Concept, System.Globalization.CultureInfo.CurrentCulture)</td>
-                        <td class="num">@ChargePresentation.Money(row.Charge.Amount)</td>
+                        <td>@MonthlyFeeLabel.ForCharge(row.Concept, System.Globalization.CultureInfo.CurrentCulture)</td>
+                        <td class="num">@ChargePresentation.Money(row.Amount)</td>
                         <td class="num">@ChargePresentation.Money(row.Paid)</td>
                         <td class="num">@ChargePresentation.Money(row.Pending)</td>
-                        <td>@DateText.Format(row.Charge.DueDate)</td>
+                        <td>@DateText.Format(row.DueDate)</td>
                         <td>
                             @if (row.Overdue)
                             {
@@ -50,7 +50,7 @@
                             }
                         </td>
                         <td class="row-actions">
-                            <a class="button secondary small" asp-page="/Fees/Charges/Details" asp-route-id="@row.Charge.Id">@Model.L["Action_Details"]</a>
+                            <a class="button secondary small" asp-page="/Fees/Charges/Details" asp-route-id="@row.Id">@Model.L["Action_Details"]</a>
                         </td>
                     </tr>
                 }

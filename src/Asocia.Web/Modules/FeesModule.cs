@@ -12,6 +12,8 @@ public static class FeesModule
     {
         services.AddSingleton<IFeePeriodCalculator, FeePeriodCalculator>();
         services.AddScoped<IFeeChargeService, FeeChargeService>();
+        services.AddScoped<IFeeChargeQueryService, FeeChargeQueryService>();
+        services.AddScoped<IFeeTypeService, FeeTypeService>();
         services.AddScoped<IRecurringFeeService, RecurringFeeService>();
         services.AddHostedService<RecurringFeeHostedService>();
 

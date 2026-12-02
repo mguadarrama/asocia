@@ -30,6 +30,14 @@ Cuotas (Fees), banco (Banking), contabilidad y caja (Ledger), e informes. Primer
 - **Rendimiento:** EnsureChargesAsync recorre los socios uno a uno (N consultas). Revisar ingresos hace unas 500 consultas con muchos socios. ReconcilePerformanceTests mide eso: es una colección no paralela, con calentamiento y un límite de 5 s. No rompas esa prueba.
 - FeeChargeStatus puede ser Pending, PartiallyPaid o Paid. Un mes puede tener varios pagos, de banco y de caja.
 
+## Servicios de cuotas (tarea 211)
+Las páginas de `Pages/Fees` no usan `AsociaDbContext`: piden todo a servicios.
+- `IFeeChargeQueryService` (`Infrastructure/Fees/FeeChargeQueryService.cs`): lecturas. Lista de «Quién debe qué» (filtros por estado, tipo, año y socio, orden por vencimiento y los totales sin anuladas), exportación, ficha de una cuota con sus pagos, datos del formulario de cuota suelta, datos y vista previa del formulario de generación, cuotas de un socio y el movimiento bancario de un pago (para deshacer la conciliación). Devuelve records (`FeeChargeItem`, `FeeTypeOption`…), nunca entidades con seguimiento.
+- `IFeeTypeService` (`Infrastructure/Fees/FeeTypeService.cs`): lista de tipos con el número de socios activos sin cuota, edición, alta, activar/desactivar, borrar (con cuotas da `TypeHasCharges`) y asignación masiva del tipo mensual (con `TypeNotMonthly` si el tipo no toca).
+- `IFeeChargeService`: los comandos clásicos y sus sobrecargas con record (`FeeChargeCreateCommand`, `FeeChargeGenerateCommand`, `FeePaymentCommand`, `FeeChargeCancelCommand`). Las reglas de negocio lanzan `FeeValidationException` con `FeeRuleViolation` y un `FeeRuleCode`; la página traduce con `Pages/Fees/FeeValidationMessages.cs` a las claves de `FeesText` que ya existían (los `.resx` no cambian). Los importes siguen dando `ArgumentException` (regla de dinero compartida con caja y banco y fijada por tests).
+- La firma clásica `CreateSingleAsync` deja crear una cuota con tipo periódico (otros módulos y tests la usan para sembrar datos); la regla «una cuota suelta no es periódica» la aplica el comando `CreateAsync(FeeChargeCreateCommand)`, que es el que usa el formulario.
+- `FeeClock.TodayAsync` calcula «hoy» con la zona de `AssociationSettings`, igual que `LocalTime` en la web: las lecturas de cuotas no usan la fecha UTC.
+
 ## Banco
 - El parser es `Infrastructure/Banking/Parsers/CaixaBankXlsParser.cs` y `CaixaBankRowParser.cs`, detrás de `IBankStatementParser`. El extracto viene **del más reciente al más antiguo**.
 - **Sin duplicados:** se usa TransactionFingerprint. `TransactionFingerprint.Normalize` (trim, espacios colapsados, mayúsculas y sin acentos) también sirve para las reglas de categoría. Al importar se puede indicar «desde» y «hasta».

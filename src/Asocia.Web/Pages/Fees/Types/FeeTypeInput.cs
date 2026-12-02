@@ -8,7 +8,8 @@ namespace Asocia.Web.Pages.Fees.Types;
 // Datos del formulario de crear y editar tipos de cuota. El importe viaja
 // como texto para aceptar tanto la coma como el punto como separador
 // decimal (12,50 y 12.50) y se valida a mano con TryValidate, que deja los
-// errores en el ModelState con el prefijo "Input".
+// errores en el ModelState con el prefijo "Input". El servicio vuelve a
+// validar las mismas reglas antes de escribir.
 public sealed class FeeTypeInput
 {
     public string Name { get; set; } = "";
@@ -28,7 +29,7 @@ public sealed class FeeTypeInput
     // siguiente (0-15). Solo vale con Period Monthly.
     public int EarlyPaymentDays { get; set; } = 5;
 
-    public static FeeTypeInput FromEntity(FeeType feeType) =>
+    public static FeeTypeInput FromValues(FeeTypeValues feeType) =>
         new()
         {
             Name = feeType.Name,
@@ -100,22 +101,6 @@ public sealed class FeeTypeInput
         return modelState.IsValid;
     }
 
-    public void ApplyTo(FeeType feeType, decimal amount)
-    {
-        feeType.Name = Name.Trim();
-        feeType.Kind = Kind;
-        feeType.Period = Period;
-        feeType.DefaultAmount = amount;
-        feeType.Description = string.IsNullOrWhiteSpace(Description) ? null : Description.Trim();
-        if (Kind == FeeKind.Periodic && Period == FeePeriod.Monthly)
-        {
-            feeType.DueDay = DueDay;
-            feeType.EarlyPaymentDays = EarlyPaymentDays;
-        }
-        else
-        {
-            feeType.DueDay = 10;
-            feeType.EarlyPaymentDays = 5;
-        }
-    }
+    public FeeTypeCommand ToCommand(decimal amount) =>
+        new(Name, Kind, Period, amount, Description, DueDay, EarlyPaymentDays);
 }
