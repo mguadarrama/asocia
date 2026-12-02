@@ -25,26 +25,24 @@ export function VerifyPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
-  const [token, setToken] = useState<string | null>(null)
+  // El token se lee una sola vez, antes de que el efecto toque la URL. En
+  // StrictMode el efecto se ejecuta dos veces y la segunda ya no lo vería.
+  const [token] = useState<string | null>(() => readTokenFromUrl())
   const [returnTo] = useState<string | null>(
     () => readReturnToFromUrl() ?? readReturnTo(),
   )
-  const [state, setState] = useState<VerifyState>('idle')
+  const [state, setState] = useState<VerifyState>(token ? 'idle' : 'invalid')
 
   useEffect(() => {
-    const value = readTokenFromUrl()
-
-    if (!value) {
-      setState('invalid')
+    if (!token) {
       return
     }
 
-    // El token se guarda solo en memoria y desaparece de la barra de direcciones.
-    setToken(value)
+    // El token se queda solo en memoria y desaparece de la barra de direcciones.
     const url = new URL(window.location.href)
     url.searchParams.delete('token')
     window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
-  }, [])
+  }, [token])
 
   async function handleSubmit() {
     if (!token) {

@@ -60,6 +60,18 @@ describe('VerifyPage', () => {
     expect(requestsTo(fetchMock, '/api/v1/auth/verify')).toHaveLength(1)
   })
 
+  it('keeps the Entrar button when StrictMode runs the effect twice', async () => {
+    window.history.replaceState({}, '', '/app/auth/verify?token=strict-mode-token')
+    mockVerifyApi(true)
+
+    await renderWithProviders(verifyRoutes(), { route: '/auth/verify', strict: true })
+
+    expect(
+      await screen.findByRole('button', { name: i18n.t('Verify_Submit', { ns: 'auth' }) }),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(window.location.search).not.toContain('token'))
+  })
+
   it('explains that the link is no longer valid and offers another one', async () => {
     window.history.replaceState({}, '', '/app/auth/verify?token=spent-token')
     mockVerifyApi(false)
