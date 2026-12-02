@@ -8,8 +8,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Asocia.Web.Pages.Settings;
 
 // Candidatos a anonimizar: exsocios sin anonimizar cuya baja es anterior
-// al plazo configurado. Compartido por la página de Privacidad y por el
-// contador del menú, para que los dos usen exactamente el mismo criterio.
+// al plazo configurado. Se conserva aquí porque el test de retención de
+// Members lo usa como referencia de la regla; la página y el contador del
+// menú ya no lo llaman: usan IPrivacySettingsService, que aplica el mismo
+// criterio desde Infrastructure.
 public static class PrivacyCandidates
 {
     public static DateOnly Cutoff(DateOnly today, int years) => today.AddYears(-years);
@@ -46,22 +48,11 @@ public static class PrivacyCandidates
 // Número de candidatos para la entrada «Privacidad» del menú. Solo lo
 // consulta un administrador (la entrada exige Policies.Admin).
 public sealed class PrivacyCandidatesBadge(
-    AsociaDbContext db,
-    IAssociationSettingsProvider settings,
-    TimeProvider time) : INavigationBadge
+    IPrivacySettingsService privacy) : INavigationBadge
 {
-    public async Task<int?> GetCountAsync(HttpContext context, CancellationToken cancellationToken)
+    public Task<int?> GetCountAsync(HttpContext context, CancellationToken cancellationToken)
     {
         _ = context;
-        var association = await settings.GetAsync(cancellationToken);
-        if (association.AnonymizeAfterYears is not { } years || years <= 0)
-        {
-            return null;
-        }
-
-        var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
-        return await PrivacyCandidates
-            .Query(db, today, years)
-            .CountAsync(cancellationToken);
+        return privacy.GetCandidateCountAsync(cancellationToken);
     }
 }

@@ -10,9 +10,6 @@ using Microsoft.Extensions.Options;
 
 namespace Asocia.Infrastructure.Email;
 
-// Estadisticas para la pagina de estado de la cola.
-public sealed record OutboxStats(int Pending, int SentToday, int Failed, int DailyLimit);
-
 // Una pasada de envio: elige los Pending cuyo NotBeforeUtc ya paso, por
 // Priority y CreatedAtUtc, y los envia de uno en uno (SQLite solo admite
 // un escritor). Scoped: el dispatcher abre su propio scope por pasada.

@@ -63,8 +63,18 @@ Registro de socios, roles, login con enlace mágico, ajustes, RGPD y emails. Pri
 - **El historial no guarda nombres de personas:** quien anonimizó va en `ByMemberId` y la ficha muestra el nombre sacado de esa ficha (o «Exsocio nº X» si también se anonimizó). Al anonimizar a un administrador se limpian las apariciones antiguas que quedaran en el `Details` de historiales ajenos.
 - La anonimización exige escribir el número de socio. Las cuentas técnicas no se anonimizan.
 
+## Servicios de ajustes, roles y privacidad (tarea 214)
+- Las páginas de `Pages/Settings` ya no usan `AsociaDbContext`: interfaz en `Core/Settings` e implementación en `Infrastructure/Settings`. La API usará lo mismo.
+- `IAssociationSettingsService`: `GetAsync` devuelve los ajustes y las zonas horarias (Europe/Madrid siempre la primera) y `SaveAsync` valida, guarda y escribe el logo en `<DataPath>/uploads` (borra el anterior). Los errores salen como `AssociationSettingsException` con `AssociationSettingsErrorCode`; la página los traduce a los textos que ya existían.
+- `IPrivacySettingsService`: `GetAsync` (plazo, aviso y candidatos, con los que tienen cuotas pendientes marcados), `GetCandidateCountAsync` (contador del menú; null si el plazo está desactivado), `SaveNoticeAsync`, `AnonymizeAsync` y `AnonymizeAllAsync`. La confirmación escrita se revalida en el servicio y `ConfirmationMismatch` trae `Expected` para componer el mensaje; la anonimización sigue delegándose en `IMemberAnonymizer`, sin cambios.
+- `IRoleAssignmentService` se amplía con `ListRoleHoldersAsync` (misma búsqueda que la página: nombre, email o número; sin búsqueda, solo socios con cargo) y `ListSystemAccountsAsync`. `SetRolesAsync` devuelve `SystemAccountOnlyAdmin` si el destino es una cuenta técnica y no se le deja solo Admin, así que esa regla ya no vive en la página.
+- `ISystemAccountManagementService` adapta el `SystemAccountService` estático de Members para que la página no reciba el `DbContext`; los códigos siguen siendo `SystemAccountError`.
+- `Pages/Settings/PrivacyCandidates.cs` conserva la clase estática `PrivacyCandidates` solo porque `Members/MemberAnonymizationRetentionTests` la usa como referencia de la regla; la página y el contador usan el servicio. Se puede borrar cuando se mueva ese test.
+- `Pages/Index` sigue usando `AsociaDbContext`: sus consultas son de Banco, Caja y Cuotas (otros módulos) y esta tarea no puede tocar sus servicios; se moverá con la API de Inicio.
+
 ## Emails (outbox)
 - `IEmailQueue` guarda en `OutboxMessages`; `OutboxProcessor` envía por SMTP con límite diario. Los enlaces mágicos van con prioridad High; las invitaciones y avisos, Normal.
+- `IOutboxService` (`Infrastructure/Email/OutboxService.cs`): `GetStatsAsync` (delega en `OutboxProcessor`), `ListFailedAsync` (máximo 100 por defecto y nunca el cuerpo) y `RetryFailedAsync` (devuelve los fallidos a Pending y avisa al despachador). `Pages/Email/Outbox` ya no usa `AsociaDbContext`.
 - El cuerpo se guarda cifrado con Data Protection (`EmailBodyProtection`). `OutboxMessage.MemberId` liga el mensaje a la ficha al encolarlo (búsqueda por email en `EfEmailQueue`), así que al anonimizar se borran también los dirigidos a una dirección que el socio ya había cambiado. La migración `OutboxMemberLink` añadió esa columna con FK `SetNull`.
 - Las invitaciones no llevan token: solo avisan y enlazan a `/Auth/Login`.
 

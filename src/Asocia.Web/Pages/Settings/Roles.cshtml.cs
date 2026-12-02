@@ -1,7 +1,5 @@
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
-using Asocia.Infrastructure.Members;
-using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Infrastructure.Web;
 using Asocia.Web.Localization;
@@ -9,7 +7,6 @@ using Asocia.Web.Resources.Settings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Pages.Settings;
@@ -19,11 +16,10 @@ namespace Asocia.Web.Pages.Settings;
 // técnica solo puede tener el rol Admin y no ocupa número de socio.
 [Authorize(Policy = Policies.Admin)]
 public sealed class RolesModel(
-    AsociaDbContext db,
     IRoleAssignmentService roles,
+    ISystemAccountManagementService accounts,
     ICurrentMember current,
     LocalTime clock,
-    TimeProvider timeProvider,
     IStringLocalizer<SettingsText> localizer) : PageModel
 {
     public IStringLocalizer<SettingsText> L => localizer;
@@ -40,43 +36,16 @@ public sealed class RolesModel(
     [BindProperty]
     public SystemAccountInput NewAccount { get; set; } = new();
 
-    public List<Row> Members { get; private set; } = [];
+    public IReadOnlyList<RoleHolderRow> Members { get; private set; } = [];
 
     // Solo las cuentas técnicas: nunca se mezclan con los socios.
-    public List<SystemAccountRow> SystemAccounts { get; private set; } = [];
+    public IReadOnlyList<SystemAccountRow> SystemAccounts { get; private set; } = [];
 
     [TempData]
     public bool Saved { get; set; }
 
     [TempData]
     public string? SystemAccountMessage { get; set; }
-
-    public sealed class Row
-    {
-        public int MemberId { get; set; }
-
-        public int? MemberNumber { get; set; }
-
-        public string FullName { get; set; } = "";
-
-        public string? Email { get; set; }
-
-        public bool Treasurer { get; set; }
-
-        public bool Secretary { get; set; }
-
-        public bool President { get; set; }
-
-        public bool Admin { get; set; }
-    }
-
-    public sealed record SystemAccountRow(
-        int MemberId,
-        string FullName,
-        string? Email,
-        DateTime? LastLoginAtUtc,
-        bool IsActive,
-        bool IsSelf);
 
     public sealed class SystemAccountInput
     {
@@ -95,32 +64,21 @@ public sealed class RolesModel(
             .Select(role => role!.Value)
             .ToList();
 
-        // Una cuenta técnica solo puede administrar: los cargos de la Junta
-        // los tienen que ocupar socios.
-        var target = await db.Members
-            .AsNoTracking()
-            .FirstOrDefaultAsync(m => m.Id == MemberId, ct);
-        if (target is { IsSystemAccount: true }
-            && (wanted.Count != 1 || wanted[0] != AppRole.Admin))
-        {
-            ModelState.AddModelError(string.Empty, localizer["Roles_SystemAccount_OnlyAdmin"]);
-            await LoadAsync(ct);
-            return Page();
-        }
-
         var outcome = await roles.SetRolesAsync(MemberId, wanted, current.MemberId, ct);
-        if (outcome == RoleAssignmentResult.LastAdmin)
+        switch (outcome)
         {
-            ModelState.AddModelError(string.Empty, localizer["Roles_LastAdmin_Error"]);
-            await LoadAsync(ct);
-            return Page();
-        }
-
-        if (outcome == RoleAssignmentResult.MemberNotFound)
-        {
-            ModelState.AddModelError(string.Empty, localizer["Roles_Member_NotFound"]);
-            await LoadAsync(ct);
-            return Page();
+            case RoleAssignmentResult.SystemAccountOnlyAdmin:
+                ModelState.AddModelError(string.Empty, localizer["Roles_SystemAccount_OnlyAdmin"]);
+                await LoadAsync(ct);
+                return Page();
+            case RoleAssignmentResult.LastAdmin:
+                ModelState.AddModelError(string.Empty, localizer["Roles_LastAdmin_Error"]);
+                await LoadAsync(ct);
+                return Page();
+            case RoleAssignmentResult.MemberNotFound:
+                ModelState.AddModelError(string.Empty, localizer["Roles_Member_NotFound"]);
+                await LoadAsync(ct);
+                return Page();
         }
 
         Saved = true;
@@ -129,8 +87,8 @@ public sealed class RolesModel(
 
     public async Task<IActionResult> OnPostCreateSystemAccountAsync(CancellationToken ct)
     {
-        var (_, error) = await SystemAccountService.CreateAsync(
-            db, timeProvider, NewAccount.FirstName, NewAccount.Email, ct);
+        var error = await accounts.CreateAsync(
+            NewAccount.FirstName, NewAccount.Email, ct);
         if (error != SystemAccountError.None)
         {
             AddSystemAccountError(error);
@@ -153,7 +111,7 @@ public sealed class RolesModel(
     public async Task<IActionResult> OnPostDeleteSystemAccountAsync(
         int id, CancellationToken ct)
     {
-        var result = await SystemAccountService.DeleteAsync(db, id, current.MemberId, ct);
+        var result = await accounts.DeleteAsync(id, current.MemberId, ct);
         if (result != SystemAccountError.None)
         {
             return await SystemAccountFailedAsync(result, ct);
@@ -171,8 +129,8 @@ public sealed class RolesModel(
     private async Task<IActionResult> SetActiveAsync(
         int id, bool active, CancellationToken ct)
     {
-        var result = await SystemAccountService.SetActiveAsync(
-            db, timeProvider, id, active, current.MemberId, ct);
+        var result = await accounts.SetActiveAsync(
+            id, active, current.MemberId, ct);
         if (result != SystemAccountError.None)
         {
             return await SystemAccountFailedAsync(result, ct);
@@ -212,68 +170,7 @@ public sealed class RolesModel(
 
     private async Task LoadAsync(CancellationToken ct)
     {
-        Members = await LoadRoleHoldersAsync(Q, ct);
-        var accounts = await db.Members
-            .AsNoTracking()
-            .OnlySystemAccounts()
-            .OrderBy(m => m.FirstName)
-            .ThenBy(m => m.LastName)
-            .ThenBy(m => m.Id)
-            .ToListAsync(ct);
-        var self = current.MemberId;
-        SystemAccounts = accounts
-            .Select(m => new SystemAccountRow(
-                m.Id,
-                m.FullName,
-                m.Email,
-                m.LastLoginAtUtc,
-                m.IsActive,
-                m.Id == self))
-            .ToList();
+        Members = await roles.ListRoleHoldersAsync(Q, ct);
+        SystemAccounts = await roles.ListSystemAccountsAsync(current.MemberId, ct);
     }
-
-    private async Task<List<Row>> LoadRoleHoldersAsync(string? query, CancellationToken ct)
-    {
-        var term = query?.Trim();
-        var members = db.Members
-            .AsNoTracking()
-            .OnlyRealMembers()
-            .Include(m => m.Roles)
-            .Where(m => m.LeftOn == null);
-
-        if (!string.IsNullOrEmpty(term))
-        {
-            var number = int.TryParse(term, out var parsed) ? parsed : (int?)null;
-            var pattern = LikePattern(term);
-            members = members.Where(m =>
-                EF.Functions.Like(m.FirstName + " " + m.LastName, pattern, "\\")
-                || (m.Email != null && EF.Functions.Like(m.Email, pattern, "\\"))
-                || (number != null && m.MemberNumber == number));
-        }
-        else
-        {
-            members = members.Where(m => m.Roles.Any());
-        }
-
-        return await members
-            .OrderBy(m => m.LastName)
-            .ThenBy(m => m.FirstName)
-            .Select(m => new Row
-            {
-                MemberId = m.Id,
-                MemberNumber = m.MemberNumber,
-                FullName = m.FirstName + " " + m.LastName,
-                Email = m.Email,
-                Treasurer = m.Roles.Any(r => r.Role == AppRole.Treasurer),
-                Secretary = m.Roles.Any(r => r.Role == AppRole.Secretary),
-                President = m.Roles.Any(r => r.Role == AppRole.President),
-                Admin = m.Roles.Any(r => r.Role == AppRole.Admin),
-            })
-            .ToListAsync(ct);
-    }
-
-    // LIKE de SQLite no distingue mayúsculas en ASCII. Se escapan los
-    // comodines para que busquen su propio carácter.
-    private static string LikePattern(string term) =>
-        "%" + term.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
 }
