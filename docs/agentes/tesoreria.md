@@ -73,6 +73,17 @@ Las páginas de `Pages/Banking` ya no usan `AsociaDbContext`: interfaz en `Core/
   - Se tiene que cumplir: saldo inicial + ingresos − gastos + traspasos = saldo final, en cada mes y en el total.
   - El grupo «Cuotas de socios» suma los ingresos Matched del banco y los cobros en efectivo.
 
+## Servicios del libro de caja (tarea 213)
+Las páginas de `Pages/Ledger` ya no usan `AsociaDbContext`. La única excepción es `MovementAssignment.LoadPaymentsAsync`, un helper de texto que comparten Banco e Inicio y que no es una página.
+- `ILedgerCategoryService` (`Infrastructure/Ledger/LedgerCategoryService.cs`): categorías (lista por tipo/orden/nombre, ficha, siguiente orden, alta, edición y activar/desactivar). El tipo no se cambia al editar. Códigos `LedgerCategoryErrorCode`: `NotFound`, `NameRequired`, `NameTooLong`, `NameDuplicate`.
+- `ICashAccountService` (`CashAccountService.cs`): cajas de efectivo (lista con saldo en una sola consulta de sumas, ficha, alta, edición y activar/desactivar). Códigos `CashAccountErrorCode`: `NotFound`, `NameRequired`, `NameTooLong`, `NameDuplicate`, `OpeningDateRequired`. Un saldo con más de 2 decimales sigue dando `ArgumentException`.
+- `ICashBookQueryService` (`CashBookQueryService.cs`): lectura de Caja (cuentas, filtros efectivos, meses, filas con saldo acumulado y totales, apunte para editar con sus categorías activas) y el buscador de socios del cobro en efectivo, que devuelve los meses con `IRecurringFeeService`. «Hoy» sale de `FeeClock` (zona horaria de Ajustes), no de UTC.
+- `ICashBookService`: las escrituras no cambian. Se añadieron sobrecargas con `CashEntryCreateCommand`, `CashEntryUpdateCommand` y `CashFeePaymentCommand` para la página y la futura API.
+- `ICategorizationService`: además de clasificar, lee las reglas (`GetRulesAsync`) y cambia su categoría o las borra (`ChangeRuleCategoryAsync`, `DeleteRuleAsync`), con `RuleNotFound` nuevo en `CategorizationErrorCode`.
+- `ILedgerMovementQueryService` (`LedgerMovementQueryService.cs`): cola de Clasificar (cuentas, pendientes de 25 en 25 por fecha e Id, filtro por tipo y número de pendientes con sugerencia en toda la instalación) y Movimientos (años, filas con sus opciones y totales del año completo; el filtro de categoría no toca los totales). Las sugerencias se piden a `ICategorizationService.Suggest`, no se reimplementan.
+- **Por qué `ICashBookService` no tiene códigos propios:** sus excepciones (`ArgumentException`, `KeyNotFoundException`, `InvalidOperationException`) están fijadas por tests con tipo exacto, y cambiarlas obligaría a cambiar lo que comprueban. Se mantienen y las páginas las traducen como antes (mismo precedente que los importes de Cuotas).
+- Estado de cuentas (`Statement`) ya era fino: solo usa `IAccountStatementReport`.
+
 ## Presentación
 - El dinero se muestra con `ChargePresentation.Money` y las fechas con `DateText.Format` (dd/MM/yyyy), con independencia de la cultura.
 - Los campos de fecha usan `<date-input asp-for=...>`. Ninguna página usa `type="date"`, y hay un test que lo comprueba.

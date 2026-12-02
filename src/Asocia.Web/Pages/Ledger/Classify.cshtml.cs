@@ -1,6 +1,5 @@
 using Asocia.Core.Banking;
 using Asocia.Core.Ledger;
-using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Resources.Ledger;
 using Microsoft.AspNetCore.Authorization;
@@ -14,18 +13,18 @@ namespace Asocia.Web.Pages.Ledger;
 // Clasificar gastos pendientes y ingresos marcados como «No es cuota».
 // Cada tarjeta se clasifica con htmx sin recargar (el parcial sustituye la
 // tarjeta); sin JavaScript el formulario hace POST normal y redirige (PRG).
+// La cola y las sugerencias las prepara ILedgerMovementQueryService.
 [Authorize(Policy = Policies.Treasury)]
 public sealed class ClassifyModel(
-    AsociaDbContext db,
+    ILedgerMovementQueryService movements,
     ICategorizationService categorization,
+    ILedgerCategoryService categories,
     ICurrentMember current,
     IStringLocalizer<LedgerText> localizer) : PageModel
 {
-    public const int PageSize = 25;
-
     public IStringLocalizer<LedgerText> L => localizer;
 
-    public List<BankAccount> Accounts { get; private set; } = [];
+    public IReadOnlyList<BankAccountOption> Accounts { get; private set; } = [];
 
     public int? AccountId { get; private set; }
 
@@ -82,11 +81,8 @@ public sealed class ClassifyModel(
             return await FailedAsync(transactionId, accountId, kind, pageNumber, L["Classify_Error_Unexpected"], ct);
         }
 
-        var categoryName = await db.LedgerCategories
-            .AsNoTracking()
-            .Where(c => c.Id == categoryId)
-            .Select(c => c.Name)
-            .FirstOrDefaultAsync(ct) ?? "";
+        var category = await categories.GetAsync(categoryId, ct);
+        var categoryName = category?.Name ?? "";
 
         if (IsHtmx())
         {
@@ -149,85 +145,26 @@ public sealed class ClassifyModel(
 
     private async Task LoadAsync(int? accountId, string? kind, int? pageNumber, CancellationToken ct)
     {
-        KindFilter = NormalizeKind(kind);
-        Accounts = await db.BankAccounts.AsNoTracking().OrderBy(a => a.DisplayName).ToListAsync(ct);
-        AccountId = accountId ?? Accounts.FirstOrDefault()?.Id;
+        var queue = await movements.GetClassificationQueueAsync(
+            new ClassificationQueueQuery(accountId, kind, pageNumber), ct);
 
-        if (AccountId is null)
-        {
-            return;
-        }
-
-        var rules = await db.CategoryRules
-            .Include(r => r.Category)
-            .AsNoTracking()
-            .ToListAsync(ct);
-        var categories = await db.LedgerCategories
-            .AsNoTracking()
-            .Where(c => c.IsActive)
-            .OrderBy(c => c.SortOrder)
-            .ThenBy(c => c.Name)
-            .ToListAsync(ct);
-
-        // Lo que se puede clasificar: gastos sin revisar e ingresos que el
-        // tesorero ya marco como «No es cuota».
-        var pending = PendingQuery()
-            .Where(t => t.BankAccountId == AccountId);
-        if (KindFilter == "expense")
-        {
-            pending = pending.Where(t => t.Amount < 0);
-        }
-        else if (KindFilter == "income")
-        {
-            pending = pending.Where(t => t.Amount > 0);
-        }
-
-        TotalPending = await pending.CountAsync(ct);
-        PageCount = Math.Max(1, (TotalPending + PageSize - 1) / PageSize);
-        PageNumber = Math.Min(Math.Max(1, pageNumber ?? 1), PageCount);
-
-        var transactions = await pending
-            .AsNoTracking()
-            .OrderBy(t => t.BookingDate)
-            .ThenBy(t => t.Id)
-            .Skip((PageNumber - 1) * PageSize)
-            .Take(PageSize)
-            .ToListAsync(ct);
-
-        Rows = transactions
-            .Select(t => BuildCard(t, rules, categories))
+        Accounts = queue.Accounts;
+        AccountId = queue.AccountId;
+        KindFilter = queue.Kind;
+        TotalPending = queue.TotalPending;
+        SuggestedCount = queue.SuggestedCount;
+        PageNumber = queue.PageNumber;
+        PageCount = queue.PageCount;
+        Rows = queue.Cards
+            .Select(card => new Card(
+                card.Transaction,
+                card.Suggested,
+                card.Categories,
+                card.DetailsEmpty,
+                AccountId,
+                KindFilter,
+                PageNumber))
             .ToList();
-
-        var allPending = await PendingQuery().AsNoTracking().ToListAsync(ct);
-        SuggestedCount = allPending.Count(t => categorization.Suggest(t, rules) is not null);
-    }
-
-    private IQueryable<BankTransaction> PendingQuery() =>
-        db.BankTransactions.Where(t =>
-            (t.Amount < 0 && t.Status == BankTransactionStatus.Unreviewed)
-            || (t.Amount > 0 && t.Status == BankTransactionStatus.NotAFee));
-
-    private Card BuildCard(
-        BankTransaction transaction,
-        IReadOnlyList<CategoryRule> rules,
-        IReadOnlyList<LedgerCategory> categories,
-        string? error = null)
-    {
-        var kind = transaction.Amount < 0 ? LedgerCategoryKind.Expense : LedgerCategoryKind.Income;
-        var options = categories
-            .Where(c => c.Kind == kind || c.Kind == LedgerCategoryKind.Transfer)
-            .OrderBy(c => c.SortOrder)
-            .ThenBy(c => c.Name)
-            .ToList();
-        return new Card(
-            transaction,
-            categorization.Suggest(transaction, rules),
-            options,
-            string.IsNullOrWhiteSpace(transaction.Details),
-            AccountId,
-            KindFilter,
-            PageNumber,
-            error);
     }
 
     private async Task<IActionResult> FailedAsync(
@@ -265,9 +202,9 @@ public sealed class ClassifyModel(
         string.Equals(Request.Headers["HX-Request"], "true", StringComparison.OrdinalIgnoreCase);
 
     public sealed record Card(
-        BankTransaction Transaction,
-        LedgerCategory? Suggested,
-        List<LedgerCategory> Categories,
+        BankMovementItem Transaction,
+        LedgerCategoryItem? Suggested,
+        IReadOnlyList<LedgerCategoryItem> Categories,
         bool DetailsEmpty,
         int? AccountId,
         string Kind,

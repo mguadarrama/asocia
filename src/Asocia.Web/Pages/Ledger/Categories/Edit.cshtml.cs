@@ -1,31 +1,33 @@
 using Asocia.Core.Ledger;
-using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Resources.Ledger;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Pages.Ledger.Categories;
 
+// Edicion de una categoria. El tipo no se cambia: las reglas y los
+// movimientos ya clasificados dejarian de cuadrar.
 [Authorize(Policy = Policies.Treasury)]
-public sealed class EditModel(AsociaDbContext db, IStringLocalizer<LedgerText> localizer) : PageModel
+public sealed class EditModel(
+    ILedgerCategoryService categories,
+    IStringLocalizer<LedgerText> localizer) : PageModel
 {
     public IStringLocalizer<LedgerText> L => localizer;
 
     [BindProperty]
     public CategoryInput Input { get; set; } = new();
 
-    public LedgerCategory? Category { get; private set; }
+    public LedgerCategoryItem? Category { get; private set; }
 
     [TempData]
     public string? StatusMessage { get; set; }
 
     public async Task<IActionResult> OnGetAsync(int id, CancellationToken ct)
     {
-        var category = await db.LedgerCategories.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, ct);
+        var category = await categories.GetAsync(id, ct);
         if (category is null)
         {
             return NotFound();
@@ -44,49 +46,33 @@ public sealed class EditModel(AsociaDbContext db, IStringLocalizer<LedgerText> l
 
     public async Task<IActionResult> OnPostAsync(int id, CancellationToken ct)
     {
-        var category = await db.LedgerCategories.FirstOrDefaultAsync(c => c.Id == id, ct);
+        var category = await categories.GetAsync(id, ct);
         if (category is null)
         {
             return NotFound();
         }
 
         Category = category;
-        var name = (Input.Name ?? "").Trim();
-        if (name.Length == 0)
-        {
-            ModelState.AddModelError(string.Empty, L["Error_NameRequired"]);
-        }
-        else if (name.Length > 100)
-        {
-            ModelState.AddModelError(string.Empty, L["Error_NameTooLong"]);
-        }
-        else if (await db.LedgerCategories.AnyAsync(c => c.Id != id && c.Name == name, ct))
-        {
-            ModelState.AddModelError(string.Empty, L["Error_NameDuplicate"]);
-        }
-
-        if (!ModelState.IsValid)
-        {
-            return Page();
-        }
-
-        // El tipo no se cambia: las reglas y los movimientos ya clasificados
-        // dejarian de cuadrar.
-        category.Name = name;
-        category.SortOrder = Input.SortOrder;
-        category.IsActive = Input.IsActive;
-
         try
         {
-            await db.SaveChangesAsync(ct);
+            await categories.UpdateAsync(
+                id, new LedgerCategoryUpdateCommand(Input.Name, Input.SortOrder, Input.IsActive), ct);
         }
-        catch (DbUpdateException)
+        catch (LedgerCategoryException ex)
         {
-            ModelState.AddModelError(string.Empty, L["Error_NameDuplicate"]);
+            ModelState.AddModelError(string.Empty, Text(ex.Code));
             return Page();
         }
 
         StatusMessage = L["Categories_Updated"];
         return RedirectToPage("/Ledger/Categories/Index");
     }
+
+    private string Text(LedgerCategoryErrorCode code) => code switch
+    {
+        LedgerCategoryErrorCode.NotFound => L["Classify_Error_NotFound"],
+        LedgerCategoryErrorCode.NameRequired => L["Error_NameRequired"],
+        LedgerCategoryErrorCode.NameTooLong => L["Error_NameTooLong"],
+        _ => L["Error_NameDuplicate"],
+    };
 }

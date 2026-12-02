@@ -1,8 +1,6 @@
 using System.Globalization;
 using Asocia.Core.Fees;
 using Asocia.Core.Ledger;
-using Asocia.Infrastructure.Members;
-using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Infrastructure.Web;
 using Asocia.Web.Localization;
@@ -11,20 +9,18 @@ using Asocia.Web.Resources.Ledger;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Pages.Ledger.Cash;
 
 // Caja de efectivo: saldo actual, apunte rapido, cobro de cuota en efectivo
 // y listado con filtros, saldo acumulado por fila y totales del filtro.
-// Los formularios funcionan sin JavaScript (POST + redireccion); el buscador
-// de socios usa htmx y tiene su alternativa GET sin JavaScript.
+// La pagina recoge la entrada y pinta; el calculo lo hace el servicio de
+// consulta y las escrituras, ICashBookService.
 [Authorize(Policy = Policies.Treasury)]
 public sealed class IndexModel(
-    AsociaDbContext db,
+    ICashBookQueryService cashBookQuery,
     ICashBookService cashBook,
-    IRecurringFeeService recurring,
     ICurrentMember current,
     TimeProvider timeProvider,
     LocalTime clock,
@@ -35,7 +31,7 @@ public sealed class IndexModel(
     [BindProperty]
     public CashEntryInput NewEntry { get; set; } = new();
 
-    public List<CashAccount> Accounts { get; private set; } = [];
+    public IReadOnlyList<CashAccountOption> Accounts { get; private set; } = [];
 
     public int? CashAccountId { get; private set; }
 
@@ -47,19 +43,11 @@ public sealed class IndexModel(
 
     public int? CategoryId { get; private set; }
 
-    public List<LedgerCategory> Categories { get; private set; } = [];
-
-    public List<LedgerCategory> IncomeCategories => Categories
-        .Where(c => c.IsActive && (c.Kind == LedgerCategoryKind.Income || c.Kind == LedgerCategoryKind.Transfer))
-        .ToList();
-
-    public List<LedgerCategory> ExpenseCategories => Categories
-        .Where(c => c.IsActive && (c.Kind == LedgerCategoryKind.Expense || c.Kind == LedgerCategoryKind.Transfer))
-        .ToList();
+    public IReadOnlyList<LedgerCategoryItem> Categories { get; private set; } = [];
 
     public List<MonthChoice> Months { get; private set; } = [];
 
-    public List<Row> Rows { get; private set; } = [];
+    public IReadOnlyList<CashEntryRow> Rows { get; private set; } = [];
 
     public decimal CurrentBalance { get; private set; }
 
@@ -97,18 +85,10 @@ public sealed class IndexModel(
         int? cashAccountId, string? q, string? month, string? from, string? to, int? filterCategoryId,
         CancellationToken ct)
     {
-        await LoadAsync(cashAccountId, month, from, to, filterCategoryId, ct);
+        var page = await LoadAsync(cashAccountId, month, from, to, filterCategoryId, ct);
 
-        var today = LocalToday();
-        var members = await SearchMembersAsync(q, ct);
-        var choices = new List<FeeMember>();
-        foreach (var member in members)
-        {
-            choices.Add(await BuildFeeMemberAsync(member.Id, member.FirstName, member.LastName,
-                member.Alias, member.MemberNumber, today, ct));
-        }
-
-        Picker = new FeeMemberPicker(CashAccountId, choices, TodayText);
+        var members = await cashBookQuery.SearchFeeMembersAsync(q, page.Today, ct);
+        Picker = new FeeMemberPicker(CashAccountId, members, TodayText);
         if (IsHtmx())
         {
             return Partial("_FeeMemberPicker", Picker);
@@ -154,8 +134,14 @@ public sealed class IndexModel(
         try
         {
             await cashBook.AddEntryAsync(
-                cashAccountId, NewEntry.Date.Value, NewEntry.Description, signedAmount,
-                NewEntry.CategoryId, reviewer.Value, ct);
+                new CashEntryCreateCommand(
+                    cashAccountId,
+                    NewEntry.Date.Value,
+                    NewEntry.Description,
+                    signedAmount,
+                    NewEntry.CategoryId,
+                    reviewer.Value),
+                ct);
             StatusMessage = L["Cash_EntryCreated"];
         }
         catch (Exception ex) when (ex is ArgumentException
@@ -234,7 +220,9 @@ public sealed class IndexModel(
         try
         {
             await cashBook.RecordFeeCashPaymentAsync(
-                memberId, feeMonth, amount, paidOn, cashAccountId, reviewer.Value, ct);
+                new CashFeePaymentCommand(
+                    memberId, feeMonth, amount, paidOn, cashAccountId, reviewer.Value),
+                ct);
             StatusMessage = L["Cash_Fee_Recorded"];
         }
         catch (Exception ex) when (ex is ArgumentException
@@ -248,183 +236,37 @@ public sealed class IndexModel(
         return RedirectToFilters(cashAccountId, month, from, to, filterCategoryId);
     }
 
-    private async Task LoadAsync(
+    private async Task<CashBookPage> LoadAsync(
         int? cashAccountId, string? month, string? from, string? to, int? filterCategoryId,
         CancellationToken ct)
     {
-        var today = LocalToday();
-        TodayText = DateText.Format(today);
-        NewEntry.Date ??= today;
+        var parsedMonth = TryParseMonth(month, out var value) ? value : (DateOnly?)null;
+        var fromDate = DateText.TryParse(from, out var parsedFrom) ? parsedFrom : (DateOnly?)null;
+        var toDate = DateText.TryParse(to, out var parsedTo) ? parsedTo : (DateOnly?)null;
 
-        Accounts = await db.CashAccounts
-            .AsNoTracking()
-            .OrderByDescending(a => a.IsActive)
-            .ThenBy(a => a.Name)
-            .ToListAsync(ct);
-        CashAccountId = cashAccountId ?? Accounts.FirstOrDefault(a => a.IsActive)?.Id ?? Accounts.FirstOrDefault()?.Id;
         From = NormalizeDate(from);
         To = NormalizeDate(to);
-        Month = TryParseMonth(month, out var parsedMonth) ? MonthKey(parsedMonth) : null;
+        Month = parsedMonth is null ? null : MonthKey(parsedMonth.Value);
         CategoryId = filterCategoryId;
 
-        Categories = await db.LedgerCategories
-            .AsNoTracking()
-            .OrderBy(c => c.Kind)
-            .ThenBy(c => c.SortOrder)
-            .ThenBy(c => c.Name)
-            .ToListAsync(ct);
+        var page = await cashBookQuery.GetPageAsync(
+            new CashBookQuery(cashAccountId, parsedMonth, fromDate, toDate, filterCategoryId), ct);
 
-        if (CashAccountId is null)
-        {
-            return;
-        }
-
-        var account = Accounts.First(a => a.Id == CashAccountId);
-        var entries = await cashBook.GetEntriesAsync(CashAccountId.Value, ct);
-
-        // Nombres de los socios de los cobros de cuota: una sola consulta.
-        var paymentIds = entries
-            .Where(e => e.FeePaymentId.HasValue)
-            .Select(e => e.FeePaymentId!.Value)
-            .ToList();
-        var memberNames = new Dictionary<int, string?>();
-        if (paymentIds.Count > 0)
-        {
-            var rows = await (
-                from payment in db.FeePayments.AsNoTracking()
-                join charge in db.FeeCharges.AsNoTracking() on payment.FeeChargeId equals charge.Id
-                join member in db.Members.AsNoTracking() on charge.MemberId equals member.Id
-                where paymentIds.Contains(payment.Id)
-                select new { PaymentId = payment.Id, member.Alias, member.FirstName, member.LastName })
-                .ToListAsync(ct);
-            foreach (var row in rows)
-            {
-                memberNames[row.PaymentId] = string.IsNullOrWhiteSpace(row.Alias)
-                    ? $"{row.FirstName} {row.LastName}".Trim()
-                    : row.Alias;
-            }
-        }
-
-        var byId = Categories.ToDictionary(c => c.Id);
-        var running = account.OpeningBalance;
-        var all = new List<Row>(entries.Count);
-        foreach (var entry in entries)
-        {
-            running += entry.Amount;
-            LedgerCategory? category = null;
-            if (entry.CategoryId is { } id)
-            {
-                byId.TryGetValue(id, out category);
-            }
-
-            string? memberName = null;
-            if (entry.FeePaymentId is { } paymentId)
-            {
-                memberNames.TryGetValue(paymentId, out memberName);
-            }
-
-            all.Add(new Row(entry, running, category, memberName));
-        }
-
-        CurrentBalance = running;
-
-        Months = entries
-            .Select(e => new DateOnly(e.Date.Year, e.Date.Month, 1))
-            .Append(new DateOnly(today.Year, today.Month, 1))
-            .Distinct()
-            .OrderByDescending(m => m)
-            .Select(m => new MonthChoice(MonthKey(m), MonthlyFeeLabel.ForMonth(m, CultureInfo.CurrentCulture)))
+        Accounts = page.Accounts;
+        CashAccountId = page.AccountId;
+        Categories = page.Categories;
+        Rows = page.Rows;
+        CurrentBalance = page.CurrentBalance;
+        TotalIncomes = page.TotalIncomes;
+        TotalExpenses = page.TotalExpenses;
+        TodayText = DateText.Format(page.Today);
+        NewEntry.Date ??= page.Today;
+        Months = page.Months
+            .Select(m => new MonthChoice(
+                MonthKey(m), MonthlyFeeLabel.ForMonth(m, CultureInfo.CurrentCulture)))
             .ToList();
 
-        var (fromDate, toDate) = ResolveDates();
-        var filtered = all
-            .Where(r => fromDate is null || r.Entry.Date >= fromDate)
-            .Where(r => toDate is null || r.Entry.Date <= toDate)
-            .Where(r => CategoryId is null || r.Entry.CategoryId == CategoryId)
-            .ToList();
-
-        TotalIncomes = filtered.Where(r => r.Entry.Amount > 0).Sum(r => r.Entry.Amount);
-        TotalExpenses = -filtered.Where(r => r.Entry.Amount < 0).Sum(r => r.Entry.Amount);
-
-        // Mas reciente arriba, como el resto de listados; el saldo de cada
-        // fila se calculo de mas antiguo a mas nuevo.
-        filtered.Reverse();
-        Rows = filtered;
-    }
-
-    private (DateOnly? From, DateOnly? To) ResolveDates()
-    {
-        if (TryParseMonth(Month, out var month))
-        {
-            return (
-                RecurringFeeCalendar.FirstOfMonth(month),
-                RecurringFeeCalendar.FirstOfMonth(month).AddMonths(1).AddDays(-1));
-        }
-
-        DateOnly? fromDate = DateText.TryParse(From, out var parsedFrom) ? parsedFrom : null;
-        DateOnly? toDate = DateText.TryParse(To, out var parsedTo) ? parsedTo : null;
-        return (fromDate, toDate);
-    }
-
-    private async Task<List<MemberSearchRow>> SearchMembersAsync(string? query, CancellationToken ct)
-    {
-        var clean = (query ?? "").Trim();
-        if (clean.Length == 0)
-        {
-            return [];
-        }
-
-        // El cobro en efectivo es de socios: las cuentas técnicas no salen.
-        var members = await db.Members
-            .AsNoTracking()
-            .OnlyRealMembers()
-            .Where(m => m.LeftOn == null)
-            .OrderBy(m => m.MemberNumber)
-            .ToListAsync(ct);
-
-        var numeric = int.TryParse(clean, out var number);
-        return members
-            .Where(m =>
-                (numeric && m.MemberNumber == number)
-                || m.FirstName.Contains(clean, StringComparison.OrdinalIgnoreCase)
-                || m.LastName.Contains(clean, StringComparison.OrdinalIgnoreCase)
-                || (m.Alias is not null && m.Alias.Contains(clean, StringComparison.OrdinalIgnoreCase)))
-            .Take(8)
-            .Select(m => new MemberSearchRow(
-                m.Id, m.FirstName, m.LastName, m.Alias, m.MemberNumber))
-            .ToList();
-    }
-
-    private async Task<FeeMember> BuildFeeMemberAsync(
-        int memberId,
-        string firstName,
-        string lastName,
-        string? alias,
-        int? number,
-        DateOnly today,
-        CancellationToken ct)
-    {
-        var name = $"{firstName} {lastName}".Trim();
-        try
-        {
-            var options = await recurring.GetMonthOptionsAsync(memberId, today, ct: ct);
-            var suggested = options.FirstOrDefault(o => o.Pending > 0)?.PeriodStart;
-            var months = options
-                .Select(o => new FeeMonth(
-                    o.PeriodStart,
-                    o.Amount,
-                    o.Pending,
-                    o.Exists && o.Pending <= 0,
-                    o.PeriodStart == suggested))
-                .ToList();
-            return new FeeMember(memberId, name, alias, number, HasMonthlyFee: true, months);
-        }
-        catch (Exception ex) when (ex is KeyNotFoundException
-            || ex is InvalidOperationException
-            || ex is ArgumentException)
-        {
-            return new FeeMember(memberId, name, alias, number, HasMonthlyFee: false, []);
-        }
+        return page;
     }
 
     private IActionResult RedirectToFilters(
@@ -490,29 +332,6 @@ public sealed class IndexModel(
 
     public sealed record MonthChoice(string Value, string Label);
 
-    public sealed record Row(
-        CashEntry Entry,
-        decimal BalanceAfter,
-        LedgerCategory? Category,
-        string? MemberName);
-
-    public sealed record FeeMember(
-        int MemberId,
-        string Name,
-        string? Alias,
-        int? Number,
-        bool HasMonthlyFee,
-        List<FeeMonth> Months);
-
-    public sealed record FeeMonth(
-        DateOnly PeriodStart,
-        decimal Amount,
-        decimal Pending,
-        bool Paid,
-        bool Suggested);
-
-    public sealed record FeeMemberPicker(int? CashAccountId, List<FeeMember> Members, string Today);
-
-    private sealed record MemberSearchRow(
-        int Id, string FirstName, string LastName, string? Alias, int? MemberNumber);
+    public sealed record FeeMemberPicker(
+        int? CashAccountId, IReadOnlyList<CashFeeMember> Members, string Today);
 }

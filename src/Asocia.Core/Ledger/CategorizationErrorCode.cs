@@ -9,4 +9,5 @@ public enum CategorizationErrorCode
     CategoryNotFound,
     CategoryInactive,
     CategoryKindMismatch,
+    RuleNotFound,
 }

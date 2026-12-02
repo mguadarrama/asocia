@@ -1,12 +1,10 @@
 using Asocia.Core.Ledger;
-using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Pages.Fees;
 using Asocia.Web.Resources.Ledger;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Pages.Ledger.Cash;
@@ -16,7 +14,7 @@ namespace Asocia.Web.Pages.Ledger.Cash;
 // rechaza cualquier intento de cambiarlos.
 [Authorize(Policy = Policies.Treasury)]
 public sealed class EditModel(
-    AsociaDbContext db,
+    ICashBookQueryService cashBookQuery,
     ICashBookService cashBook,
     IStringLocalizer<LedgerText> localizer) : PageModel
 {
@@ -25,34 +23,38 @@ public sealed class EditModel(
     [BindProperty]
     public CashEntryInput Input { get; set; } = new();
 
-    public CashEntry? Entry { get; private set; }
+    public CashEntryItem? Entry { get; private set; }
 
-    public List<LedgerCategory> Categories { get; private set; } = [];
+    public IReadOnlyList<LedgerCategoryItem> Categories { get; private set; } = [];
 
-    public bool FeeLocked => Entry?.FeePaymentId is not null;
+    public bool FeeLocked => Entry?.IsFeePayment is true;
 
     public async Task<IActionResult> OnGetAsync(int id, CancellationToken ct)
     {
-        var entry = await LoadAsync(id, ct);
-        if (entry is null)
+        var form = await cashBookQuery.GetEntryAsync(id, ct);
+        if (form is null)
         {
             return NotFound();
         }
 
-        FillInput(entry);
+        Entry = form.Entry;
+        Categories = form.Categories;
+        FillInput(form.Entry);
         return Page();
     }
 
     public async Task<IActionResult> OnPostAsync(int id, CancellationToken ct)
     {
-        var entry = await LoadAsync(id, ct);
-        if (entry is null)
+        var form = await cashBookQuery.GetEntryAsync(id, ct);
+        if (form is null)
         {
             return NotFound();
         }
 
-        Entry = entry;
-        var locked = entry.FeePaymentId is not null;
+        Entry = form.Entry;
+        Categories = form.Categories;
+        var entry = form.Entry;
+        var locked = entry.IsFeePayment;
 
         if (!MoneyText.TryParse(Input.AmountText, out var amount) || amount <= 0)
         {
@@ -78,7 +80,9 @@ public sealed class EditModel(
         try
         {
             await cashBook.UpdateEntryAsync(
-                entry.Id, finalDate, Input.Description, finalAmount, Input.CategoryId, ct);
+                new CashEntryUpdateCommand(
+                    entry.Id, finalDate, Input.Description, finalAmount, Input.CategoryId),
+                ct);
         }
         catch (Exception ex) when (ex is ArgumentException
             || ex is KeyNotFoundException
@@ -94,34 +98,15 @@ public sealed class EditModel(
         return RedirectToPage("/Ledger/Cash/Index", new { cashAccountId = entry.CashAccountId });
     }
 
-    private async Task<CashEntry?> LoadAsync(int id, CancellationToken ct)
-    {
-        var entry = await db.CashEntries
-            .AsNoTracking()
-            .FirstOrDefaultAsync(e => e.Id == id, ct);
-        if (entry is null)
-        {
-            return null;
-        }
-
-        Categories = await db.LedgerCategories
-            .AsNoTracking()
-            .Where(c => c.IsActive)
-            .OrderBy(c => c.Kind)
-            .ThenBy(c => c.SortOrder)
-            .ThenBy(c => c.Name)
-            .ToListAsync(ct);
-        return entry;
-    }
-
-    private void FillInput(CashEntry entry)
+    private void FillInput(CashEntryItem entry)
     {
         Input = new CashEntryInput
         {
             Date = entry.Date,
             Description = entry.Description,
             Type = entry.Amount < 0 ? "out" : "in",
-            AmountText = Math.Abs(entry.Amount).ToString("N2", System.Globalization.CultureInfo.CurrentCulture),
+            AmountText = Math.Abs(entry.Amount).ToString(
+                "N2", System.Globalization.CultureInfo.CurrentCulture),
             CategoryId = entry.CategoryId,
         };
     }

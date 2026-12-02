@@ -64,7 +64,7 @@ else
                     <option value="">@Model.L["Cash_Form_NoCategory"]</option>
                     @foreach (var category in Model.Categories.Where(c => c.IsActive))
                     {
-                        <option value="@category.Id" data-kind="@Asocia.Web.Pages.Ledger.Cash.CashEntryInput.KindOf(category)">@category.Name</option>
+                        <option value="@category.Id" data-kind="@Asocia.Web.Pages.Ledger.Cash.CashEntryInput.KindOf(category.Kind)">@category.Name</option>
                     }
                 </select>
             </div>

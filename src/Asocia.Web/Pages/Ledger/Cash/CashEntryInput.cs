@@ -19,6 +19,6 @@ public sealed class CashEntryInput
 
     public bool IsOut => string.Equals(Type, "out", StringComparison.Ordinal);
 
-    public static string KindOf(LedgerCategory category) =>
-        category.Kind == LedgerCategoryKind.Transfer ? "both" : category.Kind == LedgerCategoryKind.Income ? "in" : "out";
+    public static string KindOf(LedgerCategoryKind kind) =>
+        kind == LedgerCategoryKind.Transfer ? "both" : kind == LedgerCategoryKind.Income ? "in" : "out";
 }
