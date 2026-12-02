@@ -16,9 +16,12 @@ public static class BankingModule
     {
         services.AddSingleton<IBankStatementParser, CaixaBankXlsParser>();
         services.AddScoped<IBankStatementImporter, BankStatementImporter>();
+        services.AddScoped<IBankAccountService, BankAccountService>();
+        services.AddScoped<IBankMovementService, BankMovementService>();
         services.AddSingleton(new MatchingWeights());
         services.AddSingleton<IPaymentMatcher, PaymentMatcher>();
         services.AddScoped<IPaymentReconciliationService, PaymentReconciliationService>();
+        services.AddScoped<IReconciliationReviewService, ReconciliationReviewService>();
 
         services.AddScoped<PendingIncomeBadge>();
 

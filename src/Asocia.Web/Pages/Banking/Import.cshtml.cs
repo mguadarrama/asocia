@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using System.ComponentModel.DataAnnotations;
 using Asocia.Core.Banking;
-using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Infrastructure.Web;
 using Asocia.Web.Localization;
@@ -9,7 +8,6 @@ using Asocia.Web.Resources.Banking;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Pages.Banking;
@@ -23,8 +21,8 @@ namespace Asocia.Web.Pages.Banking;
 [RequestSizeLimit(8 * 1024 * 1024)]
 [RequestFormLimits(MultipartBodyLengthLimit = 8 * 1024 * 1024, MemoryBufferThreshold = 8 * 1024 * 1024)]
 public sealed class ImportModel(
-    AsociaDbContext db,
     IBankStatementImporter importer,
+    IBankAccountService accounts,
     LocalTime clock,
     IStringLocalizer<BankingText> localizer) : PageModel
 {
@@ -34,7 +32,7 @@ public sealed class ImportModel(
 
     public IStringLocalizer<BankingText> L => localizer;
 
-    public List<BankAccount> Accounts { get; private set; } = [];
+    public IReadOnlyList<BankAccountSummary> Accounts { get; private set; } = [];
 
     [BindProperty]
     public IFormFile? Upload { get; set; }
@@ -54,12 +52,12 @@ public sealed class ImportModel(
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
-        Accounts = await LoadAccountsAsync(cancellationToken);
+        Accounts = await accounts.ListAsync(cancellationToken);
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
-        Accounts = await LoadAccountsAsync(cancellationToken);
+        Accounts = await accounts.ListAsync(cancellationToken);
 
         if (Upload is null || Upload.Length == 0)
         {
@@ -105,7 +103,7 @@ public sealed class ImportModel(
                 break;
         }
 
-        Accounts = await LoadAccountsAsync(cancellationToken);
+        Accounts = await accounts.ListAsync(cancellationToken);
         return Page();
     }
 
@@ -118,7 +116,4 @@ public sealed class ImportModel(
     }
 
     public string FormatDate(DateTime value) => DateText.Format(clock.ToLocal(value));
-
-    private async Task<List<BankAccount>> LoadAccountsAsync(CancellationToken cancellationToken) =>
-        await db.BankAccounts.AsNoTracking().OrderBy(a => a.DisplayName).ToListAsync(cancellationToken);
 }
