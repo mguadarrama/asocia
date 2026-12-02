@@ -31,3 +31,9 @@ bin/
 obj/
 *.user
 .vs/
+
+# Frontend (src/Asocia.Client): dependencias y compilación. La app de
+# React se compila a src/Asocia.Web/wwwroot/app y no se versiona.
+node_modules/
+src/Asocia.Web/wwwroot/app/
+src/Asocia.Client/dist/

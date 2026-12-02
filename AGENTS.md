@@ -32,8 +32,9 @@ Los plazos, mayorías y cargos **cambian según los estatutos** de cada asociaci
 | Modelo | Una instalación por asociación |
 | Licencia | **AGPL-3.0**: cualquiera puede usarla gratis, y quien la modifique y la ofrezca como servicio tiene que publicar sus cambios |
 | Backend | ASP.NET Core sobre **.NET 10 (LTS)** |
-| Interfaz | **Razor Pages + htmx + CSS**. Sin frontend aparte ni build de Node. htmx solo donde haga falta interactividad (por ejemplo, la pantalla de emparejar movimientos del banco) |
-| Tests | **xUnit** para tests unitarios y de integración. **Playwright** para tests end-to-end en navegador: cada criterio de aceptación de una tarea se escribe, si es posible, como test de Playwright |
+| Interfaz | **API + React** (decidido el 2026-12-02; sustituye a Razor Pages + htmx, que se mantiene solo hasta terminar la migración). Backend: **Minimal APIs** de ASP.NET Core bajo `/api/v1`, documentadas con **OpenAPI**; errores en formato `ProblemDetails` con un **código** (`code`), nunca con frases traducidas. Frontend: **React + TypeScript + Vite** en `src/Asocia.Client`, con React Router, TanStack Query, **Tailwind v4 + shadcn/ui** (sobre Radix) y `react-i18next`. El cliente de la API se **genera** a partir del documento OpenAPI (`openapi-typescript` + `openapi-fetch`). Se publica como **PWA** instalable, sin datos guardados para uso sin conexión. El aspecto visual se definirá más adelante: los colores van siempre en las variables del tema, nunca escritos a mano en las pantallas |
+| Login en la API | La sesión sigue siendo una **cookie** del mismo dominio (enlace mágico). Las peticiones que cambian datos llevan el token **antiforgery** en una cabecera. Nunca tokens en `localStorage`. Si un día hay app nativa, se añadirán tokens solo para ella |
+| Tests | **xUnit** para tests unitarios, de integración y de la API. **Vitest** + Testing Library para componentes de React. **Playwright** (en .NET) para tests end-to-end en navegador: cada criterio de aceptación de una tarea se escribe, si es posible, como test de Playwright |
 | Base de datos | **SQLite** con EF Core, modo WAL, **una sola instancia** de la app |
 | Idiomas de la interfaz | **Catalán y castellano** desde el principio (localización con ficheros `.resx`). Nunca textos de interfaz escritos a mano en el código |
 | Acceso de socios | Sí: los socios entran con su cuenta, no solo la Junta |
@@ -46,7 +47,7 @@ Los plazos, mayorías y cargos **cambian según los estatutos** de cada asociaci
 | Backups | Litestream → almacenamiento compatible con S3 (OVH Object Storage, Cloudflare R2 o Backblaze B2) |
 | CI/CD | GitHub Actions: compilar → tests → imagen a ghcr.io. Cada asociación despliega en su servidor con su propio workflow o a mano |
 | Hosting de referencia | VPS pequeño (por ejemplo OVHcloud VPS-1). Lo documentamos como opción recomendada, pero no es obligatorio |
-| Dependencias aprobadas | `Microsoft.EntityFrameworkCore.Sqlite`, `Microsoft.EntityFrameworkCore.Design`, `MailKit`, `ExcelDataReader` (+ `System.Text.Encoding.CodePages` para el `.xls`), `xunit` (+ `xunit.runner.visualstudio` y `Microsoft.NET.Test.Sdk`, necesarios para ejecutarlo), `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.Playwright` y htmx (fichero JS servido desde `wwwroot/lib/`, nunca desde un CDN). Cualquier otra dependencia hay que consultarla |
+| Dependencias aprobadas | `Microsoft.EntityFrameworkCore.Sqlite`, `Microsoft.EntityFrameworkCore.Design`, `MailKit`, `ExcelDataReader` (+ `System.Text.Encoding.CodePages` para el `.xls`), `xunit` (+ `xunit.runner.visualstudio` y `Microsoft.NET.Test.Sdk`, necesarios para ejecutarlo), `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.Playwright`, `Microsoft.AspNetCore.OpenApi` y htmx (fichero JS servido desde `wwwroot/lib/`, nunca desde un CDN; se retira al terminar la migración). **npm** (`src/Asocia.Client`): `react`, `react-dom`, `react-router`, `@tanstack/react-query`, `i18next`, `react-i18next`, `tailwindcss`, `@tailwindcss/vite`, `radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`, `openapi-typescript`, `openapi-fetch`, `vite`, `@vitejs/plugin-react`, `typescript`, `vitest`, `@testing-library/react`, `jsdom`, `vite-plugin-pwa` y `tw-animate-css` (las animaciones que usa shadcn/ui) (y los `@types/*` y dependencias de desarrollo que estas necesiten: `@types/react`, `@types/react-dom`, `@types/node`, `@testing-library/jest-dom`, `@testing-library/user-event`). Cualquier otra dependencia hay que consultarla |
 
 ## 3. Por decidir
 - **Módulos adicionales** todavía sin valorar.
@@ -157,16 +158,22 @@ Como la app guarda datos personales, aplica el **RGPD**: guardar solo los datos 
     Asocia.Infrastructure/   EF Core, SMTP, parsers de bancos
       Persistence/           AsociaDbContext, configuraciones y Migrations/
       <Modulo>/              implementaciones del módulo
-    Asocia.Web/              Razor Pages, Program.cs
-      Pages/<Modulo>/        páginas del módulo
+    Asocia.Web/              API, Program.cs (y las Razor Pages hasta terminar la migración)
+      Api/<Modulo>/          endpoints /api/v1 del módulo (Minimal APIs) y sus DTO
+      Pages/<Modulo>/        páginas Razor del módulo (se retiran al migrar)
       Modules/<Modulo>Module.cs   AddXxx() / MapXxx() del módulo
-      Resources/<Modulo>/    <Modulo>Text.resx (castellano) y <Modulo>Text.ca.resx (catalán)
+      Resources/<Modulo>/    <Modulo>Text.resx (castellano) y <Modulo>Text.ca.resx (catalán): solo emails y textos del servidor
+    Asocia.Client/           React + TypeScript + Vite (se compila a Asocia.Web/wwwroot/app)
+      src/api/               cliente generado desde OpenAPI (no se edita a mano)
+      src/components/ui/     componentes de shadcn/ui
+      src/features/<modulo>/ pantallas, hooks y tests del módulo
+      src/locales/<es|ca>/<modulo>.json   traducciones del módulo
   tests/
     Asocia.Tests/<Modulo>/   xUnit: unitarios e integración
     Asocia.E2E/<Modulo>/     Playwright
   ```
   Nombres de módulo (en inglés): `Settings`, `Email`, `Members`, `Auth`, `Fees`, `Banking`. Las fases siguientes añadirán `Ledger`, `Invoices`, `Reports`, `Board`, `Documents`, `Assemblies`, `PublicSite`…
-- **Páginas y servicios:** las páginas de un CRUD sencillo pueden usar `AsociaDbContext` directamente. La lógica que reutiliza otro módulo, la que reparte dinero o cambia estados, y las reglas que haya que probar sin interfaz, van en un servicio (interfaz en `Core/<Modulo>`, implementación en `Infrastructure/<Modulo>`).
+- **API y servicios:** los endpoints de la API son finos: validan la entrada, comprueban la política de autorización y llaman a un servicio. Nunca usan `AsociaDbContext` directamente salvo para lecturas sencillas de un solo módulo. (Hasta terminar la migración: las páginas Razor de un CRUD sencillo pueden usar `AsociaDbContext` directamente.) La lógica que reutiliza otro módulo, la que reparte dinero o cambia estados, y las reglas que haya que probar sin interfaz, van en un servicio (interfaz en `Core/<Modulo>`, implementación en `Infrastructure/<Modulo>`).
 - **Dinero:** `decimal` en el dominio. En la base de datos se guarda como céntimos (`INTEGER`) con un conversor global, porque SQLite no suma ni ordena bien los `decimal`.
 - **Fechas:** `DateOnly` para fechas sin hora. Los instantes se guardan como `DateTime` en UTC, con sufijo `Utc` en el nombre (`CreatedAtUtc`). La hora actual se obtiene siempre de `TimeProvider`, nunca de `DateTime.Now`, para poder controlarla en los tests.
 - **Genérico:** el código vale para cualquier asociación. Ningún nombre, importe, texto, IBAN ni regla de una asociación concreta va en el código ni en los tests. Los datos de prueba son inventados.
@@ -210,7 +217,8 @@ El proyecto se desarrolla con un **agente orquestador** (Claude Code), que divid
 
 **Puntos de conflicto (en serie, nunca en paralelo):**
 - **Migraciones de EF Core:** solo una tarea a la vez puede crear una migración. Si dos ramas generan migraciones en paralelo, el snapshot del modelo entra en conflicto.
-- **Ficheros de traducciones (`.resx`):** cada módulo tiene sus propios ficheros de recursos, para que dos tareas no editen el mismo.
+- **Ficheros de traducciones (`.resx` y `src/locales/*/<modulo>.json`):** cada módulo tiene sus propios ficheros, para que dos tareas no editen el mismo.
+- **`package.json`, `package-lock.json`, el router de React, el cliente generado de la API y `src/components/ui`:** son contratos compartidos. Solo los cambia la tarea que lo tenga indicado; el resto pide el cambio al orquestador.
 - **`Program.cs` y el registro de servicios:** cada módulo se registra con su propio método de extensión (`AddTesoreria()`, `AddSocios()`…), y `Program.cs` solo los llama.
 
 ## 7. Despliegue (resumen)
