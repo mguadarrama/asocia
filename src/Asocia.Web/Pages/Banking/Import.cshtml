@@ -20,7 +20,7 @@
             <option value="">@Model.L["Import_Account_Auto"]</option>
             @foreach (var account in Model.Accounts)
             {
-                <option value="@account.Id">@account.DisplayName (@BankAccountDisplay.MaskIban(account.Iban))</option>
+                <option value="@account.Id">@account.DisplayName (@account.MaskedIban)</option>
             }
         </select>
         <span>@Model.L["Import_Account_Hint"]</span>

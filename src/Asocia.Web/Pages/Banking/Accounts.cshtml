@@ -28,7 +28,7 @@ else
             {
                 <tr>
                     <td>@account.DisplayName</td>
-                    <td>@BankAccountDisplay.MaskIban(account.Iban)</td>
+                    <td>@account.MaskedIban</td>
                     <td>
                         <a class="button secondary small" asp-page="/Banking/Account" asp-route-id="@account.Id">@Model.L["Action_View"]</a>
                         <form method="post" asp-page-handler="Rename" asp-route-id="@account.Id">

@@ -96,9 +96,9 @@
                     }
                 </ul>
             }
-            <p><span class="badge @ReconcileModel.ConfidenceBadgeClass(best.ConfidenceKey)">@L[best.ConfidenceKey]</span></p>
-            <p class="tx-score muted"><small>@string.Format(L["Reconcile_Score"], best.Suggestion.Score) ·
-                @foreach (var reason in best.Suggestion.Reasons)
+            <p><span class="badge @ReconcileModel.ConfidenceBadgeClass(best.Confidence)">@L[ReconcileModel.ConfidenceLabel(best.Confidence)]</span></p>
+            <p class="tx-score muted"><small>@string.Format(L["Reconcile_Score"], best.Score) ·
+                @foreach (var reason in best.Reasons)
                 {
                     <span>@L[$"Reason_{reason}"]</span>
                 }</small>
@@ -111,7 +111,7 @@
             <input type="hidden" name="transactionId" value="@Model.Transaction.Id" />
             <input type="hidden" name="accountId" value="@Model.AccountId" />
             <input type="hidden" name="page" value="@Model.PageNumber" />
-            <input type="hidden" name="memberId" value="@best.Suggestion.MemberId" />
+            <input type="hidden" name="memberId" value="@best.MemberId" />
             @if (best.HasMonthlyFee)
             {
                 <div>
@@ -126,7 +126,7 @@
             }
             else
             {
-                @foreach (var chargeId in best.Suggestion.FeeChargeIds)
+                @foreach (var chargeId in best.FeeChargeIds)
                 {
                     <input type="hidden" name="chargeIds" value="@chargeId" />
                 }
@@ -249,8 +249,8 @@
                         {
                             @string.Join(", ", other.Charges.Select(c => $"{c.Concept} · {ChargePresentation.Money(c.Pending)}"))
                         }<br />
-                        <small class="muted">@string.Format(L["Reconcile_Score"], other.Suggestion.Score) ·
-                            @foreach (var reason in other.Suggestion.Reasons)
+                        <small class="muted">@string.Format(L["Reconcile_Score"], other.Score) ·
+                            @foreach (var reason in other.Reasons)
                             {
                                 <span>@L[$"Reason_{reason}"]</span>
                             }</small>
@@ -262,14 +262,14 @@
                         <input type="hidden" name="transactionId" value="@Model.Transaction.Id" />
                         <input type="hidden" name="accountId" value="@Model.AccountId" />
                         <input type="hidden" name="page" value="@Model.PageNumber" />
-                        <input type="hidden" name="memberId" value="@other.Suggestion.MemberId" />
+                        <input type="hidden" name="memberId" value="@other.MemberId" />
                         @if (other.HasMonthlyFee && other.SuggestedMonth.HasValue)
                         {
                             <input type="hidden" name="chosenMonth" value="@other.SuggestedMonth.Value.ToString("yyyy-MM-dd")" />
                         }
                         else
                         {
-                            @foreach (var chargeId in other.Suggestion.FeeChargeIds)
+                            @foreach (var chargeId in other.FeeChargeIds)
                             {
                                 <input type="hidden" name="chargeIds" value="@chargeId" />
                             }

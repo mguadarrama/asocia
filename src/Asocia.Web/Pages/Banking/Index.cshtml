@@ -19,7 +19,7 @@ else
             <select id="accountId" name="accountId">
                 @foreach (var account in Model.Accounts)
                 {
-                    <option value="@account.Id" selected="@(account.Id == Model.AccountId)">@account.DisplayName (@BankAccountDisplay.MaskIban(account.Iban))</option>
+                    <option value="@account.Id" selected="@(account.Id == Model.AccountId)">@account.DisplayName (@account.MaskedIban)</option>
                 }
             </select>
         </div>
@@ -88,7 +88,7 @@ else
             <tbody>
                 @foreach (var row in Model.Rows)
                 {
-                    var transaction = row.Transaction;
+                    var transaction = row.Movement;
                     <tr>
                         <td data-label="@Model.L["Column_BookingDate"]">
                             @DateText.Format(transaction.BookingDate)
@@ -109,13 +109,13 @@ else
                         </td>
                         <td class="num" data-label="@Model.L["Column_Balance"]">@(transaction.Balance.HasValue ? ChargePresentation.Money(transaction.Balance.Value) : "—")</td>
                         <td data-label="@Model.L["Column_AssignedTo"]">
-                            @if (transaction.Status == BankTransactionStatus.Matched && row.Member is not null)
+                            @if (transaction.Status == BankTransactionStatus.Matched && row.Movement.MemberId is { } memberId)
                             {
                                 <span class="pill ok">
-                                    <a asp-page="/Members/Details" asp-route-id="@row.Member.MemberId">@(row.Member.Alias ?? row.Member.FullName)</a>
-                                    @if (row.Member.Alias is not null)
+                                    <a asp-page="/Members/Details" asp-route-id="@memberId">@(row.Movement.MemberAlias ?? row.Movement.MemberName)</a>
+                                    @if (row.Movement.MemberAlias is not null)
                                     {
-                                        <span class="pill__meta">@row.Member.FullName</span>
+                                        <span class="pill__meta">@row.Movement.MemberName</span>
                                     }
                                     @if (row.Coverage is not null)
                                     {
@@ -129,9 +129,9 @@ else
                             }
                             else if (transaction.Status == BankTransactionStatus.Categorized)
                             {
-                                @if (row.Category is not null)
+                                @if (row.Movement.CategoryId is { } categoryId)
                                 {
-                                    <span class="pill info"><a asp-page="/Ledger/Movements" asp-route-categoryId="@row.Category.Id">@row.Category.Name</a></span>
+                                    <span class="pill info"><a asp-page="/Ledger/Movements" asp-route-categoryId="@categoryId">@row.Movement.CategoryName</a></span>
                                 }
                                 else
                                 {

@@ -42,4 +42,9 @@ public interface IBankStatementImporter
         CancellationToken cancellationToken = default,
         DateOnly? fromDate = null,
         DateOnly? toDate = null);
+
+    // Historial de importaciones de todas las cuentas, de la más reciente a
+    // la más antigua, ya proyectado para la tabla.
+    Task<IReadOnlyList<BankStatementImportRow>> ListImportsAsync(
+        CancellationToken cancellationToken = default);
 }

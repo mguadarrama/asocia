@@ -43,11 +43,21 @@ Las páginas de `Pages/Fees` no usan `AsociaDbContext`: piden todo a servicios.
 - **Sin duplicados:** se usa TransactionFingerprint. `TransactionFingerprint.Normalize` (trim, espacios colapsados, mayúsculas y sin acentos) también sirve para las reglas de categoría. Al importar se puede indicar «desde» y «hasta».
 - **Orden dentro del día:** el Id de un movimiento **no** indica su orden real. El saldo de cierre de un día se saca con `Core/Ledger/BalanceChain.cs`, que comprueba que el Balance de cada movimiento sea el anterior más su Amount. Úsalo siempre que necesites «el último saldo».
 - **Emparejar:** `Infrastructure/Banking/Reconciliation/PaymentReconciliationService.cs` busca por el nombre del ordenante y el concepto (las columnas Movement y Details) y por el importe. Con cuota mensual usa TryMonthlyAllocationAsync, es decir, el planner. Pagar de más da FeeOverpaymentException, salvo que se permita.
-- La página Revisar ingresos (`Pages/Banking/Reconcile.cshtml.cs`) es grande:
-  - la única escritura en el GET es EnsureChargesAsync;
-  - pagina de 25 en 25;
-  - el buscador «Otro socio» está también ahí.
-- «Asignado a» (socio y mes, o categoría) es el mismo helper en todas partes: `Pages/Ledger/MovementAssignment.cs`.
+- La página Revisar ingresos (`Pages/Banking/Reconcile.cshtml.cs`) solo recoge la entrada y prepara la vista: las consultas y las reglas están en `IReconciliationReviewService` (ver la lista de servicios más abajo).
+- «Asignado a» (socio y mes, o categoría) es el mismo helper en todas partes: `Pages/Ledger/MovementAssignment.cs`. La cobertura («marzo y abril 2027») se compone en la página con los conceptos que devuelve el servicio.
+
+## Servicios de Banking (tarea 212)
+Las páginas de `Pages/Banking` ya no usan `AsociaDbContext`: interfaz en `Core/Banking`, implementación en `Infrastructure/Banking`. La API usará exactamente lo mismo.
+
+- `IBankAccountService`: `ListAsync` (nombre e IBAN enmascarado), `GetAsync` (IBAN completo, solo la ficha) y `RenameAsync` (comando; error `BankAccountException` con `AccountNotFound`, `NameRequired` o `NameTooLong`).
+- `IBankMovementService.ListAsync(BankMovementQuery)`: la tabla de movimientos con los filtros, el orden, la paginación y los totales de todo lo filtrado (no solo de la página). Devuelve `BankMovementRow` con los conceptos de los meses que cubre cada pago. Hace un número fijo de consultas: los tests de rendimiento cuentan las consultas y no deben crecer con las filas.
+- `IBankStatementImporter`: además de importar, `ListImportsAsync` devuelve el historial ya proyectado (`BankStatementImportRow`); el nombre de quien importó se compone en memoria.
+- `IReconciliationReviewService` (Revisar ingresos):
+  - `LoadAsync`: la única escritura es `EnsureChargesAsync`, una vez por petición; pagina de 25 en 25 y calcula sugerencias y meses en memoria con `RecurringFeePlanner` sobre una foto por petición (sin escribir cargos).
+  - `SearchMembersAsync`: el buscador «Otro socio» con esa misma foto; devuelve también la página cargada para que el render sin JavaScript no repita consultas.
+  - `ConfirmAsync`: resuelve los cargos (mes elegido o sugerido) y confirma el pago **en una sola transacción**, como hacía la página; los errores siguen siendo `ReconciliationException`, `FeeOverpaymentException` y `FeeChargeOutsideMembershipException`.
+  - `GetDoneAsync`: estado final del movimiento (socio y conceptos) para el parcial de la fila.
+- No-cuota, ignorar, deshacer y la confirmación masiva siguen en `IPaymentReconciliationService`; la página traduce los errores por su código y compone la confianza, el reintento por pago de más y el selector de socio.
 
 ## Contabilidad y caja
 - LedgerCategory tiene un Kind: Expense, Income o **Transfer**. Una categoría Transfer vale para importes positivos y negativos, en el banco y en la caja.
