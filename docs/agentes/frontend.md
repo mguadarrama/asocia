@@ -1,0 +1,133 @@
+# Frontend (React) — notas de zona
+
+La app vive en `src/Asocia.Client`. Consume la API `/api/v1` de `Asocia.Web` y se publica en `/app`. **Móvil primero.**
+
+Lo que hay que saber antes de tocar una pantalla:
+
+- Nada de texto de interfaz escrito a mano: todo por **i18next** (`es` y `ca`).
+- Nada de colores escritos a mano: solo clases del tema de `src/index.css`.
+- El cliente de la API es **generado**: no se edita `src/api/schema.d.ts` a mano.
+
+## Dónde va cada cosa
+
+```
+src/api/            cliente openapi-fetch, schema generado, CSRF, errores, useMe y ajustes públicos
+src/app/            App.tsx (rutas), layout/, guards/ y navigation.ts (menú)
+src/components/ui/  componentes de shadcn/ui sobre Radix (no cambiar colores a mano)
+src/features/<modulo>/  pantallas, hooks y tests del módulo
+src/i18n/           init, idioma guardado y cambio de idioma
+src/lib/            utilidades (cn, localStorage y sessionStorage con try/catch)
+src/locales/<es|ca>/<namespace>.json
+scripts/            i18n:import y check:colors
+```
+
+## Añadir un módulo a la app
+
+1. Crea `src/features/<modulo>/` con sus pantallas (`MembersListPage.tsx`, …). Los hooks de datos del módulo viven ahí o en `src/api/` si son compartidos.
+2. Añade la ruta en `src/app/App.tsx`, dentro del bloque que ya tiene `AppLayout`, o envuélvela en las guardas que toque.
+3. Añade la entrada de menú en `src/app/navigation.ts`:
+
+```ts
+{
+  to: '/members',
+  labelKey: 'members:Members_Title', // namespace:clave
+  requiresAuth: true,
+  roles: ['Secretary', 'Admin'],     // opcional: sin roles, la ve cualquier socio
+}
+```
+
+`visibleNavigationItems` esconde las entradas que el socio no puede ver. La guarda de la ruta es la que manda: un enlace escondido no protege nada.
+
+## Traducciones
+
+- Un namespace por módulo (`members`, `fees`, `banking`, `ledger`, `settings`, `email`, `privacy`…) y `common` para lo compartido. Los ficheros van en `src/locales/<es|ca>/<namespace>.json` y **se cargan solos** (`import.meta.glob`): no hay que registrarlos.
+- En las pantallas, usa el namespace del módulo: `const { t } = useTranslation('members')` y `t('Members_Title')`. Para claves de otro namespace: `t('common:Nav_Home')` o `const { t } = useTranslation(['members', 'common'])`.
+- **Los textos del servidor no se copian a mano**: `npm run i18n:import` genera los JSON desde los `.resx` (`Shared` y `Validation` van a `common`). Conserva las claves y convierte `{0}` en `{{p0}}`; en React se pasan como `t('Home_Greeting', { p0: nombre })`.
+- Si añades claves a mano en un JSON generado, `i18n:import` las conserva. Aun así, lo normal es que el texto venga del `.resx` del módulo y se ejecute el script.
+- **Siempre los dos idiomas**: si añades una clave en `es`, añádela en `ca`.
+
+## Llamar a la API con TanStack Query
+
+El cliente es `api` (`src/api/client.ts`), tipado con `openapi-fetch` y `schema.d.ts`:
+
+```ts
+import { useQuery } from '@tanstack/react-query'
+import { api } from '@/api/client'
+
+export function useMembers() {
+  return useQuery({
+    queryKey: ['members', 'list'],
+    queryFn: async () => {
+      const { data, error, response } = await api.GET('/api/v1/members')
+      if (!response.ok || !data) {
+        throw new Error(error?.code ?? `members_${response.status}`)
+      }
+      return data
+    },
+  })
+}
+```
+
+- `QueryClient` común en `src/api/queryClient.ts`; en los tests se inyecta uno con `retry: false`.
+- Para mutaciones, `useMutation` y, al terminar, invalida o actualiza las claves afectadas con `queryClient`.
+- `useMe()` devuelve el socio con sesión (`null` si no hay) y `usePublicSettings()` el nombre de la asociación y el idioma por defecto.
+- **CSRF es automático**: el middleware añade `X-XSRF-TOKEN` en POST, PUT, PATCH y DELETE, pide el token a `/api/v1/auth/csrf` y lo repite una vez si el servidor responde `csrf.invalid`. No lo gestiones desde las pantallas.
+- Si una ruta protegida devuelve **401**, el cliente avisa a `App.tsx`, que limpia `useMe` y lleva al login con la ruta de vuelta.
+- Cuando la tarea 200 publique el contrato definitivo, sustituye `openapi/v1.json` y ejecuta `npm run api:gen`.
+
+## Errores de la API
+
+La API devuelve `application/problem+json` con un `code` estable (`auth.link_invalid`, `validation.failed`, `csrf.invalid`…). **No traduzcas el `detail`**: traduce el código.
+
+```ts
+import { readProblem, translateApiError } from '@/api/errors'
+
+const problem = await readProblem(response)
+const message = translateApiError(t, problem) // busca errors.<code> en common
+```
+
+Las traducciones están en `common.json` bajo `errors`:
+
+```json
+"errors": {
+  "auth": { "link_invalid": "Este enlace ya no vale. Pide uno nuevo." },
+  "validation": { "required": "Este campo es obligatorio." },
+  "generic": "Algo ha ido mal. Inténtalo de nuevo."
+}
+```
+
+Si el código no existe, se muestra `errors.generic`. Para los errores de validación por campo, `translateFieldError(t, 'required')` busca `errors.validation.<código>`. Añade los códigos nuevos a los dos idiomas.
+
+## Guardas de ruta
+
+- `RequireAuth`: sin sesión manda a `/login` con `?returnTo=…`. El login guarda esa ruta y el verify vuelve a ella.
+- `RequireRole roles={['Treasurer', 'Admin']}`: exige sesión y al menos uno de los roles; si no, `/forbidden`.
+- Se usan en `App.tsx` alrededor del layout o de una ruta concreta. No sustituyen la comprobación del servidor: son solo experiencia de usuario.
+
+Los roles del contrato son `Treasurer`, `Secretary`, `President` y `Admin`. Un socio sin rol de gestión ve su área, no las pantallas de Junta.
+
+## Tema y componentes
+
+- `src/index.css` es el **único** sitio con colores: variables `oklch`, tema claro y oscuro, mapeadas en `@theme inline`.
+- En las pantallas usa `bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-primary`, `text-destructive`…
+- Componentes disponibles: `button`, `input`, `label`, `card`, `table`, `dialog`, `dropdown-menu`, `select`, `tabs`, `badge`, `alert`, `skeleton`, `separator`, `sheet` y `checkbox`, más `cn()` en `src/lib/utils.ts`.
+- En móvil, los menús y paneles laterales son `Sheet`; las ventanas modales, `Dialog`.
+- `npm run check:colors` tiene que pasar. Si un componente de shadcn necesita un color nuevo, se añade como variable al tema, no como clase de la paleta.
+
+## Idioma
+
+`initI18n()` se ejecuta antes de montar React (`src/main.tsx`). El orden es: idioma guardado en `localStorage` → `defaultCulture` de `/api/v1/settings/public` → `es`. El selector de la cabecera usa `setLanguage`, que guarda la preferencia y actualiza `<html lang>`.
+
+Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, permisos). No guardes tokens en el almacenamiento: el de CSRF vive en memoria y el de verificación también.
+
+## Tests
+
+- Vitest + Testing Library con `jsdom`. Los tests están junto al código (`*.test.ts(x)`).
+- `renderWithProviders` (`src/test/render.tsx`) inicializa i18n y monta el `QueryClientProvider` y un `MemoryRouter`.
+- La API se simula con `installFetch` (`src/test/fetch.ts`), que recibe la `Request`; hay ayudas para JSON, ProblemDetails, respuestas vacías y un socio inventado. **No añadas paquetes de mocking.**
+- Al probar el verify, acuérdate de fijar la URL con `window.history.replaceState` y comprobar que el token desaparece.
+- Si tocas un texto, ejecuta el test en los dos idiomas solo cuando el idioma sea parte del comportamiento; el resto, en `es`.
+
+## PWA
+
+`vite-plugin-pwa` con `registerType: 'autoUpdate'`. El service worker solo precachea los estáticos: **no cachea `/api`** y no hay datos para usar sin conexión. Los iconos de `public/icons/` son genéricos.
