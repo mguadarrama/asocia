@@ -1,13 +1,10 @@
 using Asocia.Core.Fees;
-using Asocia.Infrastructure.Members;
-using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Localization;
 using Asocia.Web.Resources.Fees;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Pages.Fees.Charges;
@@ -15,10 +12,10 @@ namespace Asocia.Web.Pages.Fees.Charges;
 // Cuota suelta para un socio: cuotas de ingreso y extraordinarias.
 [Authorize(Policy = Policies.Treasury)]
 public sealed class CreateModel(
-    AsociaDbContext db,
     TimeProvider timeProvider,
     LocalTime clock,
     IFeeChargeService charges,
+    IFeeChargeQueryService query,
     IStringLocalizer<FeesText> localizer) : PageModel
 {
     [BindProperty]
@@ -38,11 +35,9 @@ public sealed class CreateModel(
 
     public IStringLocalizer<FeesText> L => localizer;
 
-    public List<MemberItem> Members { get; private set; } = [];
+    public List<FeeMemberOption> Members { get; private set; } = [];
 
-    public List<FeeType> FeeTypes { get; private set; } = [];
-
-    public sealed record MemberItem(int Id, int? MemberNumber, string FullName);
+    public List<FeeTypeOption> FeeTypes { get; private set; } = [];
 
     public async Task OnGetAsync(CancellationToken ct)
     {
@@ -52,19 +47,12 @@ public sealed class CreateModel(
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
-        var member = MemberId.HasValue
-            ? await db.Members.FirstOrDefaultAsync(
-                m => m.Id == MemberId.Value && !m.IsSystemAccount, ct)
-            : null;
-        if (member is null)
+        if (!MemberId.HasValue)
         {
             ModelState.AddModelError(nameof(MemberId), localizer["Val_SelectMember"]);
         }
 
-        var feeType = FeeTypeId.HasValue
-            ? await db.FeeTypes.FirstOrDefaultAsync(t => t.Id == FeeTypeId.Value, ct)
-            : null;
-        if (feeType is null || feeType.Kind == FeeKind.Periodic)
+        if (!FeeTypeId.HasValue)
         {
             ModelState.AddModelError(nameof(FeeTypeId), localizer["Val_SelectType"]);
         }
@@ -101,32 +89,41 @@ public sealed class CreateModel(
             ModelState.AddModelError(nameof(Concept), localizer["Validation_ConceptTooLong"]);
         }
 
-        if (!ModelState.IsValid || member is null || feeType is null || DueDate is null)
+        if (!ModelState.IsValid || MemberId is null || FeeTypeId is null || DueDate is null)
         {
             await LoadAsync(ct);
             return Page();
         }
 
-        var charge = await charges.CreateSingleAsync(
-            member.Id, feeType.Id, amount, DueDate.Value, concept, ct);
+        try
+        {
+            var charge = await charges.CreateAsync(
+                new FeeChargeCreateCommand(
+                    MemberId.Value, FeeTypeId.Value, amount, DueDate.Value, concept),
+                ct);
 
-        return RedirectToPage("Details", new { id = charge.Id });
+            return RedirectToPage("Details", new { id = charge.Id });
+        }
+        catch (FeeValidationException ex)
+        {
+            // El socio o el tipo pueden haber cambiado entre el GET y el POST
+            // (o venir manipulados): se muestran en el campo que toca, con el
+            // mismo texto que antes.
+            foreach (var violation in ex.Violations)
+            {
+                ModelState.AddModelError(
+                    violation.Field, FeeValidationMessages.For(localizer, violation.Code));
+            }
+
+            await LoadAsync(ct);
+            return Page();
+        }
     }
 
     private async Task LoadAsync(CancellationToken ct)
     {
-        Members = await db.Members
-            .AsNoTracking()
-            .OnlyRealMembers()
-            .Where(m => m.LeftOn == null)
-            .OrderBy(m => m.MemberNumber)
-            .Select(m => new MemberItem(m.Id, m.MemberNumber, m.FirstName + " " + m.LastName))
-            .ToListAsync(ct);
-
-        FeeTypes = await db.FeeTypes
-            .AsNoTracking()
-            .Where(t => t.Kind != FeeKind.Periodic && t.IsActive)
-            .OrderBy(t => t.Name)
-            .ToListAsync(ct);
+        var form = await query.GetCreateFormAsync(ct);
+        Members = [.. form.Members];
+        FeeTypes = [.. form.FeeTypes];
     }
 }

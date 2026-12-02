@@ -19,26 +19,171 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
         decimal amount,
         string concept,
         CancellationToken ct = default) =>
+        GenerateCoreAsync(feeTypeId, periodStart, periodEnd, dueDate, amount, concept, ct);
+
+    public Task<FeeChargeGenerationResult> GenerateAsync(
+        FeeChargeGenerateCommand command, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        return GenerateForPeriodAsync(
+            command.FeeTypeId,
+            command.PeriodStart,
+            command.PeriodEnd,
+            command.DueDate,
+            command.Amount,
+            command.Concept,
+            ct);
+    }
+
+    public Task<FeeCharge> CreateSingleAsync(
+        int memberId,
+        int feeTypeId,
+        decimal amount,
+        DateOnly dueDate,
+        string concept,
+        CancellationToken ct = default) =>
+        CreateCoreAsync(memberId, feeTypeId, amount, dueDate, concept, rejectPeriodicType: false, ct);
+
+    public Task<FeeCharge> CreateAsync(
+        FeeChargeCreateCommand command, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        return CreateCoreAsync(
+            command.MemberId,
+            command.FeeTypeId,
+            command.Amount,
+            command.DueDate,
+            command.Concept,
+            rejectPeriodicType: true,
+            ct);
+    }
+
+    public Task<FeePayment> RecordPaymentAsync(
+        int chargeId,
+        decimal amount,
+        DateOnly paidOn,
+        PaymentMethod method,
+        int? bankTransactionId = null,
+        int? recordedByMemberId = null,
+        string? notes = null,
+        bool allowOverpayment = false,
+        CancellationToken ct = default) =>
+        TransactAsync(
+            token => RecordPaymentCoreAsync(
+                chargeId,
+                amount,
+                paidOn,
+                method,
+                bankTransactionId,
+                recordedByMemberId,
+                notes,
+                allowOverpayment,
+                token),
+            ct);
+
+    public Task<FeePayment> RecordPaymentAsync(
+        FeePaymentCommand command, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        return RecordPaymentAsync(
+            command.ChargeId,
+            command.Amount,
+            command.PaidOn,
+            command.Method,
+            bankTransactionId: null,
+            recordedByMemberId: command.RecordedByMemberId,
+            notes: command.Notes,
+            allowOverpayment: command.AllowOverpayment,
+            ct);
+    }
+
+    public Task RemovePaymentAsync(int paymentId, CancellationToken ct = default) =>
         TransactAsync(async token =>
         {
-            if (amount <= 0)
+            var payment = await db.FeePayments.FirstOrDefaultAsync(p => p.Id == paymentId, token)
+                ?? throw new KeyNotFoundException($"No existe el pago {paymentId}.");
+
+            // Los pagos que llegaron por el banco no se borran sueltos: la
+            // única vía es deshacer la conciliación entera (UndoAsync en la
+            // tarea 032), que quita todos los pagos del movimiento.
+            if (payment.BankTransactionId.HasValue)
             {
-                throw new ArgumentException("El importe tiene que ser mayor que cero.", nameof(amount));
+                throw new BankPaymentRemovalException(payment.Id, payment.BankTransactionId.Value);
             }
 
-            if (MoneyRules.HasMoreThanTwoDecimals(amount))
+            // Los cobros en efectivo tienen su apunte de caja enlazado: se
+            // borran desde la caja (apunte y pago a la vez).
+            if (await db.CashEntries.AnyAsync(e => e.FeePaymentId == payment.Id, token))
             {
-                throw new ArgumentException("El importe no puede tener más de 2 decimales.", nameof(amount));
+                throw new CashPaymentRemovalException(payment.Id);
             }
+
+            db.FeePayments.Remove(payment);
+            await db.SaveChangesAsync(token);
+            return true;
+        }, ct);
+
+    public Task CancelAsync(int chargeId, string reason, CancellationToken ct = default) =>
+        TransactAsync(
+            async token =>
+            {
+                var cleanReason = CleanReason(reason);
+                var charge = await db.FeeCharges.FirstOrDefaultAsync(c => c.Id == chargeId, token)
+                    ?? throw new KeyNotFoundException($"No existe la deuda {chargeId}.");
+
+                if (charge.CancelledAtUtc is not null)
+                {
+                    throw new InvalidOperationException($"La deuda {chargeId} ya está anulada.");
+                }
+
+                charge.CancelledAtUtc = time.GetUtcNow().UtcDateTime;
+                charge.CancelReason = cleanReason;
+                await db.SaveChangesAsync(token);
+                return true;
+            },
+            ct);
+
+    public Task CancelAsync(
+        FeeChargeCancelCommand command, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        return CancelAsync(command.ChargeId, command.Reason, ct);
+    }
+
+    private Task<FeeChargeGenerationResult> GenerateCoreAsync(
+        int feeTypeId,
+        DateOnly periodStart,
+        DateOnly periodEnd,
+        DateOnly dueDate,
+        decimal amount,
+        string concept,
+        CancellationToken ct) =>
+        TransactAsync(async token =>
+        {
+            EnsureAmount(amount);
 
             if (periodEnd < periodStart)
             {
-                throw new ArgumentException("El fin del periodo no puede ser anterior a su inicio.", nameof(periodEnd));
+                throw new FeeValidationException(
+                    [new(nameof(FeeChargeGenerateCommand.PeriodEnd), FeeRuleCode.PeriodEndBeforeStart)]);
             }
 
             var cleanConcept = CleanConcept(concept);
-            var feeType = await db.FeeTypes.FirstOrDefaultAsync(t => t.Id == feeTypeId, token)
-                ?? throw new KeyNotFoundException($"No existe el tipo de cuota {feeTypeId}.");
+            var feeType = await db.FeeTypes.FirstOrDefaultAsync(t => t.Id == feeTypeId, token);
+
+            // Solo un tipo periodico se genera por periodos: uno de ingreso o
+            // extraordinario se crea suelto, socio a socio.
+            if (feeType is not null && feeType.Kind != FeeKind.Periodic)
+            {
+                throw new FeeValidationException(
+                    [new(nameof(FeeChargeGenerateCommand.FeeTypeId), FeeRuleCode.FeeTypeMustBePeriodic)]);
+            }
+
+            if (feeType is null)
+            {
+                throw new FeeValidationException(
+                    [new(nameof(FeeChargeGenerateCommand.FeeTypeId), FeeRuleCode.FeeTypeNotFound)]);
+            }
 
             // Activo en periodStart: alta anterior o igual y baja posterior (o sin baja).
             // Las cuentas técnicas no son socios: no entran en las cuotas.
@@ -81,36 +226,45 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
             return new FeeChargeGenerationResult(created, activeMemberIds.Count - created);
         }, ct);
 
-    public Task<FeeCharge> CreateSingleAsync(
+    private Task<FeeCharge> CreateCoreAsync(
         int memberId,
         int feeTypeId,
         decimal amount,
         DateOnly dueDate,
         string concept,
-        CancellationToken ct = default) =>
+        bool rejectPeriodicType,
+        CancellationToken ct) =>
         TransactAsync(async token =>
         {
-            if (amount <= 0)
-            {
-                throw new ArgumentException("El importe tiene que ser mayor que cero.", nameof(amount));
-            }
-
-            if (MoneyRules.HasMoreThanTwoDecimals(amount))
-            {
-                throw new ArgumentException("El importe no puede tener más de 2 decimales.", nameof(amount));
-            }
-
+            EnsureAmount(amount);
             var cleanConcept = CleanConcept(concept);
+
             var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, token)
-                ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
+                ?? throw new FeeValidationException(
+                    [new(nameof(FeeChargeCreateCommand.MemberId), FeeRuleCode.MemberNotFound)]);
             if (member.IsSystemAccount)
             {
-                throw new InvalidOperationException(
-                    $"La cuenta técnica {memberId} no puede tener cuotas.");
+                throw new FeeValidationException(
+                    [new(nameof(FeeChargeCreateCommand.MemberId), FeeRuleCode.MemberSystemAccount)]);
             }
 
-            var feeType = await db.FeeTypes.FirstOrDefaultAsync(t => t.Id == feeTypeId, token)
-                ?? throw new KeyNotFoundException($"No existe el tipo de cuota {feeTypeId}.");
+            var feeType = await db.FeeTypes.FirstOrDefaultAsync(t => t.Id == feeTypeId, token);
+
+            // Una cuota suelta es de ingreso o extraordinaria: las periodicas
+            // se generan por periodos con GenerateForPeriodAsync. La firma
+            // clasica lo permite (la usan otros modulos y tests para sembrar
+            // datos); el comando del formulario si lo rechaza.
+            if (rejectPeriodicType && feeType is not null && feeType.Kind == FeeKind.Periodic)
+            {
+                throw new FeeValidationException(
+                    [new(nameof(FeeChargeCreateCommand.FeeTypeId), FeeRuleCode.FeeTypeMustNotBePeriodic)]);
+            }
+
+            if (feeType is null)
+            {
+                throw new FeeValidationException(
+                    [new(nameof(FeeChargeCreateCommand.FeeTypeId), FeeRuleCode.FeeTypeNotFound)]);
+            }
 
             var charge = new FeeCharge
             {
@@ -128,28 +282,19 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
             return charge;
         }, ct);
 
-    public Task<FeePayment> RecordPaymentAsync(
+    private Task<FeePayment> RecordPaymentCoreAsync(
         int chargeId,
         decimal amount,
         DateOnly paidOn,
         PaymentMethod method,
-        int? bankTransactionId = null,
-        int? recordedByMemberId = null,
-        string? notes = null,
-        bool allowOverpayment = false,
-        CancellationToken ct = default) =>
+        int? bankTransactionId,
+        int? recordedByMemberId,
+        string? notes,
+        bool allowOverpayment,
+        CancellationToken ct) =>
         TransactAsync(async token =>
         {
-            if (amount <= 0)
-            {
-                throw new ArgumentException("El importe tiene que ser mayor que cero.", nameof(amount));
-            }
-
-            if (MoneyRules.HasMoreThanTwoDecimals(amount))
-            {
-                throw new ArgumentException("El importe no puede tener más de 2 decimales.", nameof(amount));
-            }
-
+            EnsureAmount(amount);
             var cleanNotes = CleanNotes(notes);
             var charge = await db.FeeCharges.FirstOrDefaultAsync(c => c.Id == chargeId, token)
                 ?? throw new KeyNotFoundException($"No existe la deuda {chargeId}.");
@@ -185,50 +330,6 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
             return payment;
         }, ct);
 
-    public Task RemovePaymentAsync(int paymentId, CancellationToken ct = default) =>
-        TransactAsync(async token =>
-        {
-            var payment = await db.FeePayments.FirstOrDefaultAsync(p => p.Id == paymentId, token)
-                ?? throw new KeyNotFoundException($"No existe el pago {paymentId}.");
-
-            // Los pagos que llegaron por el banco no se borran sueltos: la
-            // única vía es deshacer la conciliación entera (UndoAsync en la
-            // tarea 032), que quita todos los pagos del movimiento.
-            if (payment.BankTransactionId.HasValue)
-            {
-                throw new BankPaymentRemovalException(payment.Id, payment.BankTransactionId.Value);
-            }
-
-            // Los cobros en efectivo tienen su apunte de caja enlazado: se
-            // borran desde la caja (apunte y pago a la vez).
-            if (await db.CashEntries.AnyAsync(e => e.FeePaymentId == payment.Id, token))
-            {
-                throw new CashPaymentRemovalException(payment.Id);
-            }
-
-            db.FeePayments.Remove(payment);
-            await db.SaveChangesAsync(token);
-            return true;
-        }, ct);
-
-    public Task CancelAsync(int chargeId, string reason, CancellationToken ct = default) =>
-        TransactAsync(async token =>
-        {
-            var cleanReason = CleanReason(reason);
-            var charge = await db.FeeCharges.FirstOrDefaultAsync(c => c.Id == chargeId, token)
-                ?? throw new KeyNotFoundException($"No existe la deuda {chargeId}.");
-
-            if (charge.CancelledAtUtc is not null)
-            {
-                throw new InvalidOperationException($"La deuda {chargeId} ya está anulada.");
-            }
-
-            charge.CancelledAtUtc = time.GetUtcNow().UtcDateTime;
-            charge.CancelReason = cleanReason;
-            await db.SaveChangesAsync(token);
-            return true;
-        }, ct);
-
     // Si ya hay una transaccion activa (la abrio quien llama), se trabaja
     // dentro de ella sin abrir otra ni confirmar: confirma quien la abrio.
     private async Task<T> TransactAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken ct)
@@ -244,17 +345,35 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
         return result;
     }
 
+    // Importe positivo y con dos decimales como mucho. Sigue siendo
+    // ArgumentException a proposito: es la regla de dinero compartida con la
+    // caja y el banco, y hay tests de otros modulos que fijan ese tipo.
+    private static void EnsureAmount(decimal amount)
+    {
+        if (amount <= 0)
+        {
+            throw new ArgumentException("El importe tiene que ser mayor que cero.", nameof(amount));
+        }
+
+        if (MoneyRules.HasMoreThanTwoDecimals(amount))
+        {
+            throw new ArgumentException("El importe no puede tener más de 2 decimales.", nameof(amount));
+        }
+    }
+
     private static string CleanConcept(string? concept)
     {
         var clean = concept?.Trim() ?? "";
         if (clean.Length == 0)
         {
-            throw new ArgumentException("El concepto es obligatorio.", nameof(concept));
+            throw new FeeValidationException(
+                [new(nameof(FeeChargeCreateCommand.Concept), FeeRuleCode.ConceptRequired)]);
         }
 
         if (clean.Length > 200)
         {
-            throw new ArgumentException("El concepto no puede tener más de 200 caracteres.", nameof(concept));
+            throw new FeeValidationException(
+                [new(nameof(FeeChargeCreateCommand.Concept), FeeRuleCode.ConceptTooLong)]);
         }
 
         return clean;
@@ -265,12 +384,14 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
         var clean = reason?.Trim() ?? "";
         if (clean.Length == 0)
         {
-            throw new ArgumentException("El motivo es obligatorio.", nameof(reason));
+            throw new FeeValidationException(
+                [new(nameof(FeeChargeCancelCommand.Reason), FeeRuleCode.ReasonRequired)]);
         }
 
         if (clean.Length > 500)
         {
-            throw new ArgumentException("El motivo no puede tener más de 500 caracteres.", nameof(reason));
+            throw new FeeValidationException(
+                [new(nameof(FeeChargeCancelCommand.Reason), FeeRuleCode.ReasonTooLong)]);
         }
 
         return clean;
@@ -286,7 +407,8 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
 
         if (clean.Length > 500)
         {
-            throw new ArgumentException("Las notas no pueden tener más de 500 caracteres.", nameof(notes));
+            throw new FeeValidationException(
+                [new(nameof(FeePaymentCommand.Notes), FeeRuleCode.NotesTooLong)]);
         }
 
         return clean;

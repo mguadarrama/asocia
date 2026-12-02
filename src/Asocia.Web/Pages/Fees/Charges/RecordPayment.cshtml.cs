@@ -1,12 +1,10 @@
 using Asocia.Core.Fees;
-using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Localization;
 using Asocia.Web.Resources.Fees;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Pages.Fees.Charges;
@@ -15,11 +13,11 @@ namespace Asocia.Web.Pages.Fees.Charges;
 // el banco los asigna la tarea 032 con el mismo servicio.
 [Authorize(Policy = Policies.Treasury)]
 public sealed class RecordPaymentModel(
-    AsociaDbContext db,
     TimeProvider timeProvider,
     LocalTime clock,
     ICurrentMember current,
     IFeeChargeService charges,
+    IFeeChargeQueryService query,
     IStringLocalizer<FeesText> localizer) : PageModel
 {
     [BindProperty]
@@ -39,7 +37,7 @@ public sealed class RecordPaymentModel(
 
     public IStringLocalizer<FeesText> L => localizer;
 
-    public ChargeRow? Row { get; private set; }
+    public FeeChargeItem? Row { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(int chargeId, CancellationToken ct)
     {
@@ -110,14 +108,14 @@ public sealed class RecordPaymentModel(
         try
         {
             await charges.RecordPaymentAsync(
-                chargeId,
-                amount,
-                PaidOn!.Value,
-                Method,
-                bankTransactionId: null,
-                recordedByMemberId: current.MemberId,
-                notes: notes.Length == 0 ? null : notes,
-                allowOverpayment: AllowOverpayment,
+                new FeePaymentCommand(
+                    chargeId,
+                    amount,
+                    PaidOn!.Value,
+                    Method,
+                    RecordedByMemberId: current.MemberId,
+                    Notes: notes.Length == 0 ? null : notes,
+                    AllowOverpayment: AllowOverpayment),
                 ct);
         }
         catch (KeyNotFoundException)
@@ -145,20 +143,6 @@ public sealed class RecordPaymentModel(
         return RedirectToPage("Details", new { id = chargeId });
     }
 
-    private async Task<ChargeRow?> LoadRowAsync(int chargeId, CancellationToken ct)
-    {
-        var charge = await db.FeeCharges
-            .AsNoTracking()
-            .Include(c => c.Member)
-            .Include(c => c.FeeType)
-            .Include(c => c.Payments)
-            .FirstOrDefaultAsync(c => c.Id == chargeId, ct);
-        if (charge is null)
-        {
-            return null;
-        }
-
-        var today = DateOnly.FromDateTime(clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
-        return ChargePresentation.ToRow(charge, today);
-    }
+    private Task<FeeChargeItem?> LoadRowAsync(int chargeId, CancellationToken ct) =>
+        query.GetChargeAsync(chargeId, ct);
 }

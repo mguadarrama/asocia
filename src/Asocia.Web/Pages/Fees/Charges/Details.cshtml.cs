@@ -1,13 +1,11 @@
 using Asocia.Core.Banking.Reconciliation;
 using Asocia.Core.Fees;
-using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Localization;
 using Asocia.Web.Resources.Fees;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Pages.Fees.Charges;
@@ -15,10 +13,9 @@ namespace Asocia.Web.Pages.Fees.Charges;
 // Una cuota con sus pagos: registrar y eliminar pagos, anular la cuota.
 [Authorize(Policy = Policies.Treasury)]
 public sealed class DetailsModel(
-    AsociaDbContext db,
-    TimeProvider timeProvider,
     LocalTime clock,
     IFeeChargeService charges,
+    IFeeChargeQueryService query,
     IPaymentReconciliationService reconciliation,
     IStringLocalizer<FeesText> localizer) : PageModel
 {
@@ -29,19 +26,12 @@ public sealed class DetailsModel(
 
     public LocalTime Clock => clock;
 
-    public ChargeRow? Row { get; private set; }
+    public FeeChargeItem? Row { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(int id, CancellationToken ct)
     {
-        var charge = await LoadAsync(id, ct);
-        if (charge is null)
-        {
-            return NotFound();
-        }
-
-        var today = DateOnly.FromDateTime(clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
-        Row = ChargePresentation.ToRow(charge, today);
-        return Page();
+        Row = await query.GetChargeAsync(id, ct);
+        return Row is null ? NotFound() : Page();
     }
 
     public async Task<IActionResult> OnPostRemovePaymentAsync(int id, int paymentId, CancellationToken ct)
@@ -59,30 +49,14 @@ public sealed class DetailsModel(
             // Viene del banco: no se borra suelto. Se enseña el error
             // traducido (sin comparar mensajes) y cómo deshacerlo.
             ModelState.AddModelError(string.Empty, localizer["Details_Error_BankPayment"]);
-            var charge = await LoadAsync(id, ct);
-            if (charge is null)
-            {
-                return NotFound();
-            }
-
-            var today = DateOnly.FromDateTime(clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
-            Row = ChargePresentation.ToRow(charge, today);
-            return Page();
+            return await PageWithRowAsync(id, ct);
         }
         catch (CashPaymentRemovalException)
         {
             // Es un apunte de caja: se borra desde Contabilidad → Caja, que
             // quita el apunte y el pago juntos.
             ModelState.AddModelError(string.Empty, localizer["Details_Error_CashPayment"]);
-            var charge = await LoadAsync(id, ct);
-            if (charge is null)
-            {
-                return NotFound();
-            }
-
-            var today = DateOnly.FromDateTime(clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
-            Row = ChargePresentation.ToRow(charge, today);
-            return Page();
+            return await PageWithRowAsync(id, ct);
         }
 
         return RedirectToPage("Details", new { id });
@@ -93,17 +67,15 @@ public sealed class DetailsModel(
     // a la cuota. POST con antiforgery, como el resto de la ficha.
     public async Task<IActionResult> OnPostUndoReconciliationAsync(int id, int paymentId, CancellationToken ct)
     {
-        var payment = await db.FeePayments
-            .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.Id == paymentId, ct);
-        if (payment?.BankTransactionId is null)
+        var transactionId = await query.GetPaymentBankTransactionIdAsync(paymentId, ct);
+        if (transactionId is null)
         {
             return NotFound();
         }
 
         try
         {
-            await reconciliation.UndoAsync(payment.BankTransactionId.Value, ct);
+            await reconciliation.UndoAsync(transactionId.Value, ct);
         }
         catch (ReconciliationException)
         {
@@ -115,8 +87,8 @@ public sealed class DetailsModel(
 
     public async Task<IActionResult> OnPostCancelAsync(int id, CancellationToken ct)
     {
-        var charge = await LoadAsync(id, ct);
-        if (charge is null)
+        var row = await LoadAsync(id, ct);
+        if (row is null)
         {
             return NotFound();
         }
@@ -133,14 +105,13 @@ public sealed class DetailsModel(
 
         if (!ModelState.IsValid)
         {
-            var today = DateOnly.FromDateTime(clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
-            Row = ChargePresentation.ToRow(charge, today);
+            Row = row;
             return Page();
         }
 
         try
         {
-            await charges.CancelAsync(id, reason, ct);
+            await charges.CancelAsync(new FeeChargeCancelCommand(id, reason), ct);
         }
         catch (KeyNotFoundException)
         {
@@ -148,20 +119,28 @@ public sealed class DetailsModel(
         }
         catch (InvalidOperationException)
         {
+            // Ya estaba anulada (FeeValidationException también hereda de
+            // InvalidOperationException; la página ya validó el motivo).
             ModelState.AddModelError(string.Empty, localizer["Error_AlreadyCancelled"]);
-            var today = DateOnly.FromDateTime(clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
-            Row = ChargePresentation.ToRow(charge, today);
+            Row = row;
             return Page();
         }
 
         return RedirectToPage("Details", new { id });
     }
 
-    private async Task<FeeCharge?> LoadAsync(int id, CancellationToken ct) =>
-        await db.FeeCharges
-            .AsNoTracking()
-            .Include(c => c.Member)
-            .Include(c => c.FeeType)
-            .Include(c => c.Payments)
-            .FirstOrDefaultAsync(c => c.Id == id, ct);
+    private async Task<IActionResult> PageWithRowAsync(int id, CancellationToken ct)
+    {
+        var row = await LoadAsync(id, ct);
+        if (row is null)
+        {
+            return NotFound();
+        }
+
+        Row = row;
+        return Page();
+    }
+
+    private Task<FeeChargeItem?> LoadAsync(int id, CancellationToken ct) =>
+        query.GetChargeAsync(id, ct);
 }

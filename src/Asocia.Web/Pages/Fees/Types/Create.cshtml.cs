@@ -1,5 +1,4 @@
 using Asocia.Core.Fees;
-using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Resources.Fees;
 using Microsoft.AspNetCore.Authorization;
@@ -10,7 +9,7 @@ using Microsoft.Extensions.Localization;
 namespace Asocia.Web.Pages.Fees.Types;
 
 [Authorize(Policy = Policies.Treasury)]
-public sealed class CreateModel(AsociaDbContext db, IStringLocalizer<FeesText> localizer) : PageModel
+public sealed class CreateModel(IFeeTypeService types, IStringLocalizer<FeesText> localizer) : PageModel
 {
     public IStringLocalizer<FeesText> L => localizer;
 
@@ -28,11 +27,26 @@ public sealed class CreateModel(AsociaDbContext db, IStringLocalizer<FeesText> l
             return Page();
         }
 
-        var feeType = new FeeType { IsActive = true };
-        Input.ApplyTo(feeType, amount);
-        db.FeeTypes.Add(feeType);
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await types.CreateAsync(Input.ToCommand(amount), cancellationToken);
+        }
+        catch (FeeValidationException ex)
+        {
+            AddValidationErrors(ex);
+            return Page();
+        }
 
         return RedirectToPage("Index");
+    }
+
+    private void AddValidationErrors(FeeValidationException ex)
+    {
+        foreach (var violation in ex.Violations)
+        {
+            ModelState.AddModelError(
+                $"Input.{violation.Field}",
+                FeeValidationMessages.For(L, violation.Code));
+        }
     }
 }
