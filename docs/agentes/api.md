@@ -10,6 +10,7 @@ Base de la API para el cliente React. Primero lee [README.md](README.md) y, si t
 - `Api/WebAppEndpoints.cs` aloja React en `/app` (fallback a `wwwroot/app/index.html`; 404 si no existe). `/app/assets/*` va con caché larga y `index.html` con `no-cache`, configurado en `AddApi` sobre `StaticFileOptions`.
 - El documento OpenAPI se sirve en `/openapi/v1.json`, anónimo, y solo incluye rutas `/api/...` (`OpenApiOptions.ShouldInclude`).
 - La cookie sigue siendo `Asocia.Auth` y las políticas son las de `Policies.*`. Los enums de los DTOs se serializan como texto (`JsonStringEnumConverter` en `ConfigureHttpJsonOptions`), solo para la API.
+- `ConfigureHttpJsonOptions` fija `NumberHandling = JsonNumberHandling.Strict`: un número **no** se acepta como texto (`"memberId": "5"` da `400 request.invalid`) y OpenAPI lo describe limpio. No lo quites: sin eso, ASP.NET Core marca cada `int` como `["integer","string"]` con `pattern`, y el cliente TypeScript recibe `string | number` en ids e importes.
 
 ## Añadir un módulo
 
@@ -94,6 +95,14 @@ ASOCIA_UPDATE_OPENAPI=1 dotnet test --filter "FullyQualifiedName~ApiOpenApiTests
 
 - El documento no lleva `servers` (la URL cambia en cada instalación) y `ProblemDetails` declara `code` y `errors` mediante un schema transformer.
 - Los enums aparecen como `enum` de cadenas; `openapi-typescript` los convierte en uniones de valores.
+- Los nombres de `components.schemas` son **el nombre del DTO de .NET** (`MeResponse`, `PublicSettingsResponse`, `FeeListResponse`…). El cliente se refiere a ellos por ese nombre, sin inventar alias en el contrato.
+- `ApiNumberSchemaTests` falla si algún esquema del documento declara un tipo numérico que también admite `string` (el síntoma de `AllowReadingFromString`). No añadas DTOs con números como texto para «tolerar» clientes: se corrige en la opción JSON.
+
+## Números, dinero y fechas
+
+- Un `int` sale como `integer` (`format: int32`) y un `decimal` como `number`, sin `pattern`. `decimal` viaja como número JSON con **2 decimales como máximo**; el redondeo y la validación de importes los hace el servidor, no el cliente. Si un DTO lleva dinero, el tipo es `decimal` en el DTO y `number` en TypeScript.
+- `DateOnly` sale como `string` con `format: date` (`"2026-01-15"`), nunca como número ni como fecha-hora. Los instantes (`DateTime` UTC) serán `string` con `format: date-time`; para fechas sin hora usa siempre `DateOnly`.
+- El test cubre este mapeo generando el esquema de un DTO de prueba (`decimal` + `DateOnly`) por el mismo pipeline de OpenAPI. Si cambias la configuración JSON, se rompe ahí.
 
 ## Tests
 

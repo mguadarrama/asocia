@@ -11,8 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Token antiforgery para las peticiones que cambian datos */
-        get: operations["getCsrfToken"];
+        get: operations["AuthCsrf"];
         put?: never;
         post?: never;
         delete?: never;
@@ -30,8 +29,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Pide un enlace de acceso por email */
-        post: operations["requestLoginLink"];
+        post: operations["AuthLoginLink"];
         delete?: never;
         options?: never;
         head?: never;
@@ -47,8 +45,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Canjea el enlace mágico e inicia sesión */
-        post: operations["verifyLoginLink"];
+        post: operations["AuthVerify"];
         delete?: never;
         options?: never;
         head?: never;
@@ -64,8 +61,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cierra la sesión */
-        post: operations["logout"];
+        post: operations["AuthLogout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -79,8 +75,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Datos del socio con la sesión abierta */
-        get: operations["getMe"];
+        get: operations["MeGet"];
         put?: never;
         post?: never;
         delete?: never;
@@ -96,8 +91,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Configuración pública de la asociación */
-        get: operations["getPublicSettings"];
+        get: operations["SettingsPublicGet"];
         put?: never;
         post?: never;
         delete?: never;
@@ -110,40 +104,44 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {unknown} */
+        AppRole: "Treasurer" | "Secretary" | "President" | "Admin";
+        /** @enum {unknown} */
+        AssociationCulture: "es" | "ca";
         CsrfResponse: {
             token: string;
         };
         LoginLinkRequest: {
-            /** Format: email */
             email: string;
         };
-        VerifyRequest: {
-            token: string;
-        };
-        Me: {
+        MeResponse: {
             /** Format: int32 */
             memberId: number;
             displayName: string;
             email: string;
-            roles: ("Treasurer" | "Secretary" | "President" | "Admin")[];
+            roles: components["schemas"]["AppRole"][];
             isSystemAccount: boolean;
         };
-        PublicSettings: {
-            associationName: string;
-            shortName: string | null;
-            /** @enum {string} */
-            defaultCulture: "es" | "ca";
-            hasLogo: boolean;
-        };
         ProblemDetails: {
-            type?: string;
-            title?: string;
-            status?: number;
-            detail?: string;
+            type?: null | string;
+            title?: null | string;
+            /** Format: int32 */
+            status?: null | number;
+            detail?: null | string;
+            instance?: null | string;
             code: string;
             errors?: {
                 [key: string]: string[];
             };
+        };
+        PublicSettingsResponse: {
+            associationName: string;
+            shortName: null | string;
+            defaultCulture: components["schemas"]["AssociationCulture"];
+            hasLogo: boolean;
+        };
+        VerifyRequest: {
+            token: string;
         };
     };
     responses: never;
@@ -154,7 +152,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    getCsrfToken: {
+    AuthCsrf: {
         parameters: {
             query?: never;
             header?: never;
@@ -163,7 +161,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Token antiforgery */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -174,7 +172,7 @@ export interface operations {
             };
         };
     };
-    requestLoginLink: {
+    AuthLoginLink: {
         parameters: {
             query?: never;
             header?: never;
@@ -187,14 +185,23 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Solicitud aceptada (la respuesta es la misma exista o no el email) */
+            /** @description Accepted */
             202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Demasiadas peticiones */
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -205,7 +212,7 @@ export interface operations {
             };
         };
     };
-    verifyLoginLink: {
+    AuthVerify: {
         parameters: {
             query?: never;
             header?: never;
@@ -218,16 +225,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Sesión iniciada */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Me"];
+                    "application/json": components["schemas"]["MeResponse"];
                 };
             };
-            /** @description Enlace no válido o caducado */
+            /** @description Bad Request */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -238,7 +245,7 @@ export interface operations {
             };
         };
     };
-    logout: {
+    AuthLogout: {
         parameters: {
             query?: never;
             header?: never;
@@ -247,34 +254,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Sesión cerrada */
+            /** @description No Content */
             204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-        };
-    };
-    getMe: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Socio con la sesión abierta */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Me"];
-                };
-            };
-            /** @description Sin sesión */
+            /** @description Unauthorized */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -285,7 +272,7 @@ export interface operations {
             };
         };
     };
-    getPublicSettings: {
+    MeGet: {
         parameters: {
             query?: never;
             header?: never;
@@ -294,13 +281,42 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Configuración pública */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PublicSettings"];
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SettingsPublicGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSettingsResponse"];
                 };
             };
         };

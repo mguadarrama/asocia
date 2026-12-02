@@ -34,8 +34,15 @@ public static class ApiModule
 
         // Los enums de los DTOs viajan como texto ("Treasurer", "es"...).
         // Solo afecta al JSON de la API, no a Razor Pages.
+        // NumberHandling.Strict: los numeros no se leen desde texto. Sin esto,
+        // ASP.NET Core marca cada entero como ["integer","string"] con
+        // "pattern" en OpenAPI y el cliente TypeScript acaba con
+        // `string | number` en ids e importes (tarea 203).
         services.ConfigureHttpJsonOptions(options =>
-            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+        {
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+            options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+        });
 
         services.AddOpenApi(OpenApiDocumentName, options =>
         {
