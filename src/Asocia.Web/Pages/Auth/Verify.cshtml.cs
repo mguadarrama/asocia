@@ -1,12 +1,8 @@
 using Asocia.Core.Auth;
-using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace Asocia.Web.Pages.Auth;
 
@@ -15,13 +11,12 @@ namespace Asocia.Web.Pages.Auth;
 // query, y el POST de consumo lo lee de ahi. Asi ni el selector de idioma
 // ni el historial ven el token. El GET no consume: muestra un boton que
 // hace POST (los antivirus y previsualizaciones que abren los enlaces no
-// lo gastan).
+// lo gastan). El inicio de sesion en si lo hace MemberSignInService, que
+// comparte con POST /api/v1/auth/verify.
 [AllowAnonymous]
 public sealed class VerifyModel(
     IMagicLinkService magic,
-    AsociaDbContext db,
-    IOptions<AuthOptions> options,
-    TimeProvider time) : PageModel
+    IMemberSignInService signIn) : PageModel
 {
     private const string TokenKey = "MagicLinkToken";
 
@@ -52,36 +47,12 @@ public sealed class VerifyModel(
     {
         SetSecurityHeaders();
 
-        var token = TempData[TokenKey] as string;
-        var result = string.IsNullOrEmpty(token)
-            ? new MagicLinkValidationResult(false, null, MagicLinkFailure.NotFound)
-            : await magic.ConsumeAsync(token, cancellationToken);
-        if (!result.IsValid || result.Member is null)
+        var signedIn = await signIn.SignInWithMagicLinkAsync(TempData[TokenKey] as string, cancellationToken);
+        if (signedIn is null)
         {
             Valid = false;
             return Page();
         }
-
-        // Estado de acceso: se marca en la misma unidad de trabajo que el
-        // inicio de sesión (el mismo DbContext del scope).
-        result.Member.LastLoginAtUtc = time.GetUtcNow().UtcDateTime;
-        await db.SaveChangesAsync(cancellationToken);
-
-        var roles = await db.MemberRoles
-            .Where(r => r.MemberId == result.Member.Id)
-            .Select(r => r.Role)
-            .ToListAsync(cancellationToken);
-        var principal = AuthClaims.CreatePrincipal(result.Member, roles, AuthSchemes.Cookie);
-        var days = Math.Max(1, options.Value.SessionDays);
-        await HttpContext.SignInAsync(
-            AuthSchemes.Cookie,
-            principal,
-            new AuthenticationProperties
-            {
-                IsPersistent = true,
-                AllowRefresh = true,
-                ExpiresUtc = time.GetUtcNow().AddDays(days),
-            });
 
         if (!string.IsNullOrEmpty(ReturnUrl) && Url.IsLocalUrl(ReturnUrl))
         {
