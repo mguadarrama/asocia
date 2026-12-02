@@ -55,6 +55,36 @@ public sealed class MemberAnonymizer(
         await transaction.CommitAsync(ct);
     }
 
+    public async Task AnonymizeAsync(
+        MemberAnonymizationCommand command, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+
+        var retentionYears = (await settings.GetAsync(ct)).AnonymizeAfterYears;
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        // El número de socio escrito para confirmar se revalida aquí: el
+        // POST se puede manipular y la página no es la única puerta.
+        var member = await db.Members.FirstOrDefaultAsync(m => m.Id == command.MemberId, ct)
+            ?? throw new KeyNotFoundException($"No existe el socio {command.MemberId}.");
+        var expected = member.MemberNumber?.ToString(CultureInfo.InvariantCulture) ?? "";
+        if (!string.Equals(
+            (command.Confirmation ?? "").Trim(), expected, StringComparison.Ordinal))
+        {
+            throw new MemberAnonymizationException(MemberAnonymizationError.NumberMismatch);
+        }
+
+        await AnonymizeCoreAsync(
+            command.MemberId,
+            command.AdminMemberId,
+            retentionYears,
+            command.AtMemberRequest,
+            ct);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+    }
+
     public async Task<int> AnonymizeManyAsync(
         IReadOnlyCollection<int> memberIds,
         int adminMemberId,

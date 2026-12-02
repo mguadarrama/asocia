@@ -336,6 +336,35 @@ public sealed class MemberRegistryService(
         await db.SaveChangesAsync(ct);
     }
 
+    public Task<MemberRuleCode?> LeaveAsync(
+        MemberLeaveCommand command, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        return LeaveAsync(command.MemberId, command.LeftOn, command.Reason, ct);
+    }
+
+    public Task UpdateLeaveAsync(
+        MemberLeaveUpdateCommand command, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        return UpdateLeaveAsync(command.MemberId, command.LeftOn, command.Reason, ct);
+    }
+
+    public Task RejoinAsync(
+        MemberRejoinCommand command, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        return RejoinAsync(command.MemberId, command.JoinedOn, ct);
+    }
+
+    public Task<bool> CanConvertToSystemAccountAsync(
+        int memberId, CancellationToken ct = default) =>
+        SystemAccountService.CanConvertAsync(db, memberId, ct);
+
+    public Task<SystemAccountError> ConvertToSystemAccountAsync(
+        int memberId, CancellationToken ct = default) =>
+        SystemAccountService.ConvertAsync(db, time, memberId, ct);
+
     public async Task<MemberImportPreview> PreviewImportAsync(string content, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(content);

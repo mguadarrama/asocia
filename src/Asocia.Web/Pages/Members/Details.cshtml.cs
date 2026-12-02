@@ -1,8 +1,5 @@
 using System.Globalization;
 using Asocia.Core.Members;
-using Asocia.Core.Settings;
-using Asocia.Infrastructure.Members;
-using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Infrastructure.Web;
 using Asocia.Web.Localization;
@@ -10,31 +7,30 @@ using Asocia.Web.Resources.Members;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Pages.Members;
 
 [Authorize(Policy = Policies.Board)]
 public sealed class DetailsModel(
-    AsociaDbContext db,
-    TimeProvider timeProvider,
+    IMemberDirectoryService directory,
     LocalTime clock,
     IAuthorizationService authorization,
     IMemberInvitationService invitations,
     IMemberAnonymizer anonymizer,
-    IAssociationSettingsProvider settings,
+    IMemberRegistryService registry,
     ICurrentMember current,
     IStringLocalizer<MembersText> text) : PageModel
 {
-    public Member? Member { get; private set; }
+    public MemberSummary? Member { get; private set; }
 
-    public List<MemberHistoryEntry> History { get; private set; } = [];
+    public List<MemberHistoryItem> History { get; private set; } = [];
 
     // Nombre de quien hizo cada entrada del historial, sacado de su ficha
     // (nunca guardado en el historial). Si esa ficha está anonimizada, el
     // nombre es «Exsocio nº X».
-    public Dictionary<int, string> HistoryActorNames { get; private set; } = [];
+    public IReadOnlyDictionary<int, string> HistoryActorNames { get; private set; } =
+        new Dictionary<int, string>();
 
     public bool IsAnonymized => Member?.AnonymizedAtUtc is not null;
 
@@ -71,16 +67,13 @@ public sealed class DetailsModel(
 
     // Cuota mensual del socio, si tiene: nombre del tipo o «Sin cuota».
     public string RecurringFeeText =>
-        Member?.RecurringFeeType is null
-            ? text["RecurringFee_None"].Value
-            : Member.RecurringFeeType.Name;
+        Member?.RecurringFeeTypeName ?? text["RecurringFee_None"].Value;
 
     // Importe efectivo: el propio o, si no hay, el del tipo.
     public string? RecurringFeeAmountText =>
-        Member?.RecurringFeeType is null
-            ? null
-            : (Member.RecurringFeeAmount ?? Member.RecurringFeeType.DefaultAmount)
-                .ToString("N2") + " €";
+        Member?.EffectiveRecurringFeeAmount is { } amount
+            ? amount.ToString("N2") + " €"
+            : null;
 
     // Estado de acceso: último acceso, invitación pendiente o nunca.
     public string AccessStatusText
@@ -113,12 +106,13 @@ public sealed class DetailsModel(
             return NotFound();
         }
 
-        CanAnonymize = !IsAnonymized
-            && !Member!.IsActive
-            && (await authorization.AuthorizeAsync(User, Policies.Admin)).Succeeded;
-        CanConvertToSystemAccount =
-            (await authorization.AuthorizeAsync(User, Policies.Admin)).Succeeded
-            && await SystemAccountService.CanConvertAsync(db, id, ct);
+        var isAdmin = (await authorization.AuthorizeAsync(User, Policies.Admin)).Succeeded;
+        CanAnonymize = !IsAnonymized && !Member!.IsActive && isAdmin;
+        if (!isAdmin)
+        {
+            CanConvertToSystemAccount = false;
+        }
+
         return Page();
     }
 
@@ -132,7 +126,7 @@ public sealed class DetailsModel(
             return Forbid();
         }
 
-        var result = await SystemAccountService.ConvertAsync(db, timeProvider, id, ct);
+        var result = await registry.ConvertToSystemAccountAsync(id, ct);
         if (result != SystemAccountError.None)
         {
             if (result == SystemAccountError.NotFound)
@@ -145,7 +139,8 @@ public sealed class DetailsModel(
                 return NotFound();
             }
 
-            CanConvertToSystemAccount = await SystemAccountService.CanConvertAsync(db, id, ct);
+            CanConvertToSystemAccount =
+                await registry.CanConvertToSystemAccountAsync(id, ct);
             ConvertError = result switch
             {
                 SystemAccountError.NotAdmin => text["Convert_Error_NotAdmin"],
@@ -191,7 +186,8 @@ public sealed class DetailsModel(
         }
 
         // El plazo no ha pasado y no llega la marca: se avisa sin llamar al
-        // servicio. El servicio lo vuelve a comprobar por su cuenta.
+        // servicio. El servicio lo vuelve a comprobar por su cuenta, igual
+        // que el número de socio.
         if (!RetentionElapsed && !atMemberRequest)
         {
             AnonymizeError = text["Anonymize_Error_Retention"];
@@ -201,12 +197,16 @@ public sealed class DetailsModel(
 
         try
         {
-            await anonymizer.AnonymizeAsync(id, adminId.Value, atMemberRequest, ct);
+            await anonymizer.AnonymizeAsync(
+                new MemberAnonymizationCommand(id, adminId.Value, atMemberRequest, confirmation),
+                ct);
         }
         catch (MemberAnonymizationException ex)
         {
             AnonymizeError = ex.Error switch
             {
+                MemberAnonymizationError.NumberMismatch =>
+                    string.Format(text["Anonymize_NumberMismatch"], expected),
                 MemberAnonymizationError.NotLeft => text["Anonymize_Error_NotLeft"],
                 MemberAnonymizationError.AlreadyAnonymized => text["Anonymize_Error_Already"],
                 MemberAnonymizationError.NotAMember => text["Anonymize_Error_NotAMember"],
@@ -251,45 +251,18 @@ public sealed class DetailsModel(
 
     private async Task<bool> LoadAsync(int id, CancellationToken ct)
     {
-        Member = await db.Members.AsNoTracking()
-            .OnlyRealMembers()
-            .Include(m => m.RecurringFeeType)
-            .FirstOrDefaultAsync(m => m.Id == id, ct);
-        if (Member is null)
+        var details = await directory.GetDetailsAsync(id, ct);
+        if (details is null)
         {
             return false;
         }
 
-        History = await db.MemberHistoryEntries
-            .AsNoTracking()
-            .Where(h => h.MemberId == id)
-            .OrderByDescending(h => h.OccurredAtUtc)
-            .ThenByDescending(h => h.Id)
-            .ToListAsync(ct);
-
-        var actorIds = History
-            .Where(h => h.ByMemberId.HasValue)
-            .Select(h => h.ByMemberId!.Value)
-            .Distinct()
-            .ToList();
-        HistoryActorNames = actorIds.Count == 0
-            ? []
-            : await db.Members
-                .AsNoTracking()
-                .Where(m => actorIds.Contains(m.Id))
-                .Select(m => new { m.Id, m.FirstName, m.LastName })
-                .ToDictionaryAsync(m => m.Id, m => $"{m.FirstName} {m.LastName}".Trim(), ct);
-
-        var retentionYears = (await settings.GetAsync(ct)).AnonymizeAfterYears;
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
-        RetentionElapsed = MemberRetention.HasElapsed(Member.LeftOn, today, retentionYears);
-
-        HasPendingCharges = !IsAnonymized && !Member.IsActive
-            && await db.FeeCharges.AnyAsync(
-                c => c.MemberId == id
-                    && c.CancelledAtUtc == null
-                    && (c.Payments.Sum(p => (decimal?)p.Amount) ?? 0m) < c.Amount,
-                ct);
+        Member = details.Member;
+        History = [.. details.History];
+        HistoryActorNames = details.HistoryActorNames;
+        RetentionElapsed = details.RetentionElapsed;
+        HasPendingCharges = details.HasPendingCharges;
+        CanConvertToSystemAccount = details.CanConvertToSystemAccount;
         return true;
     }
 }

@@ -16,23 +16,44 @@ public static class MemberCsvExporter
     {
         ArgumentNullException.ThrowIfNull(members);
 
+        return Export(members.Select(m => new MemberExportRow
+        {
+            MemberNumber = m.MemberNumber,
+            FirstName = m.FirstName,
+            LastName = m.LastName,
+            Email = m.Email,
+            Phone = m.Phone,
+            NationalId = m.NationalId,
+            JoinedOn = m.JoinedOn,
+            Alias = m.Alias,
+            CoHolderName = m.CoHolderName,
+            Notes = m.Notes,
+        }));
+    }
+
+    // Misma exportación desde las filas de lectura del servicio, sin pasar
+    // por la entidad Member.
+    public static byte[] Export(IEnumerable<MemberExportRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+
         var body = new StringBuilder();
         body.AppendLine(string.Join(";", ExportHeaders));
 
-        foreach (var member in members)
+        foreach (var row in rows)
         {
             body.AppendLine(string.Join(";", new[]
             {
-                member.MemberNumber?.ToString(CultureInfo.InvariantCulture) ?? "",
-                Escape(member.FirstName),
-                Escape(member.LastName),
-                Escape(member.Email ?? ""),
-                Escape(member.Phone ?? ""),
-                Escape(member.NationalId ?? ""),
-                Escape(member.JoinedOn.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)),
-                Escape(member.Alias ?? ""),
-                Escape(member.CoHolderName ?? ""),
-                Escape(member.Notes?.ReplaceLineEndings(" ") ?? ""),
+                row.MemberNumber?.ToString(CultureInfo.InvariantCulture) ?? "",
+                Escape(row.FirstName),
+                Escape(row.LastName),
+                Escape(row.Email ?? ""),
+                Escape(row.Phone ?? ""),
+                Escape(row.NationalId ?? ""),
+                Escape(row.JoinedOn.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)),
+                Escape(row.Alias ?? ""),
+                Escape(row.CoHolderName ?? ""),
+                Escape(row.Notes?.ReplaceLineEndings(" ") ?? ""),
             }));
         }
 

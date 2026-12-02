@@ -15,6 +15,12 @@ public interface IMemberAnonymizer
         bool atMemberRequest = false,
         CancellationToken ct = default);
 
+    // Igual que el anterior, con el comando del formulario: incluye el
+    // número de socio escrito para confirmar, que el servicio revalida.
+    Task AnonymizeAsync(
+        MemberAnonymizationCommand command,
+        CancellationToken ct = default);
+
     // Varias anonimizaciones en una sola transacción (botón «Anonimizar
     // todos»). Si una falla, no se guarda ninguna.
     Task<int> AnonymizeManyAsync(

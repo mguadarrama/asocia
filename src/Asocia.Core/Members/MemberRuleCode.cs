@@ -24,6 +24,12 @@ public enum MemberRuleCode
     JoinedInFuture,
     LeftInFuture,
     LeftBeforeJoined,
+
+    // Cuota mensual del socio: el tipo tiene que ser mensual y estar activo,
+    // y el importe propio, si lo hay, positivo y con dos decimales como mucho.
+    RecurringFeeTypeInvalid,
+    RecurringFeeAmountPositive,
+    RecurringFeeAmountDecimals,
     LeaveReasonRequired,
     AlreadyLeft,
     AlreadyActive,

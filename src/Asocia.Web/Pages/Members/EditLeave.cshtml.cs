@@ -1,12 +1,9 @@
 using Asocia.Core.Members;
-using Asocia.Infrastructure.Members;
-using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Resources.Members;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Pages.Members;
@@ -16,7 +13,7 @@ namespace Asocia.Web.Pages.Members;
 // posteriores sin pagos se anulan en el servicio.
 [Authorize(Policy = Policies.Secretary)]
 public sealed class EditLeaveModel(
-    AsociaDbContext db,
+    IMemberDirectoryService directory,
     IMemberRegistryService registry,
     IStringLocalizer<MembersText> text) : PageModel
 {
@@ -26,28 +23,27 @@ public sealed class EditLeaveModel(
     [BindProperty]
     public LeaveReason? LeaveReason { get; set; }
 
-    public Member? Member { get; private set; }
+    public MemberSummary? Member { get; private set; }
 
     public IStringLocalizer<MembersText> Text => text;
 
     public async Task<IActionResult> OnGetAsync(int id, CancellationToken ct)
     {
-        Member = await db.Members.AsNoTracking().OnlyRealMembers()
-            .FirstOrDefaultAsync(m => m.Id == id, ct);
-        if (Member is null || Member.IsActive)
+        var member = await directory.GetMemberAsync(id, ct);
+        if (member is null || member.IsActive)
         {
             return NotFound();
         }
 
-        LeftOn = Member.LeftOn;
-        LeaveReason = Member.LeaveReason;
+        Member = member;
+        LeftOn = member.LeftOn;
+        LeaveReason = member.LeaveReason;
         return Page();
     }
 
     public async Task<IActionResult> OnPostAsync(int id, CancellationToken ct)
     {
-        var member = await db.Members.AsNoTracking().OnlyRealMembers()
-            .FirstOrDefaultAsync(m => m.Id == id, ct);
+        var member = await directory.GetMemberAsync(id, ct);
         if (member is null || member.IsActive)
         {
             return NotFound();
@@ -58,10 +54,6 @@ public sealed class EditLeaveModel(
         if (LeftOn is null)
         {
             ModelState.AddModelError(nameof(LeftOn), text["Val_Required"]);
-        }
-        else if (LeftOn.Value < member.JoinedOn)
-        {
-            ModelState.AddModelError(nameof(LeftOn), text["Val_LeftBeforeJoined"]);
         }
 
         if (LeaveReason is null)
@@ -76,7 +68,8 @@ public sealed class EditLeaveModel(
 
         try
         {
-            await registry.UpdateLeaveAsync(id, LeftOn!.Value, LeaveReason!.Value, ct);
+            await registry.UpdateLeaveAsync(
+                new MemberLeaveUpdateCommand(id, LeftOn!.Value, LeaveReason!.Value), ct);
         }
         catch (MemberValidationException ex)
         {

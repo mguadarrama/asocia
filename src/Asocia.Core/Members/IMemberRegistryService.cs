@@ -28,6 +28,9 @@ public interface IMemberRegistryService
     // tecnica devuelve SystemAccount: no se da de baja desde el registro.
     Task<MemberRuleCode?> LeaveAsync(int memberId, DateOnly leftOn, LeaveReason reason, CancellationToken ct = default);
 
+    // Igual que el anterior, con el comando del formulario de baja.
+    Task<MemberRuleCode?> LeaveAsync(MemberLeaveCommand command, CancellationToken ct = default);
+
     // Corrige la fecha y el motivo de una baja ya hecha. Solo vale para
     // socios de baja; la fecha no puede ser anterior al alta. Deja la
     // entrada LeaveUpdated con las fechas y el motivo. Si la nueva fecha
@@ -36,9 +39,25 @@ public interface IMemberRegistryService
     // alguna regla (AlreadyActive si el socio esta de alta).
     Task UpdateLeaveAsync(int memberId, DateOnly leftOn, LeaveReason reason, CancellationToken ct = default);
 
+    // Igual que el anterior, con el comando del formulario de corrección.
+    Task UpdateLeaveAsync(MemberLeaveUpdateCommand command, CancellationToken ct = default);
+
     // Reingreso: conserva el numero, renueva la fecha de alta y deja
     // la entrada Rejoined.
     Task RejoinAsync(int memberId, DateOnly joinedOn, CancellationToken ct = default);
+
+    // Igual que el anterior, con el comando del formulario de reingreso.
+    Task RejoinAsync(MemberRejoinCommand command, CancellationToken ct = default);
+
+    // Si la ficha cumple las condiciones para convertirse en cuenta técnica
+    // (rol Admin, sin cuotas, pagos ni apuntes).
+    Task<bool> CanConvertToSystemAccountAsync(
+        int memberId, CancellationToken ct = default);
+
+    // Convierte un socio en cuenta técnica. Devuelve el motivo si no se
+    // puede (NotAdmin, MemberHasData, NotFound...).
+    Task<SystemAccountError> ConvertToSystemAccountAsync(
+        int memberId, CancellationToken ct = default);
 
     // Primera fase de la importacion: valida sin guardar nada.
     Task<MemberImportPreview> PreviewImportAsync(string content, CancellationToken ct = default);
