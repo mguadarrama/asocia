@@ -11,15 +11,40 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/Asocia.Client/package-lock.json
+
+      # El cliente se compila antes de los pasos de .NET: los tests que sirven
+      # la app en /app necesitan src/Asocia.Web/wwwroot/app, que genera Vite.
+      - name: Install client dependencies
+        working-directory: src/Asocia.Client
+        run: npm ci
+
+      - name: Check client colors
+        working-directory: src/Asocia.Client
+        run: npm run check:colors
+
+      - name: Test client
+        working-directory: src/Asocia.Client
+        run: npm test
+
+      - name: Build client
+        working-directory: src/Asocia.Client
+        run: npm run build
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
       - name: Cache NuGet
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
           key: ${{ runner.os }}-nuget-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj') }}
@@ -40,14 +65,14 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results
           path: TestResults/**/*.trx
 
       - name: Upload Playwright traces
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-traces
           path: tests/Asocia.E2E/TestResults/playwright-traces/

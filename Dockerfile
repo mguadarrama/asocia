@@ -1,6 +1,24 @@
-# Imagen de Asocia: compila con el SDK de .NET 10 y ejecuta con la imagen
-# ligera de ASP.NET Core. La base de datos, las claves de Data Protection y
-# las copias de antes de migrar viven en /data (volumen), nunca en la imagen.
+# Imagen de Asocia: compila la app de React y el backend con .NET 10 y ejecuta
+# con la imagen ligera de ASP.NET Core. La base de datos, las claves de Data
+# Protection y las copias de antes de migrar viven en /data (volumen), nunca en
+# la imagen.
+
+# ---------- Etapa del cliente ----------
+# Compila la app de React con Vite. El resultado se copia a la etapa de .NET
+# antes de publicar, asi que la imagen final no lleva Node.
+FROM node:24-slim AS client
+WORKDIR /src/Asocia.Client
+
+# Primero solo las dependencias, para aprovechar la cache de capas cuando
+# cambia el codigo pero no los paquetes.
+COPY src/Asocia.Client/package.json src/Asocia.Client/package-lock.json ./
+RUN npm ci
+
+# Vite escribe en ../Asocia.Web/wwwroot/app: se copia el cliente y esa carpeta
+# con la misma disposicion que en el repositorio, y se compila.
+COPY src/Asocia.Client/ ./
+COPY src/Asocia.Web/wwwroot/ /src/Asocia.Web/wwwroot/
+RUN npm run build
 
 # ---------- Etapa de compilacion ----------
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
@@ -14,7 +32,10 @@ COPY src/Asocia.Infrastructure/Asocia.Infrastructure.csproj src/Asocia.Infrastru
 COPY src/Asocia.Web/Asocia.Web.csproj src/Asocia.Web/
 RUN dotnet restore src/Asocia.Web/Asocia.Web.csproj
 
+# La app de React ya compilada tiene que estar antes del publish para que vaya
+# dentro de lo publicado.
 COPY src/ src/
+COPY --from=client /src/Asocia.Web/wwwroot/app src/Asocia.Web/wwwroot/app
 RUN dotnet publish src/Asocia.Web/Asocia.Web.csproj \
     -c Release \
     -o /app/publish \
