@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using Asocia.Core.Auth;
 using Asocia.Infrastructure.Auth;
+using Asocia.Web.Api;
 using Asocia.Web.Auth;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.RateLimiting;
@@ -23,6 +24,7 @@ public static class AuthModule
         services.Configure<AuthOptions>(configuration.GetSection(AuthOptions.SectionName));
 
         services.AddScoped<IMagicLinkService, MagicLinkService>();
+        services.AddScoped<IMemberSignInService, MemberSignInService>();
         services.AddScoped<AuthSessionValidator>();
         services.AddSingleton<LoginRequestQueue>();
         services.AddHostedService<BootstrapAdminInitializer>();
@@ -63,8 +65,19 @@ public static class AuthModule
                         QueueLimit = 0,
                         AutoReplenishment = true,
                     }));
-            options.OnRejected = (context, _) =>
+            options.OnRejected = async (context, _) =>
             {
+                // En /api nunca se redirige: React necesita un error con
+                // codigo para poder mostrarlo.
+                if (context.HttpContext.Request.Path.StartsWithSegments("/api"))
+                {
+                    await ApiProblems.WriteAsync(
+                        context.HttpContext,
+                        StatusCodes.Status429TooManyRequests,
+                        ApiErrorCodes.AuthRateLimited);
+                    return;
+                }
+
                 // La pagina de login siempre muestra el mismo mensaje
                 // generico: redirige alli en lugar de devolver un error.
                 if (context.HttpContext.Request.Query.ContainsKey("sent"))
@@ -75,8 +88,6 @@ public static class AuthModule
                 {
                     context.HttpContext.Response.Redirect("/Auth/Login?sent=1");
                 }
-
-                return ValueTask.CompletedTask;
             };
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
         });

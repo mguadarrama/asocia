@@ -1,0 +1,109 @@
+# Zona: API (/api/v1)
+
+Base de la API para el cliente React. Primero lee [README.md](README.md) y, si tocas sesión o socios, [socios-plataforma.md](socios-plataforma.md).
+
+## Cómo está montada
+
+- `Modules/ApiModule.cs` registra todo (`AddApi()` / `MapApi()`) y `Program.cs` solo lo llama.
+- `Api/ApiRoutes.cs`: `endpoints.ApiV1()` crea el grupo `/api/v1`, exige la política `Member` y añade el filtro de antiforgery. Un endpoint anónimo lo dice con `.AllowAnonymous()`.
+- `Api/Auth/` y `Api/Settings/` tienen los endpoints de esta oleada.
+- `Api/WebAppEndpoints.cs` aloja React en `/app` (fallback a `wwwroot/app/index.html`; 404 si no existe). `/app/assets/*` va con caché larga y `index.html` con `no-cache`, configurado en `AddApi` sobre `StaticFileOptions`.
+- El documento OpenAPI se sirve en `/openapi/v1.json`, anónimo, y solo incluye rutas `/api/...` (`OpenApiOptions.ShouldInclude`).
+- La cookie sigue siendo `Asocia.Auth` y las políticas son las de `Policies.*`. Los enums de los DTOs se serializan como texto (`JsonStringEnumConverter` en `ConfigureHttpJsonOptions`), solo para la API.
+
+## Añadir un módulo
+
+1. DTOs como `record` en `Api/<Modulo>/`, **nunca entidades de EF**. Si el modelo cambia, el contrato se toca a propósito.
+2. Endpoints en `Api/<Modulo>/<Modulo>Endpoints.cs`:
+
+```csharp
+public static class FeesEndpoints
+{
+    public static RouteGroupBuilder MapFeesApi(this RouteGroupBuilder api)
+    {
+        api.MapGet("/fees", ListAsync)
+            .WithName("FeesList")            // obligatorio y único: da el nombre al cliente TS
+            .WithTags("Fees")                // etiqueta del módulo
+            .Produces<FeeListResponse>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        return api;
+    }
+}
+```
+
+3. Regístralo en `ApiModule.MapApi()` con `endpoints.ApiV1().MapFeesApi()`, o en el `MapFees()` del módulo si ya existe. No dupliques grupos ni políticas: `ApiV1()` ya las pone.
+4. Para excepciones de dominio propias, crea un `IApiExceptionTranslator` en `Api/<Modulo>/` y regístralo en el `AddFees()` con `services.AddApiExceptionTranslator<FeesExceptionTranslator>()`. Se prueban en orden de registro.
+
+## Convenciones de ruta
+
+- `/api/v1/<modulo>/...`, módulo en plural y kebab-case: `/api/v1/fee-charges`, no `/api/v1/FeeCharge`.
+- Recursos anidados: `/api/v1/members/{id:int}/fees`.
+- Nada de verbos en la ruta si el método HTTP ya lo dice (`POST /fees/{id}/cancel` sí vale cuando es una acción).
+- Cada endpoint con `WithName`, `WithTags` y sus `Produces`/`ProducesProblem`: sin eso el cliente generado pierde nombres y tipos.
+- Si algún día hace falta paginar, usa `?page=1&pageSize=50` y `{ items, total, page, pageSize }`; documéntalo en el endpoint que lo estrene.
+
+## Errores
+
+Todo error de `/api` es `application/problem+json` con la extensión `code` (inglés, con puntos, estable). Nunca frases traducidas: React traduce el código.
+
+| Código | HTTP | Cuándo |
+|---|---|---|
+| `auth.required` | 401 | Sin sesión |
+| `auth.forbidden` | 403 | Con sesión pero sin el permiso |
+| `auth.link_invalid` | 400 | Enlace mágico desconocido, usado, caducado o de un socio de baja |
+| `auth.rate_limited` | 429 | Limitador por IP de `login-link` |
+| `validation.failed` | 400 | Errores por campo, en `errors` |
+| `csrf.invalid` | 400 | Falta el token antiforgery o no vale |
+| `request.invalid` | 400 | JSON mal formado |
+| `internal.error` | 500 | Excepción no controlada, sin detalles internos |
+
+- Helpers: `ApiResults.NotFound(code)`, `Conflict(code)`, `Forbidden(code)`, `Unauthorized(code)`, `RateLimited(code)` y `Validation(errors)`.
+- Validación: `ApiResults.Validation(new Dictionary<string, string[]> { ["email"] = ["required"] })`. Las claves van en camelCase y los valores son códigos (`required`, `email`, `max_length`…), no textos.
+- Un 500 solo deja el detalle en el log; la respuesta nunca lo lleva.
+- `IAuthorizationMiddlewareResultHandler` propio: en `/api` un rechazo de autorización **no redirige** a login, sale 401/403 con código. En las páginas Razor se mantiene la redirección.
+- `ApiExceptionMiddleware` solo actúa sobre `/api` y solo ve excepciones de los endpoints. Una excepción lanzada antes (por ejemplo, en la localización) no pasa por él.
+
+## CSRF
+
+- `AddAntiforgery` con cabecera `X-XSRF-TOKEN`; las páginas Razor siguen con el campo de formulario.
+- `GET /api/v1/auth/csrf` (anónimo) devuelve `{ token }` y deja la cookie antiforgery.
+- El filtro del grupo valida el token en `POST`, `PUT`, `PATCH` y `DELETE`. No hay que acordarse en cada endpoint.
+- **Después de iniciar o cerrar sesión hay que pedir un token nuevo**: el antiforgery se liga a la identidad y la cookie cambia.
+
+## Sesión
+
+- `POST /api/v1/auth/login-link` responde `202` con cuerpo vacío tanto si el email existe como si no. Solo el email vacío o con formato inválido da `400 validation.failed`.
+- `POST /api/v1/auth/verify` consume el enlace y firma la cookie; `Me` = `{ memberId, displayName, email, roles, isSystemAccount }`, con `roles` en `"Treasurer" | "Secretary" | "President" | "Admin"`.
+- `POST /api/v1/auth/logout` cierra la sesión (204) y `GET /api/v1/me` devuelve el socio actual.
+- El inicio de sesión común está en `Auth/MemberSignInService.cs` y lo usan **la página `Auth/Verify` y la API**. Si cambias duración de la cookie, `LastLoginAtUtc` o claims, cámbialo ahí, no en dos sitios.
+- El enlace del email sigue apuntando a `/Auth/Verify` (no a `/app`). Se cambiará cuando React sustituya al login de Razor.
+
+## OpenAPI
+
+- `src/Asocia.Client/openapi/v1.json` es el contrato compartido con la tarea 201. **No se edita a mano.**
+- `ApiOpenApiTests` compara `/openapi/v1.json` con ese fichero. Si cambias un endpoint, regénéralo:
+
+```powershell
+$env:ASOCIA_UPDATE_OPENAPI="1"; dotnet test --filter "FullyQualifiedName~ApiOpenApiTests"; Remove-Item Env:ASOCIA_UPDATE_OPENAPI
+```
+
+```bash
+ASOCIA_UPDATE_OPENAPI=1 dotnet test --filter "FullyQualifiedName~ApiOpenApiTests"
+```
+
+- El documento no lleva `servers` (la URL cambia en cada instalación) y `ProblemDetails` declara `code` y `errors` mediante un schema transformer.
+- Los enums aparecen como `enum` de cadenas; `openapi-typescript` los convierte en uniones de valores.
+
+## Tests
+
+- Filtro: `FullyQualifiedName~Api`.
+- `tests/Asocia.Tests/Api/ApiFixture.cs` es local del módulo (no está en `Support`): base de datos temporal, cliente con cookies, cabecera `X-Test-Member` para autenticación de test y ayudas de CSRF/JSON.
+- Los tests de sesión con cookie usan `realAuthentication: true`; los de permisos usan `IStartupFilter` para montar un endpoint de prueba con otra política. No añadas endpoints de prueba al código de producción.
+- Trampas: en tests de autenticación real hay que pedir el CSRF **después** de cada cambio de identidad; y no stubees `IAssociationSettingsProvider` para probar un 500, porque la localización lo usa antes de la API (la excepción no pasa por el middleware de la API). Sustituye el servicio que use el endpoint.
+
+## Hosting de React
+
+- La app compilada la genera la tarea 201 en `src/Asocia.Web/wwwroot/app/` (ignorado en git). No la subas.
+- `/app` y `/app/{**ruta}` devuelven `index.html`; si no existe, 404 (tests y despliegues incompletos).
+- `/` y las páginas Razor no se tocan: conviven hasta el final de la migración.

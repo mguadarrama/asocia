@@ -6,6 +6,7 @@ AGENTS.md dice **cómo se trabaja** en el proyecto. Estas notas recogen **lo que
 |---|---|---|
 | Interfaz (Razor) | [interfaz.md](interfaz.md) | Sistema de botones, estilo Natura, filtros, pastillas, menú y 390 px |
 | Frontend (React) | [frontend.md](frontend.md) | App en `/app`: rutas, menú, traducciones, API, errores, tema, guardas y PWA |
+| API | [api.md](api.md) | Base de `/api/v1`, ProblemDetails con código, CSRF, sesión por API, OpenAPI y hosting de React |
 | Tesorería | [tesoreria.md](tesoreria.md) | Cuotas, banco (importación y emparejamiento), contabilidad, caja e informes |
 | Socios y plataforma | [socios-plataforma.md](socios-plataforma.md) | Socios, roles, login, ajustes, RGPD, emails y despliegue |
 

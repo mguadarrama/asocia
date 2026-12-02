@@ -1,32 +1,24 @@
 {
-  "openapi": "3.1.0",
+  "openapi": "3.1.1",
   "info": {
     "title": "Asocia API",
-    "version": "1.0.0",
-    "description": "Contrato provisional de la API v1 de Asocia. Lo sustituirá el documento que genere la tarea 200 desde .NET."
+    "version": "1"
   },
-  "servers": [
-    {
-      "url": "/"
-    }
-  ],
-  "tags": [
-    { "name": "Auth", "description": "Acceso con enlace mágico y sesión" },
-    { "name": "Me", "description": "Datos del socio con la sesión abierta" },
-    { "name": "Settings", "description": "Configuración pública de la asociación" }
-  ],
   "paths": {
     "/api/v1/auth/csrf": {
       "get": {
-        "operationId": "getCsrfToken",
-        "tags": ["Auth"],
-        "summary": "Token antiforgery para las peticiones que cambian datos",
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "AuthCsrf",
         "responses": {
           "200": {
-            "description": "Token antiforgery",
+            "description": "OK",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/CsrfResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/CsrfResponse"
+                }
               }
             }
           }
@@ -35,26 +27,41 @@
     },
     "/api/v1/auth/login-link": {
       "post": {
-        "operationId": "requestLoginLink",
-        "tags": ["Auth"],
-        "summary": "Pide un enlace de acceso por email",
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "AuthLoginLink",
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/LoginLinkRequest" }
+              "schema": {
+                "$ref": "#/components/schemas/LoginLinkRequest"
+              }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "202": {
-            "description": "Solicitud aceptada (la respuesta es la misma exista o no el email)"
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Demasiadas peticiones",
+            "description": "Too Many Requests",
             "content": {
-              "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
               }
             }
           }
@@ -63,31 +70,38 @@
     },
     "/api/v1/auth/verify": {
       "post": {
-        "operationId": "verifyLoginLink",
-        "tags": ["Auth"],
-        "summary": "Canjea el enlace mágico e inicia sesión",
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "AuthVerify",
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/VerifyRequest" }
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRequest"
+              }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "Sesión iniciada",
+            "description": "OK",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Me" }
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
               }
             }
           },
           "400": {
-            "description": "Enlace no válido o caducado",
+            "description": "Bad Request",
             "content": {
-              "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
               }
             }
           }
@@ -96,35 +110,51 @@
     },
     "/api/v1/auth/logout": {
       "post": {
-        "operationId": "logout",
-        "tags": ["Auth"],
-        "summary": "Cierra la sesión",
-        "security": [{ "cookieAuth": [] }],
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "AuthLogout",
         "responses": {
-          "204": { "description": "Sesión cerrada" }
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
         }
       }
     },
     "/api/v1/me": {
       "get": {
-        "operationId": "getMe",
-        "tags": ["Me"],
-        "summary": "Datos del socio con la sesión abierta",
-        "security": [{ "cookieAuth": [] }],
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "MeGet",
         "responses": {
           "200": {
-            "description": "Socio con la sesión abierta",
+            "description": "OK",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Me" }
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
               }
             }
           },
           "401": {
-            "description": "Sin sesión",
+            "description": "Unauthorized",
             "content": {
-              "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
               }
             }
           }
@@ -133,15 +163,18 @@
     },
     "/api/v1/settings/public": {
       "get": {
-        "operationId": "getPublicSettings",
-        "tags": ["Settings"],
-        "summary": "Configuración pública de la asociación",
+        "tags": [
+          "Settings"
+        ],
+        "operationId": "SettingsPublicGet",
         "responses": {
           "200": {
-            "description": "Configuración pública",
+            "description": "OK",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/PublicSettings" }
+                "schema": {
+                  "$ref": "#/components/schemas/PublicSettingsResponse"
+                }
               }
             }
           }
@@ -150,80 +183,176 @@
     }
   },
   "components": {
-    "securitySchemes": {
-      "cookieAuth": {
-        "type": "apiKey",
-        "in": "cookie",
-        "name": "Asocia.Auth"
-      }
-    },
     "schemas": {
+      "AppRole": {
+        "enum": [
+          "Treasurer",
+          "Secretary",
+          "President",
+          "Admin"
+        ]
+      },
+      "AssociationCulture": {
+        "enum": [
+          "es",
+          "ca"
+        ]
+      },
       "CsrfResponse": {
+        "required": [
+          "token"
+        ],
         "type": "object",
-        "required": ["token"],
         "properties": {
-          "token": { "type": "string" }
+          "token": {
+            "type": "string"
+          }
         }
       },
       "LoginLinkRequest": {
+        "required": [
+          "email"
+        ],
         "type": "object",
-        "required": ["email"],
         "properties": {
-          "email": { "type": "string", "format": "email" }
+          "email": {
+            "type": "string"
+          }
         }
       },
-      "VerifyRequest": {
+      "MeResponse": {
+        "required": [
+          "memberId",
+          "displayName",
+          "email",
+          "roles",
+          "isSystemAccount"
+        ],
         "type": "object",
-        "required": ["token"],
         "properties": {
-          "token": { "type": "string" }
-        }
-      },
-      "Me": {
-        "type": "object",
-        "required": ["memberId", "displayName", "email", "roles", "isSystemAccount"],
-        "properties": {
-          "memberId": { "type": "integer", "format": "int32" },
-          "displayName": { "type": "string" },
-          "email": { "type": "string" },
+          "memberId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
           "roles": {
             "type": "array",
             "items": {
-              "type": "string",
-              "enum": ["Treasurer", "Secretary", "President", "Admin"]
+              "$ref": "#/components/schemas/AppRole"
             }
           },
-          "isSystemAccount": { "type": "boolean" }
-        }
-      },
-      "PublicSettings": {
-        "type": "object",
-        "required": ["associationName", "shortName", "defaultCulture", "hasLogo"],
-        "properties": {
-          "associationName": { "type": "string" },
-          "shortName": { "type": ["string", "null"] },
-          "defaultCulture": { "type": "string", "enum": ["es", "ca"] },
-          "hasLogo": { "type": "boolean" }
+          "isSystemAccount": {
+            "type": "boolean"
+          }
         }
       },
       "ProblemDetails": {
+        "required": [
+          "code"
+        ],
         "type": "object",
-        "required": ["code"],
         "properties": {
-          "type": { "type": "string" },
-          "title": { "type": "string" },
-          "status": { "type": "integer" },
-          "detail": { "type": "string" },
-          "code": { "type": "string" },
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
           "errors": {
             "type": "object",
             "additionalProperties": {
               "type": "array",
-              "items": { "type": "string" }
+              "items": {
+                "type": "string"
+              }
             }
+          }
+        }
+      },
+      "PublicSettingsResponse": {
+        "required": [
+          "associationName",
+          "shortName",
+          "defaultCulture",
+          "hasLogo"
+        ],
+        "type": "object",
+        "properties": {
+          "associationName": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "defaultCulture": {
+            "$ref": "#/components/schemas/AssociationCulture"
+          },
+          "hasLogo": {
+            "type": "boolean"
+          }
+        }
+      },
+      "VerifyRequest": {
+        "required": [
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
           }
         }
       }
     }
-  }
+  },
+  "tags": [
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "Settings"
+    }
+  ]
 }
