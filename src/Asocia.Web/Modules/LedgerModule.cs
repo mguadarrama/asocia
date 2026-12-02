@@ -12,6 +12,10 @@ public static class LedgerModule
     {
         services.AddScoped<ICategorizationService, CategorizationService>();
         services.AddScoped<ICashBookService, CashBookService>();
+        services.AddScoped<ICashBookQueryService, CashBookQueryService>();
+        services.AddScoped<ICashAccountService, CashAccountService>();
+        services.AddScoped<ILedgerCategoryService, LedgerCategoryService>();
+        services.AddScoped<ILedgerMovementQueryService, LedgerMovementQueryService>();
         services.AddScoped<IAccountStatementReport, AccountStatementReportService>();
 
         services.AddScoped<PendingClassificationBadge>();

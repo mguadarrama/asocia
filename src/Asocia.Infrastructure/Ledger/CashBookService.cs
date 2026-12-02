@@ -56,6 +56,20 @@ public sealed class CashBookService(
             return entry;
         }, ct);
 
+    public Task<CashEntry> AddEntryAsync(
+        CashEntryCreateCommand command, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        return AddEntryAsync(
+            command.CashAccountId,
+            command.Date,
+            command.Description,
+            command.Amount,
+            command.CategoryId,
+            command.CreatedByMemberId,
+            ct);
+    }
+
     public Task<CashEntry> UpdateEntryAsync(
         int entryId,
         DateOnly date,
@@ -89,6 +103,19 @@ public sealed class CashBookService(
             await db.SaveChangesAsync(token);
             return entry;
         }, ct);
+
+    public Task<CashEntry> UpdateEntryAsync(
+        CashEntryUpdateCommand command, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        return UpdateEntryAsync(
+            command.EntryId,
+            command.Date,
+            command.Description,
+            command.Amount,
+            command.CategoryId,
+            ct);
+    }
 
     public Task DeleteEntryAsync(int entryId, CancellationToken ct = default) =>
         TransactAsync(async token =>
@@ -230,6 +257,20 @@ public sealed class CashBookService(
             await db.SaveChangesAsync(token);
             return (IReadOnlyList<CashEntry>)entries;
         }, ct);
+
+    public Task<IReadOnlyList<CashEntry>> RecordFeeCashPaymentAsync(
+        CashFeePaymentCommand command, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        return RecordFeeCashPaymentAsync(
+            command.MemberId,
+            command.Month,
+            command.Amount,
+            command.Date,
+            command.CashAccountId,
+            command.ReviewerId,
+            ct);
+    }
 
     public async Task<decimal> GetBalanceAsync(
         int cashAccountId, DateOnly date, CancellationToken ct = default)

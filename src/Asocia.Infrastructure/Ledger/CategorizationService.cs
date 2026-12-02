@@ -239,6 +239,100 @@ public sealed class CategorizationService(AsociaDbContext db, TimeProvider time)
         });
     }
 
+    public async Task<IReadOnlyList<CategoryRuleRow>> GetRulesAsync(
+        CancellationToken ct = default)
+    {
+        var categories = await db.LedgerCategories
+            .AsNoTracking()
+            .Where(c => c.IsActive)
+            .OrderBy(c => c.SortOrder)
+            .ThenBy(c => c.Name)
+            .ToListAsync(ct);
+
+        var rules = await db.CategoryRules
+            .AsNoTracking()
+            .Include(r => r.Category)
+            .OrderBy(r => r.MovementKey)
+            .ThenBy(r => r.DetailsKey)
+            .ToListAsync(ct);
+
+        return rules
+            .Select(rule => new CategoryRuleRow(
+                new CategoryRuleItem(
+                    rule.Id,
+                    rule.MovementKey,
+                    rule.DetailsKey,
+                    rule.CategoryId,
+                    rule.Category is null ? null : LedgerCategoryItem.From(rule.Category)),
+                rule.Category is null
+                    ? []
+                    : categories
+                        .Where(c => rule.Category.Kind == LedgerCategoryKind.Transfer
+                            || c.Kind == rule.Category.Kind
+                            || c.Kind == LedgerCategoryKind.Transfer)
+                        .Select(LedgerCategoryItem.From)
+                        .ToList()))
+            .ToList();
+    }
+
+    public Task ChangeRuleCategoryAsync(
+        int ruleId, int categoryId, CancellationToken ct = default) =>
+        TransactAsync(async token =>
+        {
+            var rule = await db.CategoryRules
+                .Include(r => r.Category)
+                .FirstOrDefaultAsync(r => r.Id == ruleId, token)
+                ?? throw new CategorizationException(
+                    CategorizationErrorCode.RuleNotFound,
+                    $"No existe la regla {ruleId}.");
+
+            var category = await db.LedgerCategories
+                .FirstOrDefaultAsync(c => c.Id == categoryId, token)
+                ?? throw new CategorizationException(
+                    CategorizationErrorCode.CategoryNotFound,
+                    $"No existe la categoria {categoryId}.");
+
+            // Una regla de gastos no puede apuntar a una categoria de
+            // ingresos (ni al reves): la categoria tiene que ser del tipo
+            // aprendido o de traspaso, que vale para los dos signos. Una
+            // regla de traspaso puede pasar a gasto o a ingreso.
+            if (rule.Category is not null
+                && rule.Category.Kind != LedgerCategoryKind.Transfer
+                && category.Kind != rule.Category.Kind
+                && category.Kind != LedgerCategoryKind.Transfer)
+            {
+                throw new CategorizationException(
+                    CategorizationErrorCode.CategoryKindMismatch,
+                    $"La categoria {categoryId} no es del tipo de la regla {ruleId}.");
+            }
+
+            if (!category.IsActive)
+            {
+                throw new CategorizationException(
+                    CategorizationErrorCode.CategoryInactive,
+                    $"La categoria {categoryId} esta desactivada.");
+            }
+
+            rule.CategoryId = category.Id;
+            await db.SaveChangesAsync(token);
+            return true;
+        }, ct);
+
+    public Task<bool> DeleteRuleAsync(int ruleId, CancellationToken ct = default) =>
+        TransactAsync(async token =>
+        {
+            var rule = await db.CategoryRules
+                .FirstOrDefaultAsync(r => r.Id == ruleId, token);
+            if (rule is null)
+            {
+                return false;
+            }
+
+            db.CategoryRules.Remove(rule);
+            await db.SaveChangesAsync(token);
+            return true;
+        }, ct);
+
     private async Task<T> TransactAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken ct)
     {
         if (db.Database.CurrentTransaction is not null)
