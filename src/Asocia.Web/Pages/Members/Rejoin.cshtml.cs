@@ -1,62 +1,52 @@
 using Asocia.Core.Members;
-using Asocia.Infrastructure.Members;
-using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Auth;
 using Asocia.Web.Resources.Members;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Pages.Members;
 
 [Authorize(Policy = Policies.Secretary)]
 public sealed class RejoinModel(
-    AsociaDbContext db,
-    TimeProvider timeProvider,
+    IMemberDirectoryService directory,
     IMemberRegistryService registry,
     IStringLocalizer<MembersText> text) : PageModel
 {
     [BindProperty]
     public DateOnly? NewJoinedOn { get; set; }
 
-    public Member? Member { get; private set; }
+    public MemberSummary? Member { get; private set; }
 
     public IStringLocalizer<MembersText> Text => text;
 
     public async Task<IActionResult> OnGetAsync(int id, CancellationToken ct)
     {
-        Member = await db.Members.AsNoTracking().OnlyRealMembers()
-            .FirstOrDefaultAsync(m => m.Id == id, ct);
-        if (Member is null)
+        var form = await directory.GetRejoinFormAsync(id, ct);
+        if (form is null)
         {
             return NotFound();
         }
 
-        NewJoinedOn ??= DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        Member = form.Member;
+        NewJoinedOn ??= form.Today;
         return Page();
     }
 
     public async Task<IActionResult> OnPostAsync(int id, CancellationToken ct)
     {
-        var member = await db.Members.AsNoTracking().OnlyRealMembers()
-            .FirstOrDefaultAsync(m => m.Id == id, ct);
+        var member = await directory.GetMemberAsync(id, ct);
         if (member is null)
         {
             return NotFound();
         }
 
         Member = member;
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
 
         if (NewJoinedOn is null)
         {
             ModelState.AddModelError(nameof(NewJoinedOn), text["Val_Required"]);
-        }
-        else if (NewJoinedOn.Value > today)
-        {
-            ModelState.AddModelError(nameof(NewJoinedOn), text["Val_JoinedFuture"]);
         }
 
         if (!ModelState.IsValid)
@@ -66,7 +56,7 @@ public sealed class RejoinModel(
 
         try
         {
-            await registry.RejoinAsync(id, NewJoinedOn!.Value, ct);
+            await registry.RejoinAsync(new MemberRejoinCommand(id, NewJoinedOn!.Value), ct);
         }
         catch (MemberValidationException ex)
         {

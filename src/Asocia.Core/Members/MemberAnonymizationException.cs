@@ -13,6 +13,10 @@ public enum MemberAnonymizationError
     // La baja todavía no ha superado el plazo de conservación y no llega la
     // marca de que el exsocio ha pedido el borrado (derecho de supresión).
     RetentionNotElapsed,
+
+    // El número de socio escrito para confirmar no coincide con el de la
+    // ficha.
+    NumberMismatch,
 }
 
 public sealed class MemberAnonymizationException(MemberAnonymizationError error)

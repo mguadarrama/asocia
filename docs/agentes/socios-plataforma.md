@@ -18,6 +18,16 @@ Registro de socios, roles, login con enlace mágico, ajustes, RGPD y emails. Pri
 - La importación CSV valida contra todos los emails: si el email es de una cuenta técnica da `EmailBelongsToSystemAccount`, no «ya existe».
 - El CSV de ejemplo y los tests usan datos inventados. Nunca subas extractos, emails ni DNIs reales.
 
+## Servicios de socios (tarea 210)
+- **Las páginas de `Pages/Members` no usan `AsociaDbContext`.** Llaman a servicios y preparan la vista.
+- `IMemberDirectoryService` (`Infrastructure/Members/MemberDirectoryService.cs`): lecturas con records de presentación (`MemberSummary`, `MemberDetails`…), nunca entidades. `ListAsync` (filtros, orden natural de alias y paginación), `ExportAsync`, `GetDetailsAsync` (ficha, historial, nombres de quien actuó, cuotas pendientes, plazo RGPD y si se puede convertir), `GetCreateFormAsync`, `GetEditFormAsync` (incluye `CanEditEmail` según quién actúa), `GetLeaveFormAsync` (meses que se anularán), `GetRejoinFormAsync` y `GetMemberAsync`.
+- `IMemberEnrollmentService` (`Infrastructure/Members/MemberEnrollmentService.cs`): alta y edición completas. `RegisterAsync` y `UpdateRegistrationAsync` guardan la cuota mensual, generan los meses que falten e invitan si toca. Reutiliza `IMemberRegistryService`, `IRecurringFeeService` e `IMemberInvitationService`; el registro no se tocó para no cambiar su constructor (hay tests que lo crean a mano).
+- `IMemberRegistryService`: mantiene sus escrituras y añade comandos (`MemberLeaveCommand`, `MemberLeaveUpdateCommand`, `MemberRejoinCommand`) y `CanConvertToSystemAccountAsync` / `ConvertToSystemAccountAsync`. La regla del email de un cargo sigue en `UpdateAsync` (`EmailRequiresAdmin`).
+- `IMemberAnonymizer.AnonymizeAsync(MemberAnonymizationCommand)`: revalida el número de socio escrito (`MemberAnonymizationError.NumberMismatch`). La ficha lo comprueba antes para enseñar el error en el sitio de siempre; el servicio es la última puerta.
+- Códigos nuevos: `MemberRuleCode.RecurringFeeTypeInvalid`, `RecurringFeeAmountPositive` y `RecurringFeeAmountDecimals` (se traducen en `MemberForm.cs` con textos que ya existían) y `MemberAnonymizationError.NumberMismatch`.
+- Los permisos siguen en la página (políticas). Si la regla depende de quién actúa, el servicio recibe `actorIsAdmin`.
+- `MemberInvitationService` sigue en `Pages/Members`: su implementación usa los `.resx` del módulo (Web) y no puede vivir en Infrastructure.
+
 ## Cuentas técnicas (tarea 052)
 - `Member.IsSystemAccount = true`, sin número, sin cuota y **solo con rol Admin**. Los cargos de Junta (tesorero, secretario, presidente) son de socios: intentar ponérselos desde Roles da un error traducido.
 - Viven en `Infrastructure/Members/SystemAccountService.cs` (servicio estático, sin DI): alta, activar/desactivar, borrar y convertir. Devuelve `SystemAccountError`; la página traduce.
