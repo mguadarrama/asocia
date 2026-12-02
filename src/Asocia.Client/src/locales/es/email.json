@@ -1,0 +1,19 @@
+{
+  "Email_FooterReason": "Recibes este correo porque eres socio de {{p0}}.",
+  "Menu_Emails": "Emails",
+  "Outbox_DailyLimit": "Límite diario",
+  "Outbox_Failed": "Fallidos",
+  "Outbox_Intro": "Estado de la cola de envío de emails de la asociación.",
+  "Outbox_NoFailed": "No hay mensajes fallidos.",
+  "Outbox_Pending": "Pendientes",
+  "Outbox_Retried": "Los mensajes fallidos vuelven a estar pendientes de envío.",
+  "Outbox_Retry": "Reintentar los fallidos",
+  "Outbox_SentToday": "Enviados hoy",
+  "Outbox_TableAttempts": "Intentos",
+  "Outbox_TableDate": "Creado",
+  "Outbox_TableError": "Último error",
+  "Outbox_TableSubject": "Asunto",
+  "Outbox_TableTo": "Destinatario",
+  "Outbox_Title": "Cola de emails",
+  "Outbox_Unlimited": "sin límite"
+}

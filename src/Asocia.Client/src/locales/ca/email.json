@@ -1,0 +1,19 @@
+{
+  "Email_FooterReason": "Reps aquest correu perquè ets soci de {{p0}}.",
+  "Menu_Emails": "Correus",
+  "Outbox_DailyLimit": "Límit diari",
+  "Outbox_Failed": "Fallits",
+  "Outbox_Intro": "Estat de la cua d'enviament de correus de l'associació.",
+  "Outbox_NoFailed": "No hi ha missatges fallits.",
+  "Outbox_Pending": "Pendents",
+  "Outbox_Retried": "Els missatges fallits tornen a estar pendents d'enviament.",
+  "Outbox_Retry": "Reintenta els fallits",
+  "Outbox_SentToday": "Enviats avui",
+  "Outbox_TableAttempts": "Intents",
+  "Outbox_TableDate": "Creat",
+  "Outbox_TableError": "Últim error",
+  "Outbox_TableSubject": "Assumpte",
+  "Outbox_TableTo": "Destinatari",
+  "Outbox_Title": "Cua de correus",
+  "Outbox_Unlimited": "sense límit"
+}

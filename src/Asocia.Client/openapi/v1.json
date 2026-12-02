@@ -1,0 +1,229 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Asocia API",
+    "version": "1.0.0",
+    "description": "Contrato provisional de la API v1 de Asocia. Lo sustituirá el documento que genere la tarea 200 desde .NET."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "tags": [
+    { "name": "Auth", "description": "Acceso con enlace mágico y sesión" },
+    { "name": "Me", "description": "Datos del socio con la sesión abierta" },
+    { "name": "Settings", "description": "Configuración pública de la asociación" }
+  ],
+  "paths": {
+    "/api/v1/auth/csrf": {
+      "get": {
+        "operationId": "getCsrfToken",
+        "tags": ["Auth"],
+        "summary": "Token antiforgery para las peticiones que cambian datos",
+        "responses": {
+          "200": {
+            "description": "Token antiforgery",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CsrfResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login-link": {
+      "post": {
+        "operationId": "requestLoginLink",
+        "tags": ["Auth"],
+        "summary": "Pide un enlace de acceso por email",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LoginLinkRequest" }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Solicitud aceptada (la respuesta es la misma exista o no el email)"
+          },
+          "429": {
+            "description": "Demasiadas peticiones",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/verify": {
+      "post": {
+        "operationId": "verifyLoginLink",
+        "tags": ["Auth"],
+        "summary": "Canjea el enlace mágico e inicia sesión",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/VerifyRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sesión iniciada",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Me" }
+              }
+            }
+          },
+          "400": {
+            "description": "Enlace no válido o caducado",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "tags": ["Auth"],
+        "summary": "Cierra la sesión",
+        "security": [{ "cookieAuth": [] }],
+        "responses": {
+          "204": { "description": "Sesión cerrada" }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "operationId": "getMe",
+        "tags": ["Me"],
+        "summary": "Datos del socio con la sesión abierta",
+        "security": [{ "cookieAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Socio con la sesión abierta",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Me" }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/public": {
+      "get": {
+        "operationId": "getPublicSettings",
+        "tags": ["Settings"],
+        "summary": "Configuración pública de la asociación",
+        "responses": {
+          "200": {
+            "description": "Configuración pública",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PublicSettings" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "Asocia.Auth"
+      }
+    },
+    "schemas": {
+      "CsrfResponse": {
+        "type": "object",
+        "required": ["token"],
+        "properties": {
+          "token": { "type": "string" }
+        }
+      },
+      "LoginLinkRequest": {
+        "type": "object",
+        "required": ["email"],
+        "properties": {
+          "email": { "type": "string", "format": "email" }
+        }
+      },
+      "VerifyRequest": {
+        "type": "object",
+        "required": ["token"],
+        "properties": {
+          "token": { "type": "string" }
+        }
+      },
+      "Me": {
+        "type": "object",
+        "required": ["memberId", "displayName", "email", "roles", "isSystemAccount"],
+        "properties": {
+          "memberId": { "type": "integer", "format": "int32" },
+          "displayName": { "type": "string" },
+          "email": { "type": "string" },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["Treasurer", "Secretary", "President", "Admin"]
+            }
+          },
+          "isSystemAccount": { "type": "boolean" }
+        }
+      },
+      "PublicSettings": {
+        "type": "object",
+        "required": ["associationName", "shortName", "defaultCulture", "hasLogo"],
+        "properties": {
+          "associationName": { "type": "string" },
+          "shortName": { "type": ["string", "null"] },
+          "defaultCulture": { "type": "string", "enum": ["es", "ca"] },
+          "hasLogo": { "type": "boolean" }
+        }
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "required": ["code"],
+        "properties": {
+          "type": { "type": "string" },
+          "title": { "type": "string" },
+          "status": { "type": "integer" },
+          "detail": { "type": "string" },
+          "code": { "type": "string" },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

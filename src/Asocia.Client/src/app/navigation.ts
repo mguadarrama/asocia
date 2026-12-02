@@ -1,0 +1,41 @@
+import type { Role } from '@/api/me'
+
+/**
+ * Entradas del menú. Cada módulo añade las suyas aquí: la ruta, la clave de
+ * traducción (namespace:clave) y quién puede verla.
+ */
+export type NavigationItem = {
+  to: string
+  labelKey: string
+  requiresAuth: boolean
+  roles?: Role[]
+  end?: boolean
+}
+
+export const navigationItems: NavigationItem[] = [
+  {
+    to: '/',
+    labelKey: 'Nav_Home',
+    requiresAuth: true,
+    end: true,
+  },
+]
+
+/** Filtra el menú según la sesión y los permisos de quien mira. */
+export function visibleNavigationItems(
+  items: NavigationItem[],
+  isAuthenticated: boolean,
+  roles: Role[],
+): NavigationItem[] {
+  return items.filter((item) => {
+    if (item.requiresAuth && !isAuthenticated) {
+      return false
+    }
+
+    if (item.roles && item.roles.length > 0 && !item.roles.some((role) => roles.includes(role))) {
+      return false
+    }
+
+    return true
+  })
+}

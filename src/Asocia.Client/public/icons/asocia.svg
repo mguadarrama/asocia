@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Asocia">
+  <rect width="512" height="512" fill="#171717"/>
+  <path fill="#fafafa" fill-rule="evenodd" d="M256 96 L416 416 H96 Z M256 240 L344 416 H168 Z"/>
+  <rect x="196" y="320" width="120" height="32" fill="#fafafa"/>
+</svg>
