@@ -136,6 +136,16 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 - La tabla de `/my-fees` se oculta en el móvil (`hidden md:block`) y en su lugar salen tarjetas (`md:hidden`); por eso un mismo dato aparece dos veces en el DOM de los tests: limita las búsquedas con `within(screen.getByRole('table'))`.
 - Los errores del módulo se traducen con `translateApiError` desde `common` (`errors.fees.not_found` incluido). El reintento vuelve a lanzar la consulta, no recarga la página.
 
+## Cuotas de la Junta (tarea 232)
+
+- Rutas bajo `/fees`, todas con `RequireRole` de tesorería (`Treasurer`, `President`, `Admin`, la misma política que la API): `/fees` (portada del módulo, como el índice de Razor), `/fees/charges` (Quién debe qué), `/fees/charges/new`, `/fees/charges/generate`, `/fees/charges/:id`, `/fees/charges/:id/payment`, `/fees/members/:memberId`, `/fees/types` y `/fees/types/:id/edit` (más `/fees/types/new`). El menú tiene dos entradas: «Cuotas» (`/fees`) y «Tipos de cuota».
+- Todo vive en `src/features/fees/admin/`: `api.ts` (claves `feesKeys` y hooks), `components.tsx` (cabecera, estados vacío/error/carga, `ConfirmDialog`), `format.ts` (importes, fechas, concepto del mes) y una pantalla por fichero con su test.
+- Endpoints: `/api/v1/fee-types` (lista con `show=all`, ficha, alta, edición, `toggle-active`, borrado y `assign-to-active-members`) y `/api/v1/fee-charges` (lista con filtros, `create-form`, `generate-form`, `generate`, `by-member/{id}`, ficha, alta, `cancel`, `payment-form`, `payments`, borrado de pago y `undo-reconciliation`). La exportación es un **enlace directo** a `/api/v1/fee-charges/export` con los filtros: el navegador descarga el CSV y no hace falta tocar blobs.
+- Los **selects son nativos** con las clases del tema (`NativeSelect`): en el móvil abren el selector del sistema, no necesitan portal y funcionan en jsdom. Los campos de importe aceptan coma o punto (`parseAmount`) y se envían como número; las fechas van como `type="date"` con `yyyy-MM-dd`.
+- El concepto de una cuota mensual se guarda neutro (`2026-03`): `formatConcept` lo pinta como «Marzo 2026» / «Març 2026» según el idioma. Los importes y fechas salen de `features/fees/format.ts`.
+- Después de cualquier escritura se invalida `['fees']`, que incluye «mis cuotas»: un pago o una anulación cambia lo que ve el socio. Las acciones destructivas o irreversibles (borrar tipo, anular cuota, quitar pago, deshacer conciliación) piden confirmación con el mismo texto que la página Razor.
+- Códigos de error del módulo en `common.json` → `errors.fees.*` y `errors.validation.*` (no se traduce el `detail`). `FeesApiError` conserva los `errors` por campo de `validation.failed` y hereda de `ApiProblemError`, así que `errorCode` funciona igual que en «mis cuotas».
+
 ## Tests
 
 - Vitest + Testing Library con `jsdom`. Los tests están junto al código (`*.test.ts(x)`).

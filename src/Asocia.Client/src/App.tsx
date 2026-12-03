@@ -1,18 +1,31 @@
 import { useEffect } from 'react'
-import { Route, Routes, useNavigate } from 'react-router'
+import { Outlet, Route, Routes, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { meQueryKey } from '@/api/me'
 import { setUnauthorizedHandler } from '@/api/client'
 import { AppLayout } from '@/app/layout/AppLayout'
 import { RequireAuth } from '@/app/guards/RequireAuth'
+import { RequireRole } from '@/app/guards/RequireRole'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { VerifyPage } from '@/features/auth/VerifyPage'
 import { HomePage } from '@/features/home/HomePage'
 import { MyFeesPage } from '@/features/fees/MyFeesPage'
+import { ChargeCreatePage } from '@/features/fees/admin/ChargeCreatePage'
+import { ChargeDetailsPage } from '@/features/fees/admin/ChargeDetailsPage'
+import { ChargeGeneratePage } from '@/features/fees/admin/ChargeGeneratePage'
+import { FeeChargesPage } from '@/features/fees/admin/FeeChargesPage'
+import { FeesHomePage } from '@/features/fees/admin/FeesHomePage'
+import { FeeTypeFormPage } from '@/features/fees/admin/FeeTypeFormPage'
+import { FeeTypesPage } from '@/features/fees/admin/FeeTypesPage'
+import { MemberChargesPage } from '@/features/fees/admin/MemberChargesPage'
+import { RecordPaymentPage } from '@/features/fees/admin/RecordPaymentPage'
 import { ForbiddenPage } from '@/features/errors/ForbiddenPage'
 import { NotFoundPage } from '@/features/errors/NotFoundPage'
 import { UiShowcasePage } from '@/features/dev/UiShowcasePage'
+
+/** Tesorería: el mismo trío que la política Treasury de la API. */
+const TREASURY_ROLES = ['Treasurer', 'President', 'Admin'] as const
 
 export function App() {
   const navigate = useNavigate()
@@ -42,6 +55,25 @@ export function App() {
       >
         <Route index element={<HomePage />} />
         <Route path="my-fees" element={<MyFeesPage />} />
+        <Route
+          path="fees"
+          element={
+            <RequireRole roles={[...TREASURY_ROLES]}>
+              <Outlet />
+            </RequireRole>
+          }
+        >
+          <Route index element={<FeesHomePage />} />
+          <Route path="types" element={<FeeTypesPage />} />
+          <Route path="types/new" element={<FeeTypeFormPage />} />
+          <Route path="types/:id/edit" element={<FeeTypeFormPage />} />
+          <Route path="charges" element={<FeeChargesPage />} />
+          <Route path="charges/new" element={<ChargeCreatePage />} />
+          <Route path="charges/generate" element={<ChargeGeneratePage />} />
+          <Route path="charges/:id" element={<ChargeDetailsPage />} />
+          <Route path="charges/:id/payment" element={<RecordPaymentPage />} />
+          <Route path="members/:memberId" element={<MemberChargesPage />} />
+        </Route>
         <Route path="forbidden" element={<ForbiddenPage />} />
       </Route>
 
