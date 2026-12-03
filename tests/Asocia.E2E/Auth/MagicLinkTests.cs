@@ -81,6 +81,9 @@ public sealed class MagicLinkTests(ITestOutputHelper output) : IAsyncLifetime
         await page.GotoAsync($"{_baseUrl}Auth/Verify?token={Uri.EscapeDataString(token)}");
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Entrar" }).ClickAsync();
 
+        // La portada / ya es React; la pagina Razor de Inicio sigue en /Index
+        // hasta su retirada y es la que comprueba esta cabecera.
+        await page.GotoAsync($"{_baseUrl}Index");
         await page
             .GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Hola, Laia" })
             .WaitForAsync();

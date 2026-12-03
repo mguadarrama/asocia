@@ -89,7 +89,7 @@ public sealed class SettingsTests : IAsyncLifetime
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Guardar" }).ClickAsync();
         await page.GetByText("Configuración guardada.").WaitForAsync();
 
-        await page.GotoAsync(_baseUrl);
+        await page.GotoAsync(_baseUrl + "Index");
         await Assertions.Expect(page.Locator("header .association-brand")).ToContainTextAsync("Colla Inventada de Proves");
     }
 
@@ -105,7 +105,7 @@ public sealed class SettingsTests : IAsyncLifetime
         var roles = await page.GotoAsync(_baseUrl + "Settings/Roles");
         Assert.Equal((int)HttpStatusCode.Forbidden, roles?.Status);
 
-        await page.GotoAsync(_baseUrl);
+        await page.GotoAsync(_baseUrl + "Index");
         Assert.Equal(0, await page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Configuración" }).CountAsync());
         Assert.Equal(0, await page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Roles" }).CountAsync());
         Assert.Equal(1, await page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Inicio" }).CountAsync());
@@ -131,7 +131,7 @@ public sealed class SettingsTests : IAsyncLifetime
 
         var martaPage = await _browser.NewPageAsync();
         await Login.LoginAsAsync(martaPage, martaId);
-        await martaPage.GotoAsync(_baseUrl);
+        await martaPage.GotoAsync(_baseUrl + "Index");
         await Assertions.Expect(martaPage.GetByText("TestNav_Treasury_Entry")).ToBeVisibleAsync();
     }
 }

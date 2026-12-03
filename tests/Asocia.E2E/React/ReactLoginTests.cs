@@ -90,7 +90,7 @@ public sealed class ReactLoginTests : ReactTestHost
 
         // Sin sesion, una ruta protegida vuelve al login con la ruta de vuelta.
         await page.GotoAsync($"{BaseUrl}app/members");
-        await page.WaitForURLAsync("**/app/login**");
+        await ReactLogin.WaitForPathAsync(page, "/app/login");
         Assert.Contains("returnTo=", page.Url, StringComparison.Ordinal);
 
         trace.MarkPassed();

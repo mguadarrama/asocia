@@ -1,3 +1,4 @@
+using Asocia.Core.Ledger;
 using Asocia.Core.Members;
 using Asocia.E2E.Support;
 using Microsoft.Playwright;
@@ -6,8 +7,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Asocia.E2E.React;
 
 // Tesoreria en la app de React: revisar un ingreso que coincide con una cuota
-// y dejarla pagada. El recorrido de caja queda pendiente de la tarea 234
-// (pantalla de Caja en React), que es la que permite cobrar en efectivo.
+// y dejarla pagada, y cobrar una cuota mensual en efectivo desde la Caja.
 public sealed class ReactTreasurerTests : ReactTestHost
 {
     private int _treasurerId;
@@ -36,6 +36,19 @@ public sealed class ReactTreasurerTests : ReactTestHost
                 new DateOnly(2026, 12, 1));
             var feeType = ReactSeed.AddFeeType(db, "Cuota mensual inventada", 40);
             var charge = ReactSeed.AddPendingCharge(db, marta, feeType, 40);
+
+            // Caja con saldo inicial para cobrar una cuota en efectivo. La
+            // cuota mensual es de la tesorera: el socio de Marta ya tiene una
+            // cuota manual y no conviene mezclar los dos casos.
+            treasurer.RecurringFeeTypeId = feeType.Id;
+            db.CashAccounts.Add(new CashAccount
+            {
+                Name = "Caja inventada",
+                OpeningBalance = 100,
+                OpeningDate = new DateOnly(2026, 12, 1),
+                IsActive = true,
+            });
+            db.SaveChanges();
 
             var account = ReactSeed.AddBankAccount(db, "Cuenta inventada");
             ReactSeed.AddIncome(db, account, new DateOnly(2027, 1, 15), 40, "MARTA PUIG SOLER");
@@ -97,11 +110,58 @@ public sealed class ReactTreasurerTests : ReactTestHost
         trace.MarkPassed();
     }
 
-    // La Caja de React es la tarea 234 y aun no existe. Cobrar una cuota en
-    // efectivo solo se puede hacer hoy desde /Ledger/Cash (Razor), asi que el
-    // recorrido no se escribe contra una pantalla que no es la de esta tarea.
-    [Fact(Skip = "pendiente: la pantalla de Caja en React es la tarea 234")]
-    public void Treasurer_CollectsFeeInCash_AndBalanceChanges()
+    // La pantalla de Caja de React (tarea 234) cobra una cuota mensual en
+    // efectivo y el saldo de la caja sube.
+    [ReactFact]
+    public async Task Treasurer_CollectsFeeInCash_AndBalanceChanges()
     {
+        var page = await Browser.NewPageAsync();
+        await using var trace = await PlaywrightTrace.StartAsync(
+            page.Context,
+            nameof(Treasurer_CollectsFeeInCash_AndBalanceChanges));
+
+        await ReactLogin.OpenAppAsAsync(page, BaseUrl, _treasurerId, "Joana Tresorera Exemple");
+
+        await page.GotoAsync($"{BaseUrl}app/ledger/cash");
+        await page
+            .GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Caja", Exact = true })
+            .WaitForAsync();
+
+        var balance = page
+            .Locator("[data-slot='card']", new PageLocatorOptions { HasText = "Saldo actual" })
+            .First;
+        await Expect(balance).ToContainTextAsync("100,00");
+
+        // Cobro de cuota en efectivo: el buscador propone el primer mes
+        // pendiente y el importe de la cuota.
+        await page
+            .GetByRole(
+                AriaRole.Button,
+                new PageGetByRoleOptions { Name = "Cobro de cuota en efectivo" })
+            .ClickAsync();
+        var dialog = page.GetByRole(AriaRole.Dialog);
+        await dialog.WaitForAsync();
+        await dialog
+            .GetByLabel("Buscar socio", new LocatorGetByLabelOptions { Exact = true })
+            .FillAsync("Joana");
+        await dialog
+            .GetByRole(
+                AriaRole.Button,
+                new LocatorGetByRoleOptions { Name = "Buscar socio", Exact = true })
+            .ClickAsync();
+
+        await Expect(dialog.GetByText("Joana Tresorera Exemple (99)")).ToBeVisibleAsync();
+        await dialog
+            .GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Registrar cobro" })
+            .ClickAsync();
+
+        await Expect(
+            page.GetByText("Cobro registrado.", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
+
+        // 100 de saldo inicial + 40 de la cuota cobrada.
+        await Expect(balance).ToContainTextAsync("140,00");
+
+        trace.MarkPassed();
     }
 }

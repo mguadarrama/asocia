@@ -99,7 +99,7 @@ public sealed class SystemAccountE2ETests : IAsyncLifetime
         // La cuenta técnica entra y ve Inicio con su nombre.
         var techPage = await _browser.NewPageAsync();
         await Login.LoginAsAsync(techPage, accountId);
-        await techPage.GotoAsync(_baseUrl);
+        await techPage.GotoAsync(_baseUrl + "Index");
         await Assertions.Expect(techPage.GetByText("Hola, Tècnic E2E")).ToBeVisibleAsync();
 
         // Y no aparece en la lista de socios.

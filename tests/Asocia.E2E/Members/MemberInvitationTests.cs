@@ -128,6 +128,8 @@ public sealed class MemberInvitationTests(ITestOutputHelper output) : IAsyncLife
 
         await page.GotoAsync($"{_baseUrl}Auth/Verify?token={Uri.EscapeDataString(token)}");
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Entrar" }).ClickAsync();
+        // La portada / ya es React; la de Razor sigue en /Index.
+        await page.GotoAsync($"{_baseUrl}Index");
         await page.GetByText(fullName).WaitForAsync();
     }
 

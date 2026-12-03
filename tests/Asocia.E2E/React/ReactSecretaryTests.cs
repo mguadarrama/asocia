@@ -79,7 +79,8 @@ public sealed class ReactSecretaryTests : ReactTestHost
             .WaitForAsync();
         await page.GetByLabel("Buscar", new PageGetByLabelOptions { Exact = true }).FillAsync("Jordi");
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Buscar" }).ClickAsync();
-        await page.WaitForURLAsync("**/app/members?search=Jordi**");
+        await page.WaitForFunctionAsync(
+            "() => window.location.pathname === '/app/members' && window.location.search.includes('search=Jordi')");
 
         // La ficha se abre desde el nombre de la fila.
         await page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Jordi Vila Roca" }).ClickAsync();
@@ -98,9 +99,11 @@ public sealed class ReactSecretaryTests : ReactTestHost
         await Expect(confirm).ToBeEnabledAsync();
         await confirm.ClickAsync();
 
-        // El aviso de "Baja registrada." es intermitente (el dialogo se
-        // desmonta al refrescar la ficha antes de que React Query ejecute el
-        // onSuccess de la llamada); lo que importa es el estado de la ficha.
+        // El aviso se ve aunque la ficha refrescada desmonte el diálogo: el
+        // onSuccess del propio useMutation lo lanza antes de invalidar.
+        await Expect(
+            page.GetByText("Baja registrada.", new PageGetByTextOptions { Exact = true }))
+            .ToBeVisibleAsync();
         await Expect(page.GetByText("De baja desde el", new PageGetByTextOptions { Exact = false }))
             .ToBeVisibleAsync();
 

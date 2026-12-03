@@ -58,7 +58,7 @@ public sealed class ReactMemberAreaTests : ReactTestHost
 
         // La guarda de ruta manda a «Sin permiso» aunque se escriba la URL.
         await page.GotoAsync($"{BaseUrl}app/members");
-        await page.WaitForURLAsync("**/app/forbidden");
+        await ReactLogin.WaitForPathAsync(page, "/app/forbidden");
         await Expect(page.GetByText("Sin permiso", new PageGetByTextOptions { Exact = true }))
             .ToBeVisibleAsync();
 

@@ -62,7 +62,7 @@ public sealed class HomePanelTests(ITestOutputHelper output) : IAsyncLifetime
             page.Context, nameof(Home_At390px_HasNoHorizontalScroll_AndTheGreenHeader));
         await Login.LoginAsAsync(page, _treasurerId);
 
-        await page.GotoAsync(_baseUrl);
+        await page.GotoAsync(_baseUrl + "Index");
 
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Hola, Joana" }))
             .ToBeVisibleAsync();
@@ -87,7 +87,7 @@ public sealed class HomePanelTests(ITestOutputHelper output) : IAsyncLifetime
             page.Context, nameof(MobileMenu_Expands_AndShowsItsCardPanels));
         await Login.LoginAsAsync(page, _treasurerId);
         await page.SetViewportSizeAsync(390, 844);
-        await page.GotoAsync(_baseUrl);
+        await page.GotoAsync(_baseUrl + "Index");
 
         await page.Locator(".site-nav > summary").ClickAsync();
         await page.Locator(".nav-group > summary", new PageLocatorOptions { HasText = "Tesorería" }).First.ClickAsync();
