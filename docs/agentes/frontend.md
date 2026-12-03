@@ -177,3 +177,14 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 - Errores: `MemberApiError` conserva el `ProblemDetails`; `translateApiError` traduce el código y `translateFieldError` los `errors.<campo>`. Los códigos `members.*` y los de validación del módulo están en `common.json` (es y ca).
 - El email de solo lectura lo decide `canEditEmail` de la ficha; no se recalcula en el cliente. Las acciones de Secretario se muestran según `useMe` y las de Admin según `canAnonymize` y `canConvertToSystemAccount` de la ficha.
 - Tests: `src/features/members/*.test.tsx` simulan `fetch` y cubren datos, vacío, error traducido y cada acción con su endpoint y cuerpo. Los ids, fechas y nombres de los fixtures son inventados.
+
+## Banco
+
+- Rutas en `/app`: `/banking` (movimientos), `/banking/import`, `/banking/imports`, `/banking/accounts`, `/banking/accounts/:id` y `/banking/reconcile`. Todas exigen Tesorería (`Treasurer`, `President`, `Admin`), igual que `Policies.Treasury`; el menú muestra una sola entrada **Banco** y la subnavegación del módulo lleva al resto.
+- Todo vive en `src/features/banking/`: `api.ts` (consultas y mutaciones; las claves cuelgan de `['banking']`), `MovementsPage.tsx`, `ImportPage.tsx`, `ImportsPage.tsx`, `AccountsPage.tsx`, `AccountPage.tsx`, `ReconcilePage.tsx`, `BankingUi.tsx` (navegación, error, esqueleto y selects), `format.ts` y `errors.ts`.
+- **No hay ningún botón para borrar movimientos**, ni en la tabla ni en las tarjetas: la API no tiene ese endpoint. Las acciones de Revisar ingresos son reversibles con **Deshacer**.
+- Revisar ingresos guarda el estado final de cada fila en un mapa local (`doneRows`) a partir del `ReconcileDoneResponse`. Confirmar, «no es cuota» e ignorar no recargan la lista entera; deshacer borra ese estado e invalida la consulta para que el ingreso vuelva a salir pendiente. La confirmación masiva sí invalida la lista.
+- Los meses de una cuota llegan como `DateOnly` (`2026-10-01`) y los conceptos como `2026-10`; `formatMonth` y `formatConcept` los convierten a «octubre de 2026». `joinMonths` compone la cobertura de varios meses.
+- Los errores del módulo se traducen por código: `errors.banking.*` en `common.json` (incluidos `overpayment` y `charge_outside_membership`) y `errors.validation.*` para los códigos por campo de la importación. El error de formato de extracto puede traer `row`; `BankingApiError` lo conserva y la pantalla lo enseña con `Error_Format`.
+- La tabla de movimientos y el historial de importaciones se ocultan en el móvil (`hidden md:block`) y dejan paso a tarjetas (`md:hidden`); por eso los tests limitan las búsquedas con `within(table)` o usan `findAllByText`.
+- Tests: `src/features/banking/*.test.tsx` simulan `fetch`, cubren datos, vacío, error traducido y cada acción con su endpoint y cuerpo. Los IBAN, nombres, importes y ficheros de los fixtures son inventados.
