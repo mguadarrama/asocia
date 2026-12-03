@@ -1,0 +1,61 @@
+using Asocia.Core.Fees;
+
+namespace Asocia.Web.Api.Fees;
+
+// Proyecciones de los records de Core a los DTOs de la API. No cambian
+// ningun dato: solo fijan el contrato y evitan que un cambio en un record de
+// lectura se cuele sin querer en el cliente generado.
+internal static class FeesMapping
+{
+    public static FeeTypeSummaryResponse ToResponse(this FeeTypeSummary item) =>
+        new(item.Id, item.Name, item.Kind, item.Period, item.DefaultAmount, item.IsActive);
+
+    public static FeeTypeResponse ToResponse(this FeeTypeValues feeType) =>
+        new(
+            feeType.Id,
+            feeType.Name,
+            feeType.Kind,
+            feeType.Period,
+            feeType.DefaultAmount,
+            feeType.Description,
+            feeType.DueDay,
+            feeType.EarlyPaymentDays);
+
+    public static FeeTypeOptionResponse ToResponse(this FeeTypeOption option) =>
+        new(option.Id, option.Name, option.Kind, option.Period, option.DefaultAmount);
+
+    public static FeeMemberOptionResponse ToResponse(this FeeMemberOption member) =>
+        new(member.Id, member.MemberNumber, member.FullName);
+
+    public static FeePaymentResponse ToResponse(this FeePaymentItem payment) =>
+        new(
+            payment.Id,
+            payment.Amount,
+            payment.PaidOn,
+            payment.Method,
+            payment.BankTransactionId,
+            payment.Notes);
+
+    public static FeeChargeResponse ToResponse(this FeeChargeItem charge) =>
+        new(
+            charge.Id,
+            charge.MemberId,
+            charge.MemberNumber,
+            charge.MemberName,
+            charge.FeeTypeName,
+            charge.Concept,
+            charge.PeriodStart,
+            charge.PeriodEnd,
+            charge.Amount,
+            charge.DueDate,
+            charge.CancelledAtUtc,
+            charge.CancelReason,
+            charge.Paid,
+            charge.Pending,
+            charge.Status,
+            charge.Overdue,
+            [.. charge.Payments.Select(ToResponse)]);
+
+    public static FeePeriodRangeResponse ToResponse(this FeePeriodRange range) =>
+        new(range.Start, range.End);
+}
