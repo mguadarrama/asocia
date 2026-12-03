@@ -18,14 +18,28 @@ Asocia ayuda a las asociaciones sin ánimo de lucro a llevar su día a día: el 
 - Acceso sin contraseñas, con enlace mágico por email.
 
 ## Tecnología
-ASP.NET Core (.NET 10), Razor Pages + htmx, SQLite, Docker, Caddy y Litestream.
+- **Servidor:** API REST en ASP.NET Core (.NET 10) bajo `/api/v1`, documentada con OpenAPI, y SQLite con EF Core.
+- **Interfaz:** React + TypeScript + Vite (`src/Asocia.Client`), con Tailwind v4 y shadcn/ui. Se instala como PWA en el móvil.
+- **Despliegue:** Docker, Caddy y Litestream.
+
+Las páginas Razor + htmx de la primera versión se retirarán al terminar la migración a React.
 
 ## Desarrollo
 
+Necesitas el SDK de .NET 10 y Node 24.
+
 ```sh
-dotnet build   # compila sin avisos
-dotnet test    # unitarios, integración y Playwright
+cd src/Asocia.Client
+npm ci
+npm run build          # compila React en src/Asocia.Web/wwwroot/app
+npm test               # tests de Vitest
+cd ../..
+dotnet build           # compila sin avisos
+dotnet test            # unitarios, integración, API y Playwright
+dotnet run --project src/Asocia.Web   # la app, en /app
 ```
+
+Para trabajar en la interfaz con recarga en caliente, arranca la API con `dotnet run` y en otra terminal `npm run dev` en `src/Asocia.Client` (ver su `README.md`). Si cambias la API, regenera el cliente como explica `docs/agentes/api.md`.
 
 Los tests de navegador (Playwright) necesitan instalar Chromium una vez:
 
