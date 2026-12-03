@@ -6,24 +6,39 @@ namespace Asocia.Tests.Api;
 // La app de React vive en wwwroot/app: index.html para cualquier ruta de
 // React Router (sin cache) y assets con hash (con cache larga). Sin
 // index.html, 404.
+//
+// Cada test monta su propio wwwroot temporal (UseWebRoot) para no depender de
+// si src/Asocia.Web/wwwroot/app esta compilado: tras "npm run build" ese
+// index.html existe y el test de 404 recibiria 200 (tarea 204).
 public sealed class ApiWebAppTests
 {
     [Fact]
     public async Task App_WithoutIndexHtml_Returns404()
     {
-        using var fixture = new ApiFixture();
+        // wwwroot vacio: el caso de un despliegue sin el cliente compilado.
+        var webRoot = NewWebRoot();
 
-        var app = await fixture.Client.GetAsync("/app");
-        var route = await fixture.Client.GetAsync("/app/socios");
+        try
+        {
+            using var fixture = new ApiFixture(
+                configureBuilder: builder => builder.UseWebRoot(webRoot));
 
-        Assert.Equal(HttpStatusCode.NotFound, app.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, route.StatusCode);
+            var app = await fixture.Client.GetAsync("/app");
+            var route = await fixture.Client.GetAsync("/app/socios");
+
+            Assert.Equal(HttpStatusCode.NotFound, app.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, route.StatusCode);
+        }
+        finally
+        {
+            Directory.Delete(webRoot, recursive: true);
+        }
     }
 
     [Fact]
     public async Task App_WithIndexHtml_ServesSpa_AndCachesAssetsDifferently()
     {
-        var webRoot = Path.Combine(Path.GetTempPath(), "asocia-tests", Guid.NewGuid().ToString("N"));
+        var webRoot = NewWebRoot();
         Directory.CreateDirectory(Path.Combine(webRoot, "app", "assets"));
         await File.WriteAllTextAsync(
             Path.Combine(webRoot, "app", "index.html"),
@@ -55,5 +70,12 @@ public sealed class ApiWebAppTests
         {
             Directory.Delete(webRoot, recursive: true);
         }
+    }
+
+    private static string NewWebRoot()
+    {
+        var webRoot = Path.Combine(Path.GetTempPath(), "asocia-tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(webRoot);
+        return webRoot;
     }
 }
