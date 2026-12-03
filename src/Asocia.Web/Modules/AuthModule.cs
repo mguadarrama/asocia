@@ -86,7 +86,7 @@ public static class AuthModule
                 }
                 else
                 {
-                    context.HttpContext.Response.Redirect("/Auth/Login?sent=1");
+                    context.HttpContext.Response.Redirect(AuthSchemes.LoginPath);
                 }
             };
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;

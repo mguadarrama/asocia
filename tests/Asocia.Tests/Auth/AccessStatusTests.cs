@@ -93,10 +93,11 @@ public sealed class AccessStatusTests
     private static async Task<string> RequestLinkAsync(AuthFixture fixture, string email)
     {
         var before = await CountOutboxForAsync(fixture.Services, email);
-        // Recién entrado, /Auth/Login redirige a la portada: el token
-        // antiforgery se saca entonces de la portada (formulario de salir).
+        // Recién entrado, /Auth/Login redirige a la portada. La portada (/) ya
+        // es React desde la tarea 240, así que el formulario de salir de Razor
+        // se saca de /Index, que sigue respondiendo.
         var probe = await fixture.Client.GetAsync("/Auth/Login");
-        var tokenUrl = probe.StatusCode == HttpStatusCode.OK ? "/Auth/Login" : "/";
+        var tokenUrl = probe.StatusCode == HttpStatusCode.OK ? "/Auth/Login" : "/Index";
         var token = await AuthFixture.AntiforgeryTokenAsync(fixture.Client, tokenUrl);
         var post = await AuthFixture.PostFormAsync(
             fixture.Client,
@@ -127,8 +128,11 @@ public sealed class AccessStatusTests
         }
 
         var location = get.Headers.Location?.ToString() ?? "";
-        var token = await AuthFixture.AntiforgeryTokenAsync(fixture.Client, location);
-        return await AuthFixture.PostFormAsync(fixture.Client, location, new Dictionary<string, string>(), token);
+        // El POST de consumo lo hace la pagina Razor de verify: si la vuelta
+        // es la portada Razor se usa /Index (la portada / ya es React).
+        var formUrl = location == "/" ? "/Index" : location;
+        var token = await AuthFixture.AntiforgeryTokenAsync(fixture.Client, formUrl);
+        return await AuthFixture.PostFormAsync(fixture.Client, formUrl, new Dictionary<string, string>(), token);
     }
 
     private static async Task<int> CountOutboxForAsync(IServiceProvider services, string email)

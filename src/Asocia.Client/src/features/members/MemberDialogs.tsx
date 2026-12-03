@@ -83,7 +83,7 @@ export function LeaveMemberDialog({
   const [reason, setReason] = useState<LeaveReason | ''>('')
 
   const form = useLeaveForm(memberId, leftOn || undefined, open)
-  const leave = useLeaveMember(memberId)
+  const leave = useLeaveMember(memberId, onDone)
   const errorMessage = useMemberErrorMessage()
   const errors = fieldErrors(leave.error)
   const globalError = useGlobalError(leave.error, ['leftOn', 'leaveReason'])
@@ -114,7 +114,6 @@ export function LeaveMemberDialog({
       {
         onSuccess: () => {
           handleOpenChange(false)
-          onDone()
         },
       },
     )

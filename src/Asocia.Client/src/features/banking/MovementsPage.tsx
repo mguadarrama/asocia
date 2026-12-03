@@ -83,11 +83,11 @@ function AssignedTo({
 }) {
   const { t } = useTranslation('banking')
   const classifyHref = accountId
-    ? `/Ledger/Classify?accountId=${accountId}`
-    : '/Ledger/Classify'
+    ? `/ledger/classify?accountId=${accountId}`
+    : '/ledger/classify'
   const reconcileHref = accountId
-    ? `/Banking/Reconcile?accountId=${accountId}`
-    : '/Banking/Reconcile'
+    ? `/banking/reconcile?accountId=${accountId}`
+    : '/banking/reconcile'
 
   if (movement.status === 'Matched') {
     if (!movement.memberId) {
@@ -119,12 +119,12 @@ function AssignedTo({
     return (
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline">{t('Status_NotAFee')}</Badge>
-        <a
-          href={classifyHref}
+        <Link
+          to={classifyHref}
           className="text-sm font-medium underline-offset-4 hover:underline"
         >
           {t('Reconcile_LinkClassify')}
-        </a>
+        </Link>
       </div>
     )
   }
@@ -134,19 +134,19 @@ function AssignedTo({
   }
 
   return movement.amount > 0 ? (
-    <a
-      href={reconcileHref}
+    <Link
+      to={reconcileHref}
       className="text-sm font-medium underline-offset-4 hover:underline"
     >
       {t('Action_Review')}
-    </a>
+    </Link>
   ) : (
-    <a
-      href={classifyHref}
+    <Link
+      to={classifyHref}
       className="text-sm font-medium underline-offset-4 hover:underline"
     >
       {t('Reconcile_LinkClassify')}
-    </a>
+    </Link>
   )
 }
 

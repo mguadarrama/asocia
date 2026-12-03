@@ -334,10 +334,10 @@ public sealed class MemberPagesTests : IDisposable
         var plainId = await MembersTestHelper.SeedMemberAsync(
             factory.Services, email: "socio@example.org", firstName: "Socio", lastName: "Raso");
 
-        var boardHome = await MembersTestHelper.GetStringAsync(client, treasurerId, "/");
+        var boardHome = await MembersTestHelper.GetStringAsync(client, treasurerId, "/Index");
         Assert.Contains("Socios", boardHome, StringComparison.Ordinal);
 
-        var plainHome = await MembersTestHelper.GetStringAsync(client, plainId, "/");
+        var plainHome = await MembersTestHelper.GetStringAsync(client, plainId, "/Index");
         Assert.DoesNotContain("Socios", plainHome, StringComparison.Ordinal);
     }
 

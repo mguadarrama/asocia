@@ -442,7 +442,7 @@ public sealed class LedgerPagesTests : IDisposable
             factory.Services, 20m, BankTransactionStatus.NotAFee,
             movement: "TRANSFER", details: "DONATIU");
 
-        var html = await MembersTestHelper.GetStringAsync(client, treasurerId, "/");
+        var html = await MembersTestHelper.GetStringAsync(client, treasurerId, "/Index");
 
         Assert.Contains("Gastos sin clasificar", html, StringComparison.Ordinal);
         Assert.Matches(new Regex("Gastos sin clasificar.*?>2<", RegexOptions.Singleline), html);

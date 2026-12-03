@@ -52,7 +52,7 @@ public sealed class SystemAccountTests : IDisposable
         var login = await ConsumeAsync(fixture, raw);
         Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
 
-        var home = await fixture.Client.GetAsync("/");
+        var home = await fixture.Client.GetAsync("/Index");
         Assert.Equal(HttpStatusCode.OK, home.StatusCode);
         var html = WebUtility.HtmlDecode(await home.Content.ReadAsStringAsync());
         Assert.Contains("Tècnic Inventat", html, StringComparison.Ordinal);

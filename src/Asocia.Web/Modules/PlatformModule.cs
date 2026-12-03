@@ -106,6 +106,7 @@ public static class PlatformModule
             .AddCookie(AuthSchemes.Cookie, options =>
             {
                 options.LoginPath = AuthSchemes.LoginPath;
+                options.ReturnUrlParameter = AuthSchemes.ReturnUrlParameter;
                 options.SlidingExpiration = true;
                 options.Cookie.HttpOnly = true;
                 options.Cookie.SecurePolicy = CookieSecurePolicy.Always;

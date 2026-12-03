@@ -18,7 +18,7 @@ public sealed class HomePageTests : IDisposable
         using var factory = new AsociaWebFactory(_data.Path);
         var client = factory.CreateClient();
 
-        var response = await client.GetAsync("/");
+        var response = await client.GetAsync("/Index");
 
         Assert.True(response.IsSuccessStatusCode, $"GET / devolvio {(int)response.StatusCode}");
         var html = await response.Content.ReadAsStringAsync();
@@ -31,7 +31,7 @@ public sealed class HomePageTests : IDisposable
     {
         using var factory = new AsociaWebFactory(_data.Path);
         var client = factory.CreateClient();
-        var request = new HttpRequestMessage(HttpMethod.Get, "/");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/Index");
         request.Headers.Add("Cookie", ".AspNetCore.Culture=c=ca|uic=ca");
 
         var response = await client.SendAsync(request);
@@ -46,7 +46,7 @@ public sealed class HomePageTests : IDisposable
     {
         using var factory = new AsociaWebFactory(_data.Path);
         var client = factory.CreateClient();
-        var response = await client.GetAsync("/");
+        var response = await client.GetAsync("/Index");
         response.EnsureSuccessStatusCode();
 
         var dbFile = Path.Combine(_data.Path, "app.db");

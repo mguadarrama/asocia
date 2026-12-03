@@ -51,7 +51,7 @@ public sealed class LanguageSwitchTests(ITestOutputHelper output) : IAsyncLifeti
         await using var trace = await PlaywrightTrace.StartAsync(
             page.Context,
             nameof(SwitchingLanguage_ChangesText_AndPersistsOnReload));
-        await page.GotoAsync(_baseUrl);
+        await page.GotoAsync(_baseUrl + "Index");
 
         await page
             .GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Te damos la bienvenida a Asocia" })

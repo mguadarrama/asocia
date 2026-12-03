@@ -95,7 +95,7 @@ public sealed class CashFlowTests(ITestOutputHelper output) : IAsyncLifetime
         Assert.Contains("110,00 €", afterFee, StringComparison.Ordinal);
 
         // 4. La cifra de Inicio muestra el saldo de caja.
-        await page.GotoAsync($"{_baseUrl}");
+        await page.GotoAsync($"{_baseUrl}Index");
         var home = await page.ContentAsync();
         Assert.Contains("Saldo de caja", home, StringComparison.Ordinal);
         Assert.Contains("110,00 €", home, StringComparison.Ordinal);

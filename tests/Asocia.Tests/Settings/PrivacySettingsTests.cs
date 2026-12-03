@@ -95,7 +95,7 @@ public sealed class PrivacySettingsTests : IDisposable
         Assert.Contains("Antiga Baixa Cas", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Recent Baixa Cas", html, StringComparison.Ordinal);
 
-        var home = await SettingsHttp.ReadHtmlAsync(await client.SendAsync(Get("/", adminId)));
+        var home = await SettingsHttp.ReadHtmlAsync(await client.SendAsync(Get("/Index", adminId)));
         var link = home.IndexOf("href=\"/Settings/Privacy\"", StringComparison.Ordinal);
         Assert.True(link >= 0, "Falta la entrada Privacidad en el menú.");
         var fragment = home[link..Math.Min(home.Length, link + 350)];

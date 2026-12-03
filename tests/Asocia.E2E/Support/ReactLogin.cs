@@ -81,11 +81,20 @@ public static class ReactLogin
         await page
             .GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Salir" })
             .ClickAsync();
-        await page.WaitForURLAsync("**/app/login**");
+        await WaitForPathAsync(page, "/app/login");
         await page
             .GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Enviar el enlace" })
             .WaitForAsync();
     }
+
+    // React Router cambia la URL con history.replaceState: segun el momento,
+    // WaitForURLAsync puede perder ese cambio porque no es una navegacion de
+    // documento. Sondear location es estable para las rutas de la app.
+    public static Task WaitForPathAsync(IPage page, string path) =>
+        page.WaitForFunctionAsync(
+            "() => window.location.pathname === '" + path + "'",
+            null,
+            new PageWaitForFunctionOptions { Timeout = 15_000 });
 
     public static async Task<EmailMessage> WaitForEmailAsync(
         KestrelFactory factory,

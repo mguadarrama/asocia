@@ -85,11 +85,11 @@ public sealed class AssociationPageTests : IDisposable
         var adminId = await AddMemberAsync(factory.Services, AppRole.Admin);
         var plainId = await AddMemberAsync(factory.Services, firstName: "Anna", lastName: "Roig Ferrer");
 
-        var adminHtml = await SettingsHttp.ReadHtmlAsync(await client.SendAsync(Get("/", adminId)));
+        var adminHtml = await SettingsHttp.ReadHtmlAsync(await client.SendAsync(Get("/Index", adminId)));
         Assert.Contains("Configuración", adminHtml, StringComparison.Ordinal);
         Assert.Contains("/Settings/Roles", adminHtml, StringComparison.Ordinal);
 
-        var plainHtml = await SettingsHttp.ReadHtmlAsync(await client.SendAsync(Get("/", plainId)));
+        var plainHtml = await SettingsHttp.ReadHtmlAsync(await client.SendAsync(Get("/Index", plainId)));
         Assert.DoesNotContain("Configuración", plainHtml, StringComparison.Ordinal);
         Assert.DoesNotContain("/Settings/Roles", plainHtml, StringComparison.Ordinal);
     }
@@ -112,7 +112,7 @@ public sealed class AssociationPageTests : IDisposable
 
         Assert.Equal(HttpStatusCode.Redirect, post.StatusCode);
 
-        var home = await SettingsHttp.ReadHtmlAsync(await client.SendAsync(Get("/", adminId)));
+        var home = await SettingsHttp.ReadHtmlAsync(await client.SendAsync(Get("/Index", adminId)));
         Assert.Contains("association-brand", home, StringComparison.Ordinal);
         Assert.Contains("Colla Inventada de Proves", home, StringComparison.Ordinal);
     }
@@ -136,7 +136,7 @@ public sealed class AssociationPageTests : IDisposable
 
         // Cliente nuevo: sin cookie de idioma, pero autenticado.
         using var plain = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        var home = await SettingsHttp.ReadHtmlAsync(await plain.SendAsync(Get("/", adminId)));
+        var home = await SettingsHttp.ReadHtmlAsync(await plain.SendAsync(Get("/Index", adminId)));
         Assert.Contains("Saldo del banc", home, StringComparison.Ordinal);
         Assert.DoesNotContain("Saldo del banco", home, StringComparison.Ordinal);
     }

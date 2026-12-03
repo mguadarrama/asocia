@@ -12,8 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Asocia.Tests.Auth;
 
 // Con autenticacion real la app usa su cookie: sin sesion, una pagina con
-// Policies.Member redirige a /Auth/Login. Por defecto todo sigue con el
-// esquema de test (cabecera X-Test-Member).
+// Policies.Member redirige al login de React (/app/login). Por defecto todo
+// sigue con el esquema de test (cabecera X-Test-Member).
 public sealed class RealAuthenticationTests : IDisposable
 {
     private readonly TempDataPath _data = new();
@@ -56,7 +56,7 @@ public sealed class RealAuthenticationTests : IDisposable
         var response = await client.GetAsync("/__test/member");
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/Auth/Login", response.Headers.Location?.AbsolutePath);
+        Assert.Equal("/app/login", response.Headers.Location?.AbsolutePath);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class RealAuthenticationTests : IDisposable
         var response = await client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/Auth/Login", response.Headers.Location?.AbsolutePath);
+        Assert.Equal("/app/login", response.Headers.Location?.AbsolutePath);
     }
 
     [Fact]

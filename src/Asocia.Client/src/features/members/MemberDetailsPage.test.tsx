@@ -38,11 +38,15 @@ function detailsPage() {
 
 function mockDetailsApi(options?: {
   details?: MemberDetails
+  detailsAfterLeave?: MemberDetails
+  leaveResponse?: Promise<Response>
   history?: MemberHistory
   meRoles?: Role[]
   detailsError?: boolean
   onAction?: (request: Request) => Response | null
 }) {
+  let details = options?.details ?? inventedDetails
+
   return installFetch(
     withCsrf(async (request) => {
       const path = new URL(request.url).pathname
@@ -60,7 +64,7 @@ function mockDetailsApi(options?: {
           return problemResponse(404, 'members.not_found')
         }
 
-        return jsonResponse(options?.details ?? inventedDetails)
+        return jsonResponse(details)
       }
 
       if (path === '/api/v1/members/7/history') {
@@ -84,7 +88,11 @@ function mockDetailsApi(options?: {
       }
 
       if (path === '/api/v1/members/7/leave') {
-        return emptyResponse(204)
+        if (options?.detailsAfterLeave) {
+          details = options.detailsAfterLeave
+        }
+
+        return options?.leaveResponse ?? emptyResponse(204)
       }
 
       if (path === '/api/v1/members/7/rejoin') {
@@ -172,6 +180,49 @@ describe('MemberDetailsPage', () => {
       leftOn: '2026-12-03',
       leaveReason: 'Voluntary',
     })
+  })
+
+  it('muestra el aviso de baja aunque el diálogo desaparezca antes de que responda la baja', async () => {
+    let releaseLeave: (response: Response) => void = () => {}
+    const pendingLeave = new Promise<Response>((resolve) => {
+      releaseLeave = resolve
+    })
+
+    const fetchMock = mockDetailsApi({
+      detailsAfterLeave: { ...inventedDetails, member: inventedLeftMember },
+      leaveResponse: pendingLeave,
+    })
+    const user = userEvent.setup()
+
+    const { queryClient } = await renderWithProviders(detailsPage(), { route: '/members/7' })
+
+    await user.click(await screen.findByRole('button', { name: t('Action_Leave') }))
+
+    const dialog = await screen.findByRole('dialog')
+    await screen.findByDisplayValue('2026-12-03')
+    await user.selectOptions(
+      within(dialog).getByLabelText(t('Field_LeaveReason')),
+      'Voluntary',
+    )
+    await user.click(
+      within(dialog).getByRole('button', { name: t('Action_ConfirmLeave') }),
+    )
+
+    await waitFor(() => {
+      expect(requestsTo(fetchMock, '/api/v1/members/7/leave')).toHaveLength(1)
+    })
+
+    // La ficha se refresca mientras la baja sigue en el servidor: ya no está
+    // activa, así que el diálogo (y sus callbacks de `mutate`) desaparecen.
+    await queryClient.refetchQueries({ queryKey: ['members', 'details', 7] })
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    // La baja termina bien: el aviso tiene que verse igualmente.
+    releaseLeave(emptyResponse(204))
+
+    expect(await screen.findByText(t('Leave_Done'))).toBeInTheDocument()
   })
 
   it('corrige la baja con un PUT', async () => {

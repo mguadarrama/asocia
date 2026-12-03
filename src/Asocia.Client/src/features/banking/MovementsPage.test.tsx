@@ -55,6 +55,27 @@ describe('MovementsPage', () => {
     expect(screen.queryByRole('button', { name: /borrar|eliminar/i })).not.toBeInTheDocument()
   })
 
+  it('enlaza Revisar y Clasificar con rutas internas de React', async () => {
+    const movement = inventedMovementList.rows[0]
+    mockMovementsApi({
+      list: {
+        ...inventedMovementList,
+        rows: [
+          { ...movement, id: 901, status: 'Unreviewed', amount: 30, memberId: null },
+          { ...movement, id: 902, status: 'NotAFee', amount: 15, memberId: null },
+        ],
+      },
+    })
+
+    await renderWithProviders(<MovementsPage />, { route: '/banking' })
+
+    const review = await screen.findAllByRole('link', { name: t('Action_Review') })
+    expect(review[0]).toHaveAttribute('href', '/banking/reconcile?accountId=1')
+
+    const classify = screen.getAllByRole('link', { name: t('Reconcile_LinkClassify') })
+    expect(classify[0]).toHaveAttribute('href', '/ledger/classify?accountId=1')
+  })
+
   it('muestra el estado vacío', async () => {
     mockMovementsApi({
       list: { ...inventedMovementList, rows: [], totalCount: 0, pageCount: 1 },

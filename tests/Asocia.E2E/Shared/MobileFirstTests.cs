@@ -66,7 +66,7 @@ public sealed class MobileFirstTests(ITestOutputHelper output) : IAsyncLifetime
 
         var pages = new (string Name, string Url)[]
         {
-            ("Inicio", ""),
+            ("Inicio", "Index"),
             ("Socios", "Members"),
             ("Ficha del socio", $"Members/Details/{_memberId}"),
             ("Movimientos del banco", $"Banking?accountId={_accountId}"),
@@ -177,7 +177,7 @@ public sealed class MobileFirstTests(ITestOutputHelper output) : IAsyncLifetime
     {
         var (page, trace) = await OpenAsync(390, 844, nameof(MenuSummariesAndPanelLinks_At390px_AreBigEnoughForAFinger));
         await using var _ = trace;
-        await page.GotoAsync(_baseUrl);
+        await page.GotoAsync(_baseUrl + "Index");
         await page.Locator(".site-nav > summary").ClickAsync();
         await page.Locator(".nav-group > summary", new PageLocatorOptions { HasText = "Tesorería" }).First.ClickAsync();
         await page.Locator(".nav-panel").First.WaitForAsync();

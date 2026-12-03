@@ -67,7 +67,7 @@ Todo error de `/api` es `application/problem+json` con la extensión `code` (ing
 - Helpers: `ApiResults.NotFound(code)`, `Conflict(code)`, `Forbidden(code)`, `Unauthorized(code)`, `RateLimited(code)` y `Validation(errors)`.
 - Validación: `ApiResults.Validation(new Dictionary<string, string[]> { ["email"] = ["required"] })`. Las claves van en camelCase y los valores son códigos (`required`, `email`, `max_length`…), no textos.
 - Un 500 solo deja el detalle en el log; la respuesta nunca lo lleva.
-- `IAuthorizationMiddlewareResultHandler` propio: en `/api` un rechazo de autorización **no redirige** a login, sale 401/403 con código. En las páginas Razor se mantiene la redirección.
+- `ApiAuthorizationResultHandler` propio: en `/api` un rechazo de autorización **no redirige** a login, sale 401/403 con código. En las páginas Razor se mantiene la redirección, ahora al login de React (`/app/login?returnTo=…`).
 - `ApiExceptionMiddleware` solo actúa sobre `/api` y solo ve excepciones de los endpoints. Una excepción lanzada antes (por ejemplo, en la localización) no pasa por él.
 
 ## CSRF
@@ -83,7 +83,7 @@ Todo error de `/api` es `application/problem+json` con la extensión `code` (ing
 - `POST /api/v1/auth/verify` consume el enlace y firma la cookie; `Me` = `{ memberId, displayName, email, roles, isSystemAccount }`, con `roles` en `"Treasurer" | "Secretary" | "President" | "Admin"`.
 - `POST /api/v1/auth/logout` cierra la sesión (204) y `GET /api/v1/me` devuelve el socio actual.
 - El inicio de sesión común está en `Auth/MemberSignInService.cs` y lo usan **la página `Auth/Verify` y la API**. Si cambias duración de la cookie, `LastLoginAtUtc` o claims, cámbialo ahí, no en dos sitios.
-- El enlace del email sigue apuntando a `/Auth/Verify` (no a `/app`). Se cambiará cuando React sustituya al login de Razor.
+- **React es la entrada por defecto; Razor sigue hasta su retirada.** El email del enlace mágico apunta a `/app/auth/verify?token=…` (lo compone `LoginRequestConsumer`), y `AuthSchemes.LoginPath` es `/app/login`, con la ruta de vuelta en `returnTo`. La página `/Auth/Verify` sigue funcionando si se abre a mano con el mismo token (los tests de Razor lo hacen así).
 
 ## OpenAPI
 
@@ -127,7 +127,7 @@ ASOCIA_UPDATE_OPENAPI=1 dotnet test --filter "FullyQualifiedName~ApiOpenApiTests
 
 - La app compilada la genera la tarea 201 en `src/Asocia.Web/wwwroot/app/` (ignorado en git). No la subas.
 - `/app` y `/app/{**ruta}` devuelven `index.html`; si no existe, 404 (tests y despliegues incompletos).
-- `/` y las páginas Razor no se tocan: conviven hasta el final de la migración.
+- **React es la entrada por defecto; Razor sigue hasta su retirada.** `GET /` redirige (302) a `/app/` desde un middleware de `WebAppEndpoints` (no se puede mapear otro `GET /`: la página Index de Razor ya ocupa ese patrón). Las páginas Razor siguen respondiendo en las suyas (`/Members`, `/Fees`, `/Ledger`…) hasta que se borren.
 
 ## Módulos
 

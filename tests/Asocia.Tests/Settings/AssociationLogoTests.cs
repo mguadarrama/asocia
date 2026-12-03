@@ -83,7 +83,7 @@ public sealed class AssociationLogoTests : IDisposable
         Assert.Contains("nosniff", string.Join(" ", nosniff), StringComparison.Ordinal);
         Assert.Equal(Png, await logo.Content.ReadAsByteArrayAsync());
 
-        var home = await SettingsHttp.ReadHtmlAsync(await client.SendAsync(Get("/", adminId)));
+        var home = await SettingsHttp.ReadHtmlAsync(await client.SendAsync(Get("/Index", adminId)));
         Assert.Contains("<img class=\"association-logo\" src=\"/settings/logo\"", home, StringComparison.Ordinal);
     }
 

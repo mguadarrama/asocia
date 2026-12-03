@@ -75,7 +75,7 @@ public sealed class MenuTests : IAsyncLifetime
         var memberId = await AddTreasurerAsync();
         var page = await _browser!.NewPageAsync();
         await Login.LoginAsAsync(page, memberId);
-        await page.GotoAsync(_baseUrl);
+        await page.GotoAsync(_baseUrl + "Index");
 
         var treasury = page.Locator(".nav-group > summary", new() { HasText = "Tesorería" }).First;
         await treasury.ClickAsync();
@@ -96,7 +96,7 @@ public sealed class MenuTests : IAsyncLifetime
         var page = await _browser!.NewPageAsync();
         await Login.LoginAsAsync(page, memberId);
         await page.SetViewportSizeAsync(390, 844);
-        await page.GotoAsync(_baseUrl);
+        await page.GotoAsync(_baseUrl + "Index");
 
         await page.Locator(".site-nav > summary").ClickAsync();
         var treasury = page.Locator(".nav-group > summary", new() { HasText = "Tesorería" }).First;
@@ -117,7 +117,7 @@ public sealed class MenuTests : IAsyncLifetime
         var memberId = await AddTreasurerAsync();
         var page = await _browser!.NewPageAsync();
         await Login.LoginAsAsync(page, memberId);
-        await page.GotoAsync(_baseUrl);
+        await page.GotoAsync(_baseUrl + "Index");
 
         var treasury = page.Locator(".nav-group > summary", new() { HasText = "Tesorería" }).First;
         var focused = false;

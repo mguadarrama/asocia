@@ -46,7 +46,7 @@ Registro de socios, roles, login con enlace mágico, ajustes, RGPD y emails. Pri
 - Una cuenta técnica nunca debe perder el Admin: la página rechaza cualquier combinación distinta de `[Admin]`.
 
 ## Login, sesiones y SecurityStamp
-- Flujo: `/Auth/Login` (POST) → cola en memoria → email con token de un uso (15 min) → `/Auth/Verify` guarda el token en TempData y redirige sin query → POST consume. El GET no consume: los antivirus que abren el enlace no lo gastan.
+- Flujo: `/app/login` (React) o `/Auth/Login` (Razor, hasta su retirada) piden el enlace → cola en memoria → email con token de un uso (15 min) → `/app/auth/verify` (React) o `/Auth/Verify` (Razor) guardan el token y esperan a «Entrar» → el POST consume. El GET no consume: los antivirus que abren el enlace no lo gastan. El email enlaza a React desde la tarea 240; sin sesión, la cookie redirige a `/app/login?returnTo=…`.
 - Límite de 3 enlaces por email cada 15 minutos. El token se guarda como hash; nunca en claro ni en el log.
 - `SecurityStamp` invalida sesiones: se renueva al cambiar email, al dar de baja, al desactivar una cuenta, al cambiar roles y al anonimizar. `AuthSessionValidator` revisa la cookie cada 5 minutos.
 - **La baja y la desactivación revocan los enlaces mágicos pendientes** en la misma transacción (`UsedAtUtc`): un enlace pedido antes de la baja no revive al reingresar. Se revoca la fila en lugar de ligar el token al `SecurityStamp` porque el token no guarda el sello y así no hace falta migración.
