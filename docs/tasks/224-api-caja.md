@@ -54,3 +54,12 @@ Las páginas Razor (siguen funcionando igual), `ApiModule.cs`, `Api/*.cs` (la ba
 - Las ampliaciones de servicios.
 - Lo que no se ha podido exponer, y por qué.
 - Si Orca no responde, deja el informe en `TASK-224-INFORME.md`, sin commit.
+
+## Arreglo previo (hazlo primero, en un commit aparte)
+Desde la tarea 205, cada módulo asocia su traductor de excepciones a su grupo de rutas con `WithApiExceptionTranslator<T>()` (ver `docs/agentes/api.md`). La API de Banco (223) se integró antes y no lo hace: hoy fallan 3 tests de `Api.Banking` (`Rename_UnknownAccount_ReturnsAccountNotFound`, `Confirm_AlreadyReviewed_Returns409` y `Confirm_UnknownTransaction_Returns404`), que dan 500 en lugar del código `banking.*`.
+- Asocia `BankingExceptionTranslator` a los endpoints de Banco igual que lo hacen Members y Fees. Para esto puedes tocar `src/Asocia.Web/Api/Banking/**` y `Modules/BankingModule.cs`.
+- Si el traductor de Banco filtraba por ruta (porque antes era global), quita ese filtro: ya no hace falta.
+- Si los endpoints de confirmar capturaban a mano `FeeOverpaymentException` y `FeeChargeOutsideMembershipException`, pueden seguir así. No lo cambies si los tests pasan.
+- Pasa `dotnet test --filter "FullyQualifiedName~Api.Banking"`.
+
+En tu módulo usa desde el principio `WithApiExceptionTranslator<LedgerExceptionTranslator>()`, nunca un traductor global.
