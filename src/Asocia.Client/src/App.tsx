@@ -2,8 +2,8 @@ import { useEffect } from 'react'
 import { Outlet, Route, Routes, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 
-import { meQueryKey } from '@/api/me'
 import { setUnauthorizedHandler } from '@/api/client'
+import { resetIdentity } from '@/api/session'
 import { AppLayout } from '@/app/layout/AppLayout'
 import { RequireAuth } from '@/app/guards/RequireAuth'
 import { RequireRole } from '@/app/guards/RequireRole'
@@ -54,8 +54,11 @@ export function App() {
 
   useEffect(() => {
     setUnauthorizedHandler((returnTo) => {
-      queryClient.setQueryData(meQueryKey, null)
-      navigate(`/login?returnTo=${encodeURIComponent(returnTo)}`, { replace: true })
+      // Un 401 significa que la sesión ya no vale: no puede quedar nada de
+      // la identidad anterior en la caché.
+      void resetIdentity(queryClient, null).then(() => {
+        navigate(`/login?returnTo=${encodeURIComponent(returnTo)}`, { replace: true })
+      })
     })
 
     return () => setUnauthorizedHandler(null)

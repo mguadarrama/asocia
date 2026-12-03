@@ -92,7 +92,10 @@ export function Header() {
               <Button
                 variant="outline"
                 className="w-full justify-start"
-                onClick={() => logout.mutate()}
+                onClick={() => {
+                  setMenuOpen(false)
+                  logout.mutate()
+                }}
                 disabled={logout.isPending}
               >
                 <LogOutIcon />
@@ -102,6 +105,14 @@ export function Header() {
           </SheetContent>
         </Sheet>
       </div>
+
+      {logout.isError ? (
+        <div className="mx-auto w-full max-w-5xl px-4 pb-2 md:px-6">
+          <p role="alert" className="text-sm text-destructive">
+            {t('Logout_Error', { ns: 'auth' })}
+          </p>
+        </div>
+      ) : null}
     </header>
   )
 }

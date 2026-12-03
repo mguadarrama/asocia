@@ -22,39 +22,38 @@ type QuickGroup = {
 }
 
 /**
- * Accesos directos de la Junta. Las pantallas de React que aún no existen
- * llevan a la página Razor, así que son enlaces del sitio y no del router:
- * el router vive bajo /app y un <Link> las enviaría a una ruta de la app.
+ * Accesos directos de la Junta. Todas las pantallas existen ya en React, así
+ * que son rutas internas de la app y se navegan con el router.
  */
 const QUICK_GROUPS: QuickGroup[] = [
   {
     titleKey: 'common:Nav_Group_Treasury',
     roles: ['Treasurer', 'President', 'Admin'],
     links: [
-      { to: '/Banking/Import', labelKey: 'banking:Import_Title' },
-      { to: '/Banking/Reconcile', labelKey: 'banking:Reconcile_Title' },
-      { to: '/Fees/Charges', labelKey: 'fees:Charges_Index_Title' },
-      { to: '/Ledger/Classify', labelKey: 'ledger:Link_Classify' },
-      { to: '/Ledger/Cash', labelKey: 'ledger:Link_Cash' },
-      { to: '/Fees/Types', labelKey: 'fees:Types_Title' },
+      { to: '/banking/import', labelKey: 'banking:Import_Title' },
+      { to: '/banking/reconcile', labelKey: 'banking:Reconcile_Title' },
+      { to: '/fees/charges', labelKey: 'fees:Charges_Index_Title' },
+      { to: '/ledger/classify', labelKey: 'ledger:Link_Classify' },
+      { to: '/ledger/cash', labelKey: 'ledger:Link_Cash' },
+      { to: '/fees/types', labelKey: 'fees:Types_Title' },
     ],
   },
   {
     titleKey: 'members:Nav_Members',
     roles: ['Treasurer', 'Secretary', 'President', 'Admin'],
     links: [
-      { to: '/Members', labelKey: 'members:Nav_Members' },
-      { to: '/Ledger/Statement', labelKey: 'ledger:Link_Statement' },
+      { to: '/members', labelKey: 'members:Nav_Members' },
+      { to: '/ledger/statement', labelKey: 'ledger:Link_Statement' },
     ],
   },
   {
     titleKey: 'common:Nav_Group_Settings',
     roles: ['Admin'],
     links: [
-      { to: '/Settings/Association', labelKey: 'settings:Nav_Settings' },
-      { to: '/Settings/Roles', labelKey: 'settings:Nav_Roles' },
-      { to: '/Settings/Privacy', labelKey: 'settings:Nav_Privacy' },
-      { to: '/Email/Outbox', labelKey: 'email:Menu_Emails' },
+      { to: '/settings', labelKey: 'settings:Nav_Settings' },
+      { to: '/settings/roles', labelKey: 'settings:Nav_Roles' },
+      { to: '/settings/privacy', labelKey: 'settings:Nav_Privacy' },
+      { to: '/settings/email', labelKey: 'email:Menu_Emails' },
     ],
   },
 ]
@@ -158,7 +157,7 @@ export function HomePage() {
                       variant="outline"
                       className="h-auto w-full justify-start py-2 text-left whitespace-normal"
                     >
-                      <a href={link.to}>{t(link.labelKey)}</a>
+                      <Link to={link.to}>{t(link.labelKey)}</Link>
                     </Button>
                   </li>
                 ))}

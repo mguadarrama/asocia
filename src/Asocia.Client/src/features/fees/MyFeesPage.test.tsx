@@ -7,7 +7,7 @@ import { formatDate, formatMoney, formatPeriod } from '@/features/fees/format'
 import { MyFeesPage } from '@/features/fees/MyFeesPage'
 import type { MyFees } from '@/features/fees/useMyFees'
 import { renderWithProviders } from '@/test/render'
-import { installFetch, jsonResponse, problemResponse, requestsTo } from '@/test/fetch'
+import { installFetch, inventedMe, jsonResponse, problemResponse, requestsTo } from '@/test/fetch'
 
 /**
  * Testing Library normaliza el texto del DOM (el espacio duro de Intl pasa a
@@ -83,7 +83,13 @@ const fees: MyFees = {
 function mockFees(firstAnswer: 'ok' | 'error' | 'empty' = 'ok', nextAnswer: 'ok' | 'empty' = 'ok') {
   let calls = 0
   return installFetch(async (request) => {
-    if (new URL(request.url).pathname === '/api/v1/me/fees') {
+    const path = new URL(request.url).pathname
+
+    if (path === '/api/v1/me') {
+      return jsonResponse(inventedMe)
+    }
+
+    if (path === '/api/v1/me/fees') {
       calls += 1
       const answer = calls === 1 ? firstAnswer : nextAnswer
 

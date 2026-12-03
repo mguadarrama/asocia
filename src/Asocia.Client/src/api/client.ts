@@ -107,9 +107,7 @@ export const sessionMiddleware: Middleware = {
     }
 
     const returnTo =
-      typeof window === 'undefined'
-        ? '/'
-        : `${window.location.pathname.replace(/^\/app/, '')}${window.location.search}`
+      typeof window === 'undefined' ? '/' : window.location.pathname.replace(/^\/app/, '')
 
     unauthorizedHandler(returnTo)
     return response
