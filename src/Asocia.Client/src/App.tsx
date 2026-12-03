@@ -35,6 +35,14 @@ import { MemberFormPage } from '@/features/members/MemberFormPage'
 import { MemberImportPage } from '@/features/members/MemberImportPage'
 import { MembersListPage } from '@/features/members/MembersListPage'
 import { BOARD_ROLES, SECRETARY_ROLES } from '@/features/members/roles'
+import { CashAccountsPage } from '@/features/ledger/CashAccountsPage'
+import { CashPage } from '@/features/ledger/CashPage'
+import { CategoriesPage } from '@/features/ledger/CategoriesPage'
+import { ClassifyPage } from '@/features/ledger/ClassifyPage'
+import { LedgerHomePage } from '@/features/ledger/LedgerHomePage'
+import { LedgerMovementsPage } from '@/features/ledger/LedgerMovementsPage'
+import { RulesPage } from '@/features/ledger/RulesPage'
+import { StatementPage } from '@/features/ledger/StatementPage'
 import { AssociationSettingsPage } from '@/features/settings/AssociationSettingsPage'
 import { EmailOutboxPage } from '@/features/settings/EmailOutboxPage'
 import { PrivacySettingsPage } from '@/features/settings/PrivacySettingsPage'
@@ -136,6 +144,72 @@ export function App() {
             </RequireRole>
           }
         />
+        <Route
+          path="ledger"
+          element={
+            <RequireRole roles={BOARD_ROLES}>
+              <Outlet />
+            </RequireRole>
+          }
+        >
+          <Route index element={<LedgerHomePage />} />
+          <Route
+            path="cash"
+            element={
+              <RequireRole roles={TREASURY_ROLES}>
+                <CashPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="accounts"
+            element={
+              <RequireRole roles={TREASURY_ROLES}>
+                <CashAccountsPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="categories"
+            element={
+              <RequireRole roles={TREASURY_ROLES}>
+                <CategoriesPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="classify"
+            element={
+              <RequireRole roles={TREASURY_ROLES}>
+                <ClassifyPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="movements"
+            element={
+              <RequireRole roles={TREASURY_ROLES}>
+                <LedgerMovementsPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="rules"
+            element={
+              <RequireRole roles={TREASURY_ROLES}>
+                <RulesPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="statement"
+            element={
+              <RequireRole roles={BOARD_ROLES}>
+                <StatementPage />
+              </RequireRole>
+            }
+          />
+        </Route>
         <Route
           path="members"
           element={

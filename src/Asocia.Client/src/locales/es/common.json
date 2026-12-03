@@ -181,6 +181,29 @@
     "internal": {
       "error": "Ha fallado el servidor. Inténtalo más tarde."
     },
+    "ledger": {
+      "amount_invalid": "El importe no es válido.",
+      "cash_account_name_duplicate": "Ya existe una caja con ese nombre.",
+      "cash_account_name_required": "El nombre de la caja es obligatorio.",
+      "cash_account_name_too_long": "El nombre de la caja no puede tener más de 100 caracteres.",
+      "cash_account_not_found": "No se ha encontrado la caja de efectivo.",
+      "cash_account_opening_date_required": "La fecha del saldo inicial es obligatoria.",
+      "cash_entry_not_found": "No se ha encontrado el apunte.",
+      "category_inactive": "La categoría está desactivada.",
+      "category_kind_mismatch": "La categoría no es del tipo del movimiento.",
+      "category_name_duplicate": "Ya existe una categoría con ese nombre.",
+      "category_name_required": "El nombre de la categoría es obligatorio.",
+      "category_name_too_long": "El nombre de la categoría no puede tener más de 100 caracteres.",
+      "category_not_found": "No se ha encontrado la categoría.",
+      "charge_outside_membership": "El mes no está dentro del periodo de alta del socio.",
+      "invalid_data": "Los datos no son válidos: revisa la descripción y la categoría.",
+      "not_found": "No se ha encontrado lo que buscabas.",
+      "operation_not_allowed": "Esta operación no se puede hacer ahora.",
+      "overpayment": "El importe supera lo pendiente del mes.",
+      "rule_not_found": "No se ha encontrado la regla.",
+      "transaction_not_classifiable": "Este movimiento ya no se puede clasificar.",
+      "transaction_not_found": "No se ha encontrado el movimiento."
+    },
     "members": {
       "admin_not_active": "No se ha podido identificar al administrador.",
       "already_active": "El socio ya está de alta.",
@@ -262,6 +285,7 @@
       "max_length": "El texto es demasiado largo.",
       "min": "El valor tiene que ser mayor que cero.",
       "min_length": "El texto es demasiado corto.",
+      "money_decimals": "El importe puede tener como máximo 2 decimales.",
       "number_out_of_range": "El número de socio tiene que ser mayor que cero.",
       "number_taken": "Ese número de socio ya existe.",
       "range": "El valor está fuera del rango permitido.",

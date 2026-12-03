@@ -181,6 +181,29 @@
     "internal": {
       "error": "El servidor ha fallat. Torna-ho a provar més tard."
     },
+    "ledger": {
+      "amount_invalid": "L'import no és vàlid.",
+      "cash_account_name_duplicate": "Ja existeix una caixa amb aquest nom.",
+      "cash_account_name_required": "El nom de la caixa és obligatori.",
+      "cash_account_name_too_long": "El nom de la caixa no pot tenir més de 100 caràcters.",
+      "cash_account_not_found": "No s'ha trobat la caixa d'efectiu.",
+      "cash_account_opening_date_required": "La data del saldo inicial és obligatòria.",
+      "cash_entry_not_found": "No s'ha trobat l'apunt.",
+      "category_inactive": "La categoria està desactivada.",
+      "category_kind_mismatch": "La categoria no és del tipus del moviment.",
+      "category_name_duplicate": "Ja existeix una categoria amb aquest nom.",
+      "category_name_required": "El nom de la categoria és obligatori.",
+      "category_name_too_long": "El nom de la categoria no pot tenir més de 100 caràcters.",
+      "category_not_found": "No s'ha trobat la categoria.",
+      "charge_outside_membership": "El mes no és dins del període d'alta del soci.",
+      "invalid_data": "Les dades no són vàlides: revisa la descripció i la categoria.",
+      "not_found": "No s'ha trobat el que buscaves.",
+      "operation_not_allowed": "Aquesta operació no es pot fer ara.",
+      "overpayment": "L'import supera el que queda pendent del mes.",
+      "rule_not_found": "No s'ha trobat la regla.",
+      "transaction_not_classifiable": "Aquest moviment ja no es pot classificar.",
+      "transaction_not_found": "No s'ha trobat el moviment."
+    },
     "members": {
       "admin_not_active": "No s'ha pogut identificar l'administrador.",
       "already_active": "El soci ja està d'alta.",
@@ -262,6 +285,7 @@
       "max_length": "El text és massa llarg.",
       "min": "El valor ha de ser més gran que zero.",
       "min_length": "El text és massa curt.",
+      "money_decimals": "L'import pot tenir com a màxim 2 decimals.",
       "number_out_of_range": "El número de soci ha de ser més gran que zero.",
       "number_taken": "Aquest número de soci ja existeix.",
       "range": "El valor és fora del rang permès.",
