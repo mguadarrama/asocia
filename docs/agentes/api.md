@@ -104,6 +104,10 @@ ASOCIA_UPDATE_OPENAPI=1 dotnet test --filter "FullyQualifiedName~ApiOpenApiTests
 - `DateOnly` sale como `string` con `format: date` (`"2026-01-15"`), nunca como número ni como fecha-hora. Los instantes (`DateTime` UTC) serán `string` con `format: date-time`; para fechas sin hora usa siempre `DateOnly`.
 - El test cubre este mapeo generando el esquema de un DTO de prueba (`decimal` + `DateOnly`) por el mismo pipeline de OpenAPI. Si cambias la configuración JSON, se rompe ahí.
 
+## Módulos
+
+- **Fees** (`/api/v1/fee-types`, `/api/v1/fee-charges`, `/api/v1/me/fees`): `Api/Fees/FeesEndpoints.cs`.
+
 ## Tests
 
 - Filtro: `FullyQualifiedName~Api`.

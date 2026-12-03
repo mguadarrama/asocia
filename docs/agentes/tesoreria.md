@@ -84,6 +84,18 @@ Las páginas de `Pages/Ledger` ya no usan `AsociaDbContext`. La única excepció
 - **Por qué `ICashBookService` no tiene códigos propios:** sus excepciones (`ArgumentException`, `KeyNotFoundException`, `InvalidOperationException`) están fijadas por tests con tipo exacto, y cambiarlas obligaría a cambiar lo que comprueban. Se mantienen y las páginas las traducen como antes (mismo precedente que los importes de Cuotas).
 - Estado de cuentas (`Statement`) ya era fino: solo usa `IAccountStatementReport`.
 
+## API de cuotas (tarea 221)
+
+`/api/v1/fee-types` y `/api/v1/fee-charges` exponen exactamente lo que hacen las páginas de `Pages/Fees`; `/api/v1/me/fees` es «mis cuotas» (política `Member`, sin id: las del socio de la sesión). Todos los demás usan `Policies.Treasury`, como las páginas.
+
+- **Tipos:** listar (`?show=all` para incluir inactivos), ficha, alta, edición, activar/desactivar, borrar (409 si tiene cuotas), asignar a socios activos sin cuota (400 si no es mensual).
+- **Cuotas:** listar con los filtros de «Quién debe qué» (la lista genera los meses que falten, igual que la página), exportar el mismo CSV `cuotas.csv`, ficha con pagos, alta suelta, generar por periodo, anular, formulario de pago, apuntar pago, borrar pago y deshacer la conciliación.
+- **Periodo de la generación:** el cliente manda `periodStart`; el servidor resuelve el fin con `IFeePeriodCalculator` a través de `GetGenerateFormAsync`. No se acepta un rango inventado.
+- **Idempotencia como la página:** activar/desactivar y borrar un tipo que no existe responden 204 (no hacen nada); borrar un pago que ya no existe también responde 204.
+- **Códigos de error:** los de `FeeRuleCode` salen como `fees.<codigo_en_snake_case>` (`fees.type_has_charges` → 409; `fees.member_not_found`, `fees.fee_type_not_found`, `fees.type_not_found` → 404; el resto → 400). Propios: `fees.charge_not_found`, `fees.payment_not_found`, `fees.charge_already_cancelled`, `fees.overpayment`, `fees.bank_payment`, `fees.cash_payment`, `fees.reconciliation_not_available`, `fees.charge_outside_membership`, `fees.amount_invalid`, `fees.operation_not_allowed`, `fees.not_found`.
+- **Trampa:** `FeesExceptionTranslator` traduce `ArgumentException`, `KeyNotFoundException` e `InvalidOperationException` **solo** en las rutas de cuotas. Son tipos compartidos con Banco y Caja; sin ese filtro, un error de otro módulo saldría como `fees.*`.
+- **Tests:** `tests/Asocia.Tests/Api/Fees/`. El CSRF se pide con el **cliente autenticado** (`FeesApiHelper`), no con el anónimo de `ApiFixture`: el token va ligado a la identidad.
+
 ## Presentación
 - El dinero se muestra con `ChargePresentation.Money` y las fechas con `DateText.Format` (dd/MM/yyyy), con independencia de la cultura.
 - Los campos de fecha usan `<date-input asp-for=...>`. Ninguna página usa `type="date"`, y hay un test que lo comprueba.

@@ -1,5 +1,7 @@
 using Asocia.Core.Fees;
 using Asocia.Infrastructure.Fees;
+using Asocia.Web.Api;
+using Asocia.Web.Api.Fees;
 using Asocia.Web.Auth;
 using Asocia.Web.Navigation;
 using Asocia.Web.Resources.Fees;
@@ -17,6 +19,8 @@ public static class FeesModule
         services.AddScoped<IRecurringFeeService, RecurringFeeService>();
         services.AddHostedService<RecurringFeeHostedService>();
 
+        services.AddApiExceptionTranslator<FeesExceptionTranslator>();
+
         services.AddSingleton(new NavigationItem(
             "/Fees/Charges", typeof(FeesText), "Charges_Index_Title", Policies.Treasury, 220,
             NavigationGroup.Treasury));
@@ -27,5 +31,9 @@ public static class FeesModule
         return services;
     }
 
-    public static IEndpointRouteBuilder MapFees(this IEndpointRouteBuilder endpoints) => endpoints;
+    public static IEndpointRouteBuilder MapFees(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.ApiV1().MapFeesApi();
+        return endpoints;
+    }
 }
