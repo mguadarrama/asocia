@@ -194,7 +194,7 @@ Coinciden con las políticas Board, Secretary, Admin y Treasury de la API. Si ha
 ## Tests E2E de React (Playwright)
 - Están en `tests/Asocia.E2E/React/` y usan las ayudas de `tests/Asocia.E2E/Support/ReactLogin.cs`.
 - Los tests marcados con `ReactFact` se saltan si falta `wwwroot/app`. Antes, ejecuta `npm run build`.
-- **No uses `WaitForURLAsync` para esperar las rutas de React.** React Router cambia la URL con `history.replaceState`, y Playwright puede perderlo. Usa la ayuda de `ReactLogin.cs` que sondea `window.location.pathname`.
+- **No uses `WaitForURLAsync` para esperar las rutas de React.** React Router cambia la URL con `history.replaceState`, y Playwright puede perderlo. Usa `ReactLogin.WaitForPathAsync(page, "/app/...")`, que sondea `window.location.pathname`.
 
 ## PWA
 
