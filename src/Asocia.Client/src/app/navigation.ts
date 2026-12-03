@@ -24,6 +24,12 @@ export const navigationItems: NavigationItem[] = [
     labelKey: 'fees:Nav_MyFees',
     requiresAuth: true,
   },
+  {
+    to: '/members',
+    labelKey: 'members:Nav_Members',
+    requiresAuth: true,
+    roles: ['Treasurer', 'Secretary', 'President', 'Admin'],
+  },
 ]
 
 /** Filtra el menú según la sesión y los permisos de quien mira. */
