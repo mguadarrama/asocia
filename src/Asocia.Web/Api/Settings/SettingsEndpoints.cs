@@ -1,9 +1,13 @@
+using System.ComponentModel.DataAnnotations;
 using Asocia.Core.Settings;
+using Asocia.Web.Auth;
 
 namespace Asocia.Web.Api.Settings;
 
-// Ajustes publicos: los necesita la pantalla de login y la cabecera de la
-// app de React antes de que haya sesion.
+// Endpoints del modulo de ajustes. MapSettingsApi conserva el contrato
+// publico de la tarea 200 (lo registra ApiModule); los endpoints de
+// administracion se registran desde SettingsModule.MapSettings con
+// MapSettingsAdminApi.
 public static class SettingsEndpoints
 {
     public static RouteGroupBuilder MapSettingsApi(this RouteGroupBuilder api)
@@ -13,6 +17,53 @@ public static class SettingsEndpoints
             .WithName("SettingsPublicGet")
             .WithTags("Settings")
             .Produces<PublicSettingsResponse>(StatusCodes.Status200OK);
+
+        return api;
+    }
+
+    public static RouteGroupBuilder MapSettingsAdminApi(this RouteGroupBuilder api)
+    {
+        api.MapGet("/settings", GetSettingsAsync)
+            .RequireAuthorization(Policies.Admin)
+            .WithName("SettingsGet")
+            .WithTags("Settings")
+            .Produces<SettingsResponse>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        api.MapPut("/settings", UpdateSettingsAsync)
+            .RequireAuthorization(Policies.Admin)
+            .WithName("SettingsUpdate")
+            .WithTags("Settings")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        // React muestra el logo en la cabecera antes de que haya sesion,
+        // igual que las paginas Razor: mismo contenido y misma cache.
+        api.MapGet("/settings/logo", AssociationLogoEndpoint.GetAsync)
+            .AllowAnonymous()
+            .WithName("SettingsLogoGet")
+            .WithTags("Settings")
+            .Produces(StatusCodes.Status200OK, contentType: AssociationLogo.PngContentType)
+            .Produces(StatusCodes.Status200OK, contentType: AssociationLogo.JpegContentType)
+            .Produces(StatusCodes.Status200OK, contentType: AssociationLogo.SvgContentType)
+            .Produces(StatusCodes.Status304NotModified)
+            .Produces(StatusCodes.Status404NotFound);
+
+        api.MapPut("/settings/logo", UploadLogoAsync)
+            .RequireAuthorization(Policies.Admin)
+            .WithName("SettingsLogoUpload")
+            .WithTags("Settings")
+            .Accepts<LogoUploadRequest>("multipart/form-data")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        api.MapRolesApi();
+        api.MapPrivacyApi();
 
         return api;
     }
@@ -32,5 +83,174 @@ public static class SettingsEndpoints
                 association.ShortName,
                 culture,
                 !string.IsNullOrEmpty(association.LogoFileName)));
+    }
+
+    private static async Task<IResult> GetSettingsAsync(
+        IAssociationSettingsService settings,
+        CancellationToken ct)
+    {
+        var details = await settings.GetAsync(ct);
+        return Results.Ok(SettingsMapper.ToResponse(details));
+    }
+
+    private static async Task<IResult> UpdateSettingsAsync(
+        SettingsUpdateRequest request,
+        IAssociationSettingsService settings,
+        CancellationToken ct)
+    {
+        if (ValidateSettings(request) is { } invalid)
+        {
+            return invalid;
+        }
+
+        await settings.SaveAsync(
+            new AssociationSettingsUpdateCommand(
+                request.Name,
+                request.ShortName,
+                request.TaxId,
+                request.ContactEmail,
+                request.DefaultCulture,
+                request.TimeZoneId,
+                request.AnonymizeAfterYears,
+                Logo: null),
+            ct);
+
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> UploadLogoAsync(
+        HttpRequest http,
+        IAssociationSettingsService settings,
+        CancellationToken ct)
+    {
+        // Se lee el formulario a mano en lugar de enlazar [FromForm] para no
+        // añadir la metadata de antiforgery de Minimal APIs: el grupo de
+        // /api/v1 ya valida el token con su filtro y la app no monta
+        // UseAntiforgery.
+        if (!http.HasFormContentType)
+        {
+            return ApiResults.Validation(new Dictionary<string, string[]>
+            {
+                ["logo"] = ["required"],
+            });
+        }
+
+        var form = await ReadFormAsync(http, ct);
+        if (form is null)
+        {
+            return ApiResults.Problem(
+                StatusCodes.Status400BadRequest, ApiErrorCodes.RequestInvalid);
+        }
+
+        var file = form.Files.GetFile("logo");
+        if (file is null || file.Length == 0)
+        {
+            return ApiResults.Validation(new Dictionary<string, string[]>
+            {
+                ["logo"] = ["required"],
+            });
+        }
+
+        if (file.Length > AssociationLogo.MaxBytes)
+        {
+            return ApiResults.Validation(new Dictionary<string, string[]>
+            {
+                ["logo"] = ["max_size"],
+            });
+        }
+
+        using var buffer = new MemoryStream();
+        await file.CopyToAsync(buffer, ct);
+        var content = buffer.ToArray();
+        if (AssociationLogo.DetectContentType(file.FileName, content) is null)
+        {
+            return ApiResults.Validation(new Dictionary<string, string[]>
+            {
+                ["logo"] = ["invalid_type"],
+            });
+        }
+
+        await settings.SaveLogoAsync(
+            new AssociationLogoUpload(content, file.FileName), ct);
+
+        return Results.NoContent();
+    }
+
+    // Un multipart mal formado (o demasiado grande para el lector de
+    // formularios) es una petición inválida, no un 500. El resto de errores
+    // de tamaño los valida AssociationLogo, como la página.
+    private static async Task<IFormCollection?> ReadFormAsync(
+        HttpRequest http, CancellationToken ct)
+    {
+        try
+        {
+            return await http.ReadFormAsync(ct);
+        }
+        catch (InvalidDataException)
+        {
+            return null;
+        }
+        catch (BadHttpRequestException)
+        {
+            return null;
+        }
+    }
+
+    // Mismas comprobaciones de forma que AssociationModel.ValidateInput y
+    // los mismos codigos por campo que usa la API. El servicio las repite
+    // antes de guardar: el POST se puede manipular.
+    private static IResult? ValidateSettings(SettingsUpdateRequest request)
+    {
+        var errors = new Dictionary<string, string[]>();
+
+        var name = request.Name?.Trim() ?? "";
+        if (name.Length == 0)
+        {
+            errors["name"] = ["required"];
+        }
+        else if (name.Length > 200)
+        {
+            errors["name"] = ["max_length"];
+        }
+
+        if ((request.ShortName?.Trim().Length ?? 0) > 50)
+        {
+            errors["shortName"] = ["max_length"];
+        }
+
+        if ((request.TaxId?.Trim().Length ?? 0) > 20)
+        {
+            errors["taxId"] = ["max_length"];
+        }
+
+        var email = request.ContactEmail?.Trim();
+        if (!string.IsNullOrEmpty(email))
+        {
+            if (email.Length > 200)
+            {
+                errors["contactEmail"] = ["max_length"];
+            }
+            else if (!new EmailAddressAttribute().IsValid(email))
+            {
+                errors["contactEmail"] = ["email"];
+            }
+        }
+
+        if (request.DefaultCulture is not ("es" or "ca"))
+        {
+            errors["defaultCulture"] = ["culture"];
+        }
+
+        if (!AssociationTimeZones.Contains(request.TimeZoneId))
+        {
+            errors["timeZoneId"] = ["time_zone"];
+        }
+
+        if (request.AnonymizeAfterYears is { } years && years is < 1 or > 100)
+        {
+            errors["anonymizeAfterYears"] = ["range"];
+        }
+
+        return errors.Count == 0 ? null : ApiResults.Validation(errors);
     }
 }

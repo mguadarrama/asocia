@@ -12,6 +12,10 @@ Base de la API para el cliente React. Primero lee [README.md](README.md) y, si t
 - La cookie sigue siendo `Asocia.Auth` y las políticas son las de `Policies.*`. Los enums de los DTOs se serializan como texto (`JsonStringEnumConverter` en `ConfigureHttpJsonOptions`), solo para la API.
 - `ConfigureHttpJsonOptions` fija `NumberHandling = JsonNumberHandling.Strict`: un número **no** se acepta como texto (`"memberId": "5"` da `400 request.invalid`) y OpenAPI lo describe limpio. No lo quites: sin eso, ASP.NET Core marca cada `int` como `["integer","string"]` con `pattern`, y el cliente TypeScript recibe `string | number` en ids e importes.
 
+## Módulos
+
+- Ajustes, roles, privacidad y cola de emails: `/api/v1/settings`, `/api/v1/roles`, `/api/v1/privacy` y `/api/v1/email/outbox` (ficheros `Api/Settings/` y `Api/Email/`).
+
 ## Añadir un módulo
 
 1. DTOs como `record` en `Api/<Modulo>/`, **nunca entidades de EF**. Si el modelo cambia, el contrato se toca a propósito.

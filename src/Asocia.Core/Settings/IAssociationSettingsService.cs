@@ -68,4 +68,9 @@ public interface IAssociationSettingsService
     // AssociationSettingsException con su código; el logo válido se escribe
     // en <DataPath>/uploads y se borra el anterior.
     Task SaveAsync(AssociationSettingsUpdateCommand command, CancellationToken ct = default);
+
+    // Guarda solo el logo conservando el resto de ajustes. La API lo usa en
+    // su endpoint de subida: el formulario de React manda el fichero aparte.
+    // Reutiliza la validación y el borrado del anterior de SaveAsync.
+    Task SaveLogoAsync(AssociationLogoUpload logo, CancellationToken ct = default);
 }
