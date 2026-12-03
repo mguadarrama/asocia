@@ -72,6 +72,17 @@ Registro de socios, roles, login con enlace mágico, ajustes, RGPD y emails. Pri
 - `Pages/Settings/PrivacyCandidates.cs` conserva la clase estática `PrivacyCandidates` solo porque `Members/MemberAnonymizationRetentionTests` la usa como referencia de la regla; la página y el contador usan el servicio. Se puede borrar cuando se mueva ese test.
 - `Pages/Index` sigue usando `AsociaDbContext`: sus consultas son de Banco, Caja y Cuotas (otros módulos) y esta tarea no puede tocar sus servicios; se moverá con la API de Inicio.
 
+## API de socios (tarea 220)
+- `/api/v1/members` en `Api/Members/MembersEndpoints.cs`, registrado desde `MapMembers()`. Reutiliza los servicios de la tarea 210 sin ampliarlos.
+- Lecturas: lista (`?search&status&page&pageSize`; status `active|left|all|never|noemail`), exportación CSV, CSV de ejemplo, ficha, historial y los formularios (alta, edición, baja, reingreso). Acciones: alta, edición, baja y corrección, reingreso, invitar a uno o a los que no han entrado nunca, convertir en cuenta técnica y anonimizar. La importación CSV va en dos pasos con el preview en `IMemoryCache` (10 min), igual que la página.
+- Permisos iguales que las páginas: lista, ficha e historial `Board`; exportar, CSV de ejemplo, importar, altas/ediciones/bajas/reingresos e invitaciones `Secretary`; convertir y anonimizar `Admin`. El email de un cargo lo sigue decidiendo el servicio con `ActorIsAdmin`, que sale de los claims y nunca del cuerpo.
+- Las cuentas técnicas no aparecen en ningún endpoint de `{id}`: siempre 404 `members.not_found`.
+- Errores de campo: `validation.failed` con `errors` en camelCase y códigos en snake_case (`required`, `email_taken`, `email_requires_admin`…). Una única regla de estado sale como código propio: `members.already_left`, `members.already_active`, `members.anonymized`, `members.already_exists`, `members.invalid_headers` y `members.empty_file`.
+- Otros códigos: `members.not_found` (404; incluye cuentas técnicas), `members.last_active_admin` (409), `members.confirmation_mismatch` (400), `members.retention_not_elapsed`, `members.not_left`, `members.already_anonymized`, `members.admin_not_active`, `members.not_admin`, `members.member_has_data`, `members.system_account_error` e `members.import_expired` (409).
+- **Multipart:** el binding de `IFormFile` añade el requisito automático de `UseAntiforgery`, que la base de la API no monta. El preview lo quita con `DisableAntiforgery()` y el CSRF lo sigue validando `ApiAntiforgeryFilter` del grupo (hay test de que sin `X-XSRF-TOKEN` da `csrf.invalid`).
+- `MemberInvitationService` sigue en `Pages/Members`: la API lo usa a través de `IMemberInvitationService` y no hizo falta moverlo.
+- Tests: `FullyQualifiedName~Api.Members`.
+
 ## Emails (outbox)
 - `IEmailQueue` guarda en `OutboxMessages`; `OutboxProcessor` envía por SMTP con límite diario. Los enlaces mágicos van con prioridad High; las invitaciones y avisos, Normal.
 - `IOutboxService` (`Infrastructure/Email/OutboxService.cs`): `GetStatsAsync` (delega en `OutboxProcessor`), `ListFailedAsync` (máximo 100 por defecto y nunca el cuerpo) y `RetryFailedAsync` (devuelve los fallidos a Pending y avisa al despachador). `Pages/Email/Outbox` ya no usa `AsociaDbContext`.
