@@ -27,6 +27,7 @@ src/api/            cliente openapi-fetch, schema generado, CSRF, errores, useMe
 src/app/            App.tsx (rutas), layout/, guards/ y navigation.ts (menú)
 src/components/ui/  componentes de shadcn/ui sobre Radix (no cambiar colores a mano)
 src/features/<modulo>/  pantallas, hooks y tests del módulo
+src/features/privacy/ aviso de privacidad público y su hook
 src/i18n/           init, idioma guardado y cambio de idioma
 src/lib/            utilidades (cn, localStorage y sessionStorage con try/catch)
 src/locales/<es|ca>/<namespace>.json
