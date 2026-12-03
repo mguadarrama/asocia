@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Asocia.Core.Settings;
 using Asocia.Web.Auth;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Asocia.Web.Api.Settings;
 
@@ -10,6 +11,10 @@ namespace Asocia.Web.Api.Settings;
 // MapSettingsAdminApi.
 public static class SettingsEndpoints
 {
+    // El logo tiene 1 MiB (AssociationLogo.MaxBytes); la peticion entera
+    // lleva margen para el multipart pero se corta antes de leerla.
+    private const long MaxLogoRequestBytes = 2 * 1024 * 1024;
+
     public static RouteGroupBuilder MapSettingsApi(this RouteGroupBuilder api)
     {
         api.WithApiExceptionTranslator<SettingsExceptionTranslator>();
@@ -58,13 +63,15 @@ public static class SettingsEndpoints
 
         api.MapPut("/settings/logo", UploadLogoAsync)
             .RequireAuthorization(Policies.Admin)
+            .WithMetadata(new RequestSizeLimitAttribute(MaxLogoRequestBytes))
             .WithName("SettingsLogoUpload")
             .WithTags("Settings")
             .Accepts<LogoUploadRequest>("multipart/form-data")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden);
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
 
         api.MapRolesApi();
         api.MapPrivacyApi();
@@ -131,6 +138,12 @@ public static class SettingsEndpoints
         // añadir la metadata de antiforgery de Minimal APIs: el grupo de
         // /api/v1 ya valida el token con su filtro y la app no monta
         // UseAntiforgery.
+        if (http.ContentLength > MaxLogoRequestBytes)
+        {
+            return ApiResults.Problem(
+                StatusCodes.Status413PayloadTooLarge, SettingsErrorCodes.RequestTooLarge);
+        }
+
         if (!http.HasFormContentType)
         {
             return ApiResults.Validation(new Dictionary<string, string[]>
@@ -193,6 +206,12 @@ public static class SettingsEndpoints
         catch (InvalidDataException)
         {
             return null;
+        }
+        catch (BadHttpRequestException ex)
+            when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
+        {
+            // El traductor de Ajustes lo convierte en 413 request.too_large.
+            throw;
         }
         catch (BadHttpRequestException)
         {

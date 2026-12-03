@@ -162,6 +162,29 @@ public sealed class MembersFileEndpointsTests
     }
 
     [Fact]
+    public async Task Import_PreviewWithRequestOverLimit_Returns413AndDoesNotProcessIt()
+    {
+        using var fixture = new ApiFixture();
+        var secretary = await MembersApi.AddMemberAsync(fixture, AppRole.Secretary);
+        var (client, csrf) = await MembersApi.SignedInAsync(fixture, secretary.Id);
+
+        var form = new MultipartFormDataContent();
+        var csv = $"{Header}\n1;Marta;Puig;socia@example.org;;;2027-01-10;;;";
+        form.Add(new ByteArrayContent(Encoding.UTF8.GetBytes(csv)), "file", "socios.csv");
+        form.Add(new StringContent(new string('x', 4 * 1024 * 1024)), "padding");
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/members/imports/preview")
+        {
+            Content = form,
+        };
+        request.Headers.Add("X-XSRF-TOKEN", csrf);
+
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+        Assert.Equal("request.too_large", await MembersApi.ReadCodeAsync(response));
+    }
+
+    [Fact]
     public async Task Import_PreviewWithoutHeaders_ReturnsDomainCode()
     {
         using var fixture = new ApiFixture();

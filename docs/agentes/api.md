@@ -61,6 +61,7 @@ Todo error de `/api` es `application/problem+json` con la extensión `code` (ing
 | `validation.failed` | 400 | Errores por campo, en `errors` |
 | `csrf.invalid` | 400 | Falta el token antiforgery o no vale |
 | `request.invalid` | 400 | JSON mal formado |
+| `request.too_large` | 413 | El cuerpo supera el límite del endpoint (extracto 8 MiB, logo 2 MiB, CSV de socios 3 MiB) |
 | `internal.error` | 500 | Excepción no controlada, sin detalles internos |
 
 - Helpers: `ApiResults.NotFound(code)`, `Conflict(code)`, `Forbidden(code)`, `Unauthorized(code)`, `RateLimited(code)` y `Validation(errors)`.
@@ -111,6 +112,8 @@ ASOCIA_UPDATE_OPENAPI=1 dotnet test --filter "FullyQualifiedName~ApiOpenApiTests
 ## Módulos
 
 - **Fees** (`/api/v1/fee-types`, `/api/v1/fee-charges`, `/api/v1/me/fees`): `Api/Fees/FeesEndpoints.cs`.
+  - **Los GET no escriben.** Generar los meses de cuota mensual es `POST /api/v1/fee-charges/ensure-due` (política Treasury, CSRF del grupo, idempotente): crea los meses que falten hasta hoy —y el siguiente por adelantado, igual que `RecurringFeeHostedService`— y devuelve `{ created }`. React lo llama al abrir «Quién debe qué» y «Revisar ingresos»; el trabajo diario sigue en el hosted service. Si el cliente no lo llama, las pantallas funcionan igual: Revisar ingresos enseña el mes sin cargo como cuota virtual y el cargo se crea al confirmar.
+- **Email** (`/api/v1/email/outbox`): el campo `lastError` de un fallido es un **código estable** (`smtp.rejected`, `smtp.timeout`, `smtp.auth_failed`, `smtp.unknown`, `email.body_unreadable`), nunca el texto del servidor SMTP ni un email. React lo traduce con `errors.smtp.*` de `common.json`.
 
 ## Tests
 

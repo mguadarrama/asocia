@@ -147,6 +147,14 @@ public static class FeesEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        // Lo que antes hacia el GET de la lista y el de Revisar ingresos:
+        // ahora es una escritura explicita, idempotente y con CSRF.
+        charges.MapPost("/ensure-due", EnsureDueFeeChargesAsync)
+            .WithName("FeesChargesEnsureDue")
+            .Produces<FeeChargeEnsureDueResponse>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
         charges.MapPost("/{id:int}/cancel", CancelFeeChargeAsync)
             .WithName("FeesChargeCancel")
             .Produces(StatusCodes.Status204NoContent)
@@ -288,17 +296,9 @@ public static class FeesEndpoints
         int? feeTypeId,
         int? year,
         string? member,
-        TimeProvider timeProvider,
-        LocalTime clock,
-        IRecurringFeeService recurring,
         IFeeChargeQueryService query,
         CancellationToken ct)
     {
-        // Como la pagina: al abrir la lista se generan los meses que falten.
-        var today = DateOnly.FromDateTime(
-            clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
-        await recurring.EnsureChargesAsync(today, ct);
-
         var page = await query.ListAsync(
             new FeeChargeListQuery(status, feeTypeId, year, member), ct);
 
@@ -469,6 +469,21 @@ public static class FeesEndpoints
             result.Created, result.AlreadyExisted));
     }
 
+    // Genera los meses de cuota mensual que falten hasta hoy (y el siguiente
+    // por adelantado, como el servicio diario) y devuelve cuantos ha creado.
+    // Es idempotente: dos llamadas seguidas dejan las mismas cuotas.
+    private static async Task<IResult> EnsureDueFeeChargesAsync(
+        TimeProvider timeProvider,
+        LocalTime clock,
+        IRecurringFeeService recurring,
+        CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(
+            clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
+        var created = await recurring.EnsureChargesAsync(today, ct);
+        return Results.Ok(new FeeChargeEnsureDueResponse(created));
+    }
+
     private static async Task<IResult> CancelFeeChargeAsync(
         int id,
         FeeChargeCancelRequest request,
@@ -631,7 +646,7 @@ public static class FeesEndpoints
 
         var charges = await query.GetByMemberAsync(member.Id, ct);
         return Results.Ok(new MyFeesResponse(
-            [.. charges.Rows.Select(FeesMapping.ToResponse)],
+            [.. charges.Rows.Select(FeesMapping.ToMyResponse)],
             charges.TotalPending));
     }
 

@@ -692,6 +692,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fee-charges/ensure-due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FeesChargesEnsureDue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fee-charges/{id}/cancel": {
         parameters: {
             query?: never;
@@ -1548,6 +1564,13 @@ export interface components {
         BankStatementImportListResponse: {
             items: components["schemas"]["BankStatementImportRowResponse"][];
         };
+        BankStatementImportRequest: {
+            file?: components["schemas"]["IFormFile"];
+            /** Format: int32 */
+            accountId?: null | number;
+            fromDate?: null | string;
+            toDate?: null | string;
+        };
         BankStatementImportResponse: {
             outcome: components["schemas"]["BankStatementImportStatus"];
             account: null | components["schemas"]["BankAccountSummaryResponse"];
@@ -1822,6 +1845,10 @@ export interface components {
             /** Format: date */
             dueDate: null | string;
             concept: null | string;
+        };
+        FeeChargeEnsureDueResponse: {
+            /** Format: int32 */
+            created: number;
         };
         FeeChargeGenerateFormResponse: {
             feeTypes: components["schemas"]["FeeTypeOptionResponse"][];
@@ -2143,6 +2170,9 @@ export interface components {
             ignoredColumns: string[];
             token: string;
         };
+        MemberImportRequest: {
+            file?: components["schemas"]["IFormFile"];
+        };
         MemberImportValidRowResponse: {
             /** Format: int32 */
             lineNumber: number;
@@ -2297,8 +2327,27 @@ export interface components {
             /** Format: double */
             balance: number;
         };
+        MyFeeChargeResponse: {
+            /** Format: int32 */
+            id: number;
+            /** Format: date */
+            periodStart: null | string;
+            /** Format: date */
+            periodEnd: null | string;
+            concept: string;
+            /** Format: double */
+            amount: number;
+            /** Format: date */
+            dueDate: string;
+            /** Format: double */
+            paid: number;
+            /** Format: double */
+            pending: number;
+            status: components["schemas"]["FeeChargeStatus"];
+            overdue: boolean;
+        };
         MyFeesResponse: {
-            rows: components["schemas"]["FeeChargeResponse"][];
+            rows: components["schemas"]["MyFeeChargeResponse"][];
             /** Format: double */
             totalPending: number;
         };
@@ -2764,6 +2813,15 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4413,9 +4471,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "multipart/form-data": {
-                    file?: components["schemas"]["IFormFile"];
-                };
+                "multipart/form-data": components["schemas"]["MemberImportRequest"];
             };
         };
         responses: {
@@ -4448,6 +4504,15 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5242,6 +5307,44 @@ export interface operations {
             };
         };
     };
+    FeesChargesEnsureDue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeeChargeEnsureDueResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     FeesChargeCancel: {
         parameters: {
             query?: never;
@@ -5750,16 +5853,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "multipart/form-data": {
-                    file?: components["schemas"]["IFormFile"];
-                } & {
-                    /** Format: int32 */
-                    accountId?: number;
-                } & {
-                    fromDate?: string;
-                } & {
-                    toDate?: string;
-                };
+                "multipart/form-data": components["schemas"]["BankStatementImportRequest"];
             };
         };
         responses: {
@@ -5792,6 +5886,15 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };

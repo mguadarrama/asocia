@@ -58,4 +58,18 @@ internal static class FeesMapping
 
     public static FeePeriodRangeResponse ToResponse(this FeePeriodRange range) =>
         new(range.Start, range.End);
+
+    // «Mis cuotas»: solo los campos que pinta la pantalla del socio.
+    public static MyFeeChargeResponse ToMyResponse(this FeeChargeItem charge) =>
+        new(
+            charge.Id,
+            charge.PeriodStart,
+            charge.PeriodEnd,
+            charge.Concept,
+            charge.Amount,
+            charge.DueDate,
+            charge.Paid,
+            charge.Pending,
+            charge.Status,
+            charge.Overdue);
 }

@@ -5,7 +5,7 @@ import { useMe } from '@/api/me'
 import type { components } from '@/api/schema'
 
 export type MyFees = components['schemas']['MyFeesResponse']
-export type FeeCharge = components['schemas']['FeeChargeResponse']
+export type FeeCharge = MyFees['rows'][number]
 
 /** La clave lleva el socio: dos identidades nunca comparten las cuotas. */
 export const myFeesQueryKey = (memberId: number | undefined) =>

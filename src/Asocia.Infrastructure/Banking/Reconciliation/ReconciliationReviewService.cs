@@ -10,9 +10,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Asocia.Infrastructure.Banking.Reconciliation;
 
 // Revisar ingresos: la foto de la página (candidatos, alias, cuotas
-// mensuales) y las acciones que antes vivían en la página Razor. El GET hace
-// un número fijo de consultas (no crece con los movimientos) y solo escribe
-// al generar los meses que falten, como antes.
+// mensuales) y las acciones que antes vivían en la página Razor. El GET es
+// solo lectura: los meses que falten se enseñan como cuota virtual y se
+// crean al confirmar.
 public sealed class ReconciliationReviewService(
     AsociaDbContext db,
     IPaymentMatcher matcher,
@@ -182,16 +182,12 @@ public sealed class ReconciliationReviewService(
         return member?.RecurringFeeType is { IsActive: true, Period: FeePeriod.Monthly };
     }
 
-    // Foto de la petición, igual que la que cargaba la página: la única
-    // escritura es EnsureChargesAsync.
+    // Foto de la petición, igual que la que cargaba la página, pero solo
+    // lectura: generar los meses es cosa del POST de cuotas, no de este GET.
     private async Task<ReviewState?> BuildAsync(
         int? accountId, int page, CancellationToken ct)
     {
         var today = await LocalTodayAsync(ct);
-
-        // La única escritura del GET: generar los meses que falten, una vez
-        // por petición. A partir de aquí todo es lectura.
-        await recurring.EnsureChargesAsync(today, ct);
 
         var accounts = await LoadAccountsAsync(ct);
         var selected = accountId ?? accounts.FirstOrDefault()?.Id;
@@ -218,9 +214,17 @@ public sealed class ReconciliationReviewService(
         var candidates = (await ReconciliationCandidates.LoadAsync(db, today, ct))
             .Where(c => !anonymizedIds.Contains(c.MemberId))
             .ToList();
-        var byMember = candidates.ToDictionary(c => c.MemberId);
         var aliases = await LoadMemberAliasesAsync(ct);
         var monthly = await LoadMonthlySnapshotAsync(ct);
+
+        // Un socio con cuota mensual y nada pendiente no tiene cargos que
+        // enseñar al emparejador, pero su mes actual es una cuota virtual:
+        // se añade solo para puntuar (ChargeId 0) y la fila sigue
+        // proponiendo el mes calculado con la foto de la petición.
+        candidates = candidates
+            .Select(c => WithVirtualMonthlyCharge(c, monthly, today))
+            .ToList();
+        var byMember = candidates.ToDictionary(c => c.MemberId);
 
         var transactions = await db.BankTransactions
             .AsNoTracking()
@@ -500,6 +504,34 @@ public sealed class ReconciliationReviewService(
         }
 
         return result;
+    }
+
+    // El mes virtual no se escribe: solo da al emparejador un pendiente con
+    // el importe vigente para que pueda proponer al socio. El mes real lo
+    // calcula BuildSuggestion con la fecha del movimiento.
+    private static PaymentCandidate WithVirtualMonthlyCharge(
+        PaymentCandidate candidate,
+        Dictionary<int, MemberMonthlyData> monthly,
+        DateOnly today)
+    {
+        if (candidate.PendingCharges.Count > 0
+            || !monthly.TryGetValue(candidate.MemberId, out var data))
+        {
+            return candidate;
+        }
+
+        var month = RecurringFeeCalendar.FirstOfMonth(today);
+        return candidate with
+        {
+            PendingCharges =
+            [
+                new CandidateCharge(
+                    ChargeId: 0,
+                    RecurringFeeCalendar.ToConcept(month),
+                    data.CurrentAmount,
+                    month),
+            ],
+        };
     }
 
     private ReconcileMemberOption BuildManual(

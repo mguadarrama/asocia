@@ -131,9 +131,9 @@ public sealed record ReconcileDone(
 // IPaymentReconciliationService en la misma transacción que hacía la página.
 public interface IReconciliationReviewService
 {
-    // Carga la página. Única escritura: EnsureChargesAsync, una vez por
-    // petición (la necesitan los meses que aún no existen). Null si no hay
-    // ninguna cuenta.
+    // Carga la página. Solo lectura: los meses que aún no existen salen como
+    // cuota virtual y el cargo se crea al confirmar. Null si no hay ninguna
+    // cuenta.
     Task<ReconcileList?> LoadAsync(
         int? accountId, int page, CancellationToken ct = default);
 

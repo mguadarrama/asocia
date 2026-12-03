@@ -162,6 +162,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -2118,12 +2128,7 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "file": {
-                    "$ref": "#/components/schemas/IFormFile"
-                  }
-                }
+                "$ref": "#/components/schemas/MemberImportRequest"
               }
             }
           },
@@ -2162,6 +2167,16 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -3159,6 +3174,46 @@
         }
       }
     },
+    "/api/v1/fee-charges/ensure-due": {
+      "post": {
+        "tags": [
+          "Fees"
+        ],
+        "operationId": "FeesChargesEnsureDue",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeChargeEnsureDueResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/fee-charges/{id}/cancel": {
       "post": {
         "tags": [
@@ -3772,42 +3827,7 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "type": "object",
-                "allOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "file": {
-                        "$ref": "#/components/schemas/IFormFile"
-                      }
-                    }
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "accountId": {
-                        "type": "integer",
-                        "format": "int32"
-                      }
-                    }
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "fromDate": {
-                        "type": "string"
-                      }
-                    }
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "toDate": {
-                        "type": "string"
-                      }
-                    }
-                  }
-                ]
+                "$ref": "#/components/schemas/BankStatementImportRequest"
               }
             }
           },
@@ -3846,6 +3866,16 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -7079,6 +7109,33 @@
           }
         }
       },
+      "BankStatementImportRequest": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/IFormFile"
+          },
+          "accountId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "fromDate": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "toDate": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "BankStatementImportResponse": {
         "required": [
           "outcome",
@@ -8146,6 +8203,18 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "FeeChargeEnsureDueResponse": {
+        "required": [
+          "created"
+        ],
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -9375,6 +9444,14 @@
           }
         }
       },
+      "MemberImportRequest": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/IFormFile"
+          }
+        }
+      },
       "MemberImportValidRowResponse": {
         "required": [
           "lineNumber",
@@ -9948,6 +10025,66 @@
           }
         }
       },
+      "MyFeeChargeResponse": {
+        "required": [
+          "id",
+          "periodStart",
+          "periodEnd",
+          "concept",
+          "amount",
+          "dueDate",
+          "paid",
+          "pending",
+          "status",
+          "overdue"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "periodStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "periodEnd": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "concept": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "paid": {
+            "type": "number",
+            "format": "double"
+          },
+          "pending": {
+            "type": "number",
+            "format": "double"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FeeChargeStatus"
+          },
+          "overdue": {
+            "type": "boolean"
+          }
+        }
+      },
       "MyFeesResponse": {
         "required": [
           "rows",
@@ -9958,7 +10095,7 @@
           "rows": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/FeeChargeResponse"
+              "$ref": "#/components/schemas/MyFeeChargeResponse"
             }
           },
           "totalPending": {

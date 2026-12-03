@@ -34,6 +34,10 @@ public static class BankingErrorCodes
     public const string NotFound = Prefix + "not_found";
     public const string OperationNotAllowed = Prefix + "operation_not_allowed";
 
+    // Código común de la API (no lleva prefijo de módulo): el cuerpo de la
+    // petición supera el límite del endpoint.
+    public const string RequestTooLarge = "request.too_large";
+
     public static string For(BankAccountErrorCode code) => code switch
     {
         BankAccountErrorCode.AccountNotFound => AccountNotFound,

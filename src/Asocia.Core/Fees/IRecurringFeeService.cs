@@ -42,9 +42,8 @@ public interface IRecurringFeeService
     // Meses para el desplegable «Mes»: el mes de referencia del movimiento y
     // los 6 anteriores (sin pasar del alta), más los pendientes más antiguos
     // y el sugerido si es futuro. amount solo decide cuál sale como
-    // sugerido. No genera cargos: quien llama ya lo ha hecho una vez por
-    // petición; los meses sin cargo salen con Exists=false y el cargo se
-    // crea al confirmar.
+    // sugerido. No genera cargos: los meses sin cargo salen con Exists=false
+    // y el cargo se crea al confirmar.
     Task<IReadOnlyList<MonthOption>> GetMonthOptionsAsync(
         int memberId, DateOnly bookingDate, decimal? amount = null, CancellationToken ct = default);
 

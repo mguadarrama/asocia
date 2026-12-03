@@ -125,6 +125,14 @@ public sealed record MemberInvitationResponse(bool Sent);
 
 public sealed record MemberInvitationsResponse(int Sent);
 
+// Cuerpo multipart de la vista previa. El endpoint lo lee a mano (para cortar
+// el tamaño antes de leerlo); esta clase existe solo para que OpenAPI y el
+// cliente generado describan el formulario.
+public sealed class MemberImportRequest
+{
+    public IFormFile File { get; set; } = null!;
+}
+
 public sealed record MemberImportValidRowResponse(
     int LineNumber,
     int MemberNumber,

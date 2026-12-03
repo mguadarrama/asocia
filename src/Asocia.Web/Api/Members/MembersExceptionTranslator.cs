@@ -11,6 +11,8 @@ public sealed class MembersExceptionTranslator : IApiExceptionTranslator
 {
     public ApiProblem? Translate(Exception exception) => exception switch
     {
+        BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } => new(
+            StatusCodes.Status413PayloadTooLarge, MemberErrorCodes.RequestTooLarge),
         MemberAnonymizationException anonymization => TranslateAnonymization(anonymization.Error),
         KeyNotFoundException => new ApiProblem(
             StatusCodes.Status404NotFound, MemberErrorCodes.NotFound),

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Asocia.Tests.Email;
 
@@ -32,7 +33,8 @@ internal static class EmailTestSetup
         TempDataPath data,
         IDictionary<string, string?>? emailSettings = null,
         bool removeDispatcher = true,
-        Action<IServiceCollection>? configure = null) =>
+        Action<IServiceCollection>? configure = null,
+        Action<ILoggingBuilder>? configureLogging = null) =>
         new AsociaWebFactory(data.Path).WithWebHostBuilder(builder =>
         {
             if (emailSettings is not null)
@@ -41,6 +43,11 @@ internal static class EmailTestSetup
                 {
                     builder.UseSetting(key, value);
                 }
+            }
+
+            if (configureLogging is not null)
+            {
+                builder.ConfigureLogging(configureLogging);
             }
 
             builder.ConfigureTestServices(services =>

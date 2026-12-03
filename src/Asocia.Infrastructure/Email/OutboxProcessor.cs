@@ -116,16 +116,15 @@ public sealed class OutboxProcessor(
                     htmlBody = protector.Unprotect(row.HtmlBody);
                     textBody = protector.Unprotect(row.TextBody);
                 }
-                catch (CryptographicException ex)
+                catch (CryptographicException)
                 {
                     // Cuerpo ilegible (no cifrado con estas claves): a
                     // fallido sin reintentos. En el log solo el Id, nunca
-                    // el contenido.
+                    // el contenido ni el destinatario.
                     row.Status = OutboxStatus.Failed;
                     row.Attempts = email.MaxAttempts;
-                    row.LastError = Truncate("CryptographicException: cuerpo no descifrable", 1000);
+                    row.LastError = OutboxErrorCodes.BodyUnreadable;
                     logger.LogWarning(
-                        ex,
                         "Email {OutboxId} con cuerpo no descifrable; queda como Failed sin reintentos.",
                         row.Id);
                     await db.SaveChangesAsync(ct);
@@ -151,24 +150,26 @@ public sealed class OutboxProcessor(
                 catch (Exception ex)
                 {
                     row.Attempts++;
-                    row.LastError = Truncate($"{ex.GetType().Name}: {ex.Message}", 1000);
+                    row.LastError = OutboxErrorClassifier.Classify(ex);
                     if (row.Attempts >= email.MaxAttempts)
                     {
                         row.Status = OutboxStatus.Failed;
+                        // Sin excepcion en el log: el texto de MailKit puede
+                        // llevar el destinatario. Solo el Id y el codigo.
                         logger.LogWarning(
-                            ex,
-                            "Email a {ToAddress} fallido tras {Attempts} intentos; queda como Failed.",
-                            row.ToAddress,
-                            row.Attempts);
+                            "Email {OutboxId} fallido tras {Attempts} intentos ({ErrorCode}); queda como Failed.",
+                            row.Id,
+                            row.Attempts,
+                            row.LastError);
                     }
                     else
                     {
                         row.NotBeforeUtc = time.GetUtcNow().UtcDateTime + DelayForAttempt(row.Attempts);
                         logger.LogInformation(
-                            ex,
-                            "Email a {ToAddress} fallido (intento {Attempts}); reintento a las {NotBeforeUtc:u}.",
-                            row.ToAddress,
+                            "Email {OutboxId} fallido (intento {Attempts}, {ErrorCode}); reintento a las {NotBeforeUtc:u}.",
+                            row.Id,
                             row.Attempts,
+                            row.LastError,
                             row.NotBeforeUtc);
                     }
                 }
@@ -192,7 +193,4 @@ public sealed class OutboxProcessor(
         var endUtc = TimeZoneInfo.ConvertTimeToUtc(startLocal.AddDays(1), zone);
         return (startUtc, endUtc);
     }
-
-    private static string Truncate(string value, int maxLength) =>
-        value.Length <= maxLength ? value : value[..maxLength];
 }

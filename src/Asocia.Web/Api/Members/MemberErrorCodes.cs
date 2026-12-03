@@ -21,6 +21,10 @@ public static class MemberErrorCodes
     // La vista previa ha caducado o el token no vale.
     public const string ImportExpired = "members.import_expired";
 
+    // Código común de la API (no lleva prefijo de módulo): el cuerpo de la
+    // petición supera el límite del endpoint.
+    public const string RequestTooLarge = "request.too_large";
+
     // Estados del registro que impiden la accion.
     public const string AlreadyExists = "members.already_exists";
     public const string AlreadyLeft = "members.already_left";

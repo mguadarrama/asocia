@@ -141,6 +141,9 @@
     "csrf": {
       "invalid": "La sessió ha caducat. Recarrega la pàgina i torna-ho a provar."
     },
+    "email": {
+      "body_unreadable": "El contingut desat no es pot llegir amb les claus actuals."
+    },
     "fees": {
       "not_found": "No s'ha trobat la quota.",
       "amount_invalid": "L'import no és vàlid.",
@@ -257,6 +260,12 @@
     },
     "network": "No s'ha pogut connectar. Comprova la connexió i torna-ho a provar.",
     "not_found": "No s'ha trobat el que buscaves.",
+    "smtp": {
+      "auth_failed": "El servidor de correu ha rebutjat les credencials. Revisa l'usuari i la contrasenya als ajustos.",
+      "rejected": "El servidor de correu ha rebutjat el missatge. Revisa l'adreça del destinatari o el remitent.",
+      "timeout": "No s'ha pogut connectar amb el servidor de correu. Torna-ho a provar més tard.",
+      "unknown": "No s'ha pogut enviar el correu. Revisa la configuració del servidor."
+    },
     "validation": {
       "already_active": "El soci ja està d'alta.",
       "already_exists": "Ja existeix al registre.",

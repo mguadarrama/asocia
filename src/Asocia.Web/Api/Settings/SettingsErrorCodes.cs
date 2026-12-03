@@ -20,6 +20,10 @@ public static class SettingsErrorCodes
     public const string LogoTooBig = "settings.logo_too_big";
     public const string LogoInvalidType = "settings.logo_invalid_type";
 
+    // Código común de la API (no lleva prefijo de módulo): el cuerpo de la
+    // petición supera el límite del endpoint.
+    public const string RequestTooLarge = "request.too_large";
+
     // Roles y cuentas tecnicas.
     public const string MemberNotFound = "settings.member_not_found";
     public const string LastAdmin = "settings.last_admin";

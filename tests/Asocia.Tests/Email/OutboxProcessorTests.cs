@@ -3,10 +3,12 @@ using Asocia.Core.Email;
 using Asocia.Infrastructure.Email;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Tests.Support;
+using MailKit.Net.Smtp;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Asocia.Tests.Email;
 
@@ -154,6 +156,61 @@ public sealed class OutboxProcessorTests : IDisposable
         }
     }
 
+    private sealed class ErrorEmailTransport(Exception error) : IEmailTransport
+    {
+        public Task SendAsync(EmailMessage message, CancellationToken ct = default) =>
+            Task.FromException(error);
+    }
+
+    // Recoge los mensajes ya formateados (y la excepcion, si la hay) para
+    // poder comprobar que no aparece ningun email.
+    private sealed class CapturingLoggerProvider : ILoggerProvider
+    {
+        private readonly List<string> _messages = [];
+
+        public IReadOnlyList<string> Messages
+        {
+            get
+            {
+                lock (_messages)
+                {
+                    return _messages.ToList();
+                }
+            }
+        }
+
+        public ILogger CreateLogger(string categoryName) => new CapturingLogger(_messages);
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class CapturingLogger(List<string> messages) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state)
+                where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(
+                LogLevel logLevel,
+                EventId eventId,
+                TState state,
+                Exception? exception,
+                Func<TState, Exception?, string> formatter)
+            {
+                lock (messages)
+                {
+                    messages.Add(formatter(state, exception));
+                    if (exception is not null)
+                    {
+                        messages.Add(exception.ToString());
+                    }
+                }
+            }
+        }
+    }
+
     private sealed class CallbackEmailTransport(Action onFirstSend) : IEmailTransport
     {
         private bool _fired;
@@ -210,8 +267,7 @@ public sealed class OutboxProcessorTests : IDisposable
                 var row = await db.OutboxMessages.SingleAsync();
                 Assert.Equal(OutboxStatus.Pending, row.Status);
                 Assert.Equal(attempt, row.Attempts);
-                Assert.NotNull(row.LastError);
-                Assert.Contains("InvalidOperationException", row.LastError, StringComparison.Ordinal);
+                Assert.Equal(OutboxErrorCodes.Unknown, row.LastError);
             }
 
             time.Advance(TimeSpan.FromMinutes(expectedDelays[attempt - 1]));
@@ -232,6 +288,104 @@ public sealed class OutboxProcessorTests : IDisposable
         }
 
         Assert.Equal(5, failing.Calls);
+    }
+
+    // El fallo del SMTP se guarda como codigo estable, nunca con el texto del
+    // servidor (que puede llevar la direccion del destinatario).
+    [Theory]
+    [InlineData("auth")]
+    [InlineData("rejected")]
+    [InlineData("timeout")]
+    public async Task SendFailure_StoresAStableCode_WithoutTheAddress(string kind)
+    {
+        const string address = "socia-fallo@example.org";
+        Exception error = kind switch
+        {
+            "auth" => new MailKit.Security.AuthenticationException(
+                $"Credenciales rechazadas para {address}"),
+            "rejected" => new SmtpCommandException(
+                SmtpErrorCode.RecipientNotAccepted,
+                SmtpStatusCode.MailboxUnavailable,
+                $"Destinatario desconocido: {address}"),
+            _ => new TimeoutException($"Tiempo agotado conectando para {address}"),
+        };
+        var expected = kind switch
+        {
+            "auth" => OutboxErrorCodes.AuthFailed,
+            "rejected" => OutboxErrorCodes.Rejected,
+            _ => OutboxErrorCodes.Timeout,
+        };
+
+        using var factory = EmailTestSetup.Create(
+            _data,
+            EmailTestSetup.Smtp(maxAttempts: "1"),
+            configure: services =>
+                services.AddSingleton<IEmailTransport>(new ErrorEmailTransport(error)));
+        factory.CreateClient();
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var queue = scope.ServiceProvider.GetRequiredService<IEmailQueue>();
+            await queue.EnqueueAsync(
+                new EmailMessage(address, null, "Aviso", "<p>Hola</p>", "Hola", "notice"),
+                EmailPriority.Normal);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<OutboxProcessor>().ProcessOnceAsync();
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var row = await db.OutboxMessages.SingleAsync();
+            Assert.Equal(OutboxStatus.Failed, row.Status);
+            Assert.Equal(expected, row.LastError);
+            Assert.DoesNotContain(address, row.LastError, StringComparison.Ordinal);
+        }
+    }
+
+    // El log identifica el mensaje por OutboxId: ni la direccion ni el texto
+    // de la excepcion del transporte llegan al log.
+    [Fact]
+    public async Task SendFailure_LogsTheOutboxId_AndNeverTheAddress()
+    {
+        const string address = "privada@example.org";
+        var capture = new CapturingLoggerProvider();
+        var error = new InvalidOperationException($"No se pudo entregar a {address}");
+
+        using var factory = EmailTestSetup.Create(
+            _data,
+            EmailTestSetup.Smtp(maxAttempts: "1"),
+            configure: services =>
+                services.AddSingleton<IEmailTransport>(new ErrorEmailTransport(error)),
+            configureLogging: logging => logging.AddProvider(capture));
+        factory.CreateClient();
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var queue = scope.ServiceProvider.GetRequiredService<IEmailQueue>();
+            await queue.EnqueueAsync(
+                new EmailMessage(address, null, "Aviso", "<p>Hola</p>", "Hola", "notice"),
+                EmailPriority.Normal);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<OutboxProcessor>().ProcessOnceAsync();
+        }
+
+        int id;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            id = (await db.OutboxMessages.SingleAsync()).Id;
+        }
+
+        var logs = string.Join("\n", capture.Messages);
+        Assert.DoesNotContain(address, logs, StringComparison.Ordinal);
+        Assert.Contains($"Email {id}", logs, StringComparison.Ordinal);
     }
 
     // Prioridad en pasadas largas: con 30 Bulk en cola, un High encolado

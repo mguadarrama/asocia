@@ -10,6 +10,9 @@ public sealed class SettingsExceptionTranslator : IApiExceptionTranslator
 {
     public ApiProblem? Translate(Exception exception) => exception switch
     {
+        BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } =>
+            new ApiProblem(
+                StatusCodes.Status413PayloadTooLarge, SettingsErrorCodes.RequestTooLarge),
         AssociationSettingsException settings => Association(settings.Code),
         PrivacySettingsException privacy => Privacy(privacy),
         MemberAnonymizationException anonymization => Anonymization(anonymization.Error),

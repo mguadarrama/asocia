@@ -25,6 +25,7 @@ public sealed class FeesApiAuthorizationTests
         { "GET", "/api/v1/fee-charges/1" },
         { "POST", "/api/v1/fee-charges" },
         { "POST", "/api/v1/fee-charges/generate" },
+        { "POST", "/api/v1/fee-charges/ensure-due" },
         { "POST", "/api/v1/fee-charges/1/cancel" },
         { "GET", "/api/v1/fee-charges/1/payment-form" },
         { "POST", "/api/v1/fee-charges/1/payments" },

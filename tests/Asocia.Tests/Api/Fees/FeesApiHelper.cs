@@ -121,13 +121,15 @@ internal static class FeesApiHelper
         int chargeId,
         decimal amount = 60,
         PaymentMethod method = PaymentMethod.Cash,
-        int? bankTransactionId = null)
+        int? bankTransactionId = null,
+        string? notes = null)
     {
         using var scope = fixture.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
         var payment = TestData.FeePayment(chargeId, amount, time: fixture.Time);
         payment.Method = method;
         payment.BankTransactionId = bankTransactionId;
+        payment.Notes = notes;
         db.FeePayments.Add(payment);
         await db.SaveChangesAsync();
         return payment;

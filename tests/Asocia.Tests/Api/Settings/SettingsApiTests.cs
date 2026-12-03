@@ -253,6 +253,34 @@ public sealed class SettingsApiTests
     }
 
     [Fact]
+    public async Task UploadLogo_RequestOverTwoMiB_Returns413()
+    {
+        using var fixture = new ApiFixture();
+        var admin = await fixture.AddMemberAsync(role: AppRole.Admin);
+        using var client = fixture.AuthenticatedClient(admin.Id);
+        var csrf = await GetCsrfAsync(client);
+
+        // El PNG es pequeño y válido; lo que pasa de 2 MiB es otra parte.
+        var form = new MultipartFormDataContent();
+        var image = new ByteArrayContent(MinimalPng);
+        image.Headers.ContentType =
+            new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+        form.Add(image, "logo", "logo.png");
+        form.Add(new StringContent(new string('x', 3 * 1024 * 1024)), "padding");
+        var request = new HttpRequestMessage(HttpMethod.Put, "/api/v1/settings/logo")
+        {
+            Content = form,
+        };
+        request.Headers.Add("X-XSRF-TOKEN", csrf);
+
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+        using var problem = await ApiFixture.ReadProblemAsync(response);
+        Assert.Equal("request.too_large", problem.RootElement.GetProperty("code").GetString());
+    }
+
+    [Fact]
     public async Task UploadLogo_WithoutSession_Returns401()
     {
         using var fixture = new ApiFixture();
