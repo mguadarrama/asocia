@@ -14,7 +14,8 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   }
 
   if (!me.data) {
-    const returnTo = `${location.pathname}${location.search}`
+    // Solo el pathname: la query puede llevar filtros con datos personales.
+    const returnTo = location.pathname
     return <Navigate to={`/login?returnTo=${encodeURIComponent(returnTo)}`} replace />
   }
 

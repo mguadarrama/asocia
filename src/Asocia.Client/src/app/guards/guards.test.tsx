@@ -93,6 +93,28 @@ describe('RequireRole', () => {
     expect(screen.queryByText('treasury-page')).not.toBeInTheDocument()
   })
 
+  it('no lleva a la ruta de vuelta los filtros con datos personales', async () => {
+    mockMe(false)
+
+    await renderWithProviders(
+      <Routes>
+        <Route path="/login" element={<LoginStub />} />
+        <Route
+          path="/members"
+          element={
+            <RequireRole roles={['Secretary']}>
+              <div>private-page</div>
+            </RequireRole>
+          }
+        />
+      </Routes>,
+      { route: '/members?search=Marta%20Puig&status=active' },
+    )
+
+    expect(await screen.findByText(/returnTo=%2Fmembers$/)).toBeInTheDocument()
+    expect(screen.queryByText(/search/)).not.toBeInTheDocument()
+  })
+
   it('shows the content when one of the roles matches', async () => {
     mockMe(true, ['Treasurer'])
 

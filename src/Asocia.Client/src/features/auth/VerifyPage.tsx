@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/api/client'
-import { meQueryKey } from '@/api/me'
+import { resetIdentity } from '@/api/session'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { AuthShell } from '@/features/auth/AuthShell'
@@ -59,7 +59,7 @@ export function VerifyPage() {
 
       if (response.ok && data) {
         storeReturnTo(null)
-        queryClient.setQueryData(meQueryKey, data)
+        await resetIdentity(queryClient, data)
         navigate(returnTo ?? '/', { replace: true })
         return
       }

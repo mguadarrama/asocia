@@ -1,12 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { api } from '@/api/client'
+import { useMe } from '@/api/me'
 import type { components } from '@/api/schema'
 
 export type MyFees = components['schemas']['MyFeesResponse']
 export type FeeCharge = components['schemas']['FeeChargeResponse']
 
-export const myFeesQueryKey = ['fees', 'my'] as const
+/** La clave lleva el socio: dos identidades nunca comparten las cuotas. */
+export const myFeesQueryKey = (memberId: number | undefined) =>
+  ['fees', 'my', memberId ?? null] as const
 
 /** Error de la API con el código estable (`fees.not_found`, `internal.error`…). */
 export class ApiProblemError extends Error {
@@ -31,9 +34,13 @@ export async function fetchMyFees(): Promise<MyFees> {
 
 /** Las cuotas del socio con sesión. La clave es la misma en Inicio y en Mis cuotas. */
 export function useMyFees() {
+  const me = useMe()
+  const memberId = me.data?.memberId
+
   return useQuery({
-    queryKey: myFeesQueryKey,
+    queryKey: myFeesQueryKey(memberId),
     queryFn: fetchMyFees,
+    enabled: memberId !== undefined,
   })
 }
 

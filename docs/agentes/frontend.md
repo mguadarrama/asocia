@@ -72,7 +72,7 @@ export function useMembers() {
 - Para mutaciones, `useMutation` y, al terminar, invalida o actualiza las claves afectadas con `queryClient`.
 - `useMe()` devuelve el socio con sesión (`null` si no hay) y `usePublicSettings()` el nombre de la asociación y el idioma por defecto.
 - **CSRF es automático**: el middleware añade `X-XSRF-TOKEN` en POST, PUT, PATCH y DELETE, pide el token a `/api/v1/auth/csrf` y lo repite una vez si el servidor responde `csrf.invalid`. No lo gestiones desde las pantallas.
-- Si una ruta protegida devuelve **401**, el cliente avisa a `App.tsx`, que limpia `useMe` y lleva al login con la ruta de vuelta.
+- Si una ruta protegida devuelve **401**, el cliente avisa a `App.tsx`, que llama a `resetIdentity()` (vacía la caché y deja `me` en `null`) y lleva al login con la ruta de vuelta.
 
 ## Tipos de la API
 
@@ -108,10 +108,17 @@ Si el código no existe, se muestra `errors.generic`. Para los errores de valida
 ## Guardas de ruta
 
 - `RequireAuth`: sin sesión manda a `/login` con `?returnTo=…`. El login guarda esa ruta y el verify vuelve a ella.
+- La ruta de vuelta es **solo el pathname**: nunca la query string, que puede llevar filtros con datos personales (por ejemplo una búsqueda de Socios). El mismo criterio vale para el 401 del cliente.
 - `RequireRole roles={['Treasurer', 'Admin']}`: exige sesión y al menos uno de los roles; si no, `/forbidden`.
 - Se usan en `App.tsx` alrededor del layout o de una ruta concreta. No sustituyen la comprobación del servidor: son solo experiencia de usuario.
 
 Los roles del contrato son `Treasurer`, `Secretary`, `President` y `Admin`. Un socio sin rol de gestión ve su área, no las pantallas de Junta.
+
+## Sesión y caché
+
+- Un cambio de identidad en la misma pestaña lo centraliza `resetIdentity(queryClient, me)` en `src/api/session.ts`: `cancelQueries()` y `clear()`, y después deja `me` con la identidad que acaba de confirmar el servidor (`null` al cerrar sesión o tras un 401). Lo usan el verify, el cierre de sesión y el 401 de `App.tsx`. No limpies la caché a mano en otro sitio.
+- Las claves de las consultas privadas del socio llevan el `memberId`: `myFeesQueryKey(memberId)` es `['fees', 'my', <id>]`. Así dos identidades nunca comparten datos aunque el `staleTime` no haya caducado. Si añades otra consulta privada, incluye la identidad en la clave.
+- El cierre de sesión solo navega al login si el servidor confirma (o si responde 401, que ya no había sesión). Si falla, la cookie sigue viva: `Header` enseña `auth:Logout_Error` y el botón se puede volver a pulsar.
 
 ## Tema y componentes
 
@@ -125,13 +132,13 @@ Los roles del contrato son `Treasurer`, `Secretary`, `President` y `Admin`. Un s
 
 `initI18n()` se ejecuta antes de montar React (`src/main.tsx`). El orden es: idioma guardado en `localStorage` → `defaultCulture` de `/api/v1/settings/public` → `es`. El selector de la cabecera usa `setLanguage`, que guarda la preferencia y actualiza `<html lang>`.
 
-Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, permisos). No guardes tokens en el almacenamiento: el de CSRF vive en memoria y el de verificación también.
+Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, permisos). No guardes tokens en el almacenamiento: el de CSRF vive en memoria y el de verificación también. La **ruta de vuelta** va en `sessionStorage` y se borra al leerla; lo único persistente permitido es el idioma.
 
 ## Inicio y «mis cuotas» (tarea 230)
 
-- `/` (Inicio) enseña el saludo y, a cualquier socio con sesión, el resumen de sus cuotas; comparte `myFeesQueryKey` (`['fees', 'my']`) con `/my-fees`, así que las dos pantallas hacen una sola petición.
+- `/` (Inicio) enseña el saludo y, a cualquier socio con sesión, el resumen de sus cuotas; comparte `myFeesQueryKey(memberId)` (`['fees', 'my', <id>]`) con `/my-fees`, así que las dos pantallas hacen una sola petición.
 - `/my-fees` es de cualquier socio (`RequireAuth`), sin rol: `GET /api/v1/me/fees`. La API devuelve las cuotas por vencimiento; la pantalla las reordena dejando primero las pendientes o parciales, la más antigua antes, y después las pagadas y anuladas.
-- Los accesos directos de Inicio solo aparecen con los roles de `docs/roles.md`: tesorería (Treasurer, President, Admin), socios y estado de cuentas (Board) y configuración (Admin). Las pantallas que aún son Razor se enlazan con un `<a href="/Members">`: el router vive bajo `/app` y un `<Link>` las llevaría a una ruta de la app.
+- Los accesos directos de Inicio solo aparecen con los roles de `docs/roles.md`: tesorería (Treasurer, President, Admin), socios y estado de cuentas (Board) y configuración (Admin). Todas las pantallas ya son de React y se enlazan con `<Link>` a rutas internas (`/members`, `/fees/charges`, `/ledger/cash`, `/settings/email`…); no quedan enlaces a las páginas Razor desde Inicio.
 - El dinero y las fechas se formatean en `src/features/fees/format.ts` con `Intl` y `es-ES`/`ca-ES`. Las fechas `YYYY-MM-DD` se construyen como fecha local para no perder un día por la zona horaria. Los importes de `Intl` llevan espacio duro: en los tests, normalízalo antes de buscar el texto.
 - La tabla de `/my-fees` se oculta en el móvil (`hidden md:block`) y en su lugar salen tarjetas (`md:hidden`); por eso un mismo dato aparece dos veces en el DOM de los tests: limita las búsquedas con `within(screen.getByRole('table'))`.
 - Los errores del módulo se traducen con `translateApiError` desde `common` (`errors.fees.not_found` incluido). El reintento vuelve a lanzar la consulta, no recarga la página.
@@ -154,7 +161,7 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 - El logo se sube **aparte** de los demás ajustes (mejor que el formulario único de Razor). Tras guardar o subir se invalidan los ajustes y `['settings', 'public']`, porque cambian el nombre y el logo de la cabecera.
 - La anonimización y el borrado de una cuenta técnica piden confirmación en un `Dialog`; el número de socio o la cantidad se escriben dentro (como en Razor). `settings.confirmation_mismatch` es el único código que usa `detail`: lleva el valor que había que escribir y `translateSettingsError` lo interpola en el aviso.
 - Los códigos `settings.*` y las claves de validación nuevas (`culture`, `time_zone`, `max_size`, `invalid_type`) están en `common.json` (es y ca). Los errores por campo del formulario de ajustes y de la cuenta técnica llegan en `validation.failed` (`name`, `shortName`, `logo`, `firstName`, `email`…).
-- Los tests de las cuatro pantallas se registran desde un único `SettingsPages.test.tsx` que importa los `*.cases.tsx` de cada pantalla: un solo proceso de Vitest para el módulo. Así la suite completa no roza el límite de 5 s de los formularios de Socios y Cuotas, que son los que primero se resienten si se abren más procesos.
+- Los tests de las cuatro pantallas se registran desde un único `SettingsPages.test.tsx` que importa los `*.cases.tsx` de cada pantalla: un solo proceso de Vitest para el módulo. Desde la tarea 208 el límite por test es de 15 s (`vite.config.ts`), pero agrupar sigue ahorrando procesos y memoria a la suite completa.
 
 ## Tests
 

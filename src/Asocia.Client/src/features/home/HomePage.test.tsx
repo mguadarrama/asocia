@@ -122,10 +122,10 @@ describe('HomePage', () => {
     ).toBeInTheDocument()
     expect(
       within(nav).getByRole('link', { name: i18n.t('Reconcile_Title', { ns: 'banking' }) }),
-    ).toHaveAttribute('href', '/Banking/Reconcile')
+    ).toHaveAttribute('href', '/banking/reconcile')
     expect(
       within(nav).getByRole('link', { name: i18n.t('Charges_Index_Title', { ns: 'fees' }) }),
-    ).toHaveAttribute('href', '/Fees/Charges')
+    ).toHaveAttribute('href', '/fees/charges')
     expect(
       within(nav).queryByRole('link', { name: i18n.t('Nav_Settings', { ns: 'settings' }) }),
     ).not.toBeInTheDocument()
@@ -141,7 +141,7 @@ describe('HomePage', () => {
     })
     expect(
       within(nav).getByRole('link', { name: i18n.t('Nav_Roles', { ns: 'settings' }) }),
-    ).toHaveAttribute('href', '/Settings/Roles')
+    ).toHaveAttribute('href', '/settings/roles')
   })
 
   it('muestra el estado vacío cuando no hay cuotas', async () => {
