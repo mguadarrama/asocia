@@ -39,22 +39,15 @@ function feesFor(member: Me, totalPending: number): MyFees {
     rows: [
       {
         id: member.memberId,
-        memberId: member.memberId,
-        memberNumber: member.memberId,
-        memberName: member.displayName,
-        feeTypeName: 'Cuota mensual',
         concept: `Cuota de ${member.displayName}`,
         periodStart: '2026-03-01',
         periodEnd: '2026-03-31',
         amount: totalPending,
         dueDate: '2026-03-31',
-        cancelledAtUtc: null,
-        cancelReason: null,
         paid: 0,
         pending: totalPending,
         status: 'Pending',
         overdue: false,
-        payments: [],
       },
     ],
   }
