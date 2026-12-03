@@ -33,13 +33,13 @@ describe('LedgerHomePage', () => {
     expect(screen.getByRole('link', { name: t('Link_Statement') })).toBeInTheDocument()
   })
 
-  it('a la Junta que no lleva la tesorería solo le enseña el estado de cuentas', async () => {
+  it('el Secretario consulta la contabilidad igual que el Tesorero', async () => {
     mockHome(['Secretary'])
 
     await renderWithProviders(<LedgerHomePage />, { route: '/ledger' })
 
     expect(await screen.findByRole('link', { name: t('Link_Statement') })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: t('Nav_Cash') })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: t('Link_Classify') })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: t('Nav_Cash') })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: t('Link_Classify') })).toBeInTheDocument()
   })
 })

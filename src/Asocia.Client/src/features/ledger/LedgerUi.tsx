@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router'
 
-import { useMe, type Role } from '@/api/me'
+import { useCan, type Permission } from '@/app/permissions'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,25 +16,23 @@ import {
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatMoney } from '@/features/ledger/format'
-import { BOARD_ROLES } from '@/features/members/roles'
-import { TREASURY_ROLES } from '@/features/ledger/types'
 import { cn } from '@/lib/utils'
 
 type LedgerNavItem = {
   to: string
   labelKey: string
-  roles: Role[]
+  permission: Permission
   end?: boolean
 }
 
 const NAV_ITEMS: LedgerNavItem[] = [
-  { to: '/ledger/cash', labelKey: 'Nav_Cash', roles: TREASURY_ROLES },
-  { to: '/ledger/accounts', labelKey: 'Nav_CashAccounts', roles: TREASURY_ROLES },
-  { to: '/ledger/categories', labelKey: 'Link_Categories', roles: TREASURY_ROLES },
-  { to: '/ledger/classify', labelKey: 'Link_Classify', roles: TREASURY_ROLES },
-  { to: '/ledger/movements', labelKey: 'Link_Movements', roles: TREASURY_ROLES },
-  { to: '/ledger/rules', labelKey: 'Link_Rules', roles: TREASURY_ROLES },
-  { to: '/ledger/statement', labelKey: 'Link_Statement', roles: BOARD_ROLES },
+  { to: '/ledger/cash', labelKey: 'Nav_Cash', permission: 'treasuryRead' },
+  { to: '/ledger/accounts', labelKey: 'Nav_CashAccounts', permission: 'treasuryRead' },
+  { to: '/ledger/categories', labelKey: 'Link_Categories', permission: 'treasuryRead' },
+  { to: '/ledger/classify', labelKey: 'Link_Classify', permission: 'treasuryRead' },
+  { to: '/ledger/movements', labelKey: 'Link_Movements', permission: 'treasuryRead' },
+  { to: '/ledger/rules', labelKey: 'Link_Rules', permission: 'treasuryRead' },
+  { to: '/ledger/statement', labelKey: 'Link_Statement', permission: 'treasuryRead' },
 ]
 
 function navLinkClass({ isActive }: { isActive: boolean }) {
@@ -49,10 +47,9 @@ function navLinkClass({ isActive }: { isActive: boolean }) {
 /** Secciones del módulo: la navegación principal solo lleva a Contabilidad. */
 export function LedgerNav() {
   const { t } = useTranslation('ledger')
-  const { data: me } = useMe()
-  const roles = me?.roles ?? []
+  const can = useCan()
 
-  const items = NAV_ITEMS.filter((item) => item.roles.some((role) => roles.includes(role)))
+  const items = NAV_ITEMS.filter((item) => can(item.permission))
 
   return (
     <nav

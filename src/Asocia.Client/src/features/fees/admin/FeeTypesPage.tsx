@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useCan } from '@/app/permissions'
 import {
   ActionError,
   Amount,
@@ -37,6 +38,8 @@ export function FeeTypesPage() {
   const { t } = useTranslation(['fees', 'common'])
   const [searchParams, setSearchParams] = useSearchParams()
   const showAll = searchParams.get('show') === 'all'
+  const can = useCan()
+  const canOperate = can('treasury')
 
   const types = useFeeTypes(showAll)
   const toggleType = useToggleFeeType()
@@ -93,9 +96,11 @@ export function FeeTypesPage() {
       title={t('Types_Title')}
       description={t('Fees_Types_Description')}
       actions={
-        <Button asChild>
-          <Link to="/fees/types/new">{t('Action_Create')}</Link>
-        </Button>
+        canOperate ? (
+          <Button asChild>
+            <Link to="/fees/types/new">{t('Action_Create')}</Link>
+          </Button>
+        ) : undefined
       }
     />
   )
@@ -126,6 +131,10 @@ export function FeeTypesPage() {
 
   /** Acciones de una fila: editar, asignar (solo mensuales activas), activar y borrar. */
   function actionsFor(feeType: FeeTypeSummaryResponse) {
+    if (!canOperate) {
+      return null
+    }
+
     return (
       <div className="flex flex-wrap gap-2">
         <Button asChild variant="outline" size="sm">
@@ -188,9 +197,11 @@ export function FeeTypesPage() {
           title={showAll ? t('Types_Empty_All') : t('Types_Empty_Active')}
           text={t('Fees_Types_Description')}
         >
-          <Button asChild variant="outline">
-            <Link to="/fees/types/new">{t('Action_Create')}</Link>
-          </Button>
+          {canOperate ? (
+            <Button asChild variant="outline">
+              <Link to="/fees/types/new">{t('Action_Create')}</Link>
+            </Button>
+          ) : null}
         </EmptyState>
       ) : (
         <>

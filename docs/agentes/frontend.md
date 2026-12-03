@@ -42,7 +42,7 @@ scripts/            i18n:import y check:colors
 }
 ```
 
-`visibleNavigationItems` esconde las entradas que el socio no puede ver. La guarda de la ruta es la que manda: un enlace escondido no protege nada.
+`visibleNavigationItems` esconde las entradas que el socio no puede ver. La guarda de la ruta es la que manda: un enlace escondido no protege nada. En la tarea 244 el menú pasó a `visibleNavigationGroups` y las entradas declaran una `permission` de `app/permissions.ts`.
 
 ## Traducciones
 
@@ -115,7 +115,7 @@ Si el código no existe, se muestra `errors.generic`. Para los errores de valida
 
 - `RequireAuth`: sin sesión manda a `/login` con `?returnTo=…`. El login guarda esa ruta y el verify vuelve a ella.
 - La ruta de vuelta es **solo el pathname**: nunca la query string, que puede llevar filtros con datos personales (por ejemplo una búsqueda de Socios). El mismo criterio vale para el 401 del cliente.
-- `RequireRole roles={['Treasurer', 'Admin']}`: exige sesión y al menos uno de los roles; si no, `/forbidden`.
+- `RequireRole permission="treasury"`: exige sesión y la política de `app/permissions.ts`; si no, `/forbidden`.
 - Se usan en `App.tsx` alrededor del layout o de una ruta concreta. No sustituyen la comprobación del servidor: son solo experiencia de usuario.
 
 Los roles del contrato son `Treasurer`, `Secretary`, `President` y `Admin`. Un socio sin rol de gestión ve su área, no las pantallas de Junta.
@@ -151,7 +151,7 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 
 ## Cuotas de la Junta (tarea 232)
 
-- Rutas bajo `/fees`, todas con `RequireRole` de tesorería (`Treasurer`, `President`, `Admin`, la misma política que la API): `/fees` (portada del módulo, como el índice de Razor), `/fees/charges` (Quién debe qué), `/fees/charges/new`, `/fees/charges/generate`, `/fees/charges/:id`, `/fees/charges/:id/payment`, `/fees/members/:memberId`, `/fees/types` y `/fees/types/:id/edit` (más `/fees/types/new`). El menú tiene dos entradas: «Cuotas» (`/fees`) y «Tipos de cuota».
+- Rutas bajo `/fees`, todas con `treasuryRead` (Treasurer, Secretary, President, Admin) para consultar: `/fees` (portada del módulo, como el índice de Razor), `/fees/charges` (Quién debe qué), `/fees/charges/:id`, `/fees/members/:memberId`, `/fees/types`; con `treasury` (Treasurer, Admin) las de operar: `/fees/charges/new`, `/fees/charges/generate`, `/fees/charges/:id/payment`, `/fees/types/new` y `/fees/types/:id/edit`. El menú tiene una sola entrada, «Cuotas»; los tipos están dentro.
 - Todo vive en `src/features/fees/admin/`: `api.ts` (claves `feesKeys` y hooks), `components.tsx` (cabecera, estados vacío/error/carga, `ConfirmDialog`), `format.ts` (importes, fechas, concepto del mes) y una pantalla por fichero con su test.
 - Endpoints: `/api/v1/fee-types` (lista con `show=all`, ficha, alta, edición, `toggle-active`, borrado y `assign-to-active-members`) y `/api/v1/fee-charges` (lista con filtros, `create-form`, `generate-form`, `generate`, `by-member/{id}`, ficha, alta, `cancel`, `payment-form`, `payments`, borrado de pago y `undo-reconciliation`). La exportación es un **enlace directo** a `/api/v1/fee-charges/export` con los filtros: el navegador descarga el CSV y no hace falta tocar blobs.
 - Los **selects son nativos** con las clases del tema (`NativeSelect`): en el móvil abren el selector del sistema, no necesitan portal y funcionan en jsdom. Los campos de importe aceptan coma o punto (`parseAmount`) y se envían como número; las fechas van como `type="date"` con `yyyy-MM-dd`.
@@ -175,7 +175,7 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 
 ## Ajustes, privacidad y emails (tarea 235)
 
-- Rutas bajo `/settings`, todas con `RequireRole roles={['Admin']}` (la misma política `Admin` de la API): `/settings` (Asociación), `/settings/roles`, `/settings/privacy` y `/settings/email`. El menú tiene una sola entrada, «Configuración»; dentro, `SettingsSubNav` enlaza las cuatro pantallas.
+- Rutas bajo `/settings`: `/settings` (Asociación), `/settings/roles` y `/settings/privacy` con `settingsRead` (President, Admin); `/settings/email` con `admin`. El menú tiene una sola entrada, «Configuración»; dentro, `SettingsSubNav` enseña las cuatro pantallas al Admin y esconde **Emails** al Presidente. El Presidente ve los formularios en solo lectura y sin Guardar, y no puede asignar roles ni gestionar cuentas técnicas.
 - Todo vive en `src/features/settings/`: `api.ts` (claves `settingsKeys` y hooks), `components.tsx` (subnavegación, cabecera, estados vacío/error/carga, campos y `ConfirmDialog`), `format.ts` (fechas), `errors.ts` y una pantalla por fichero.
 - Endpoints: `/api/v1/settings` (GET/PUT), `/api/v1/settings/logo` (PUT multipart con el campo `logo`; el GET es anónimo y se pinta con `<img src>`), `/api/v1/roles` (GET con `?query=`) y `/api/v1/roles/{memberId}` (PUT con `{ roles }`), `/api/v1/roles/system-accounts` (alta, `activate`, `deactivate` y DELETE), `/api/v1/privacy` (GET), `/api/v1/privacy/notice` (PUT), `/api/v1/privacy/candidates/{memberId}/anonymize` y `/api/v1/privacy/anonymize-all` (POST con `{ confirmation }`), y `/api/v1/email/outbox` (GET y `retry`).
 - El logo se sube **aparte** de los demás ajustes (mejor que el formulario único de Razor). Tras guardar o subir se invalidan los ajustes y `['settings', 'public']`, porque cambian el nombre y el logo de la cabecera.
@@ -183,12 +183,15 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 - Los códigos `settings.*` y las claves de validación nuevas (`culture`, `time_zone`, `max_size`, `invalid_type`) están en `common.json` (es y ca). Los errores por campo del formulario de ajustes y de la cuenta técnica llegan en `validation.failed` (`name`, `shortName`, `logo`, `firstName`, `email`…).
 - Los tests de las cuatro pantallas se registran desde un único `SettingsPages.test.tsx` que importa los `*.cases.tsx` de cada pantalla: un solo proceso de Vitest para el módulo. Desde la tarea 208 el límite por test es de 15 s (`vite.config.ts`), pero agrupar sigue ahorrando procesos y memoria a la suite completa.
 
-## Conjuntos de roles (no los dupliques)
-Están en un solo sitio. **Impórtalos; no declares otros iguales:**
-- `BOARD_ROLES`, `SECRETARY_ROLES` y `ADMIN_ROLES`, en `src/features/members/roles.ts`;
-- `TREASURY_ROLES`, en `src/features/banking/types.ts`.
+## Permisos (tarea 244)
 
-Coinciden con las políticas Board, Secretary, Admin y Treasury de la API. Si hace falta otro conjunto, añádelo en `members/roles.ts`.
+- Las políticas viven **solo** en `src/app/permissions.ts`: `treasury` (Treasurer, Admin), `treasuryRead` (Treasurer, Secretary, President, Admin), `secretary` (Secretary, Admin), `board` (los cuatro), `settingsRead` (President, Admin) y `admin` (Admin). Son las mismas de `docs/roles.md` y de la API.
+- `useCan()` devuelve una función: `const can = useCan(); can('treasury')`. `hasPermission(roles, policy)` sirve para código sin hook. `RequireRole` recibe `permission="…"`, no una lista de roles.
+- **Modo consulta:** quien tiene `treasuryRead` o `board` ve las pantallas, pero los componentes no pintan las acciones que necesitan `treasury`, `secretary` o `admin`. No basta con esconder el enlace del menú: cada bloque de botones comprueba su política.
+- El **menú** está agrupado en `navigation.ts`: arriba Inicio, Mis cuotas y Mis datos (`/my-data`, la página llega en la 246); debajo Socios, Tesorería (Cuotas, Banco, Contabilidad) y Configuración. En escritorio los grupos con más de un enlace son un `DropdownMenu`; en el Sheet móvil van como secciones con título. La entrada «Tipos de cuota» ya no está en el menú: se llega desde Cuotas.
+- `useEnsureDueCharges()` solo se ejecuta con `treasury`.
+- **Cambiar email de una persona con cargo:** diálogo en la ficha (`ChangeEmailDialog`). El endpoint `PUT /api/v1/members/{id}/email` lo crea la 243; mientras el cliente generado no lo tenga, `useChangeMemberEmail` hace la petición a mano con `TODO(243)`. La ficha no sabe si el socio tiene cargo (el DTO actual no lo dice): el botón se enseña a `board` y el servidor responde 403 si no procede.
+- Tests: `app/navigation.test.ts` cubre el menú por rol; `features/*/*Permissions.test.tsx` cubre que en modo consulta no salen los botones de operar.
 
 ## Tests
 
@@ -211,7 +214,7 @@ Coinciden con las políticas Board, Secretary, Admin y Treasury de la API. Si ha
 
 ## Socios
 
-- Rutas en `/app`: `/members` y `/members/:id` (Board: Tesorero, Secretario, Presidente y Admin), `/members/new`, `/members/:id/edit` y `/members/import` (Secretary). El menú muestra **Socios** solo a los roles de Board.
+- Rutas en `/app`: `/members` y `/members/:id` (`board`: Tesorero, Secretario, Presidente y Admin), `/members/new` y `/members/:id/edit` (`secretary`: Secretario y Admin) y `/members/import` (`admin`). El menú muestra **Socios** a `board`; el botón Importar solo al Admin.
 - Todo vive en `src/features/members/`: `api.ts` (consultas y mutaciones; las claves cuelgan de `['members']`), `MemberDetailsPage.tsx`, `MemberFormPage.tsx`, `MemberImportPage.tsx`, `MemberDialogs.tsx` (baja, corrección, reingreso, conversión y anonimización), `format.ts` y `errors.ts`.
 - La lista guarda búsqueda, estado y página en la URL (`?search&status&page`). El filtro de estado son botones, no un `Select` de Radix, para que quepa a 390 px y sea fácil de probar. Los formularios usan `<select>` nativo por el mismo motivo; el resto son componentes de `components/ui`.
 - El CSV (exportación y ejemplo) se pide con `parseAs: 'blob'` y se descarga con un enlace temporal. La importación sube un `FormData` con `bodySerializer`; el token del preview viaja en la ruta del commit.
@@ -222,7 +225,7 @@ Coinciden con las políticas Board, Secretary, Admin y Treasury de la API. Si ha
 
 ## Banco
 
-- Rutas en `/app`: `/banking` (movimientos), `/banking/import`, `/banking/imports`, `/banking/accounts`, `/banking/accounts/:id` y `/banking/reconcile`. Todas exigen Tesorería (`Treasurer`, `President`, `Admin`), igual que `Policies.Treasury`; el menú muestra una sola entrada **Banco** y la subnavegación del módulo lleva al resto.
+- Rutas en `/app`: `/banking` (movimientos), `/banking/imports` y `/banking/accounts` (con su ficha) exigen `treasuryRead`; `/banking/import` y `/banking/reconcile` exigen `treasury`. El menú principal solo lleva a **Banco** y la subnavegación esconde Importar y Revisar ingresos a quien no opera.
 - Todo vive en `src/features/banking/`: `api.ts` (consultas y mutaciones; las claves cuelgan de `['banking']`), `MovementsPage.tsx`, `ImportPage.tsx`, `ImportsPage.tsx`, `AccountsPage.tsx`, `AccountPage.tsx`, `ReconcilePage.tsx`, `BankingUi.tsx` (navegación, error, esqueleto y selects), `format.ts` y `errors.ts`.
 - **No hay ningún botón para borrar movimientos**, ni en la tabla ni en las tarjetas: la API no tiene ese endpoint. Las acciones de Revisar ingresos son reversibles con **Deshacer**.
 - Revisar ingresos guarda el estado final de cada fila en un mapa local (`doneRows`) a partir del `ReconcileDoneResponse`. Confirmar, «no es cuota» e ignorar no recargan la lista entera; deshacer borra ese estado e invalida la consulta para que el ingreso vuelva a salir pendiente. La confirmación masiva sí invalida la lista.
@@ -233,7 +236,7 @@ Coinciden con las políticas Board, Secretary, Admin y Treasury de la API. Si ha
 
 ## Contabilidad y caja (tarea 234)
 
-- Rutas en `/app`: `/ledger` (portada con la subnavegación), `/ledger/cash`, `/ledger/accounts`, `/ledger/categories`, `/ledger/classify`, `/ledger/movements`, `/ledger/rules` y `/ledger/statement`. Todo exige Tesorería (`Treasurer`, `President`, `Admin`) menos el **Estado de cuentas**, que exige Junta (`Board`, incluido `Secretary`), igual que las políticas de la API. El menú tiene una sola entrada, **Contabilidad**, visible para la Junta; `LedgerNav` esconde las secciones que la sesión no puede abrir.
+- Rutas en `/app`: `/ledger` (portada con la subnavegación), `/ledger/cash`, `/ledger/accounts`, `/ledger/categories`, `/ledger/classify`, `/ledger/movements`, `/ledger/rules` y `/ledger/statement`. Todas exigen `treasuryRead` (Treasurer, Secretary, President, Admin), igual que las políticas de la API. El menú tiene una sola entrada, **Contabilidad**; `LedgerNav` enseña todas las secciones y los componentes esconden las acciones a quien no tiene `treasury`.
 - Todo vive en `src/features/ledger/`: `api.ts` (claves `ledgerKeys` y hooks), `LedgerUi.tsx` (navegación, error, esqueleto, campos, importes y `ConfirmDialog`), `format.ts` (reutiliza el formato de `banking/format` y añade `parseAmount`), `errors.ts`, una pantalla por fichero y sus tests.
 - Endpoints: `/api/v1/cash-accounts` (lista, ficha, alta, edición, `toggle-active`), `/api/v1/cash-entries` (lista con filtros, ficha, alta, edición, borrado, buscador `fee-members` y cobro `fee-payments`), `/api/v1/ledger-categories` (lista, ficha, alta, edición, `toggle-active`), `/api/v1/category-rules` (lista, cambio de categoría y borrado), `/api/v1/ledger-movements` (lista, `pending`, `classify-suggestions`, clasificar, desclasificar, cambiar y quitar categoría) y `/api/v1/account-statement`.
 - **Importes de caja con signo**: el formulario pide el importe en positivo y el tipo (entrada/salida) decide el signo; la API siempre recibe positivo para una entrada y negativo para una salida. En un cobro de cuota el importe y la fecha van bloqueados.

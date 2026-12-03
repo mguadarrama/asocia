@@ -1,11 +1,12 @@
 import { CSRF_PATH } from '@/api/csrf'
+import type { Role } from '@/api/me'
 import type {
   FeeChargeResponse,
   FeeTypeResponse,
   FeeTypeSummaryResponse,
 } from '@/features/fees/admin/api'
 import { formatMoney } from '@/features/fees/format'
-import { installFetch, jsonResponse, type FetchHandler } from '@/test/fetch'
+import { installFetch, inventedMe, jsonResponse, type FetchHandler } from '@/test/fetch'
 
 // Radix Checkbox mide su tamaño con ResizeObserver y jsdom no lo trae.
 if (typeof globalThis.ResizeObserver === 'undefined') {
@@ -28,7 +29,7 @@ export type RecordedRequest = {
  * Sustituye fetch y contesta el CSRF (cualquier POST, PUT o DELETE lo pide
  * antes). Guarda cada petición con su cuerpo para poder comprobarla.
  */
-export function installFeesApi(handler: FetchHandler) {
+export function installFeesApi(handler: FetchHandler, roles: Role[] = ['Treasurer']) {
   const requests: RecordedRequest[] = []
 
   const fetchMock = installFetch(async (request) => {
@@ -36,6 +37,10 @@ export function installFeesApi(handler: FetchHandler) {
 
     if (url.pathname === CSRF_PATH) {
       return jsonResponse({ token: 'invented-csrf' })
+    }
+
+    if (url.pathname === '/api/v1/me') {
+      return jsonResponse({ ...inventedMe, roles })
     }
 
     let body: unknown = null

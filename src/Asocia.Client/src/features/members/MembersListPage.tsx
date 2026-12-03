@@ -25,6 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useCan } from '@/app/permissions'
 import { MembersError, MembersSkeleton } from '@/features/members/MembersUi'
 import {
   downloadImportSample,
@@ -34,7 +35,6 @@ import {
 } from '@/features/members/api'
 import { useMemberErrorMessage } from '@/features/members/errors'
 import { formatDate } from '@/features/members/format'
-import { SECRETARY_ROLES, useHasAnyRole } from '@/features/members/roles'
 import {
   MEMBER_LIST_STATUSES,
   type MemberListStatus,
@@ -63,7 +63,9 @@ export function MembersListPage() {
   const { t } = useTranslation('members')
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
-  const canManage = useHasAnyRole(SECRETARY_ROLES)
+  const can = useCan()
+  const canManage = can('secretary')
+  const canImport = can('admin')
   const errorMessage = useMemberErrorMessage()
 
   const search = searchParams.get('search') ?? ''
@@ -171,38 +173,46 @@ export function MembersListPage() {
         </div>
       </div>
 
-      {canManage ? (
+      {canManage || canImport ? (
         <div className="flex flex-wrap gap-2">
-          <Button asChild>
-            <Link to="/members/new">{t('Action_New')}</Link>
-          </Button>
-          <Button asChild variant="secondary">
-            <Link to="/members/import">{t('Action_Import')}</Link>
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={downloading !== null}
-            onClick={() =>
-              runDownload('export', () => downloadMembersCsv({ search, status }))
-            }
-          >
-            {t('Action_Export')}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={downloading !== null}
-            onClick={() => runDownload('sample', () => downloadImportSample())}
-          >
-            {t('Action_DownloadSample')}
-          </Button>
-          {status === 'never' ? (
-            <InviteNeverLoggedInDialog
-              count={list.data?.totalCount ?? 0}
-              disabled={!list.data || list.data.totalCount === 0}
-              onDone={setInviteSent}
-            />
+          {canManage ? (
+            <Button asChild>
+              <Link to="/members/new">{t('Action_New')}</Link>
+            </Button>
+          ) : null}
+          {canImport ? (
+            <Button asChild variant="secondary">
+              <Link to="/members/import">{t('Action_Import')}</Link>
+            </Button>
+          ) : null}
+          {canManage ? (
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={downloading !== null}
+                onClick={() =>
+                  runDownload('export', () => downloadMembersCsv({ search, status }))
+                }
+              >
+                {t('Action_Export')}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={downloading !== null}
+                onClick={() => runDownload('sample', () => downloadImportSample())}
+              >
+                {t('Action_DownloadSample')}
+              </Button>
+              {status === 'never' ? (
+                <InviteNeverLoggedInDialog
+                  count={list.data?.totalCount ?? 0}
+                  disabled={!list.data || list.data.totalCount === 0}
+                  onDone={setInviteSent}
+                />
+              ) : null}
+            </>
           ) : null}
         </div>
       ) : null}

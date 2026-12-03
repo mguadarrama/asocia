@@ -1,19 +1,31 @@
 import type { Role } from '@/api/me'
-import { BOARD_ROLES } from '@/features/members/roles'
+import { hasPermission, type Permission } from '@/app/permissions'
 
 /**
  * Entradas del menú. Cada módulo añade las suyas aquí: la ruta, la clave de
- * traducción (namespace:clave) y quién puede verla.
+ * traducción (namespace:clave) y la política que la deja ver. Las políticas
+ * están en `app/permissions.ts` y son las mismas que las de la API.
  */
 export type NavigationItem = {
   to: string
   labelKey: string
   requiresAuth: boolean
-  roles?: Role[]
+  permission?: Permission
+  /** Agrupa la entrada bajo un título del menú. Sin grupo, va arriba. */
+  group?: NavigationGroupKey
   end?: boolean
 }
 
-export const navigationItems: NavigationItem[] = [
+export type NavigationGroupKey = 'members' | 'treasury' | 'settings'
+
+export type NavigationGroup = {
+  key: NavigationGroupKey
+  labelKey: string
+  items: NavigationItem[]
+}
+
+/** Arriba del menú, para cualquier socio con sesión. */
+export const primaryNavigationItems: NavigationItem[] = [
   {
     to: '/',
     labelKey: 'Nav_Home',
@@ -26,43 +38,56 @@ export const navigationItems: NavigationItem[] = [
     requiresAuth: true,
   },
   {
+    to: '/my-data',
+    labelKey: 'Nav_MyData',
+    requiresAuth: true,
+  },
+]
+
+/** Debajo, agrupadas por ámbito y según el rol. */
+export const navigationItems: NavigationItem[] = [
+  {
     to: '/members',
     labelKey: 'members:Nav_Members',
     requiresAuth: true,
-    roles: ['Treasurer', 'Secretary', 'President', 'Admin'],
+    permission: 'board',
+    group: 'members',
   },
   {
     to: '/fees',
     labelKey: 'fees:Nav_Fees',
     requiresAuth: true,
-    roles: ['Treasurer', 'President', 'Admin'],
-    end: true,
-  },
-  {
-    to: '/fees/types',
-    labelKey: 'fees:Types_Title',
-    requiresAuth: true,
-    roles: ['Treasurer', 'President', 'Admin'],
-  },
-  {
-    to: '/settings',
-    labelKey: 'settings:Nav_Settings',
-    requiresAuth: true,
-    roles: ['Admin'],
+    permission: 'treasuryRead',
+    group: 'treasury',
   },
   {
     to: '/banking',
     labelKey: 'banking:Nav_Banking',
     requiresAuth: true,
-    roles: ['Treasurer', 'President', 'Admin'],
+    permission: 'treasuryRead',
+    group: 'treasury',
   },
   {
     to: '/ledger',
     labelKey: 'ledger:Nav_Ledger',
     requiresAuth: true,
-    roles: BOARD_ROLES,
+    permission: 'treasuryRead',
+    group: 'treasury',
+  },
+  {
+    to: '/settings',
+    labelKey: 'settings:Nav_Settings',
+    requiresAuth: true,
+    permission: 'settingsRead',
+    group: 'settings',
   },
 ]
+
+export const navigationGroupLabels: Record<NavigationGroupKey, string> = {
+  members: 'members:Nav_Members',
+  treasury: 'common:Nav_Group_Treasury',
+  settings: 'common:Nav_Group_Settings',
+}
 
 /** Filtra el menú según la sesión y los permisos de quien mira. */
 export function visibleNavigationItems(
@@ -75,10 +100,30 @@ export function visibleNavigationItems(
       return false
     }
 
-    if (item.roles && item.roles.length > 0 && !item.roles.some((role) => roles.includes(role))) {
+    if (item.permission && !hasPermission(roles, item.permission)) {
       return false
     }
 
     return true
   })
+}
+
+/**
+ * Agrupa las entradas visibles en el orden de `navigationGroupLabels`.
+ * Un grupo que se queda con una sola entrada se pinta como ese enlace.
+ */
+export function visibleNavigationGroups(
+  isAuthenticated: boolean,
+  roles: Role[],
+): NavigationGroup[] {
+  const visible = visibleNavigationItems(navigationItems, isAuthenticated, roles)
+  const keys = Object.keys(navigationGroupLabels) as NavigationGroupKey[]
+
+  return keys
+    .map((key) => ({
+      key,
+      labelKey: navigationGroupLabels[key],
+      items: visible.filter((item) => item.group === key),
+    }))
+    .filter((group) => group.items.length > 0)
 }

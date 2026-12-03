@@ -26,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useCan } from '@/app/permissions'
 import { BankingError, BankingNav, BankingSkeleton } from '@/features/banking/BankingUi'
 import { useBankAccounts, useRenameBankAccount } from '@/features/banking/api'
 import { fieldErrors, useBankingErrorMessage } from '@/features/banking/errors'
@@ -121,6 +122,8 @@ export function AccountsPage() {
   const accounts = useBankAccounts()
   const errorMessage = useBankingErrorMessage()
   const [notice, setNotice] = useState<string | null>(null)
+  const can = useCan()
+  const canOperate = can('treasury')
 
   const items = accounts.data?.items ?? []
 
@@ -172,10 +175,12 @@ export function AccountsPage() {
                         <Button asChild variant="secondary" size="sm">
                           <Link to={`/banking/accounts/${account.id}`}>{t('Action_View')}</Link>
                         </Button>
-                        <RenameAccountDialog
-                          account={account}
-                          onDone={() => setNotice(t('Account_Renamed'))}
-                        />
+                        {canOperate ? (
+                          <RenameAccountDialog
+                            account={account}
+                            onDone={() => setNotice(t('Account_Renamed'))}
+                          />
+                        ) : null}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -199,10 +204,12 @@ export function AccountsPage() {
                       <Button asChild variant="secondary" size="sm">
                         <Link to={`/banking/accounts/${account.id}`}>{t('Action_View')}</Link>
                       </Button>
-                      <RenameAccountDialog
-                        account={account}
-                        onDone={() => setNotice(t('Account_Renamed'))}
-                      />
+                      {canOperate ? (
+                        <RenameAccountDialog
+                          account={account}
+                          onDone={() => setNotice(t('Account_Renamed'))}
+                        />
+                      ) : null}
                     </div>
                   </CardContent>
                 </Card>

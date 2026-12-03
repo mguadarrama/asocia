@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
+import { useCan } from '@/app/permissions'
 
 import {
   useCreateSystemAccount,
@@ -49,7 +50,7 @@ function rolesOf(member: RoleHolder): AppRole[] {
   return roles
 }
 
-function RoleRow({ member }: { member: RoleHolder }) {
+function RoleRow({ member, canEdit }: { member: RoleHolder; canEdit: boolean }) {
   const { t } = useTranslation('settings')
   const message = useSettingsErrorMessage()
   const update = useUpdateRoles()
@@ -90,6 +91,7 @@ function RoleRow({ member }: { member: RoleHolder }) {
                 id={id}
                 checked={selected.includes(option.value)}
                 onCheckedChange={() => toggle(option.value)}
+                disabled={!canEdit}
               />
               <label htmlFor={id} className="text-sm">
                 {t(option.labelKey)}
@@ -100,20 +102,24 @@ function RoleRow({ member }: { member: RoleHolder }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => update.mutate({ memberId: member.memberId, roles: selected })}
-          disabled={update.isPending}
-        >
-          {t('Roles_Save')}
-        </Button>
-        {update.isSuccess ? (
-          <span role="status" className="text-sm text-muted-foreground">
-            {t('Roles_Saved')}
-          </span>
+        {canEdit ? (
+          <>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => update.mutate({ memberId: member.memberId, roles: selected })}
+              disabled={update.isPending}
+            >
+              {t('Roles_Save')}
+            </Button>
+            {update.isSuccess ? (
+              <span role="status" className="text-sm text-muted-foreground">
+                {t('Roles_Saved')}
+              </span>
+            ) : null}
+            <ActionError message={update.isError ? message(update.error) : null} />
+          </>
         ) : null}
-        <ActionError message={update.isError ? message(update.error) : null} />
       </div>
     </div>
   )
@@ -294,6 +300,8 @@ export function RolesPage() {
   const query = searchParams.get('q') ?? ''
   const [search, setSearch] = useState(query)
   const roles = useRoles(query)
+  const can = useCan()
+  const canEdit = can('admin')
 
   useEffect(() => {
     setSearch(query)
@@ -352,34 +360,38 @@ export function RolesPage() {
             ) : (
               <div className="flex flex-col gap-3">
                 {members.map((member) => (
-                  <RoleRow key={member.memberId} member={member} />
+                  <RoleRow key={member.memberId} member={member} canEdit={canEdit} />
                 ))}
               </div>
             )}
           </section>
 
-          <Separator />
+          {canEdit ? (
+            <>
+              <Separator />
 
-          <section className="flex flex-col gap-4" aria-labelledby="system-accounts-title">
-            <div className="flex flex-col gap-1">
-              <h2 id="system-accounts-title" className="text-lg font-semibold">
-                {t('SystemAccounts_Title')}
-              </h2>
-              <p className="text-sm text-muted-foreground">{t('SystemAccounts_Help')}</p>
-            </div>
+              <section className="flex flex-col gap-4" aria-labelledby="system-accounts-title">
+                <div className="flex flex-col gap-1">
+                  <h2 id="system-accounts-title" className="text-lg font-semibold">
+                    {t('SystemAccounts_Title')}
+                  </h2>
+                  <p className="text-sm text-muted-foreground">{t('SystemAccounts_Help')}</p>
+                </div>
 
-            {systemAccounts.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t('SystemAccounts_Empty')}</p>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {systemAccounts.map((account) => (
-                  <SystemAccountRow key={account.memberId} account={account} />
-                ))}
-              </div>
-            )}
+                {systemAccounts.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{t('SystemAccounts_Empty')}</p>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {systemAccounts.map((account) => (
+                      <SystemAccountRow key={account.memberId} account={account} />
+                    ))}
+                  </div>
+                )}
 
-            <SystemAccountForm />
-          </section>
+                <SystemAccountForm />
+              </section>
+            </>
+          ) : null}
         </>
       ) : null}
     </div>

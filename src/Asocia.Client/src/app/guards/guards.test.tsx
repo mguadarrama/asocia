@@ -80,7 +80,7 @@ describe('RequireRole', () => {
         <Route
           path="/"
           element={
-            <RequireRole roles={['Treasurer']}>
+            <RequireRole permission="treasury">
               <div>treasury-page</div>
             </RequireRole>
           }
@@ -102,7 +102,7 @@ describe('RequireRole', () => {
         <Route
           path="/members"
           element={
-            <RequireRole roles={['Secretary']}>
+            <RequireRole permission="secretary">
               <div>private-page</div>
             </RequireRole>
           }
@@ -123,7 +123,7 @@ describe('RequireRole', () => {
         <Route
           path="/"
           element={
-            <RequireRole roles={['Treasurer', 'Admin']}>
+            <RequireRole permission="treasury">
               <div>treasury-page</div>
             </RequireRole>
           }

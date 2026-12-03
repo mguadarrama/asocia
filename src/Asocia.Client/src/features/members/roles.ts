@@ -1,15 +1,12 @@
 import type { Role } from '@/api/me'
-import { useMe } from '@/api/me'
+import { PERMISSION_ROLES } from '@/app/permissions'
 
-// Las mismas políticas de la API: Board para lista y ficha, Secretary para
-// altas, bajas, invitaciones e importación, Admin para convertir y anonimizar.
-export const BOARD_ROLES: Role[] = ['Treasurer', 'Secretary', 'President', 'Admin']
+/**
+ * @deprecated Las políticas viven en `app/permissions.ts` (`useCan()`).
+ * Se conservan estos nombres solo por compatibilidad; no añadas otros aquí.
+ */
+export const BOARD_ROLES: Role[] = [...PERMISSION_ROLES.board]
 
-export const SECRETARY_ROLES: Role[] = ['Secretary', 'President', 'Admin']
+export const SECRETARY_ROLES: Role[] = [...PERMISSION_ROLES.secretary]
 
-export const ADMIN_ROLES: Role[] = ['Admin']
-
-export function useHasAnyRole(roles: Role[]): boolean {
-  const { data: me } = useMe()
-  return roles.some((role) => me?.roles.includes(role))
-}
+export const ADMIN_ROLES: Role[] = [...PERMISSION_ROLES.admin]

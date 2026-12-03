@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useCan } from '@/app/permissions'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -19,9 +20,11 @@ import type { CategoryRule } from '@/features/ledger/types'
 
 function RuleCategoryForm({
   rule,
+  canOperate,
   onChanged,
 }: {
   rule: CategoryRule
+  canOperate: boolean
   onChanged: (message: string) => void
 }) {
   const { t } = useTranslation('ledger')
@@ -53,7 +56,7 @@ function RuleCategoryForm({
         </Alert>
       ) : null}
 
-      {rule.categories.length > 0 ? (
+      {canOperate && rule.categories.length > 0 ? (
         <form className="flex flex-col gap-2 sm:flex-row sm:items-end" onSubmit={handleSubmit}>
           <LedgerField id={`rule-category-${rule.id}`} label={t('Action_ChangeCategory')}>
             <LedgerSelect
@@ -82,6 +85,8 @@ export function RulesPage() {
   const errorMessage = useLedgerErrorMessage()
   const rules = useRules()
   const remove = useDeleteRule()
+  const can = useCan()
+  const canOperate = can('treasury')
 
   const [notice, setNotice] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<CategoryRule | null>(null)
@@ -131,7 +136,9 @@ export function RulesPage() {
                       <th className="px-2 py-2 font-medium">{t('Rules_Column_Movement')}</th>
                       <th className="px-2 py-2 font-medium">{t('Rules_Column_Details')}</th>
                       <th className="px-2 py-2 font-medium">{t('Rules_Column_Category')}</th>
-                      <th className="px-2 py-2 font-medium">{t('Rules_Column_Actions')}</th>
+                      {canOperate ? (
+                        <th className="px-2 py-2 font-medium">{t('Rules_Column_Actions')}</th>
+                      ) : null}
                     </tr>
                   </thead>
                   <tbody>
@@ -144,22 +151,28 @@ export function RulesPage() {
                         <td className="px-2 py-2">
                           <div className="flex flex-col gap-2">
                             <span>{rule.category?.name ?? '—'}</span>
-                            <RuleCategoryForm rule={rule} onChanged={setNotice} />
+                            <RuleCategoryForm
+                              rule={rule}
+                              canOperate={canOperate}
+                              onChanged={setNotice}
+                            />
                           </div>
                         </td>
-                        <td className="px-2 py-2">
-                          <Button
-                            type="button"
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => {
-                              setDeleteError(null)
-                              setDeleting(rule)
-                            }}
-                          >
-                            {t('Action_Delete')}
-                          </Button>
-                        </td>
+                        {canOperate ? (
+                          <td className="px-2 py-2">
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => {
+                                setDeleteError(null)
+                                setDeleting(rule)
+                              }}
+                            >
+                              {t('Action_Delete')}
+                            </Button>
+                          </td>
+                        ) : null}
                       </tr>
                     ))}
                   </tbody>
@@ -177,20 +190,26 @@ export function RulesPage() {
                         {rule.detailsKey ?? t('Rules_AnyDetails')}
                       </p>
                       <p className="text-sm">{rule.category?.name ?? '—'}</p>
-                      <RuleCategoryForm rule={rule} onChanged={setNotice} />
-                      <div>
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="sm"
-                          onClick={() => {
-                            setDeleteError(null)
-                            setDeleting(rule)
-                          }}
-                        >
-                          {t('Action_Delete')}
-                        </Button>
-                      </div>
+                      <RuleCategoryForm
+                        rule={rule}
+                        canOperate={canOperate}
+                        onChanged={setNotice}
+                      />
+                      {canOperate ? (
+                        <div>
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => {
+                              setDeleteError(null)
+                              setDeleting(rule)
+                            }}
+                          >
+                            {t('Action_Delete')}
+                          </Button>
+                        </div>
+                      ) : null}
                     </CardContent>
                   </Card>
                 </li>

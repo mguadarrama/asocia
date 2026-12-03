@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 
+import { useCan } from '@/app/permissions'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -118,6 +119,8 @@ export function LedgerMovementsPage() {
   const { t, i18n } = useTranslation('ledger')
   const [searchParams, setSearchParams] = useSearchParams()
   const errorMessage = useLedgerErrorMessage()
+  const can = useCan()
+  const canOperate = can('treasury')
 
   const filters = {
     year: parsePositiveInt(searchParams.get('year')),
@@ -212,7 +215,9 @@ export function LedgerMovementsPage() {
                           {t('Movements_Column_Amount')}
                         </th>
                         <th className="px-2 py-2 font-medium">{t('Movements_Column_Category')}</th>
-                        <th className="px-2 py-2 font-medium">{t('Movements_Column_Actions')}</th>
+                        {canOperate ? (
+                          <th className="px-2 py-2 font-medium">{t('Movements_Column_Actions')}</th>
+                        ) : null}
                       </tr>
                     </thead>
                     <tbody>
@@ -235,9 +240,11 @@ export function LedgerMovementsPage() {
                             <Amount value={row.transaction.amount} />
                           </td>
                           <td className="px-2 py-2">{row.category?.name ?? '—'}</td>
-                          <td className="px-2 py-2">
-                            <MovementCategoryForm row={row} onChanged={setNotice} />
-                          </td>
+                          {canOperate ? (
+                            <td className="px-2 py-2">
+                              <MovementCategoryForm row={row} onChanged={setNotice} />
+                            </td>
+                          ) : null}
                         </tr>
                       ))}
                     </tbody>
@@ -267,7 +274,9 @@ export function LedgerMovementsPage() {
                           </div>
                           <Amount value={row.transaction.amount} className="font-semibold" />
                         </div>
-                        <MovementCategoryForm row={row} onChanged={setNotice} />
+                        {canOperate ? (
+                          <MovementCategoryForm row={row} onChanged={setNotice} />
+                        ) : null}
                       </CardContent>
                     </Card>
                   </li>

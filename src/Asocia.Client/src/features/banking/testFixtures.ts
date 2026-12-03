@@ -236,12 +236,19 @@ export function validationResponse(errors: Record<string, string[]>): Response {
   })
 }
 
-/** Envuelve un manejador para no repetir el CSRF en cada test. */
-export function withCsrf(handler: FetchHandler): FetchHandler {
+/** Envuelve un manejador para no repetir el CSRF ni la sesión en cada test. */
+export function withCsrf(handler: FetchHandler, roles: Role[] = ['Treasurer']): FetchHandler {
   return (request) => {
     const path = new URL(request.url).pathname
     if (path === '/api/v1/auth/csrf') {
       return new Response(JSON.stringify({ token: 'invented-csrf' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    }
+
+    if (path === '/api/v1/me') {
+      return new Response(JSON.stringify(meWithRoles(roles)), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       })

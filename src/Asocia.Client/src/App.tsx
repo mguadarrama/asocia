@@ -30,12 +30,10 @@ import { ImportPage } from '@/features/banking/ImportPage'
 import { ImportsPage } from '@/features/banking/ImportsPage'
 import { MovementsPage } from '@/features/banking/MovementsPage'
 import { ReconcilePage } from '@/features/banking/ReconcilePage'
-import { TREASURY_ROLES } from '@/features/banking/types'
 import { MemberDetailsPage } from '@/features/members/MemberDetailsPage'
 import { MemberFormPage } from '@/features/members/MemberFormPage'
 import { MemberImportPage } from '@/features/members/MemberImportPage'
 import { MembersListPage } from '@/features/members/MembersListPage'
-import { BOARD_ROLES, SECRETARY_ROLES } from '@/features/members/roles'
 import { CashAccountsPage } from '@/features/ledger/CashAccountsPage'
 import { CashPage } from '@/features/ledger/CashPage'
 import { CategoriesPage } from '@/features/ledger/CategoriesPage'
@@ -84,27 +82,62 @@ export function App() {
         <Route
           path="fees"
           element={
-            <RequireRole roles={[...TREASURY_ROLES]}>
+            <RequireRole permission="treasuryRead">
               <Outlet />
             </RequireRole>
           }
         >
           <Route index element={<FeesHomePage />} />
           <Route path="types" element={<FeeTypesPage />} />
-          <Route path="types/new" element={<FeeTypeFormPage />} />
-          <Route path="types/:id/edit" element={<FeeTypeFormPage />} />
+          <Route
+            path="types/new"
+            element={
+              <RequireRole permission="treasury">
+                <FeeTypeFormPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="types/:id/edit"
+            element={
+              <RequireRole permission="treasury">
+                <FeeTypeFormPage />
+              </RequireRole>
+            }
+          />
           <Route path="charges" element={<FeeChargesPage />} />
-          <Route path="charges/new" element={<ChargeCreatePage />} />
-          <Route path="charges/generate" element={<ChargeGeneratePage />} />
+          <Route
+            path="charges/new"
+            element={
+              <RequireRole permission="treasury">
+                <ChargeCreatePage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="charges/generate"
+            element={
+              <RequireRole permission="treasury">
+                <ChargeGeneratePage />
+              </RequireRole>
+            }
+          />
           <Route path="charges/:id" element={<ChargeDetailsPage />} />
-          <Route path="charges/:id/payment" element={<RecordPaymentPage />} />
+          <Route
+            path="charges/:id/payment"
+            element={
+              <RequireRole permission="treasury">
+                <RecordPaymentPage />
+              </RequireRole>
+            }
+          />
           <Route path="members/:memberId" element={<MemberChargesPage />} />
         </Route>
         <Route path="forbidden" element={<ForbiddenPage />} />
         <Route
           path="banking"
           element={
-            <RequireRole roles={TREASURY_ROLES}>
+            <RequireRole permission="treasuryRead">
               <MovementsPage />
             </RequireRole>
           }
@@ -112,7 +145,7 @@ export function App() {
         <Route
           path="banking/import"
           element={
-            <RequireRole roles={TREASURY_ROLES}>
+            <RequireRole permission="treasury">
               <ImportPage />
             </RequireRole>
           }
@@ -120,7 +153,7 @@ export function App() {
         <Route
           path="banking/imports"
           element={
-            <RequireRole roles={TREASURY_ROLES}>
+            <RequireRole permission="treasuryRead">
               <ImportsPage />
             </RequireRole>
           }
@@ -128,7 +161,7 @@ export function App() {
         <Route
           path="banking/accounts"
           element={
-            <RequireRole roles={TREASURY_ROLES}>
+            <RequireRole permission="treasuryRead">
               <AccountsPage />
             </RequireRole>
           }
@@ -136,7 +169,7 @@ export function App() {
         <Route
           path="banking/accounts/:id"
           element={
-            <RequireRole roles={TREASURY_ROLES}>
+            <RequireRole permission="treasuryRead">
               <AccountPage />
             </RequireRole>
           }
@@ -144,7 +177,7 @@ export function App() {
         <Route
           path="banking/reconcile"
           element={
-            <RequireRole roles={TREASURY_ROLES}>
+            <RequireRole permission="treasury">
               <ReconcilePage />
             </RequireRole>
           }
@@ -152,73 +185,24 @@ export function App() {
         <Route
           path="ledger"
           element={
-            <RequireRole roles={BOARD_ROLES}>
+            <RequireRole permission="treasuryRead">
               <Outlet />
             </RequireRole>
           }
         >
           <Route index element={<LedgerHomePage />} />
-          <Route
-            path="cash"
-            element={
-              <RequireRole roles={TREASURY_ROLES}>
-                <CashPage />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="accounts"
-            element={
-              <RequireRole roles={TREASURY_ROLES}>
-                <CashAccountsPage />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="categories"
-            element={
-              <RequireRole roles={TREASURY_ROLES}>
-                <CategoriesPage />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="classify"
-            element={
-              <RequireRole roles={TREASURY_ROLES}>
-                <ClassifyPage />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="movements"
-            element={
-              <RequireRole roles={TREASURY_ROLES}>
-                <LedgerMovementsPage />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="rules"
-            element={
-              <RequireRole roles={TREASURY_ROLES}>
-                <RulesPage />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="statement"
-            element={
-              <RequireRole roles={BOARD_ROLES}>
-                <StatementPage />
-              </RequireRole>
-            }
-          />
+          <Route path="cash" element={<CashPage />} />
+          <Route path="accounts" element={<CashAccountsPage />} />
+          <Route path="categories" element={<CategoriesPage />} />
+          <Route path="classify" element={<ClassifyPage />} />
+          <Route path="movements" element={<LedgerMovementsPage />} />
+          <Route path="rules" element={<RulesPage />} />
+          <Route path="statement" element={<StatementPage />} />
         </Route>
         <Route
           path="members"
           element={
-            <RequireRole roles={BOARD_ROLES}>
+            <RequireRole permission="board">
               <MembersListPage />
             </RequireRole>
           }
@@ -226,7 +210,7 @@ export function App() {
         <Route
           path="members/new"
           element={
-            <RequireRole roles={SECRETARY_ROLES}>
+            <RequireRole permission="secretary">
               <MemberFormPage mode="create" />
             </RequireRole>
           }
@@ -234,7 +218,7 @@ export function App() {
         <Route
           path="members/import"
           element={
-            <RequireRole roles={SECRETARY_ROLES}>
+            <RequireRole permission="admin">
               <MemberImportPage />
             </RequireRole>
           }
@@ -242,7 +226,7 @@ export function App() {
         <Route
           path="members/:id"
           element={
-            <RequireRole roles={BOARD_ROLES}>
+            <RequireRole permission="board">
               <MemberDetailsPage />
             </RequireRole>
           }
@@ -250,7 +234,7 @@ export function App() {
         <Route
           path="members/:id/edit"
           element={
-            <RequireRole roles={SECRETARY_ROLES}>
+            <RequireRole permission="secretary">
               <MemberFormPage mode="edit" />
             </RequireRole>
           }
@@ -258,7 +242,7 @@ export function App() {
         <Route
           path="settings"
           element={
-            <RequireRole roles={['Admin']}>
+            <RequireRole permission="settingsRead">
               <Outlet />
             </RequireRole>
           }
@@ -266,7 +250,14 @@ export function App() {
           <Route index element={<AssociationSettingsPage />} />
           <Route path="roles" element={<RolesPage />} />
           <Route path="privacy" element={<PrivacySettingsPage />} />
-          <Route path="email" element={<EmailOutboxPage />} />
+          <Route
+            path="email"
+            element={
+              <RequireRole permission="admin">
+                <EmailOutboxPage />
+              </RequireRole>
+            }
+          />
         </Route>
       </Route>
 

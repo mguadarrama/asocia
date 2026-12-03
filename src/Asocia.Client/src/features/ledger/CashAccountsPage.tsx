@@ -5,6 +5,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { useCan } from '@/app/permissions'
 import {
   Dialog,
   DialogContent,
@@ -173,6 +174,8 @@ export function CashAccountsPage() {
   const errorMessage = useLedgerErrorMessage()
   const accounts = useCashAccounts()
   const toggle = useToggleCashAccount()
+  const can = useCan()
+  const canOperate = can('treasury')
 
   const [notice, setNotice] = useState<string | null>(null)
   const [formOpen, setFormOpen] = useState(false)
@@ -199,9 +202,11 @@ export function CashAccountsPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <h1 className="text-2xl font-semibold tracking-tight">{t('CashAccounts_Title')}</h1>
-        <Button type="button" onClick={openCreate}>
-          {t('CashAccounts_Create_Title')}
-        </Button>
+        {canOperate ? (
+          <Button type="button" onClick={openCreate}>
+            {t('CashAccounts_Create_Title')}
+          </Button>
+        ) : null}
       </div>
 
       <LedgerNav />
@@ -240,7 +245,9 @@ export function CashAccountsPage() {
                         {t('CashAccounts_Column_Balance')}
                       </th>
                       <th className="px-2 py-2 font-medium">{t('CashAccounts_Column_Status')}</th>
-                      <th className="px-2 py-2 font-medium">{t('CashAccounts_Column_Actions')}</th>
+                      {canOperate ? (
+                        <th className="px-2 py-2 font-medium">{t('CashAccounts_Column_Actions')}</th>
+                      ) : null}
                     </tr>
                   </thead>
                   <tbody>
@@ -263,22 +270,26 @@ export function CashAccountsPage() {
                         </td>
                         <td className="px-2 py-2">
                           <div className="flex flex-wrap gap-2">
-                            <Button type="button" variant="outline" size="sm" onClick={() => openEdit(row)}>
-                              {t('Action_Edit')}
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              size="sm"
-                              disabled={toggle.isPending}
-                              onClick={() =>
-                                toggle.mutate(row.id, {
-                                  onSuccess: () => setNotice(t('CashAccounts_Toggled')),
-                                })
-                              }
-                            >
-                              {row.isActive ? t('Action_Deactivate') : t('Action_Activate')}
-                            </Button>
+                            {canOperate ? (
+                              <>
+                                <Button type="button" variant="outline" size="sm" onClick={() => openEdit(row)}>
+                                  {t('Action_Edit')}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="sm"
+                                  disabled={toggle.isPending}
+                                  onClick={() =>
+                                    toggle.mutate(row.id, {
+                                      onSuccess: () => setNotice(t('CashAccounts_Toggled')),
+                                    })
+                                  }
+                                >
+                                  {row.isActive ? t('Action_Deactivate') : t('Action_Activate')}
+                                </Button>
+                              </>
+                            ) : null}
                           </div>
                         </td>
                       </tr>
@@ -324,22 +335,26 @@ export function CashAccountsPage() {
                         </div>
                       </dl>
                       <div className="flex flex-wrap gap-2">
-                        <Button type="button" variant="outline" size="sm" onClick={() => openEdit(row)}>
-                          {t('Action_Edit')}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          disabled={toggle.isPending}
-                          onClick={() =>
-                            toggle.mutate(row.id, {
-                              onSuccess: () => setNotice(t('CashAccounts_Toggled')),
-                            })
-                          }
-                        >
-                          {row.isActive ? t('Action_Deactivate') : t('Action_Activate')}
-                        </Button>
+                        {canOperate ? (
+                          <>
+                            <Button type="button" variant="outline" size="sm" onClick={() => openEdit(row)}>
+                              {t('Action_Edit')}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              disabled={toggle.isPending}
+                              onClick={() =>
+                                toggle.mutate(row.id, {
+                                  onSuccess: () => setNotice(t('CashAccounts_Toggled')),
+                                })
+                              }
+                            >
+                              {row.isActive ? t('Action_Deactivate') : t('Action_Activate')}
+                            </Button>
+                          </>
+                        ) : null}
                       </div>
                     </CardContent>
                   </Card>

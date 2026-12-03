@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 
+import { useCan } from '@/app/permissions'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -795,6 +796,8 @@ export function CashPage() {
   const { t, i18n } = useTranslation('ledger')
   const [searchParams, setSearchParams] = useSearchParams()
   const errorMessage = useLedgerErrorMessage()
+  const can = useCan()
+  const canOperate = can('treasury')
 
   const filters: CashFilters = {
     accountId: parsePositiveInt(searchParams.get('accountId')),
@@ -858,9 +861,11 @@ export function CashPage() {
         data.accounts.length === 0 ? (
           <div className="flex flex-col items-start gap-3">
             <p className="text-sm text-muted-foreground">{t('Cash_NoAccounts')}</p>
-            <Button asChild variant="outline">
-              <Link to="/ledger/accounts">{t('CashAccounts_Create_Title')}</Link>
-            </Button>
+            {canOperate ? (
+              <Button asChild variant="outline">
+                <Link to="/ledger/accounts">{t('CashAccounts_Create_Title')}</Link>
+              </Button>
+            ) : null}
           </div>
         ) : (
           <>
@@ -871,20 +876,24 @@ export function CashPage() {
               </CardContent>
             </Card>
 
-            <NewEntryForm page={data} onCreated={setNotice} />
+            {canOperate ? (
+              <>
+                <NewEntryForm page={data} onCreated={setNotice} />
 
-            <div>
-              <Button
-                type="button"
-                variant="secondary"
-                size="lg"
-                className="w-full sm:w-auto"
-                disabled={!accountId}
-                onClick={() => setFeeOpen(true)}
-              >
-                {t('Cash_Action_RecordFee')}
-              </Button>
-            </div>
+                <div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="lg"
+                    className="w-full sm:w-auto"
+                    disabled={!accountId}
+                    onClick={() => setFeeOpen(true)}
+                  >
+                    {t('Cash_Action_RecordFee')}
+                  </Button>
+                </div>
+              </>
+            ) : null}
 
             <FiltersForm
               key={`${filters.accountId ?? ''}-${filters.month ?? ''}-${filters.categoryId ?? ''}-${filters.from ?? ''}-${filters.to ?? ''}`}
@@ -909,7 +918,9 @@ export function CashPage() {
                           <th className="px-2 py-2 text-right font-medium">{t('Cash_Column_In')}</th>
                           <th className="px-2 py-2 text-right font-medium">{t('Cash_Column_Out')}</th>
                           <th className="px-2 py-2 text-right font-medium">{t('Cash_Column_Balance')}</th>
-                          <th className="px-2 py-2 font-medium">{t('Cash_Column_Actions')}</th>
+                          {canOperate ? (
+                            <th className="px-2 py-2 font-medium">{t('Cash_Column_Actions')}</th>
+                          ) : null}
                         </tr>
                       </thead>
                       <tbody>
@@ -940,15 +951,17 @@ export function CashPage() {
                             <td className="px-2 py-2 text-right">
                               <Amount value={row.balanceAfter} />
                             </td>
-                            <td className="px-2 py-2">
-                              <EntryActions
-                                onEdit={() => setEditId(row.entry.id)}
-                                onDelete={() => {
-                                  setDeleteError(null)
-                                  setDeleteRow(row)
-                                }}
-                              />
-                            </td>
+                            {canOperate ? (
+                              <td className="px-2 py-2">
+                                <EntryActions
+                                  onEdit={() => setEditId(row.entry.id)}
+                                  onDelete={() => {
+                                    setDeleteError(null)
+                                    setDeleteRow(row)
+                                  }}
+                                />
+                              </td>
+                            ) : null}
                           </tr>
                         ))}
                       </tbody>
@@ -981,15 +994,17 @@ export function CashPage() {
                           </span>
                         </div>
                       </div>
-                      <div className="mt-3">
-                        <EntryActions
-                          onEdit={() => setEditId(row.entry.id)}
-                          onDelete={() => {
-                            setDeleteError(null)
-                            setDeleteRow(row)
-                          }}
-                        />
-                      </div>
+                      {canOperate ? (
+                        <div className="mt-3">
+                          <EntryActions
+                            onEdit={() => setEditId(row.entry.id)}
+                            onDelete={() => {
+                              setDeleteError(null)
+                              setDeleteRow(row)
+                            }}
+                          />
+                        </div>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

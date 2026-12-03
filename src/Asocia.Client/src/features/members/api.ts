@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { api } from '@/api/client'
+import { api, apiBaseUrl } from '@/api/client'
+import { getCsrfToken } from '@/api/csrf'
 import { readProblem, type ProblemDetails } from '@/api/errors'
 
 import {
@@ -317,6 +318,36 @@ export function useConvertMember(id: number) {
       )
 
       await readEmpty(response, error)
+    },
+    onSuccess: invalidate,
+  })
+}
+
+/**
+ * Cambia solo el email de una persona con cargo.
+ *
+ * TODO(243): el cliente generado todavía no incluye
+ * `PUT /api/v1/members/{id}/email`; cuando la 243 esté integrada y se regenere
+ * `schema.d.ts`, sustitúyelo por `api.PUT(...)`.
+ */
+export function useChangeMemberEmail(id: number) {
+  const invalidate = useInvalidateMembers()
+  return useMutation({
+    mutationFn: async (email: string) => {
+      const response = await fetch(`${apiBaseUrl()}/api/v1/members/${id}/email`, {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-XSRF-TOKEN': await getCsrfToken(),
+        },
+        body: JSON.stringify({ email }),
+      })
+
+      if (!response.ok) {
+        throw new MemberApiError(await readProblem(response), response.status)
+      }
     },
     onSuccess: invalidate,
   })

@@ -20,6 +20,7 @@ import { SelectField, TextField } from '@/features/members/MembersUi'
 import {
   MemberApiError,
   useAnonymizeMember,
+  useChangeMemberEmail,
   useConvertMember,
   useInviteMember,
   useLeaveForm,
@@ -634,6 +635,96 @@ export function AnonymizeMemberDialog({
             {t('Action_Anonymize')}
           </Button>
         </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export function ChangeEmailDialog({
+  member,
+  onDone,
+}: {
+  member: MemberSummary
+  onDone: () => void
+}) {
+  const { t } = useTranslation('members')
+  const [open, setOpen] = useState(false)
+  const [email, setEmail] = useState(member.email ?? '')
+  const change = useChangeMemberEmail(member.id)
+  const errors = fieldErrors(change.error)
+  const globalError = useGlobalError(change.error, ['email'])
+
+  function handleOpenChange(next: boolean) {
+    setOpen(next)
+    if (!next) {
+      setEmail(member.email ?? '')
+      change.reset()
+    }
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const trimmed = email.trim()
+    if (!trimmed) {
+      return
+    }
+
+    change.mutate(trimmed, {
+      onSuccess: () => {
+        handleOpenChange(false)
+        onDone()
+      },
+    })
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger asChild>
+        <Button type="button" variant="secondary">
+          {t('Action_ChangeEmail')}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            {t('Title_ChangeEmail')} — {member.fullName}
+          </DialogTitle>
+          <DialogDescription>{t('ChangeEmail_Info')}</DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          {globalError ? (
+            <Alert variant="destructive">
+              <AlertDescription>{globalError}</AlertDescription>
+            </Alert>
+          ) : null}
+
+          <TextField
+            id="change-email"
+            label={t('Field_NewEmail')}
+            type="email"
+            autoComplete="off"
+            value={email}
+            onChange={setEmail}
+            required
+            error={
+              firstFieldError(errors, 'email')
+                ? translateFieldError(t, firstFieldError(errors, 'email')!)
+                : undefined
+            }
+          />
+
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline">
+                {t('Action_Cancel')}
+              </Button>
+            </DialogClose>
+            <Button type="submit" disabled={change.isPending || !email.trim()}>
+              {t('Action_Save')}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   )
