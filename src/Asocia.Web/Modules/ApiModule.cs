@@ -124,10 +124,11 @@ public static class ApiModule
         endpoints.MapOpenApi(OpenApiPath).AllowAnonymous();
 
         // Registro de los endpoints de esta oleada. Cada modulo anadira
-        // su propio endpoints.ApiV1().MapXxx() aqui o en su MapXxx().
-        endpoints.ApiV1()
-            .MapAuthApi()
-            .MapSettingsApi();
+        // su propio endpoints.ApiV1().MapXxx() aqui o en su MapXxx(). Cada
+        // modulo usa su propio grupo para que los traductores de excepciones
+        // (metadatos del grupo) no se mezclen entre modulos.
+        endpoints.ApiV1().MapAuthApi();
+        endpoints.ApiV1().MapSettingsApi();
 
         endpoints.MapWebApp();
 

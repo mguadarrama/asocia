@@ -1,4 +1,5 @@
 using Asocia.Core.Email;
+using Asocia.Web.Api.Settings;
 using Asocia.Web.Auth;
 
 namespace Asocia.Web.Api.Email;
@@ -9,6 +10,9 @@ public static class EmailOutboxEndpoints
 {
     public static RouteGroupBuilder MapEmailOutboxApi(this RouteGroupBuilder api)
     {
+        // La cola es Ajustes → Emails: sus codigos son settings.*.
+        api.WithApiExceptionTranslator<SettingsExceptionTranslator>();
+
         api.MapGet("/email/outbox", GetAsync)
             .RequireAuthorization(Policies.Admin)
             .WithName("EmailOutboxGet")

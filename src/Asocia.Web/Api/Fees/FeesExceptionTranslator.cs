@@ -6,11 +6,12 @@ namespace Asocia.Web.Api.Fees;
 // del dominio salen de FeeRuleCode (<modulo>.<codigo_en_snake_case>) y no se
 // traducen: React elige el texto.
 //
-// Las excepciones genericas (KeyNotFoundException, InvalidOperationException
-// y ArgumentException) se traducen solo cuando la peticion va a una ruta de
-// este modulo. Asi no se pisan las de otros modulos que usan los mismos
-// tipos (Caja y Banco tambien lanzan ArgumentException con el importe).
-public sealed class FeesExceptionTranslator(IHttpContextAccessor http) : IApiExceptionTranslator
+// El traductor se asocia al grupo de rutas de cuotas con
+// WithApiExceptionTranslator<FeesExceptionTranslator>(), asi que las
+// excepciones genericas (KeyNotFoundException, InvalidOperationException y
+// ArgumentException) solo se traducen en este modulo y no pisan las de
+// otros que tambien las lanzan (Caja y Banco).
+public sealed class FeesExceptionTranslator : IApiExceptionTranslator
 {
     public ApiProblem? Translate(Exception exception)
     {
@@ -38,11 +39,6 @@ public sealed class FeesExceptionTranslator(IHttpContextAccessor http) : IApiExc
                     StatusCodes.Status400BadRequest, FeesErrorCodes.ChargeOutsideMembership);
         }
 
-        if (!IsFeesRequest())
-        {
-            return null;
-        }
-
         return exception switch
         {
             ArgumentException => new ApiProblem(
@@ -53,13 +49,5 @@ public sealed class FeesExceptionTranslator(IHttpContextAccessor http) : IApiExc
                 StatusCodes.Status409Conflict, FeesErrorCodes.OperationNotAllowed),
             _ => null,
         };
-    }
-
-    private bool IsFeesRequest()
-    {
-        var path = http.HttpContext?.Request.Path ?? default;
-        return path.StartsWithSegments("/api/v1/fee-types")
-            || path.StartsWithSegments("/api/v1/fee-charges")
-            || path.StartsWithSegments("/api/v1/me/fees");
     }
 }

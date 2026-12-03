@@ -33,7 +33,8 @@ public sealed class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExce
                 throw;
             }
 
-            var problem = translators.Translate(exception);
+            var problem = translators.Translate(
+                exception, context.GetEndpoint(), context.RequestServices);
             if (problem.StatusCode >= StatusCodes.Status500InternalServerError)
             {
                 logger.LogError(exception, "Error no controlado en la API ({Path}).", context.Request.Path);

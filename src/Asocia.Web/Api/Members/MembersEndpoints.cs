@@ -23,6 +23,8 @@ public static class MembersEndpoints
 
     public static RouteGroupBuilder MapMembersApi(this RouteGroupBuilder api)
     {
+        api.WithApiExceptionTranslator<MembersExceptionTranslator>();
+
         api.MapGet("/members", ListAsync)
             .RequireAuthorization(Policies.Board)
             .WithName("MembersList")

@@ -38,7 +38,7 @@ public static class FeesEndpoints
 ```
 
 3. Regístralo en `ApiModule.MapApi()` con `endpoints.ApiV1().MapFeesApi()`, o en el `MapFees()` del módulo si ya existe. No dupliques grupos ni políticas: `ApiV1()` ya las pone.
-4. Para excepciones de dominio propias, crea un `IApiExceptionTranslator` en `Api/<Modulo>/` y regístralo en el `AddFees()` con `services.AddApiExceptionTranslator<FeesExceptionTranslator>()`. Se prueban en orden de registro.
+4. Para excepciones de dominio propias, crea un `IApiExceptionTranslator` en `Api/<Modulo>/` y regístralo en el `AddFees()` con `services.AddApiExceptionTranslator<FeesExceptionTranslator>()`. Asígnalo al grupo de rutas del módulo en su `Map...Api()` con `api.WithApiExceptionTranslator<FeesExceptionTranslator>()`: el middleware solo prueba los traductores que llevan los metadatos del endpoint que ha fallado, en orden, y si ninguno reconoce la excepción aplica `request.invalid` (400) o `internal.error` (500). No hay traductores globales: la misma excepción puede dar un código distinto en cada módulo.
 
 ## Convenciones de ruta
 
@@ -116,6 +116,7 @@ ASOCIA_UPDATE_OPENAPI=1 dotnet test --filter "FullyQualifiedName~ApiOpenApiTests
 
 - Filtro: `FullyQualifiedName~Api`.
 - `tests/Asocia.Tests/Api/ApiFixture.cs` es local del módulo (no está en `Support`): base de datos temporal, cliente con cookies, cabecera `X-Test-Member` para autenticación de test y ayudas de CSRF/JSON.
+- Los tests de `ApiWebAppTests` usan su propio `wwwroot` temporal (`UseWebRoot`), así que no dependen de que la app de React esté compilada en `src/Asocia.Web/wwwroot/app`.
 - Los tests de sesión con cookie usan `realAuthentication: true`; los de permisos usan `IStartupFilter` para montar un endpoint de prueba con otra política. No añadas endpoints de prueba al código de producción.
 - Trampas: en tests de autenticación real hay que pedir el CSRF **después** de cada cambio de identidad; y no stubees `IAssociationSettingsProvider` para probar un 500, porque la localización lo usa antes de la API (la excepción no pasa por el middleware de la API). Sustituye el servicio que use el endpoint.
 
