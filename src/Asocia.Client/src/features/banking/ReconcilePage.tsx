@@ -35,6 +35,7 @@ import {
   useUndoReconciliation,
 } from '@/features/banking/api'
 import { useBankingErrorMessage } from '@/features/banking/errors'
+import { useEnsureDueCharges } from '@/features/fees/useEnsureDueCharges'
 import {
   formatConcept,
   formatDate,
@@ -782,6 +783,8 @@ export function ReconcilePage() {
   const errorMessage = useBankingErrorMessage()
   const accountId = parseAccountId(searchParams.get('accountId'))
   const page = parsePage(searchParams.get('page'))
+
+  useEnsureDueCharges()
   const list = useReconciliation({ accountId, page })
 
   const [doneRows, setDoneRows] = useState<Record<number, ReconcileDone>>({})

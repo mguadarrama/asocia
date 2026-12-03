@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useLocation } from 'react-router'
 
 import { i18n } from '@/i18n'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { renderWithProviders } from '@/test/render'
 import { installFetch, jsonResponse, problemResponse, requestsTo } from '@/test/fetch'
+
+function LocationEcho() {
+  const location = useLocation()
+  return <output data-testid="location">{location.search}</output>
+}
 
 function mockLoginApi(loginStatus: 'accepted' | 'rate_limited') {
   return installFetch(async (request) => {
@@ -62,5 +68,23 @@ describe('LoginPage', () => {
 
     expect(await screen.findByText(i18n.t('Login_RateLimited', { ns: 'auth' }))).toBeInTheDocument()
     expect(screen.queryByText(i18n.t('Login_Sent', { ns: 'auth' }))).not.toBeInTheDocument()
+  })
+
+  it('rellena el email del enlace de la invitación y lo quita de la URL', async () => {
+    mockLoginApi('accepted')
+
+    await renderWithProviders(
+      <>
+        <LoginPage />
+        <LocationEcho />
+      </>,
+      { route: '/login?email=invitada%40example.org', strict: true },
+    )
+
+    expect(screen.getByLabelText(i18n.t('Login_Email', { ns: 'auth' }))).toHaveValue(
+      'invitada@example.org',
+    )
+
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe(''))
   })
 })
