@@ -31,6 +31,7 @@ El Presidente deja de estar en `Treasury` y en `Secretary`.
   - Nuevo endpoint `PUT /api/v1/members/{id}/email` (`Board`, con CSRF) que solo cambia el email. Si el socio **no** tiene cargo, responde 403 salvo que quien llama tenga `Secretary`/`Admin` (para los demás socios el email se cambia con la edición normal).
   - En la edición normal (`PUT /members/{id}`, `Secretary`), el Secretario ya puede cambiar el email de alguien con cargo.
   - Adapta la regla `MemberRuleCode.EmailRequiresAdmin` (hoy en `MemberRegistryService` y `IMemberRegistryService`): pasa a ser «solo un cargo de la Junta o el Admin». Renómbrala a `EmailRequiresBoard` y su código de API a `email_requires_board`.
+  - La ficha (`GET /members/{id}`) devuelve `hasBoardRole` (si la persona tiene algún rol de Treasurer, Secretary, President o Admin). En React (`src/Asocia.Client/src/features/members/`), el botón «Cambiar email» (de la tarea 244) solo se enseña si `hasBoardRole`, o si quien mira tiene `secretary`; y la llamada `PUT /members/{id}/email` escrita a mano con `TODO(243)` pasa a usar el cliente generado. Es lo único de React que toca esta tarea.
   - El historial guarda quién lo cambió (ya lo hace el historial: compruébalo). El aviso al email antiguo es de la 247.
 - **Settings:**
   - `GET /settings`, `GET` de roles y `GET` de privacidad → `SettingsRead`;
@@ -42,13 +43,13 @@ El Presidente deja de estar en `Treasury` y en `Secretary`.
 - Un test de «sí puede» para cada consulta nueva (S y P leen tesorería, P lee ajustes, T y P cambian el email de un cargo y anonimizan).
 
 ## Ficheros que puede tocar
-`src/Asocia.Web/**`, `src/Asocia.Core/Members/**` y `src/Asocia.Infrastructure/Members/**` (solo lo de la regla del email y la confirmación al anonimizar), `src/Asocia.Client/src/api/**` (solo regenerar), `tests/Asocia.Tests/**`, las notas de zona.
+`src/Asocia.Web/**`, `src/Asocia.Core/Members/**` y `src/Asocia.Infrastructure/Members/**` (solo lo de la regla del email y la confirmación al anonimizar), `src/Asocia.Client/src/api/**` (solo regenerar), `src/Asocia.Client/src/features/members/**` (solo lo del email), `tests/Asocia.Tests/**`, las notas de zona.
 
 ## No puede tocar
-Pantallas de React (`src/Asocia.Client/src/features/**`, `App.tsx`, `navigation.ts`), migraciones.
+El resto de React (`App.tsx`, `navigation.ts`, otras pantallas), migraciones.
 
 ## Terminada cuando
 - `dotnet build` sin avisos.
 - `dotnet test tests/Asocia.Tests --filter "FullyQualifiedName~Members|FullyQualifiedName~Fees|FullyQualifiedName~Banking|FullyQualifiedName~Ledger|FullyQualifiedName~Settings|FullyQualifiedName~Api|FullyQualifiedName~Auth"` en verde.
-- `npm run build` en `src/Asocia.Client` si regeneraste el cliente.
+- En `src/Asocia.Client`: `npm run build` y `npm test` en verde.
 - Todo en commits. Sin push ni merges.
