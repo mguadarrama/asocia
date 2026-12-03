@@ -16,6 +16,8 @@ public static class LedgerEndpoints
         MapCashAccounts(api);
         LedgerCashEntriesEndpoints.Map(api);
         LedgerCategoriesEndpoints.Map(api);
+        LedgerMovementsEndpoints.Map(api);
+        LedgerAccountStatementEndpoints.Map(api);
 
         return api;
     }
