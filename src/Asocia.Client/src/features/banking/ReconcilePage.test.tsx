@@ -172,6 +172,9 @@ describe('ReconcilePage', () => {
       expect(requestsTo(fetchMock, '/api/v1/reconciliation/501/not-a-fee')).toHaveLength(1)
     })
     expect(await screen.findByText(/Marcado como no cuota/)).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: t('Reconcile_LinkClassify') }),
+    ).toHaveAttribute('href', '/ledger/classify')
   })
 
   it('ignora un ingreso', async () => {

@@ -670,12 +670,12 @@ function DoneCard({ done, onUndone }: { done: ReconcileDone; onUndone: () => voi
             <>
               {t('Reconcile_NotAFeeSummary')}
               {' · '}
-              <a
-                href="/Ledger/Classify"
+              <Link
+                to="/ledger/classify"
                 className="font-medium underline-offset-4 hover:underline"
               >
                 {t('Reconcile_LinkClassify')}
-              </a>
+              </Link>
             </>
           ) : done.status === 'Ignored' ? (
             t('Reconcile_IgnoredSummary')

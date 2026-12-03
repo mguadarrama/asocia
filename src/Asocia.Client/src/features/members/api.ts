@@ -228,7 +228,12 @@ export function useUpdateMember(id: number) {
   })
 }
 
-export function useLeaveMember(id: number) {
+// La baja avisa en el onSuccess del propio useMutation, no en el callback de
+// `mutate`: la invalidación refresca la ficha, que deja de ofrecer la baja y
+// desmonta el diálogo, y en ese caso TanStack Query ya no ejecuta los
+// callbacks pasados a `mutate`. Por eso el aviso «Baja registrada.» se perdía
+// aunque la baja se hubiera guardado (tarea 240).
+export function useLeaveMember(id: number, onLeft?: () => void) {
   const invalidate = useInvalidateMembers()
   return useMutation({
     mutationFn: async (body: MemberLeaveRequest) => {
@@ -239,7 +244,10 @@ export function useLeaveMember(id: number) {
 
       await readEmpty(response, error)
     },
-    onSuccess: invalidate,
+    onSuccess: async () => {
+      onLeft?.()
+      await invalidate()
+    },
   })
 }
 
