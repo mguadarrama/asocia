@@ -14,6 +14,13 @@ import { MyFeesPage } from '@/features/fees/MyFeesPage'
 import { ForbiddenPage } from '@/features/errors/ForbiddenPage'
 import { NotFoundPage } from '@/features/errors/NotFoundPage'
 import { UiShowcasePage } from '@/features/dev/UiShowcasePage'
+import { AccountPage } from '@/features/banking/AccountPage'
+import { AccountsPage } from '@/features/banking/AccountsPage'
+import { ImportPage } from '@/features/banking/ImportPage'
+import { ImportsPage } from '@/features/banking/ImportsPage'
+import { MovementsPage } from '@/features/banking/MovementsPage'
+import { ReconcilePage } from '@/features/banking/ReconcilePage'
+import { TREASURY_ROLES } from '@/features/banking/types'
 import { MemberDetailsPage } from '@/features/members/MemberDetailsPage'
 import { MemberFormPage } from '@/features/members/MemberFormPage'
 import { MemberImportPage } from '@/features/members/MemberImportPage'
@@ -49,6 +56,54 @@ export function App() {
         <Route index element={<HomePage />} />
         <Route path="my-fees" element={<MyFeesPage />} />
         <Route path="forbidden" element={<ForbiddenPage />} />
+        <Route
+          path="banking"
+          element={
+            <RequireRole roles={TREASURY_ROLES}>
+              <MovementsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="banking/import"
+          element={
+            <RequireRole roles={TREASURY_ROLES}>
+              <ImportPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="banking/imports"
+          element={
+            <RequireRole roles={TREASURY_ROLES}>
+              <ImportsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="banking/accounts"
+          element={
+            <RequireRole roles={TREASURY_ROLES}>
+              <AccountsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="banking/accounts/:id"
+          element={
+            <RequireRole roles={TREASURY_ROLES}>
+              <AccountPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="banking/reconcile"
+          element={
+            <RequireRole roles={TREASURY_ROLES}>
+              <ReconcilePage />
+            </RequireRole>
+          }
+        />
         <Route
           path="members"
           element={

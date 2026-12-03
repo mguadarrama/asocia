@@ -30,6 +30,12 @@ export const navigationItems: NavigationItem[] = [
     requiresAuth: true,
     roles: ['Treasurer', 'Secretary', 'President', 'Admin'],
   },
+  {
+    to: '/banking',
+    labelKey: 'banking:Nav_Banking',
+    requiresAuth: true,
+    roles: ['Treasurer', 'President', 'Admin'],
+  },
 ]
 
 /** Filtra el menú según la sesión y los permisos de quien mira. */
