@@ -6,12 +6,18 @@ import { meQueryKey } from '@/api/me'
 import { setUnauthorizedHandler } from '@/api/client'
 import { AppLayout } from '@/app/layout/AppLayout'
 import { RequireAuth } from '@/app/guards/RequireAuth'
+import { RequireRole } from '@/app/guards/RequireRole'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { VerifyPage } from '@/features/auth/VerifyPage'
 import { HomePage } from '@/features/home/HomePage'
 import { ForbiddenPage } from '@/features/errors/ForbiddenPage'
 import { NotFoundPage } from '@/features/errors/NotFoundPage'
 import { UiShowcasePage } from '@/features/dev/UiShowcasePage'
+import { MemberDetailsPage } from '@/features/members/MemberDetailsPage'
+import { MemberFormPage } from '@/features/members/MemberFormPage'
+import { MemberImportPage } from '@/features/members/MemberImportPage'
+import { MembersListPage } from '@/features/members/MembersListPage'
+import { BOARD_ROLES, SECRETARY_ROLES } from '@/features/members/roles'
 
 export function App() {
   const navigate = useNavigate()
@@ -41,6 +47,46 @@ export function App() {
       >
         <Route index element={<HomePage />} />
         <Route path="forbidden" element={<ForbiddenPage />} />
+        <Route
+          path="members"
+          element={
+            <RequireRole roles={BOARD_ROLES}>
+              <MembersListPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="members/new"
+          element={
+            <RequireRole roles={SECRETARY_ROLES}>
+              <MemberFormPage mode="create" />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="members/import"
+          element={
+            <RequireRole roles={SECRETARY_ROLES}>
+              <MemberImportPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="members/:id"
+          element={
+            <RequireRole roles={BOARD_ROLES}>
+              <MemberDetailsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="members/:id/edit"
+          element={
+            <RequireRole roles={SECRETARY_ROLES}>
+              <MemberFormPage mode="edit" />
+            </RequireRole>
+          }
+        />
       </Route>
 
       {import.meta.env.DEV ? <Route path="/_ui" element={<UiShowcasePage />} /> : null}

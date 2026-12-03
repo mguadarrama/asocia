@@ -138,3 +138,13 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 ## PWA
 
 `vite-plugin-pwa` con `registerType: 'autoUpdate'`. El service worker solo precachea los estáticos: **no cachea `/api`** y no hay datos para usar sin conexión. Los iconos de `public/icons/` son genéricos.
+
+## Socios
+
+- Rutas en `/app`: `/members` y `/members/:id` (Board: Tesorero, Secretario, Presidente y Admin), `/members/new`, `/members/:id/edit` y `/members/import` (Secretary). El menú muestra **Socios** solo a los roles de Board.
+- Todo vive en `src/features/members/`: `api.ts` (consultas y mutaciones; las claves cuelgan de `['members']`), `MemberDetailsPage.tsx`, `MemberFormPage.tsx`, `MemberImportPage.tsx`, `MemberDialogs.tsx` (baja, corrección, reingreso, conversión y anonimización), `format.ts` y `errors.ts`.
+- La lista guarda búsqueda, estado y página en la URL (`?search&status&page`). El filtro de estado son botones, no un `Select` de Radix, para que quepa a 390 px y sea fácil de probar. Los formularios usan `<select>` nativo por el mismo motivo; el resto son componentes de `components/ui`.
+- El CSV (exportación y ejemplo) se pide con `parseAs: 'blob'` y se descarga con un enlace temporal. La importación sube un `FormData` con `bodySerializer`; el token del preview viaja en la ruta del commit.
+- Errores: `MemberApiError` conserva el `ProblemDetails`; `translateApiError` traduce el código y `translateFieldError` los `errors.<campo>`. Los códigos `members.*` y los de validación del módulo están en `common.json` (es y ca).
+- El email de solo lectura lo decide `canEditEmail` de la ficha; no se recalcula en el cliente. Las acciones de Secretario se muestran según `useMe` y las de Admin según `canAnonymize` y `canConvertToSystemAccount` de la ficha.
+- Tests: `src/features/members/*.test.tsx` simulan `fetch` y cubren datos, vacío, error traducido y cada acción con su endpoint y cuerpo. Los ids, fechas y nombres de los fixtures son inventados.
