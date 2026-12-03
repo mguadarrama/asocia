@@ -171,6 +171,21 @@ public sealed record FeeChargeCancelRequest(string? Reason);
 
 // --- Mis cuotas -----------------------------------------------------------
 
+// Lo justo para la pantalla «Mis cuotas» de React: periodo, concepto,
+// importes, estado y el id que usa como clave. Sin socio, sin tipo de cuota
+// y sin los pagos (ni sus notas).
+public sealed record MyFeeChargeResponse(
+    int Id,
+    DateOnly? PeriodStart,
+    DateOnly? PeriodEnd,
+    string Concept,
+    decimal Amount,
+    DateOnly DueDate,
+    decimal Paid,
+    decimal Pending,
+    FeeChargeStatus Status,
+    bool Overdue);
+
 public sealed record MyFeesResponse(
-    IReadOnlyList<FeeChargeResponse> Rows,
+    IReadOnlyList<MyFeeChargeResponse> Rows,
     decimal TotalPending);

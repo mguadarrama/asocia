@@ -2124,6 +2124,16 @@
           "Members"
         ],
         "operationId": "MembersImportPreview",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -3813,6 +3823,16 @@
           "Banking"
         ],
         "operationId": "BankingStatementsImport",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/BankStatementImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -7089,6 +7109,33 @@
           }
         }
       },
+      "BankStatementImportRequest": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/IFormFile"
+          },
+          "accountId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "fromDate": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "toDate": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "BankStatementImportResponse": {
         "required": [
           "outcome",
@@ -9397,6 +9444,14 @@
           }
         }
       },
+      "MemberImportRequest": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/IFormFile"
+          }
+        }
+      },
       "MemberImportValidRowResponse": {
         "required": [
           "lineNumber",
@@ -9970,6 +10025,66 @@
           }
         }
       },
+      "MyFeeChargeResponse": {
+        "required": [
+          "id",
+          "periodStart",
+          "periodEnd",
+          "concept",
+          "amount",
+          "dueDate",
+          "paid",
+          "pending",
+          "status",
+          "overdue"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "periodStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "periodEnd": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "concept": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "paid": {
+            "type": "number",
+            "format": "double"
+          },
+          "pending": {
+            "type": "number",
+            "format": "double"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FeeChargeStatus"
+          },
+          "overdue": {
+            "type": "boolean"
+          }
+        }
+      },
       "MyFeesResponse": {
         "required": [
           "rows",
@@ -9980,7 +10095,7 @@
           "rows": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/FeeChargeResponse"
+              "$ref": "#/components/schemas/MyFeeChargeResponse"
             }
           },
           "totalPending": {

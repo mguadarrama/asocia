@@ -194,3 +194,17 @@ public sealed record ReconcileDoneResponse(
     BankTransactionStatus Status,
     string? MemberName,
     IReadOnlyList<string> Concepts);
+
+// Cuerpo multipart de la importacion. El endpoint lo lee a mano (para cortar
+// el tamaño antes de leerlo); esta clase existe solo para que OpenAPI y el
+// cliente generado describan el formulario.
+public sealed class BankStatementImportRequest
+{
+    public IFormFile File { get; set; } = null!;
+
+    public int? AccountId { get; set; }
+
+    public string? FromDate { get; set; }
+
+    public string? ToDate { get; set; }
+}

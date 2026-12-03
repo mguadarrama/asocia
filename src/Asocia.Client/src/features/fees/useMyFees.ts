@@ -4,7 +4,7 @@ import { api } from '@/api/client'
 import type { components } from '@/api/schema'
 
 export type MyFees = components['schemas']['MyFeesResponse']
-export type FeeCharge = components['schemas']['FeeChargeResponse']
+export type FeeCharge = MyFees['rows'][number]
 
 export const myFeesQueryKey = ['fees', 'my'] as const
 

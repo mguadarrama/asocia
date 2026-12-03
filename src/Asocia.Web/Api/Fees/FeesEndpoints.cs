@@ -646,7 +646,7 @@ public static class FeesEndpoints
 
         var charges = await query.GetByMemberAsync(member.Id, ct);
         return Results.Ok(new MyFeesResponse(
-            [.. charges.Rows.Select(FeesMapping.ToResponse)],
+            [.. charges.Rows.Select(FeesMapping.ToMyResponse)],
             charges.TotalPending));
     }
 

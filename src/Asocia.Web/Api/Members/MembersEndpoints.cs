@@ -202,6 +202,7 @@ public static class MembersEndpoints
         api.MapPost("/members/imports/preview", PreviewImportAsync)
             .RequireAuthorization(Policies.Secretary)
             .WithMetadata(new RequestSizeLimitAttribute(MaxImportRequestBytes))
+            .Accepts<MemberImportRequest>("multipart/form-data")
             // El grupo ya valida el token con ApiAntiforgeryFilter. El
             // requisito automatico de los formularios exigiria UseAntiforgery,
             // que la API no monta (la base comun no se toca).

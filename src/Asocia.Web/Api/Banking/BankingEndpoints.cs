@@ -84,6 +84,7 @@ public static class BankingEndpoints
             // antes de leer el formulario. El grupo ya valida el token con
             // ApiAntiforgeryFilter; la API no monta UseAntiforgery.
             .WithMetadata(new RequestSizeLimitAttribute(MaxStatementRequestBytes))
+            .Accepts<BankStatementImportRequest>("multipart/form-data")
             .DisableAntiforgery()
             .WithName("BankingStatementsImport")
             .WithTags("Banking")
