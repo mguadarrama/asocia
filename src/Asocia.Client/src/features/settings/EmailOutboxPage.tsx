@@ -35,7 +35,7 @@ function Stat({ label, value }: { label: string; value: string | number }) {
 }
 
 export function EmailOutboxPage() {
-  const { t } = useTranslation('email')
+  const { t } = useTranslation(['email', 'common'])
   const message = useSettingsErrorMessage()
   const outbox = useOutbox()
   const retry = useRetryFailedEmails()
@@ -125,7 +125,12 @@ export function EmailOutboxPage() {
                       <TableCell className="break-words">{row.subject}</TableCell>
                       <TableCell className="tabular-nums">{row.attempts}</TableCell>
                       <TableCell className="break-words">
-                        {row.lastError ?? '—'}
+                        {row.lastError
+                          ? t(`errors.${row.lastError}`, {
+                              ns: 'common',
+                              defaultValue: row.lastError,
+                            })
+                          : '—'}
                       </TableCell>
                       <TableCell>{formatDateTime(row.createdAtUtc)}</TableCell>
                     </TableRow>

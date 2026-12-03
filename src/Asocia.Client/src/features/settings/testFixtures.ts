@@ -102,7 +102,7 @@ export const inventedOutbox: Outbox = {
       toAddress: 'socia1@example.org',
       subject: 'Convocatòria inventada',
       attempts: 3,
-      lastError: 'SMTP 550 destinatari desconegut',
+      lastError: 'smtp.rejected',
       createdAtUtc: '2026-11-30T18:05:00Z',
     },
     {

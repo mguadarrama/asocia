@@ -95,6 +95,7 @@ Registro de socios, roles, login con enlace mágico, ajustes, RGPD y emails. Pri
 ## Emails (outbox)
 - `IEmailQueue` guarda en `OutboxMessages`; `OutboxProcessor` envía por SMTP con límite diario. Los enlaces mágicos van con prioridad High; las invitaciones y avisos, Normal.
 - `IOutboxService` (`Infrastructure/Email/OutboxService.cs`): `GetStatsAsync` (delega en `OutboxProcessor`), `ListFailedAsync` (máximo 100 por defecto y nunca el cuerpo) y `RetryFailedAsync` (devuelve los fallidos a Pending y avisa al despachador). `Pages/Email/Outbox` ya no usa `AsociaDbContext`.
+- **Diagnóstico sin datos personales:** `OutboxMessage.LastError` guarda un código estable de `OutboxErrorCodes` (`smtp.rejected`, `smtp.timeout`, `smtp.auth_failed`, `smtp.unknown` o `email.body_unreadable`), nunca el texto del servidor SMTP ni el email. Los logs de `OutboxProcessor` usan `{OutboxId}` y no registran la excepción. React traduce el código con `errors.smtp.*` (y `errors.email.body_unreadable`) de `common.json`; si el código es desconocido, enseña el código tal cual.
 - El cuerpo se guarda cifrado con Data Protection (`EmailBodyProtection`). `OutboxMessage.MemberId` liga el mensaje a la ficha al encolarlo (búsqueda por email en `EfEmailQueue`), así que al anonimizar se borran también los dirigidos a una dirección que el socio ya había cambiado. La migración `OutboxMemberLink` añadió esa columna con FK `SetNull`.
 - Las invitaciones no llevan token: solo avisan y enlazan a `/Auth/Login`.
 

@@ -51,7 +51,9 @@ describe('EmailOutboxPage', () => {
     expect(screen.getByText(t('Outbox_DailyLimit'))).toBeInTheDocument()
     expect(screen.getByText(t('Outbox_Unlimited'))).toBeInTheDocument()
     expect(screen.getByText('Convocatòria inventada')).toBeInTheDocument()
-    expect(screen.getByText('SMTP 550 destinatari desconegut')).toBeInTheDocument()
+    expect(
+      screen.getByText(i18n.t('errors.smtp.rejected', { ns: 'common' })),
+    ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: t('Outbox_Retry') }),
     ).toBeInTheDocument()

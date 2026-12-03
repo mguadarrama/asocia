@@ -141,6 +141,9 @@
     "csrf": {
       "invalid": "La sesión ha caducado. Recarga la página e inténtalo de nuevo."
     },
+    "email": {
+      "body_unreadable": "El contenido guardado no se puede leer con las claves actuales."
+    },
     "fees": {
       "not_found": "No se ha encontrado la cuota.",
       "amount_invalid": "El importe no es válido.",
@@ -234,6 +237,12 @@
     },
     "network": "No se ha podido conectar. Comprueba la conexión e inténtalo de nuevo.",
     "not_found": "No se ha encontrado lo que buscabas.",
+    "smtp": {
+      "auth_failed": "El servidor de correo ha rechazado las credenciales. Revisa el usuario y la contraseña en los ajustes.",
+      "rejected": "El servidor de correo ha rechazado el mensaje. Revisa la dirección del destinatario o el remitente.",
+      "timeout": "No se ha podido conectar con el servidor de correo. Vuelve a intentarlo más tarde.",
+      "unknown": "No se ha podido enviar el correo. Revisa la configuración del servidor."
+    },
     "validation": {
       "already_active": "El socio ya está de alta.",
       "already_exists": "Ya existe en el registro.",

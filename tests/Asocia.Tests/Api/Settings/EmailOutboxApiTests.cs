@@ -21,7 +21,7 @@ public sealed class EmailOutboxApiTests
         var failed = TestData.Outbox(EmailPriority.Normal);
         failed.Status = OutboxStatus.Failed;
         failed.Attempts = 3;
-        failed.LastError = "Error inventado de prueba";
+        failed.LastError = OutboxErrorCodes.AuthFailed;
 
         var pending = TestData.Outbox(EmailPriority.High);
 
@@ -52,7 +52,7 @@ public sealed class EmailOutboxApiTests
         Assert.Equal("socia@example.org", message.GetProperty("toAddress").GetString());
         Assert.Equal("Asunto de prueba", message.GetProperty("subject").GetString());
         Assert.Equal(3, message.GetProperty("attempts").GetInt32());
-        Assert.Equal("Error inventado de prueba", message.GetProperty("lastError").GetString());
+        Assert.Equal("smtp.auth_failed", message.GetProperty("lastError").GetString());
         Assert.False(message.TryGetProperty("body", out _));
         Assert.False(message.TryGetProperty("htmlBody", out _));
     }
