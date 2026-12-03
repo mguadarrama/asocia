@@ -22,8 +22,17 @@ Rama `task/208-arreglos-revision-cliente`, que sale de `react`. **Solo React** (
   - Revisa que nada más guarde datos personales en el almacenamiento del navegador. Lo único permitido es el idioma.
 
 ## Ficheros que puedes tocar
-`src/Asocia.Client/src/**` (salvo `src/api/schema.d.ts` y `src/components/ui`) y `docs/agentes/frontend.md` (una sección «Sesión y caché» con la regla del punto 2).
+`src/Asocia.Client/src/**`, `src/Asocia.Client/vite.config.ts` (solo el bloque `test`) (salvo `src/api/schema.d.ts` y `src/components/ui`) y `docs/agentes/frontend.md` (una sección «Sesión y caché» con la regla del punto 2).
 
 ## Terminada cuando
 - En `src/Asocia.Client` pasan `npm run build`, `npm test` y `npm run check:colors`.
 - Todo está en commits. No hagas push ni merges.
+
+## 4. Tests de Vitest que fallan por tiempo con la máquina cargada
+Con toda la suite (188 tests), `MemberFormPage.test.tsx` falla a veces por el límite de 5 s, y pasa si se ejecuta solo. Varias tareas han agrupado tests para esquivarlo.
+- Sube `testTimeout` en la configuración de Vitest (`vite.config.ts`, bloque `test`) a 15 s.
+- Ejecuta `npm test` tres veces seguidas: tiene que pasar las tres.
+- Para eso puedes tocar `vite.config.ts`, pero solo el bloque `test`.
+
+## 5. Accesos de Inicio
+Los accesos directos de Inicio (`src/features/home`) todavía apuntan a las páginas Razor (`/Members`, `/Fees`, `/Banking`, `/Ledger`, `/Settings`…). Todas esas pantallas ya existen en React. Cámbialos por rutas internas de React (`/members`, `/fees`, `/banking`, `/ledger`, `/settings`), con los mismos roles, y ajusta sus tests.
