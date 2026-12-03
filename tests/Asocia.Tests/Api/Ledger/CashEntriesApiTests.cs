@@ -311,6 +311,14 @@ public sealed class CashEntriesApiTests
         Assert.True(entry.GetProperty("isFeePayment").GetBoolean());
         Assert.Equal(30m, entry.GetProperty("amount").GetDecimal());
         Assert.Equal("2027-04-05", entry.GetProperty("date").GetString());
+
+        // El nombre del socio del apunte sale de su ficha, no de la
+        // descripción (decisión de la tarea 060).
+        var pageResponse = await LedgerApiHelper.GetAsync(
+            client, $"/api/v1/cash-entries?cashAccountId={account.Id}&month=2027-04");
+        using var page = await LedgerApiHelper.ReadJsonAsync(pageResponse);
+        var row = Assert.Single(page.RootElement.GetProperty("rows").EnumerateArray());
+        Assert.Equal("Marta Puig Soler", row.GetProperty("memberName").GetString());
     }
 
     [Fact]
