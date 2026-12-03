@@ -43,6 +43,12 @@ export const navigationItems: NavigationItem[] = [
     requiresAuth: true,
     roles: ['Treasurer', 'President', 'Admin'],
   },
+  {
+    to: '/settings',
+    labelKey: 'settings:Nav_Settings',
+    requiresAuth: true,
+    roles: ['Admin'],
+  },
 ]
 
 /** Filtra el menú según la sesión y los permisos de quien mira. */
