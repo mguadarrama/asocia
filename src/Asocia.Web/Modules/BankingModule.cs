@@ -4,6 +4,8 @@ using Asocia.Core.Banking.Reconciliation;
 using Asocia.Infrastructure.Banking;
 using Asocia.Infrastructure.Banking.Parsers;
 using Asocia.Infrastructure.Banking.Reconciliation;
+using Asocia.Web.Api;
+using Asocia.Web.Api.Banking;
 using Asocia.Web.Auth;
 using Asocia.Web.Navigation;
 using Asocia.Web.Resources.Banking;
@@ -22,6 +24,8 @@ public static class BankingModule
         services.AddSingleton<IPaymentMatcher, PaymentMatcher>();
         services.AddScoped<IPaymentReconciliationService, PaymentReconciliationService>();
         services.AddScoped<IReconciliationReviewService, ReconciliationReviewService>();
+
+        services.AddApiExceptionTranslator<BankingExceptionTranslator>();
 
         services.AddScoped<PendingIncomeBadge>();
 
@@ -44,5 +48,9 @@ public static class BankingModule
         return services;
     }
 
-    public static IEndpointRouteBuilder MapBanking(this IEndpointRouteBuilder endpoints) => endpoints;
+    public static IEndpointRouteBuilder MapBanking(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.ApiV1().MapBankingApi();
+        return endpoints;
+    }
 }
