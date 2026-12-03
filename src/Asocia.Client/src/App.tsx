@@ -40,9 +40,6 @@ import { EmailOutboxPage } from '@/features/settings/EmailOutboxPage'
 import { PrivacySettingsPage } from '@/features/settings/PrivacySettingsPage'
 import { RolesPage } from '@/features/settings/RolesPage'
 
-/** Tesorería: el mismo trío que la política Treasury de la API. */
-const TREASURY_ROLES = ['Treasurer', 'President', 'Admin'] as const
-
 export function App() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
