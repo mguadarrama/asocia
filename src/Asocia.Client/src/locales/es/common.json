@@ -1,6 +1,7 @@
 {
   "App_Name": "Asocia",
   "Common_Close": "Cerrar",
+  "Common_Retry": "Reintentar",
   "Date_Placeholder": "dd/mm/aaaa",
   "Dialog_Body": "Contenido inventado para revisar el componente.",
   "Dialog_Title": "Diálogo de ejemplo",
@@ -18,7 +19,15 @@
   "Home_ColumnDate": "Fecha",
   "Home_Greeting": "Hola, {{p0}}",
   "Home_Latest": "Últimos movimientos",
+  "Home_MyFees_Count_one": "1 cuota pendiente",
+  "Home_MyFees_Count_other": "{{count}} cuotas pendientes",
+  "Home_MyFees_Link": "Ver mis cuotas",
+  "Home_MyFees_None": "Todavía no tienes cuotas.",
+  "Home_MyFees_Pending": "Pendiente de pago",
+  "Home_MyFees_Title": "Tus cuotas",
+  "Home_MyFees_UpToDate": "Al día",
   "Home_NoMovements": "Todavía no hay movimientos.",
+  "Home_QuickLinks": "Accesos directos",
   "Home_StatusClassify": "Sin clasificar",
   "Home_StatusIgnored": "Ignorado",
   "Home_StatusNotAFee": "No es cuota",
@@ -103,6 +112,9 @@
     "conflict": "El cambio no se puede aplicar porque los datos han cambiado.",
     "csrf": {
       "invalid": "La sesión ha caducado. Recarga la página e inténtalo de nuevo."
+    },
+    "fees": {
+      "not_found": "No se ha encontrado la cuota."
     },
     "generic": "Algo ha ido mal. Inténtalo de nuevo.",
     "internal": {

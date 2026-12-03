@@ -127,6 +127,15 @@ Los roles del contrato son `Treasurer`, `Secretary`, `President` y `Admin`. Un s
 
 Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, permisos). No guardes tokens en el almacenamiento: el de CSRF vive en memoria y el de verificación también.
 
+## Inicio y «mis cuotas» (tarea 230)
+
+- `/` (Inicio) enseña el saludo y, a cualquier socio con sesión, el resumen de sus cuotas; comparte `myFeesQueryKey` (`['fees', 'my']`) con `/my-fees`, así que las dos pantallas hacen una sola petición.
+- `/my-fees` es de cualquier socio (`RequireAuth`), sin rol: `GET /api/v1/me/fees`. La API devuelve las cuotas por vencimiento; la pantalla las reordena dejando primero las pendientes o parciales, la más antigua antes, y después las pagadas y anuladas.
+- Los accesos directos de Inicio solo aparecen con los roles de `docs/roles.md`: tesorería (Treasurer, President, Admin), socios y estado de cuentas (Board) y configuración (Admin). Las pantallas que aún son Razor se enlazan con un `<a href="/Members">`: el router vive bajo `/app` y un `<Link>` las llevaría a una ruta de la app.
+- El dinero y las fechas se formatean en `src/features/fees/format.ts` con `Intl` y `es-ES`/`ca-ES`. Las fechas `YYYY-MM-DD` se construyen como fecha local para no perder un día por la zona horaria. Los importes de `Intl` llevan espacio duro: en los tests, normalízalo antes de buscar el texto.
+- La tabla de `/my-fees` se oculta en el móvil (`hidden md:block`) y en su lugar salen tarjetas (`md:hidden`); por eso un mismo dato aparece dos veces en el DOM de los tests: limita las búsquedas con `within(screen.getByRole('table'))`.
+- Los errores del módulo se traducen con `translateApiError` desde `common` (`errors.fees.not_found` incluido). El reintento vuelve a lanzar la consulta, no recarga la página.
+
 ## Tests
 
 - Vitest + Testing Library con `jsdom`. Los tests están junto al código (`*.test.ts(x)`).
