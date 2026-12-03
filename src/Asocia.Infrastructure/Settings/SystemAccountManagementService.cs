@@ -11,11 +11,15 @@ public sealed class SystemAccountManagementService(
     AsociaDbContext db, TimeProvider timeProvider) : ISystemAccountManagementService
 {
     public async Task<SystemAccountError> CreateAsync(
+        string? firstName, string? email, CancellationToken ct = default) =>
+        (await CreateAccountAsync(firstName, email, ct)).Error;
+
+    public async Task<SystemAccountCreation> CreateAccountAsync(
         string? firstName, string? email, CancellationToken ct = default)
     {
-        var (_, error) = await SystemAccountService.CreateAsync(
+        var (member, error) = await SystemAccountService.CreateAsync(
             db, timeProvider, firstName, email, ct);
-        return error;
+        return new SystemAccountCreation(error, member?.Id);
     }
 
     public Task<SystemAccountError> SetActiveAsync(

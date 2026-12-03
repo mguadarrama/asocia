@@ -1,11 +1,12 @@
 using Asocia.Core.Settings;
 using Asocia.Infrastructure.Settings;
+using Asocia.Web.Api;
+using Asocia.Web.Api.Settings;
 using Asocia.Web.Auth;
 using Asocia.Web.Navigation;
 using Asocia.Web.Pages.Settings;
 using Asocia.Web.Resources.Settings;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
 
 namespace Asocia.Web.Modules;
 
@@ -21,6 +22,8 @@ public static class SettingsModule
         services.AddScoped<IPrivacySettingsService, PrivacySettingsService>();
         services.AddScoped<ISystemAccountManagementService, SystemAccountManagementService>();
         services.AddScoped<PrivacyCandidatesBadge>();
+
+        services.AddApiExceptionTranslator<SettingsExceptionTranslator>();
 
         services.AddSingleton(new NavigationItem(
             "/Settings/Association", typeof(SettingsText), "Nav_Settings", Policies.Admin, 410,
@@ -39,52 +42,14 @@ public static class SettingsModule
     public static IEndpointRouteBuilder MapSettings(this IEndpointRouteBuilder endpoints)
     {
         // El logo va en /settings/logo con caché. Es anónimo porque la
-        // cabecera lo muestra también en las páginas públicas.
-        endpoints.MapGet("/settings/logo", async (
-            IAssociationSettingsProvider provider,
-            IOptions<AsociaOptions> options,
-            HttpContext http,
-            CancellationToken ct) =>
-        {
-            var settings = await provider.GetAsync(ct);
-            if (string.IsNullOrEmpty(settings.LogoFileName)
-                || settings.LogoFileName != Path.GetFileName(settings.LogoFileName))
-            {
-                return Results.NotFound();
-            }
+        // cabecera lo muestra también en las páginas públicas. La misma
+        // respuesta la sirve /api/v1/settings/logo para React.
+        endpoints.MapGet("/settings/logo", AssociationLogoEndpoint.GetAsync)
+            .AllowAnonymous();
 
-            var path = Path.Combine(options.Value.DataPath, "uploads", settings.LogoFileName);
-            if (!File.Exists(path))
-            {
-                return Results.NotFound();
-            }
-
-            var contentType = Path.GetExtension(settings.LogoFileName).ToLowerInvariant() switch
-            {
-                ".png" => AssociationLogo.PngContentType,
-                ".jpg" or ".jpeg" => AssociationLogo.JpegContentType,
-                ".svg" => AssociationLogo.SvgContentType,
-                _ => "application/octet-stream",
-            };
-
-            var etag = $"\"{settings.LogoFileName}\"";
-            if (string.Equals(http.Request.Headers.IfNoneMatch, etag, StringComparison.Ordinal))
-            {
-                return Results.StatusCode(StatusCodes.Status304NotModified);
-            }
-
-            http.Response.Headers.CacheControl = "public,max-age=86400";
-            http.Response.Headers.ETag = etag;
-            http.Response.Headers["X-Content-Type-Options"] = "nosniff";
-            if (string.Equals(contentType, AssociationLogo.SvgContentType, StringComparison.Ordinal))
-            {
-                // Un SVG se sirve aislado para evitar XSS a través de la imagen.
-                http.Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
-            }
-
-            var bytes = await File.ReadAllBytesAsync(path, ct);
-            return Results.File(bytes, contentType);
-        }).AllowAnonymous();
+        // ApiModule conserva /settings/public (tarea 200) para no tocar la
+        // base común; el resto de la API del módulo se registra aquí.
+        endpoints.ApiV1().MapSettingsAdminApi();
 
         return endpoints;
     }

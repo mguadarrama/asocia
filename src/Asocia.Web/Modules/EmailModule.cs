@@ -1,5 +1,7 @@
 using Asocia.Core.Email;
 using Asocia.Infrastructure.Email;
+using Asocia.Web.Api;
+using Asocia.Web.Api.Email;
 using Asocia.Web.Auth;
 using Asocia.Web.Navigation;
 using Asocia.Web.Resources.Email;
@@ -30,5 +32,9 @@ public static class EmailModule
         return services;
     }
 
-    public static IEndpointRouteBuilder MapEmail(this IEndpointRouteBuilder endpoints) => endpoints;
+    public static IEndpointRouteBuilder MapEmail(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.ApiV1().MapEmailOutboxApi();
+        return endpoints;
+    }
 }

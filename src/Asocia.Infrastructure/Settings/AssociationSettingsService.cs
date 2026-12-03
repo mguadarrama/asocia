@@ -139,6 +139,24 @@ public sealed class AssociationSettingsService(
         provider.Invalidate();
     }
 
+    public async Task SaveLogoAsync(AssociationLogoUpload logo, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(logo);
+
+        var current = await provider.GetAsync(ct);
+        await SaveAsync(
+            new AssociationSettingsUpdateCommand(
+                current.Name,
+                current.ShortName,
+                current.TaxId,
+                current.ContactEmail,
+                current.DefaultCulture,
+                current.TimeZoneId,
+                current.AnonymizeAfterYears,
+                logo),
+            ct);
+    }
+
     private static string? Optional(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
