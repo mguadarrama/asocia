@@ -19,6 +19,10 @@ public sealed class BankingExceptionTranslator : IApiExceptionTranslator
     {
         switch (exception)
         {
+            case BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge }:
+                return new ApiProblem(
+                    StatusCodes.Status413PayloadTooLarge, BankingErrorCodes.RequestTooLarge);
+
             case BankAccountException account:
                 return new ApiProblem(
                     BankingErrorCodes.StatusFor(account.Code),

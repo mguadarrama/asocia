@@ -16,6 +16,11 @@ public static class BankingEndpoints
     // Mismos límites que Pages/Banking/Import.
     private const long MaxStatementBytes = 5 * 1024 * 1024;
 
+    // La petición entera (multipart) se corta antes de leerla: el fichero
+    // tiene 5 MiB y el resto del formulario necesita margen. Antes esto era
+    // el [RequestSizeLimit(8 MiB)] de la página.
+    private const long MaxStatementRequestBytes = 8 * 1024 * 1024;
+
     private static readonly string[] AllowedStatementExtensions = [".xls", ".xlsx", ".csv"];
 
     // La tabla de movimientos muestra 100 por página (IndexModel.PageSize).
@@ -75,16 +80,18 @@ public static class BankingEndpoints
 
         statements.MapPost("", ImportStatementAsync)
             .RequireAuthorization(Policies.Treasury)
-            // El grupo ya valida el token con ApiAntiforgeryFilter. El
-            // requisito automático de los formularios exigiría UseAntiforgery,
-            // que la API no monta (la base común no se toca).
+            // La petición entera no puede pasar de 8 MiB, y el corte ocurre
+            // antes de leer el formulario. El grupo ya valida el token con
+            // ApiAntiforgeryFilter; la API no monta UseAntiforgery.
+            .WithMetadata(new RequestSizeLimitAttribute(MaxStatementRequestBytes))
             .DisableAntiforgery()
             .WithName("BankingStatementsImport")
             .WithTags("Banking")
             .Produces<BankStatementImportResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden);
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
     }
 
     private static void MapMovements(RouteGroupBuilder api)
@@ -227,14 +234,51 @@ public static class BankingEndpoints
     }
 
     private static async Task<IResult> ImportStatementAsync(
-        [FromForm] IFormFile? file,
-        [FromForm] int? accountId,
-        [FromForm] string? fromDate,
-        [FromForm] string? toDate,
+        HttpRequest http,
         IBankStatementImporter importer,
         ICurrentMember current,
         CancellationToken ct)
     {
+        // El cuerpo se mira antes de leerlo: así una petición enorme no
+        // llega ni a construir el formulario.
+        if (http.ContentLength > MaxStatementRequestBytes)
+        {
+            return ApiResults.Problem(
+                StatusCodes.Status413PayloadTooLarge, BankingErrorCodes.RequestTooLarge);
+        }
+
+        if (!http.HasFormContentType)
+        {
+            return ApiResults.Validation(new Dictionary<string, string[]>
+            {
+                ["file"] = ["required"],
+            });
+        }
+
+        IFormCollection form;
+        try
+        {
+            form = await http.ReadFormAsync(ct);
+        }
+        catch (BadHttpRequestException ex)
+            when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
+        {
+            return ApiResults.Problem(
+                StatusCodes.Status413PayloadTooLarge, BankingErrorCodes.RequestTooLarge);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or BadHttpRequestException)
+        {
+            return ApiResults.Problem(
+                StatusCodes.Status400BadRequest, ApiErrorCodes.RequestInvalid);
+        }
+
+        var file = form.Files.GetFile("file");
+        var accountId = int.TryParse(form["accountId"], out var parsedAccountId)
+            ? parsedAccountId
+            : (int?)null;
+        var fromDate = form["fromDate"].ToString();
+        var toDate = form["toDate"].ToString();
+
         var errors = new Dictionary<string, string[]>();
         if (file is null || file.Length == 0)
         {

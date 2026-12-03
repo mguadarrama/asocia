@@ -1,5 +1,8 @@
 using System.Net;
 using System.Text;
+using Asocia.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Asocia.Tests.Api.Banking;
 
@@ -105,6 +108,38 @@ public sealed class BankStatementsApiTests
         Assert.Equal(
             "required",
             problem.RootElement.GetProperty("errors").GetProperty("file")[0].GetString());
+    }
+
+    [Fact]
+    public async Task Import_WithRequestOverEightMiB_Returns413AndDoesNotImport()
+    {
+        using var fixture = new ApiFixture();
+        var treasurer = await BankingApiHelper.AddTreasurerAsync(fixture);
+        var account = await BankingApiHelper.SeedAccountAsync(fixture);
+        using var client = fixture.AuthenticatedClient(treasurer.Id);
+        var csrf = await BankingApiHelper.GetCsrfAsync(client);
+
+        // El fichero es pequeño y válido; lo que pasa de 8 MiB es otra parte
+        // del formulario. La petición se rechaza antes de leer el fichero.
+        await using var file = File.OpenRead(BankingApiHelper.FixturePath("caixabank-sample.xls"));
+        var response = await BankingApiHelper.PostMultipartAsync(
+            client,
+            "/api/v1/bank-statements",
+            file,
+            "moviments.xls",
+            [
+                new("accountId", account.Id.ToString()),
+                new("padding", new string('x', 9 * 1024 * 1024)),
+            ],
+            csrf);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+        using var problem = await ApiFixture.ReadProblemAsync(response);
+        Assert.Equal("request.too_large", problem.RootElement.GetProperty("code").GetString());
+
+        using var scope = fixture.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        Assert.Equal(0, await db.BankStatementImports.CountAsync());
     }
 
     [Fact]

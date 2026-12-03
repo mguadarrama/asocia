@@ -14,6 +14,10 @@ public static class MembersEndpoints
     // Mismo limite que la pagina de importacion.
     private const long MaxImportBytes = 2 * 1024 * 1024;
 
+    // La peticion entera (multipart) se corta antes de leerla: el CSV tiene
+    // 2 MiB y el formulario necesita margen.
+    private const long MaxImportRequestBytes = 3 * 1024 * 1024;
+
     private const int DefaultPageSize = 50;
 
     private const int MaxPageSize = 200;
@@ -197,6 +201,7 @@ public static class MembersEndpoints
 
         api.MapPost("/members/imports/preview", PreviewImportAsync)
             .RequireAuthorization(Policies.Secretary)
+            .WithMetadata(new RequestSizeLimitAttribute(MaxImportRequestBytes))
             // El grupo ya valida el token con ApiAntiforgeryFilter. El
             // requisito automatico de los formularios exigiria UseAntiforgery,
             // que la API no monta (la base comun no se toca).
@@ -206,7 +211,8 @@ public static class MembersEndpoints
             .Produces<MemberImportPreviewResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden);
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
 
         api.MapPost("/members/imports/{token}/commit", CommitImportAsync)
             .RequireAuthorization(Policies.Secretary)
@@ -627,11 +633,45 @@ public static class MembersEndpoints
     }
 
     private static async Task<IResult> PreviewImportAsync(
-        [FromForm] IFormFile? file,
+        HttpRequest http,
         IMemoryCache cache,
         IMemberRegistryService registry,
         CancellationToken ct)
     {
+        // El cuerpo se mira antes de leerlo: una peticion enorme no llega a
+        // construir el formulario.
+        if (http.ContentLength > MaxImportRequestBytes)
+        {
+            return ApiResults.Problem(
+                StatusCodes.Status413PayloadTooLarge, MemberErrorCodes.RequestTooLarge);
+        }
+
+        if (!http.HasFormContentType)
+        {
+            return ApiResults.Validation(new Dictionary<string, string[]>
+            {
+                ["file"] = ["required"],
+            });
+        }
+
+        IFormCollection form;
+        try
+        {
+            form = await http.ReadFormAsync(ct);
+        }
+        catch (BadHttpRequestException ex)
+            when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
+        {
+            return ApiResults.Problem(
+                StatusCodes.Status413PayloadTooLarge, MemberErrorCodes.RequestTooLarge);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or BadHttpRequestException)
+        {
+            return ApiResults.Problem(
+                StatusCodes.Status400BadRequest, ApiErrorCodes.RequestInvalid);
+        }
+
+        var file = form.Files.GetFile("file");
         if (file is null || file.Length == 0)
         {
             return ApiResults.Validation(new Dictionary<string, string[]>

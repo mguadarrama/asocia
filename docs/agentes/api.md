@@ -61,6 +61,7 @@ Todo error de `/api` es `application/problem+json` con la extensión `code` (ing
 | `validation.failed` | 400 | Errores por campo, en `errors` |
 | `csrf.invalid` | 400 | Falta el token antiforgery o no vale |
 | `request.invalid` | 400 | JSON mal formado |
+| `request.too_large` | 413 | El cuerpo supera el límite del endpoint (extracto 8 MiB, logo 2 MiB, CSV de socios 3 MiB) |
 | `internal.error` | 500 | Excepción no controlada, sin detalles internos |
 
 - Helpers: `ApiResults.NotFound(code)`, `Conflict(code)`, `Forbidden(code)`, `Unauthorized(code)`, `RateLimited(code)` y `Validation(errors)`.
