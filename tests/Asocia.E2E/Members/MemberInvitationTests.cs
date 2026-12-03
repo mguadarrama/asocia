@@ -99,7 +99,7 @@ public sealed class MemberInvitationTests(ITestOutputHelper output) : IAsyncLife
 
         // La invitación llega al buzón de pruebas: con enlace al login, sin token.
         var invitation = await WaitForLatestEmailAsync("nova@example.org", TimeSpan.FromSeconds(60), alreadyReceived: 0);
-        Assert.Contains("/Auth/Login?email=nova%40example.org", invitation.TextBody, StringComparison.Ordinal);
+        Assert.Contains("/app/login?email=nova%40example.org", invitation.TextBody, StringComparison.Ordinal);
         Assert.DoesNotContain("token=", invitation.TextBody, StringComparison.Ordinal);
         output.WriteLine("invitación recibida");
 
