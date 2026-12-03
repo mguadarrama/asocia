@@ -17,6 +17,7 @@ public static class MembersModule
         services.AddMemoryCache();
         services.AddScoped<IMemberRegistryService, MemberRegistryService>();
         services.AddScoped<IMemberDirectoryService, MemberDirectoryService>();
+        services.AddScoped<IMemberDataExportService, MemberDataExportService>();
         services.AddScoped<IMemberEnrollmentService, MemberEnrollmentService>();
         services.AddScoped<IMemberInvitationService, MemberInvitationService>();
         services.AddScoped<IMemberAnonymizer, MemberAnonymizer>();

@@ -225,6 +225,9 @@ public static class MembersEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        // Mis datos (RGPD) comparte grupo y politicas con el resto de socios.
+        api.MapMeDataApi();
+
         return api;
     }
 
