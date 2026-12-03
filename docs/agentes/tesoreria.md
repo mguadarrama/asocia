@@ -96,6 +96,18 @@ Las páginas de `Pages/Ledger` ya no usan `AsociaDbContext`. La única excepció
 - **Trampa:** `FeesExceptionTranslator` traduce `ArgumentException`, `KeyNotFoundException` e `InvalidOperationException` **solo** en las rutas de cuotas. Son tipos compartidos con Banco y Caja; sin ese filtro, un error de otro módulo saldría como `fees.*`.
 - **Tests:** `tests/Asocia.Tests/Api/Fees/`. El CSRF se pide con el **cliente autenticado** (`FeesApiHelper`), no con el anónimo de `ApiFixture`: el token va ligado a la identidad.
 
+## API de banco (tarea 223)
+
+`/api/v1/bank-accounts`, `/api/v1/bank-statements`, `/api/v1/bank-movements` y `/api/v1/reconciliation` exponen exactamente lo que hacen las páginas de `Pages/Banking`. Todo usa `Policies.Treasury`, como las páginas, y los servicios de la tarea 212 sin ampliarlos.
+
+- **Cuentas:** listar (IBAN enmascarado), ficha (IBAN completo) y renombrar (`PUT`, 204).
+- **Extractos:** historial (`GET`) e importación `multipart/form-data` (`file`, `accountId`, `fromDate`, `toDate`), con el límite de 5 MB y las extensiones `.xls`, `.xlsx` y `.csv` de la página. Las fechas del formulario van en `yyyy-MM-dd`. Una importación correcta responde 200 con `Imported` o `AlreadyImported`; los errores de formato son 400 con `banking.statement_*` (y `row` si el parser la conoce).
+- **Movimientos:** la tabla de `Index`: filtros, orden del más reciente al más antiguo, 100 por página y totales de todo lo filtrado. `kind` (`All|Income|Expense`) y `status` son enums; `from`/`to` van en `yyyy-MM-dd` (la página también acepta `dd/MM/yyyy`, la API no). No hay endpoint para borrar movimientos.
+- **Revisar ingresos:** `GET /reconciliation` (página de 25 con sugerencias, `totalPending` y `confirmableCount`), buscador de socios (`/{id}/members?q=`), confirmar, no-cuota, ignorar, deshacer y masiva (`POST /confirm-all` con `accountId`, umbral fijo y todos los pendientes de la cuenta). La confirmación mantiene **una sola transacción** y el reparto entre cuotas: los hace `IReconciliationReviewService`.
+- **Códigos de error:** `banking.account_not_found`, `banking.name_required`, `banking.name_too_long`, `banking.account_required`, `banking.statement_not_recognized`, `banking.statement_missing_column`, `banking.statement_invalid_date`, `banking.statement_invalid_amount`, `banking.statement_empty`, `banking.statement_invalid`, `banking.overpayment`, `banking.charge_outside_membership`, `banking.not_found`, `banking.amount_invalid`, `banking.operation_not_allowed` y los de `ReconciliationErrorCode` como `banking.<snake_case>` (404 los `*_not_found`, 409 `transaction_already_reviewed` y `already_categorized`, 400 el resto).
+- **Trampa:** `FeesExceptionTranslator` se registra antes y traduce `FeeOverpaymentException` y `FeeChargeOutsideMembershipException` sin mirar la ruta. Por eso el confirm de banco las captura en el endpoint y responde `banking.*`; el traductor de banco solo traduce las genéricas (`KeyNotFoundException`, `InvalidOperationException`, `ArgumentException`) si la ruta empieza por una del módulo.
+- **Tests:** `tests/Asocia.Tests/Api/Banking/` (incluye 401 y 403 de cada endpoint). El CSRF se pide con el cliente autenticado (`BankingApiHelper`).
+
 ## Presentación
 - El dinero se muestra con `ChargePresentation.Money` y las fechas con `DateText.Format` (dd/MM/yyyy), con independencia de la cultura.
 - Los campos de fecha usan `<date-input asp-for=...>`. Ninguna página usa `type="date"`, y hay un test que lo comprueba.

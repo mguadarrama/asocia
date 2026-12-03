@@ -128,3 +128,4 @@ ASOCIA_UPDATE_OPENAPI=1 dotnet test --filter "FullyQualifiedName~ApiOpenApiTests
 ## Módulos
 
 - Socios: `/api/v1/members` en `Api/Members/MembersEndpoints.cs`.
+- Banco: `/api/v1/bank-accounts`, `/api/v1/bank-statements`, `/api/v1/bank-movements` y `/api/v1/reconciliation` en `Api/Banking/BankingEndpoints.cs`.

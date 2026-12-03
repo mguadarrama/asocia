@@ -788,6 +788,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bank-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BankingAccountsList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BankingAccountsGet"];
+        put: operations["BankingAccountsRename"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BankingStatementsList"];
+        put?: never;
+        post: operations["BankingStatementsImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BankingMovementsList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BankingReconciliationList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reconciliation/confirm-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BankingReconciliationConfirmAll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reconciliation/{transactionId}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BankingReconciliationDone"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reconciliation/{transactionId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BankingReconciliationMembers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reconciliation/{transactionId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BankingReconciliationConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reconciliation/{transactionId}/not-a-fee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BankingReconciliationNotAFee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reconciliation/{transactionId}/ignore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BankingReconciliationIgnore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reconciliation/{transactionId}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BankingReconciliationUndo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/csrf": {
         parameters: {
             query?: never;
@@ -892,6 +1084,129 @@ export interface components {
         AppRole: "Treasurer" | "Secretary" | "President" | "Admin";
         /** @enum {unknown} */
         AssociationCulture: "es" | "ca";
+        BankAccountDetailsResponse: {
+            /** Format: int32 */
+            id: number;
+            displayName: string;
+            iban: string;
+            parserKey: string;
+            /** Format: date-time */
+            createdAtUtc: string;
+        };
+        BankAccountListResponse: {
+            items: components["schemas"]["BankAccountSummaryResponse"][];
+        };
+        BankAccountRenameRequest: {
+            displayName: null | string;
+        };
+        BankAccountSummaryResponse: {
+            /** Format: int32 */
+            id: number;
+            displayName: string;
+            maskedIban: string;
+        };
+        /** @enum {unknown} */
+        BankMovementKind: "All" | "Income" | "Expense";
+        BankMovementListResponse: {
+            accounts: components["schemas"]["BankAccountSummaryResponse"][];
+            /** Format: int32 */
+            accountId: null | number;
+            kind: components["schemas"]["BankMovementKind"];
+            status: null | components["schemas"]["BankTransactionStatus"];
+            search: null | string;
+            rows: components["schemas"]["BankMovementResponse"][];
+            /** Format: int32 */
+            pageNumber: number;
+            /** Format: int32 */
+            pageCount: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: double */
+            totalIncomes: number;
+            /** Format: double */
+            totalExpenses: number;
+            /** Format: double */
+            totalBalance: number;
+        };
+        BankMovementResponse: {
+            /** Format: int32 */
+            id: number;
+            /** Format: date */
+            bookingDate: string;
+            /** Format: date */
+            valueDate: string;
+            movement: string;
+            details: string;
+            /** Format: double */
+            amount: number;
+            /** Format: double */
+            balance: null | number;
+            status: components["schemas"]["BankTransactionStatus"];
+            /** Format: int32 */
+            memberId: null | number;
+            memberAlias: null | string;
+            memberName: null | string;
+            concepts: string[];
+            /** Format: int32 */
+            categoryId: null | number;
+            categoryName: null | string;
+        };
+        BankMovementSummaryResponse: {
+            /** Format: int32 */
+            id: number;
+            /** Format: date */
+            bookingDate: string;
+            movement: string;
+            details: string;
+            /** Format: double */
+            amount: number;
+        };
+        BankStatementImportListResponse: {
+            items: components["schemas"]["BankStatementImportRowResponse"][];
+        };
+        BankStatementImportResponse: {
+            outcome: components["schemas"]["BankStatementImportStatus"];
+            account: null | components["schemas"]["BankAccountSummaryResponse"];
+            /** Format: date-time */
+            importedAtUtc: null | string;
+            /** Format: int32 */
+            newRows: number;
+            /** Format: int32 */
+            duplicateRows: number;
+            /** Format: int32 */
+            skippedBeforeDate: number;
+            /** Format: int32 */
+            skippedAfterDate: number;
+            /** Format: date */
+            firstBookingDate: null | string;
+            /** Format: date */
+            lastBookingDate: null | string;
+            /** Format: int32 */
+            balanceWarningRow: null | number;
+        };
+        BankStatementImportRowResponse: {
+            /** Format: date-time */
+            importedAtUtc: string;
+            fileName: string;
+            importedBy: null | string;
+            account: string;
+            /** Format: int32 */
+            totalRows: number;
+            /** Format: int32 */
+            newRows: number;
+            /** Format: int32 */
+            duplicateRows: number;
+            /** Format: int32 */
+            skippedBeforeDate: number;
+            /** Format: int32 */
+            skippedAfterDate: number;
+        };
+        /** @enum {unknown} */
+        BankStatementImportStatus: "Imported" | "AlreadyImported";
+        /** @enum {unknown} */
+        BankTransactionStatus: "Unreviewed" | "Matched" | "NotAFee" | "Ignored" | "Categorized" | null;
         CsrfResponse: {
             token: string;
         };
@@ -1111,6 +1426,8 @@ export interface components {
         LogoUploadRequest: {
             logo?: components["schemas"]["IFormFile"];
         };
+        /** @enum {unknown} */
+        MatchReason: "NameMatch" | "AliasMatch" | "MemberNumberInText" | "AmountMatchesCharge" | "AmountMatchesSumOfCharges";
         MemberAnonymizeRequest: {
             confirmation: null | string;
             atMemberRequest: boolean;
@@ -1383,6 +1700,113 @@ export interface components {
             defaultCulture: components["schemas"]["AssociationCulture"];
             hasLogo: boolean;
         };
+        ReconcileBulkConfirmRequest: {
+            /** Format: int32 */
+            accountId: null | number;
+        };
+        ReconcileBulkConfirmResponse: {
+            /** Format: int32 */
+            confirmed: number;
+            /** Format: int32 */
+            skipped: number;
+        };
+        ReconcileConfirmRequest: {
+            /** Format: int32 */
+            memberId: null | number;
+            chargeIds: null | number[];
+            /** Format: date */
+            chosenMonth: null | string;
+            extraChargeIds: null | number[];
+            learnAlias: boolean;
+            allowOverpayment: boolean;
+        };
+        ReconcileDebtOptionResponse: {
+            /** Format: int32 */
+            chargeId: number;
+            concept: string;
+            /** Format: double */
+            pending: number;
+        };
+        ReconcileDoneResponse: {
+            /** Format: int32 */
+            transactionId: number;
+            status: components["schemas"]["BankTransactionStatus"];
+            memberName: null | string;
+            concepts: string[];
+        };
+        ReconcileListResponse: {
+            accounts: components["schemas"]["BankAccountSummaryResponse"][];
+            /** Format: int32 */
+            accountId: null | number;
+            rows: components["schemas"]["ReconcileRowResponse"][];
+            /** Format: int32 */
+            totalPending: number;
+            /** Format: int32 */
+            pageNumber: number;
+            /** Format: int32 */
+            pageCount: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            confirmableCount: number;
+        };
+        ReconcileMemberOptionResponse: {
+            /** Format: int32 */
+            memberId: number;
+            memberName: string;
+            /** Format: int32 */
+            memberNumber: number;
+            hasMonthlyFee: boolean;
+            /** Format: date */
+            suggestedMonth: null | string;
+            monthChoices: components["schemas"]["ReconcileMonthChoiceResponse"][];
+            extraCharges: components["schemas"]["ReconcileDebtOptionResponse"][];
+            memberAlias: null | string;
+        };
+        ReconcileMemberSearchResponse: {
+            /** Format: int32 */
+            transactionId: number;
+            transactionOnPage: boolean;
+            members: components["schemas"]["ReconcileMemberOptionResponse"][];
+        };
+        ReconcileMonthChoiceResponse: {
+            /** Format: date */
+            periodStart: string;
+            /** Format: int32 */
+            chargeId: null | number;
+            /** Format: double */
+            amount: number;
+            /** Format: double */
+            pending: number;
+            exists: boolean;
+            suggested: boolean;
+            isPaid: boolean;
+        };
+        ReconcileRowResponse: {
+            transaction: components["schemas"]["BankMovementSummaryResponse"];
+            suggestions: components["schemas"]["ReconcileSuggestionResponse"][];
+            ambiguous: boolean;
+        };
+        ReconcileSuggestionResponse: {
+            /** Format: int32 */
+            memberId: number;
+            memberName: string;
+            /** Format: int32 */
+            memberNumber: number;
+            memberAlias: null | string;
+            feeChargeIds: number[];
+            /** Format: double */
+            score: number;
+            reasons: components["schemas"]["MatchReason"][];
+            confidence: components["schemas"]["SuggestionConfidence"];
+            charges: components["schemas"]["ReconcileDebtOptionResponse"][];
+            hasMonthlyFee: boolean;
+            monthChoices: components["schemas"]["ReconcileMonthChoiceResponse"][];
+            coveredMonths: string[];
+            extraCharges: components["schemas"]["ReconcileDebtOptionResponse"][];
+            /** Format: date */
+            suggestedMonth: null | string;
+        };
         RoleHolderResponse: {
             /** Format: int32 */
             memberId: number;
@@ -1424,6 +1848,8 @@ export interface components {
             /** Format: int32 */
             anonymizeAfterYears: null | number;
         };
+        /** @enum {unknown} */
+        SuggestionConfidence: "Low" | "Medium" | "High";
         SystemAccountCreatedResponse: {
             /** Format: int32 */
             memberId: number;
@@ -4400,6 +4826,790 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    BankingAccountsList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankAccountListResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    BankingAccountsGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankAccountDetailsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    BankingAccountsRename: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankAccountRenameRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    BankingStatementsList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankStatementImportListResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    BankingStatementsImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    file?: components["schemas"]["IFormFile"];
+                } & {
+                    /** Format: int32 */
+                    accountId?: number;
+                } & {
+                    fromDate?: string;
+                } & {
+                    toDate?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankStatementImportResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    BankingMovementsList: {
+        parameters: {
+            query?: {
+                accountId?: number;
+                from?: string;
+                to?: string;
+                kind?: components["schemas"]["BankMovementKind"];
+                status?: components["schemas"]["BankTransactionStatus"];
+                q?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankMovementListResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    BankingReconciliationList: {
+        parameters: {
+            query?: {
+                accountId?: number;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconcileListResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    BankingReconciliationConfirmAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconcileBulkConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconcileBulkConfirmResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    BankingReconciliationDone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transactionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconcileDoneResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    BankingReconciliationMembers: {
+        parameters: {
+            query?: {
+                q?: string;
+                accountId?: number;
+                page?: number;
+            };
+            header?: never;
+            path: {
+                transactionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconcileMemberSearchResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    BankingReconciliationConfirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transactionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconcileConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconcileDoneResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    BankingReconciliationNotAFee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transactionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconcileDoneResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    BankingReconciliationIgnore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transactionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconcileDoneResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    BankingReconciliationUndo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transactionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconcileDoneResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
