@@ -516,6 +516,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MeProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MeExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fee-types": {
         parameters: {
             query?: never;
@@ -2278,6 +2310,10 @@ export interface components {
             /** Format: date-time */
             anonymizedAtUtc: null | string;
         };
+        MeProfileResponse: {
+            member: components["schemas"]["MyDataMemberResponse"];
+            associationContactEmail: null | string;
+        };
         MeResponse: {
             /** Format: int32 */
             memberId: number;
@@ -2326,6 +2362,85 @@ export interface components {
             incomes: number;
             /** Format: double */
             balance: number;
+        };
+        MyDataChargeResponse: {
+            /** Format: int32 */
+            id: number;
+            concept: string;
+            feeTypeName: string;
+            /** Format: date */
+            periodStart: null | string;
+            /** Format: date */
+            periodEnd: null | string;
+            /** Format: double */
+            amount: number;
+            /** Format: date */
+            dueDate: string;
+            status: components["schemas"]["FeeChargeStatus"];
+            /** Format: double */
+            pendingAmount: number;
+            /** Format: date-time */
+            cancelledAtUtc: null | string;
+            cancelReason: null | string;
+            payments: components["schemas"]["MyDataPaymentResponse"][];
+        };
+        MyDataEmailResponse: {
+            /** Format: date-time */
+            createdAtUtc: string;
+            /** Format: date-time */
+            sentAtUtc: null | string;
+            subject: string;
+            status: components["schemas"]["OutboxStatus"];
+        };
+        MyDataExportResponse: {
+            /** Format: date-time */
+            generatedAtUtc: string;
+            member: components["schemas"]["MyDataMemberResponse"];
+            feeCharges: components["schemas"]["MyDataChargeResponse"][];
+            history: components["schemas"]["MyDataHistoryResponse"][];
+            emails: components["schemas"]["MyDataEmailResponse"][];
+        };
+        MyDataHistoryResponse: {
+            kind: components["schemas"]["MemberHistoryKind"];
+            /** Format: date-time */
+            occurredAtUtc: string;
+            byRoles: components["schemas"]["AppRole"][];
+            details: null | string;
+        };
+        MyDataMemberResponse: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            memberNumber: null | number;
+            firstName: string;
+            lastName: string;
+            alias: null | string;
+            email: null | string;
+            phone: null | string;
+            nationalId: null | string;
+            coHolderName: null | string;
+            notes: null | string;
+            preferredCulture: null | string;
+            /** Format: date */
+            joinedOn: string;
+            /** Format: date */
+            leftOn: null | string;
+            leaveReason: null | components["schemas"]["LeaveReason"];
+            roles: components["schemas"]["AppRole"][];
+            /** Format: date-time */
+            lastLoginAtUtc: null | string;
+            isSystemAccount: boolean;
+            recurringFeeTypeName: null | string;
+            /** Format: double */
+            recurringFeeAmount: null | number;
+        };
+        MyDataPaymentResponse: {
+            /** Format: double */
+            amount: number;
+            /** Format: date */
+            paidOn: string;
+            method: components["schemas"]["PaymentMethod"];
+            notes: null | string;
         };
         MyFeeChargeResponse: {
             /** Format: int32 */
@@ -2380,6 +2495,8 @@ export interface components {
             /** Format: int32 */
             dailyLimit: number;
         };
+        /** @enum {unknown} */
+        OutboxStatus: "Pending" | "Sent" | "Failed";
         /** @enum {unknown} */
         PaymentMethod: "BankTransfer" | "Cash" | "Card" | "Other";
         PrivacyAnonymizedResponse: {
@@ -4571,6 +4688,64 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MeProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeProfileResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MeExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyDataExportResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

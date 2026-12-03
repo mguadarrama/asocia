@@ -83,6 +83,13 @@ Registro de socios, roles, login con enlace mágico, ajustes, RGPD y emails. Pri
 - `MemberInvitationService` sigue en `Pages/Members`: la API lo usa a través de `IMemberInvitationService` y no hizo falta moverlo.
 - Tests: `FullyQualifiedName~Api.Members`.
 
+## Mis datos (tarea 246)
+- `GET /api/v1/me/profile` y `GET /api/v1/me/export` en `Api/Members/MeDataEndpoints.cs`, política `Member`. El id sale **siempre** de `ICurrentMember`: no hay ninguna ruta con el id de otra persona.
+- La lógica está en `IMemberDataExportService` (`Core/Members/IMemberDataExportService.cs` + `Infrastructure/Members/MemberDataExportService.cs`). No filtra por `OnlyRealMembers`: una cuenta técnica también tiene derecho a sus datos y devuelve `memberNumber` null.
+- El export es un JSON descargado (`Content-Disposition: attachment`, `mis-datos-<fecha>.json`) con la ficha, las cuotas con sus pagos (estado calculado con `FeeChargeStatusCalculator`), el historial y los emails de la outbox. **Sin datos de otras personas:** del historial solo van los roles de quien hizo el cambio (`byRoles`), nunca nombre ni id; de los pagos no van `RecordedByMemberId` ni la transacción; los emails van sin cuerpo.
+- Los emails se buscan por `OutboxMessage.MemberId` y, para filas antiguas, por la dirección actual del socio.
+- El perfil incluye `associationContactEmail` (de los ajustes), porque `/settings/public` no expone datos de contacto a propósito y la nota de corrección lo necesita.
+
 ## API de ajustes, roles, privacidad y emails (tarea 222)
 - Endpoints en `Api/Settings/` (ajustes, roles y privacidad) y `Api/Email/EmailOutboxEndpoints.cs` (cola). DTOs como `record`; ningún endpoint usa `AsociaDbContext`. `MapSettingsAdminApi()` se llama desde `SettingsModule.MapSettings()` y `MapEmailOutboxApi()` desde `EmailModule.MapEmail()`: **el `/settings/public` de la tarea 200 sigue registrado en `ApiModule`** para no tocar la base común, y no se duplica.
 - Rutas: `GET/PUT /api/v1/settings`, `GET /api/v1/settings/logo` (anónimo), `PUT /api/v1/settings/logo` (multipart, campo `logo`, PNG/JPEG/SVG de 1 MB), `GET /api/v1/roles?query=`, `PUT /api/v1/roles/{memberId}`, `POST /api/v1/roles/system-accounts` (+ `/{id}/activate`, `/{id}/deactivate`, `DELETE /{id}`), `GET /api/v1/privacy`, `GET /api/v1/privacy/candidate-count`, `PUT /api/v1/privacy/notice`, `POST /api/v1/privacy/candidates/{id}/anonymize`, `POST /api/v1/privacy/anonymize-all`, `GET /api/v1/email/outbox` y `POST /api/v1/email/outbox/retry`. Todos salvo el logo público y `/settings/public` exigen `Policies.Admin`, igual que las páginas.

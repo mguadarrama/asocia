@@ -164,6 +164,15 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 - Los GET de cuotas y de conciliación **ya no escriben**: `useEnsureDueCharges()` (`src/features/fees/useEnsureDueCharges.ts`) hace un único `POST /api/v1/fee-charges/ensure-due` por montaje (un `ref` lo guarda, así que StrictMode no lo repite) y solo con rol de Tesorería. Si devuelve `created > 0`, invalida `['fees']` y `['banking', 'reconcile']`; si falla, se ignora y la pantalla se pinta igual. Lo usan `/fees/charges` y `/banking/reconcile`.
 - El enlace de la invitación por email es `/app/login?email=…`; `LoginPage` rellena el campo con ese parámetro y lo quita de la URL con `replace` para no dejarlo en el historial.
 
+## Mis datos (tarea 246)
+
+- Ruta `/my-data` dentro de `RequireAuth` (cualquier sesión). El menú lo añade la tarea 244: `navigation.ts` no se toca aquí.
+- Todo vive en `src/features/me/`: `api.ts` (clave `['me', 'profile', memberId]`, como el resto de consultas privadas) y `MyDataPage.tsx`.
+- **La descarga es un enlace directo** a `/api/v1/me/export` con `download`: el servidor responde `Content-Disposition: attachment` y el navegador baja el JSON sin pasar por blobs, igual que el CSV de cuotas. El test comprueba el `href` y el atributo; jsdom no implementa la descarga.
+- Namespace propio `mydata` (es y ca). Reutiliza `settings:Roles_Role_*` para los cargos y `members:LeaveReason_*` para el motivo de baja; no los dupliques.
+- El email de la nota de corrección viene en `/me/profile` (`associationContactEmail`), no de `/settings/public`: los ajustes públicos no llevan datos de contacto.
+- La página esconde las filas sin valor (alias, teléfono, notas…) y, en una cuenta técnica, el número de socio y la fecha de alta (esa fecha sería la de creación).
+
 ## Ajustes, privacidad y emails (tarea 235)
 
 - Rutas bajo `/settings`, todas con `RequireRole roles={['Admin']}` (la misma política `Admin` de la API): `/settings` (Asociación), `/settings/roles`, `/settings/privacy` y `/settings/email`. El menú tiene una sola entrada, «Configuración»; dentro, `SettingsSubNav` enlaza las cuatro pantallas.

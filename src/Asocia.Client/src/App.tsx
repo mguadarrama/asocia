@@ -11,6 +11,7 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { VerifyPage } from '@/features/auth/VerifyPage'
 import { HomePage } from '@/features/home/HomePage'
 import { MyFeesPage } from '@/features/fees/MyFeesPage'
+import { MyDataPage } from '@/features/me/MyDataPage'
 import { ChargeCreatePage } from '@/features/fees/admin/ChargeCreatePage'
 import { ChargeDetailsPage } from '@/features/fees/admin/ChargeDetailsPage'
 import { ChargeGeneratePage } from '@/features/fees/admin/ChargeGeneratePage'
@@ -79,6 +80,7 @@ export function App() {
       >
         <Route index element={<HomePage />} />
         <Route path="my-fees" element={<MyFeesPage />} />
+        <Route path="my-data" element={<MyDataPage />} />
         <Route
           path="fees"
           element={

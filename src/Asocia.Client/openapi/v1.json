@@ -2258,6 +2258,66 @@
         }
       }
     },
+    "/api/v1/me/profile": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "operationId": "MeProfile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/export": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "operationId": "MeExport",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyDataExportResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/fee-types": {
       "get": {
         "tags": [
@@ -9881,6 +9941,24 @@
           }
         }
       },
+      "MeProfileResponse": {
+        "required": [
+          "member",
+          "associationContactEmail"
+        ],
+        "type": "object",
+        "properties": {
+          "member": {
+            "$ref": "#/components/schemas/MyDataMemberResponse"
+          },
+          "associationContactEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "MeResponse": {
         "required": [
           "memberId",
@@ -10022,6 +10100,341 @@
           "balance": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "MyDataChargeResponse": {
+        "required": [
+          "id",
+          "concept",
+          "feeTypeName",
+          "periodStart",
+          "periodEnd",
+          "amount",
+          "dueDate",
+          "status",
+          "pendingAmount",
+          "cancelledAtUtc",
+          "cancelReason",
+          "payments"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "concept": {
+            "type": "string"
+          },
+          "feeTypeName": {
+            "type": "string"
+          },
+          "periodStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "periodEnd": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FeeChargeStatus"
+          },
+          "pendingAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "cancelledAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "cancelReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDataPaymentResponse"
+            }
+          }
+        }
+      },
+      "MyDataEmailResponse": {
+        "required": [
+          "createdAtUtc",
+          "sentAtUtc",
+          "subject",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sentAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OutboxStatus"
+          }
+        }
+      },
+      "MyDataExportResponse": {
+        "required": [
+          "generatedAtUtc",
+          "member",
+          "feeCharges",
+          "history",
+          "emails"
+        ],
+        "type": "object",
+        "properties": {
+          "generatedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "member": {
+            "$ref": "#/components/schemas/MyDataMemberResponse"
+          },
+          "feeCharges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDataChargeResponse"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDataHistoryResponse"
+            }
+          },
+          "emails": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDataEmailResponse"
+            }
+          }
+        }
+      },
+      "MyDataHistoryResponse": {
+        "required": [
+          "kind",
+          "occurredAtUtc",
+          "byRoles",
+          "details"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/MemberHistoryKind"
+          },
+          "occurredAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "byRoles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppRole"
+            }
+          },
+          "details": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "MyDataMemberResponse": {
+        "required": [
+          "id",
+          "memberNumber",
+          "firstName",
+          "lastName",
+          "alias",
+          "email",
+          "phone",
+          "nationalId",
+          "coHolderName",
+          "notes",
+          "preferredCulture",
+          "joinedOn",
+          "leftOn",
+          "leaveReason",
+          "roles",
+          "lastLoginAtUtc",
+          "isSystemAccount",
+          "recurringFeeTypeName",
+          "recurringFeeAmount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "memberNumber": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "alias": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nationalId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coHolderName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "preferredCulture": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "joinedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "leftOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "leaveReason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LeaveReason"
+              }
+            ]
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppRole"
+            }
+          },
+          "lastLoginAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "isSystemAccount": {
+            "type": "boolean"
+          },
+          "recurringFeeTypeName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recurringFeeAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "MyDataPaymentResponse": {
+        "required": [
+          "amount",
+          "paidOn",
+          "method",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "paidOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "method": {
+            "$ref": "#/components/schemas/PaymentMethod"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -10197,6 +10610,13 @@
             "format": "int32"
           }
         }
+      },
+      "OutboxStatus": {
+        "enum": [
+          "Pending",
+          "Sent",
+          "Failed"
+        ]
       },
       "PaymentMethod": {
         "enum": [
@@ -11308,6 +11728,9 @@
     },
     {
       "name": "Members"
+    },
+    {
+      "name": "Me"
     },
     {
       "name": "Fees"
