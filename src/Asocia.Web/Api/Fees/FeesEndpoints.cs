@@ -16,6 +16,8 @@ public static class FeesEndpoints
 {
     public static RouteGroupBuilder MapFeesApi(this RouteGroupBuilder api)
     {
+        api.WithApiExceptionTranslator<FeesExceptionTranslator>();
+
         MapFeeTypes(api);
         MapFeeCharges(api);
 

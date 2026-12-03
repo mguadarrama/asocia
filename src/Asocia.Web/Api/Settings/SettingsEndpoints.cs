@@ -12,6 +12,8 @@ public static class SettingsEndpoints
 {
     public static RouteGroupBuilder MapSettingsApi(this RouteGroupBuilder api)
     {
+        api.WithApiExceptionTranslator<SettingsExceptionTranslator>();
+
         api.MapGet("/settings/public", GetPublicSettingsAsync)
             .AllowAnonymous()
             .WithName("SettingsPublicGet")
@@ -23,6 +25,8 @@ public static class SettingsEndpoints
 
     public static RouteGroupBuilder MapSettingsAdminApi(this RouteGroupBuilder api)
     {
+        api.WithApiExceptionTranslator<SettingsExceptionTranslator>();
+
         api.MapGet("/settings", GetSettingsAsync)
             .RequireAuthorization(Policies.Admin)
             .WithName("SettingsGet")
