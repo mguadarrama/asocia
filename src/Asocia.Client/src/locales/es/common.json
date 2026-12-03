@@ -114,7 +114,40 @@
       "invalid": "La sesión ha caducado. Recarga la página e inténtalo de nuevo."
     },
     "fees": {
-      "not_found": "No se ha encontrado la cuota."
+      "not_found": "No se ha encontrado la cuota.",
+      "amount_invalid": "El importe no es válido.",
+      "bank_payment": "Este pago viene del banco: no se puede eliminar suelto. Deshaz la conciliación entera para quitarlo.",
+      "cash_payment": "Este pago es un apunte de caja: bórralo desde Contabilidad → Caja.",
+      "charge_already_cancelled": "La cuota ya está anulada.",
+      "charge_not_found": "No se ha encontrado la cuota.",
+      "charge_outside_membership": "Ese mes queda fuera del periodo de alta del socio.",
+      "concept_required": "El concepto es obligatorio.",
+      "concept_too_long": "El concepto no puede tener más de 200 caracteres.",
+      "fee_type_must_be_periodic": "Ese tipo de cuota tiene que ser periódico.",
+      "fee_type_must_not_be_periodic": "Una cuota suelta no puede ser de un tipo periódico.",
+      "fee_type_not_found": "No se ha encontrado el tipo de cuota.",
+      "member_not_found": "No se ha encontrado el socio.",
+      "member_system_account": "Una cuenta técnica no puede tener cuotas.",
+      "notes_too_long": "Las notas no pueden tener más de 500 caracteres.",
+      "operation_not_allowed": "Esta operación no se puede hacer ahora.",
+      "overpayment": "El pago supera lo pendiente. Si es correcto, marca la casilla y vuelve a guardar.",
+      "payment_not_found": "No se ha encontrado el pago.",
+      "period_end_before_start": "El periodo termina antes de empezar.",
+      "reason_required": "El motivo es obligatorio.",
+      "reason_too_long": "El motivo no puede tener más de 500 caracteres.",
+      "reconciliation_not_available": "No se puede deshacer esta conciliación.",
+      "type_amount_positive": "El importe tiene que ser mayor que cero.",
+      "type_amount_too_many_decimals": "El importe puede tener como máximo 2 decimales.",
+      "type_description_too_long": "La descripción no puede tener más de 1000 caracteres.",
+      "type_due_day_range": "El día de vencimiento tiene que estar entre 1 y 28.",
+      "type_early_payment_days_range": "Los días de adelanto tienen que estar entre 0 y 15.",
+      "type_has_charges": "Este tipo de cuota tiene cuotas y no se puede borrar. Desactívalo en su lugar.",
+      "type_name_required": "El nombre es obligatorio.",
+      "type_name_too_long": "El nombre no puede tener más de 200 caracteres.",
+      "type_not_found": "No se ha encontrado el tipo de cuota.",
+      "type_not_monthly": "Solo un tipo periódico mensual se puede asignar a los socios activos.",
+      "type_period_must_be_none": "Solo las cuotas periódicas tienen periodicidad.",
+      "type_period_required": "Una cuota periódica necesita una periodicidad."
     },
     "generic": "Algo ha ido mal. Inténtalo de nuevo.",
     "internal": {
@@ -175,7 +208,15 @@
       "required": "Este campo es obligatorio.",
       "system_account": "Una cuenta técnica no es un socio: se gestiona desde Ajustes → Roles.",
       "too_large": "El fichero es demasiado grande (máximo 2 MB).",
-      "too_long": "El texto es demasiado largo."
+      "too_long": "El texto es demasiado largo.",
+      "amount_invalid": "Escribe un importe válido, por ejemplo 12,50.",
+      "due_day_range": "El día de vencimiento tiene que estar entre 1 y 28.",
+      "early_payment_days_range": "Los días de adelanto tienen que estar entre 0 y 15.",
+      "not_found": "Elige un valor de la lista.",
+      "period_must_be_none": "Solo las cuotas periódicas tienen periodicidad.",
+      "period_required": "Una cuota periódica necesita una periodicidad.",
+      "positive": "El importe tiene que ser mayor que cero.",
+      "too_many_decimals": "El importe puede tener como máximo 2 decimales."
     }
   }
 }

@@ -114,7 +114,40 @@
       "invalid": "La sessió ha caducat. Recarrega la pàgina i torna-ho a provar."
     },
     "fees": {
-      "not_found": "No s'ha trobat la quota."
+      "not_found": "No s'ha trobat la quota.",
+      "amount_invalid": "L'import no és vàlid.",
+      "bank_payment": "Aquest pagament ve del banc: no es pot eliminar tot sol. Desfés la conciliació sencera per treure'l.",
+      "cash_payment": "Aquest pagament és un apunt de caixa: esborra'l des de Comptabilitat → Caixa.",
+      "charge_already_cancelled": "La quota ja està anul·lada.",
+      "charge_not_found": "No s'ha trobat la quota.",
+      "charge_outside_membership": "Aquest mes queda fora del període d'alta del soci.",
+      "concept_required": "El concepte és obligatori.",
+      "concept_too_long": "El concepte no pot tenir més de 200 caràcters.",
+      "fee_type_must_be_periodic": "Aquest tipus de quota ha de ser periòdic.",
+      "fee_type_must_not_be_periodic": "Una quota solta no pot ser d'un tipus periòdic.",
+      "fee_type_not_found": "No s'ha trobat el tipus de quota.",
+      "member_not_found": "No s'ha trobat el soci.",
+      "member_system_account": "Un compte tècnic no pot tenir quotes.",
+      "notes_too_long": "Les notes no poden tenir més de 500 caràcters.",
+      "operation_not_allowed": "Aquesta operació no es pot fer ara.",
+      "overpayment": "El pagament supera el pendent. Si és correcte, marca la casella i torna a desar.",
+      "payment_not_found": "No s'ha trobat el pagament.",
+      "period_end_before_start": "El període acaba abans de començar.",
+      "reason_required": "El motiu és obligatori.",
+      "reason_too_long": "El motiu no pot tenir més de 500 caràcters.",
+      "reconciliation_not_available": "No es pot desfer aquesta conciliació.",
+      "type_amount_positive": "L'import ha de ser superior a zero.",
+      "type_amount_too_many_decimals": "L'import pot tenir com a màxim 2 decimals.",
+      "type_description_too_long": "La descripció no pot tenir més de 1000 caràcters.",
+      "type_due_day_range": "El dia de venciment ha d'estar entre 1 i 28.",
+      "type_early_payment_days_range": "Els dies d'avançament han d'estar entre 0 i 15.",
+      "type_has_charges": "Aquest tipus de quota té quotes i no es pot esborrar. Desactiva'l.",
+      "type_name_required": "El nom és obligatori.",
+      "type_name_too_long": "El nom no pot tenir més de 200 caràcters.",
+      "type_not_found": "No s'ha trobat el tipus de quota.",
+      "type_not_monthly": "Només un tipus periòdic mensual es pot assignar als socis actius.",
+      "type_period_must_be_none": "Només les quotes periòdiques tenen periodicitat.",
+      "type_period_required": "Una quota periòdica necessita una periodicitat."
     },
     "generic": "Alguna cosa ha fallat. Torna-ho a provar.",
     "internal": {
@@ -175,7 +208,15 @@
       "required": "Aquest camp és obligatori.",
       "system_account": "Un compte tècnic no és un soci: es gestiona des d'Ajustos → Rols.",
       "too_large": "El fitxer és massa gran (màxim 2 MB).",
-      "too_long": "El text és massa llarg."
+      "too_long": "El text és massa llarg.",
+      "amount_invalid": "Escriu un import vàlid, per exemple 12,50.",
+      "due_day_range": "El dia de venciment ha d'estar entre 1 i 28.",
+      "early_payment_days_range": "Els dies d'avançament han d'estar entre 0 i 15.",
+      "not_found": "Tria un valor de la llista.",
+      "period_must_be_none": "Només les quotes periòdiques tenen periodicitat.",
+      "period_required": "Una quota periòdica necessita una periodicitat.",
+      "positive": "L'import ha de ser superior a zero.",
+      "too_many_decimals": "L'import pot tenir com a màxim 2 decimals."
     }
   }
 }
