@@ -37,6 +37,9 @@ public sealed class ApiOpenApiTests
         Assert.Equal(Normalize(await File.ReadAllTextAsync(path)), served);
     }
 
+    // Cada modulo anade sus rutas en su propio Map<Modulo>(): no hay una
+    // lista fija que actualizar en cada tarea. Lo que no cambia es que las
+    // paginas Razor nunca entran en el contrato de React.
     [Fact]
     public async Task OpenApiDocument_ContainsOnlyApiEndpoints()
     {
@@ -47,16 +50,10 @@ public sealed class ApiOpenApiTests
         var document = JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
         var paths = document["paths"]!.AsObject().Select(pair => pair.Key).ToList();
 
-        Assert.Equal(
-            [
-                "/api/v1/auth/csrf",
-                "/api/v1/auth/login-link",
-                "/api/v1/auth/verify",
-                "/api/v1/auth/logout",
-                "/api/v1/me",
-                "/api/v1/settings/public",
-            ],
-            paths);
+        Assert.NotEmpty(paths);
+        Assert.All(
+            paths,
+            path => Assert.StartsWith("/api/", path, StringComparison.Ordinal));
     }
 
     private static string Normalize(string json)
