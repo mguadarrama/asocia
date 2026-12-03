@@ -31,6 +31,7 @@ public sealed class RecurringReconcileTests : IDisposable
             factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
         var martaId = await SeedMonthlyMemberAsync(
             factory.Services, number: 5, joinedOn: new DateOnly(2026, 12, 1), amount: 150);
+        await EnsureMonthlyChargesAsync(factory.Services, new DateOnly(2027, 4, 1));
         var accountId = await SeedAccountAsync(factory.Services);
         var transactionId = await SeedTransactionAsync(
             factory.Services, accountId, "TRANSF AL SEU FAVOR", "MARTA PUIG SOLER", 150,
@@ -66,6 +67,7 @@ public sealed class RecurringReconcileTests : IDisposable
             factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
         var martaId = await SeedMonthlyMemberAsync(
             factory.Services, number: 5, joinedOn: new DateOnly(2026, 12, 1), amount: 150);
+        await EnsureMonthlyChargesAsync(factory.Services, new DateOnly(2027, 4, 1));
         var accountId = await SeedAccountAsync(factory.Services);
         var transactionId = await SeedTransactionAsync(
             factory.Services, accountId, "TRANSF AL SEU FAVOR", "MARTA PUIG SOLER", 150,
@@ -100,6 +102,7 @@ public sealed class RecurringReconcileTests : IDisposable
             factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
         var martaId = await SeedMonthlyMemberAsync(
             factory.Services, number: 5, joinedOn: new DateOnly(2026, 12, 1), amount: 150);
+        await EnsureMonthlyChargesAsync(factory.Services, new DateOnly(2027, 4, 1));
         var accountId = await SeedAccountAsync(factory.Services);
         var transactionId = await SeedTransactionAsync(
             factory.Services, accountId, "TRANSF AL SEU FAVOR", "MARTA PUIG SOLER", 300,
@@ -579,8 +582,17 @@ public sealed class RecurringReconcileTests : IDisposable
         return memberId;
     }
 
-    private static async Task<int> CreateSingleChargeAsync(
-        IServiceProvider services, int memberId, int feeTypeId, decimal amount)
+    // Los GET ya no generan cuotas: en produccion las crea el servicio diario
+    // (o el POST ensure-due de React). Los tests de la pagina lo simulan.
+    private static async Task EnsureMonthlyChargesAsync(
+        IServiceProvider services, DateOnly today)
+    {
+        using var scope = services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IRecurringFeeService>()
+            .EnsureChargesAsync(today);
+    }
+
+    private static async Task<int> CreateSingleChargeAsync(        IServiceProvider services, int memberId, int feeTypeId, decimal amount)
     {
         using var scope = services.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IFeeChargeService>();
