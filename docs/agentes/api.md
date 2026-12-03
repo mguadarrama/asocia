@@ -116,3 +116,7 @@ ASOCIA_UPDATE_OPENAPI=1 dotnet test --filter "FullyQualifiedName~ApiOpenApiTests
 - La app compilada la genera la tarea 201 en `src/Asocia.Web/wwwroot/app/` (ignorado en git). No la subas.
 - `/app` y `/app/{**ruta}` devuelven `index.html`; si no existe, 404 (tests y despliegues incompletos).
 - `/` y las páginas Razor no se tocan: conviven hasta el final de la migración.
+
+## Módulos
+
+- Socios: `/api/v1/members` en `Api/Members/MembersEndpoints.cs`.

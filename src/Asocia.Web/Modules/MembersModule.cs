@@ -1,5 +1,7 @@
 using Asocia.Core.Members;
 using Asocia.Infrastructure.Members;
+using Asocia.Web.Api;
+using Asocia.Web.Api.Members;
 using Asocia.Web.Auth;
 using Asocia.Web.Navigation;
 using Asocia.Web.Pages.Members;
@@ -18,10 +20,15 @@ public static class MembersModule
         services.AddScoped<IMemberEnrollmentService, MemberEnrollmentService>();
         services.AddScoped<IMemberInvitationService, MemberInvitationService>();
         services.AddScoped<IMemberAnonymizer, MemberAnonymizer>();
+        services.AddApiExceptionTranslator<MembersExceptionTranslator>();
         services.AddSingleton(new NavigationItem(
             "/Members", typeof(MembersText), "Nav_Members", Policies.Board, 10, NavigationGroup.Main));
         return services;
     }
 
-    public static IEndpointRouteBuilder MapMembers(this IEndpointRouteBuilder endpoints) => endpoints;
+    public static IEndpointRouteBuilder MapMembers(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.ApiV1().MapMembersApi();
+        return endpoints;
+    }
 }
