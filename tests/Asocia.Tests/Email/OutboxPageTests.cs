@@ -187,5 +187,5 @@ public sealed class OutboxPageTests : IDisposable
     }
 
     private static HttpRequestMessage HomeRequest(int memberId) =>
-        new(HttpMethod.Get, "/") { Headers = { { TestAuth.MemberHeader, memberId.ToString() } } };
+        new(HttpMethod.Get, "/Index") { Headers = { { TestAuth.MemberHeader, memberId.ToString() } } };
 }

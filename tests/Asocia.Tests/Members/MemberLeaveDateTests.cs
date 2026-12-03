@@ -203,7 +203,7 @@ public sealed class MemberLeaveDateTests : IDisposable
 
         // No hay formulario del que sacar el token (la pagina no existe),
         // asi que se usa el de la portada.
-        var home = await MembersTestHelper.GetStringAsync(client, secretaryId, "/");
+        var home = await MembersTestHelper.GetStringAsync(client, secretaryId, "/Index");
         var token = MembersTestHelper.ExtractAntiforgeryToken(home);
         var post = MembersTestHelper.Authed(
             HttpMethod.Post, $"/Members/EditLeave/{activeId}", secretaryId);
@@ -240,7 +240,7 @@ public sealed class MemberLeaveDateTests : IDisposable
             client, HttpMethod.Get, $"/Members/EditLeave/{memberId}", treasurerId);
         Assert.Equal(HttpStatusCode.Forbidden, treasurerGet.StatusCode);
 
-        var treasurerHome = await MembersTestHelper.GetStringAsync(client, treasurerId, "/");
+        var treasurerHome = await MembersTestHelper.GetStringAsync(client, treasurerId, "/Index");
         var treasurerToken = MembersTestHelper.ExtractAntiforgeryToken(treasurerHome);
         var forbiddenPost = MembersTestHelper.Authed(
             HttpMethod.Post, $"/Members/EditLeave/{memberId}", treasurerId);

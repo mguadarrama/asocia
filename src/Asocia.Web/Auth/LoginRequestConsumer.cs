@@ -84,7 +84,7 @@ public sealed class LoginRequestConsumer(
         {
             CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo(language);
             var association = await settings.GetAsync(ct);
-            var link = $"{baseUrl}/Auth/Verify?token={token}";
+            var link = $"{baseUrl}/app/auth/verify?token={token}";
             var subject = localizer["MagicLinkEmail_Subject", association.Name].Value;
             var title = localizer["MagicLinkEmail_Title"].Value;
             var paragraphs = new List<string>

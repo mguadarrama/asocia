@@ -8,6 +8,12 @@ Lo que hay que saber antes de tocar una pantalla:
 - Nada de colores escritos a mano: solo clases del tema de `src/index.css`.
 - El cliente de la API es **generado**: no se edita `src/api/schema.d.ts` a mano.
 
+## Entrada por defecto (tarea 240)
+
+- **React es la entrada por defecto; Razor sigue hasta su retirada.** `GET /` redirige (302) a `/app/`, el email del enlace mágico abre `/app/auth/verify?token=…` y, sin sesión, la cookie redirige a `/app/login?returnTo=…`. Los enlaces internos de React ya no apuntan a rutas Razor.
+- El `returnTo` que pone el servidor es una ruta Razor (`/Members`); `safeReturnTo` la trata como ruta interna y el login navega a `/app/Members`, que no existe: mientras convivan las dos interfaces, después de entrar se acaba en «no encontrado». Se corrige solo al retirar Razor.
+- El `VerifyPage` no consume el token solo: lo quita de la URL y espera a que se pulse «Entrar», como la página Razor (así los antivirus que abren el enlace no lo gastan). Los tests de `tests/Asocia.E2E/React/` son los que cubren el recorrido completo de login.
+
 ## Dónde va cada cosa
 
 ```
@@ -183,6 +189,7 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 - El CSV (exportación y ejemplo) se pide con `parseAs: 'blob'` y se descarga con un enlace temporal. La importación sube un `FormData` con `bodySerializer`; el token del preview viaja en la ruta del commit.
 - Errores: `MemberApiError` conserva el `ProblemDetails`; `translateApiError` traduce el código y `translateFieldError` los `errors.<campo>`. Los códigos `members.*` y los de validación del módulo están en `common.json` (es y ca).
 - El email de solo lectura lo decide `canEditEmail` de la ficha; no se recalcula en el cliente. Las acciones de Secretario se muestran según `useMe` y las de Admin según `canAnonymize` y `canConvertToSystemAccount` de la ficha.
+- **Avisos tras una acción que desmonta el diálogo**: el onSuccess pasado a `mutate` no se ejecuta si, al invalidar la caché, la ficha se refresca y desmonta el diálogo (TanStack Query solo llama esos callbacks si el observer sigue suscrito). `useLeaveMember` avisa en el `onSuccess` del propio `useMutation`, que sí se ejecuta; el callback de `mutate` queda solo para cerrar el diálogo. Si otro diálogo puede desaparecer al refrescar, aplica el mismo patrón.
 - Tests: `src/features/members/*.test.tsx` simulan `fetch` y cubren datos, vacío, error traducido y cada acción con su endpoint y cuerpo. Los ids, fechas y nombres de los fixtures son inventados.
 
 ## Banco

@@ -69,7 +69,7 @@ public sealed class MagicLinkTests
 
     // Revisión [ALTA]: con BehindProxy, dos IP (X-Forwarded-For) tienen
     // cuotas separadas. Sin token antiforgery: aceptada = 400, limitada =
-    // 302 a /Auth/Login?sent=1.
+    // 302 al login de React (/app/login), que es la entrada por defecto.
     [Fact]
     public async Task RateLimit_IsPerForwardedIp()
     {
@@ -93,7 +93,7 @@ public sealed class MagicLinkTests
 
         var limited = await fixture.Client.SendAsync(LoginAs("10.0.0.1"));
         Assert.Equal(HttpStatusCode.Redirect, limited.StatusCode);
-        Assert.Contains("sent=1", limited.Headers.Location?.ToString() ?? "", StringComparison.Ordinal);
+        Assert.Equal("/app/login", limited.Headers.Location?.ToString());
 
         var other = await fixture.Client.SendAsync(LoginAs("10.0.0.2"));
         Assert.Equal(HttpStatusCode.BadRequest, other.StatusCode);
@@ -185,7 +185,7 @@ public sealed class MagicLinkTests
         Assert.Equal(HttpStatusCode.Redirect, first.StatusCode);
         Assert.Equal("/", first.Headers.Location?.ToString());
 
-        var home = await fixture.Client.GetAsync("/");
+        var home = await fixture.Client.GetAsync("/Index");
         Assert.Contains(member.FullName, await home.Content.ReadAsStringAsync(), StringComparison.Ordinal);
 
         var second = await ConsumeAsync(fixture, raw);
@@ -273,7 +273,7 @@ public sealed class MagicLinkTests
 
         var after = await fixture.Client.GetAsync("/Email/Outbox");
         Assert.Equal(HttpStatusCode.Redirect, after.StatusCode);
-        Assert.Contains("/Auth/Login", after.Headers.Location?.ToString() ?? "", StringComparison.Ordinal);
+        Assert.Contains("/app/login", after.Headers.Location?.ToString() ?? "", StringComparison.Ordinal);
     }
 
     // Criterio 7: la cuarta peticion de enlace para el mismo email en 15 minutos no encola nada.
@@ -314,7 +314,7 @@ public sealed class MagicLinkTests
         var login = await ConsumeAsync(fixture, raw);
         Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
 
-        var home = await fixture.Client.GetAsync("/");
+        var home = await fixture.Client.GetAsync("/Index");
         Assert.Contains(admin.FullName, await home.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
@@ -371,13 +371,15 @@ public sealed class MagicLinkTests
         var login = await ConsumeAsync(fixture, raw);
         Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
 
-        var home = await fixture.Client.GetAsync("/");
+        // La portada ya es React: para ver la cabecera de Razor se usa una
+        // pagina suya que sigue existiendo hasta su retirada.
+        var home = await fixture.Client.GetAsync("/Privacy");
         Assert.Contains("Salir", await home.Content.ReadAsStringAsync(), StringComparison.Ordinal);
 
         // El token antiforgery esta ligado al usuario: tras entrar hay que
         // sacar uno nuevo de una pagina ya autenticada (el formulario de
         // salir de la cabecera).
-        var homeHtml = await (await fixture.Client.GetAsync("/")).Content.ReadAsStringAsync();
+        var homeHtml = await (await fixture.Client.GetAsync("/Privacy")).Content.ReadAsStringAsync();
         var logout = await AuthFixture.PostFormAsync(
             fixture.Client,
             "/Auth/Logout",
@@ -385,7 +387,9 @@ public sealed class MagicLinkTests
             AuthFixture.ExtractFirstAntiforgeryToken(homeHtml));
         Assert.Equal(HttpStatusCode.Redirect, logout.StatusCode);
 
-        var after = await fixture.Client.GetAsync("/");
+        // Sin sesion, la pagina publica de privacidad ya no enseña la cabecera
+        // de socio: vuelve a ofrecer «Entrar».
+        var after = await fixture.Client.GetAsync("/Privacy");
         var html = await after.Content.ReadAsStringAsync();
         Assert.DoesNotContain(member.FullName, html, StringComparison.Ordinal);
         Assert.Contains("Entrar", html, StringComparison.Ordinal);
@@ -552,7 +556,7 @@ public sealed class MagicLinkTests
             StringComparison.Ordinal);
 
         fixture.Time.Advance(TimeSpan.FromMinutes(6));
-        var home = await fixture.Client.GetAsync("/");
+        var home = await fixture.Client.GetAsync("/Index");
         var html = await home.Content.ReadAsStringAsync();
         Assert.DoesNotContain("Abans", html, StringComparison.Ordinal);
         Assert.Contains("Entrar", html, StringComparison.Ordinal);

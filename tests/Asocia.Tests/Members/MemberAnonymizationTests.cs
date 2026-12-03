@@ -392,7 +392,7 @@ public sealed class MemberAnonymizationTests : IDisposable
         fixture.Time.Advance(TimeSpan.FromMinutes(6));
         var after = await fixture.Client.GetAsync("/Email/Outbox");
         Assert.Equal(HttpStatusCode.Redirect, after.StatusCode);
-        Assert.Contains("/Auth/Login", after.Headers.Location?.ToString() ?? "", StringComparison.Ordinal);
+        Assert.Contains("/app/login", after.Headers.Location?.ToString() ?? "", StringComparison.Ordinal);
 
         using (var scope = fixture.Services.CreateScope())
         {

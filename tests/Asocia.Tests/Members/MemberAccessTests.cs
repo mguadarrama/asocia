@@ -631,7 +631,7 @@ public sealed class MemberAccessTests : IDisposable
         // El tesorero no puede invitar (403). El token antiforgery está
         // ligado al usuario, así que se saca como tesorero (del formulario
         // de salir de la cabecera, presente en la portada).
-        var treasurerHome = await MembersTestHelper.GetStringAsync(client, treasurerId, "/");
+        var treasurerHome = await MembersTestHelper.GetStringAsync(client, treasurerId, "/Index");
         var treasurerToken = MembersTestHelper.ExtractAntiforgeryToken(treasurerHome);
         var forbiddenPost = MembersTestHelper.Authed(
             HttpMethod.Post, $"/Members/Details/{memberId}?handler=Invite", treasurerId);
@@ -679,7 +679,7 @@ public sealed class MemberAccessTests : IDisposable
         }
 
         // El tesorero recibe 403 (token sacado como tesorero, ver arriba).
-        var treasurerHome = await MembersTestHelper.GetStringAsync(client, treasurerId, "/");
+        var treasurerHome = await MembersTestHelper.GetStringAsync(client, treasurerId, "/Index");
         var treasurerToken = MembersTestHelper.ExtractAntiforgeryToken(treasurerHome);
         var forbiddenPost = MembersTestHelper.Authed(
             HttpMethod.Post, "/Members?handler=InviteAll&Status=never", treasurerId);

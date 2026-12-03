@@ -72,6 +72,17 @@ public sealed class ApiWebAppTests
         }
     }
 
+    [Fact]
+    public async Task Home_RedirectsToReactApp()
+    {
+        using var fixture = new ApiFixture();
+
+        var response = await fixture.Client.GetAsync("/");
+
+        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+        Assert.Equal("/app/", response.Headers.Location?.ToString());
+    }
+
     private static string NewWebRoot()
     {
         var webRoot = Path.Combine(Path.GetTempPath(), "asocia-tests", Guid.NewGuid().ToString("N"));

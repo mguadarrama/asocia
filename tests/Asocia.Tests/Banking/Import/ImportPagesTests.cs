@@ -334,10 +334,10 @@ public sealed class ImportPagesTests : IDisposable
         var treasurerId = await AddMemberAsync(factory.Services, AppRole.Treasurer);
         var memberId = await AddMemberAsync(factory.Services);
 
-        var treasurerHome = await SendAsync(client, HttpMethod.Get, "/", treasurerId);
+        var treasurerHome = await SendAsync(client, HttpMethod.Get, "/Index", treasurerId);
         Assert.Contains("/Banking", await treasurerHome.Content.ReadAsStringAsync(), StringComparison.Ordinal);
 
-        var memberHome = await SendAsync(client, HttpMethod.Get, "/", memberId);
+        var memberHome = await SendAsync(client, HttpMethod.Get, "/Index", memberId);
         Assert.DoesNotContain("/Banking", await memberHome.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 

@@ -32,7 +32,7 @@ public sealed class HomePanelTests : IDisposable
         var treasurerId = await SeedTreasurerAsync(factory.Services);
         await SeedTreasuryDataAsync(factory.Services);
 
-        var html = await MembersTestHelper.GetStringAsync(client, treasurerId, "/");
+        var html = await MembersTestHelper.GetStringAsync(client, treasurerId, "/Index");
         var tiles = Element(html, "section", "tiles");
 
         // Dos cuentas: 1.500,50 el 10/03 y 250,25 el 31/03.
@@ -96,7 +96,7 @@ public sealed class HomePanelTests : IDisposable
                 "PRIMER MOVIMENT", BankTransactionStatus.Unreviewed));
         await db.SaveChangesAsync();
 
-        var html = await MembersTestHelper.GetStringAsync(client, treasurerId, "/");
+        var html = await MembersTestHelper.GetStringAsync(client, treasurerId, "/Index");
         var tiles = Element(html, "section", "tiles");
 
         Assert.Contains(Money(1025m), tiles, StringComparison.Ordinal);
@@ -112,7 +112,7 @@ public sealed class HomePanelTests : IDisposable
         var treasurerId = await SeedTreasurerAsync(factory.Services);
         await SeedTreasuryDataAsync(factory.Services);
 
-        var html = await MembersTestHelper.GetStringAsync(client, treasurerId, "/");
+        var html = await MembersTestHelper.GetStringAsync(client, treasurerId, "/Index");
 
         Assert.Contains("Últimos movimientos", html, StringComparison.Ordinal);
         Assert.Contains("href=\"/Banking\"", html, StringComparison.Ordinal);
@@ -139,7 +139,7 @@ public sealed class HomePanelTests : IDisposable
         var client = factory.CreateClient();
         var treasurerId = await SeedTreasurerAsync(factory.Services);
 
-        var html = await MembersTestHelper.GetStringAsync(client, treasurerId, "/");
+        var html = await MembersTestHelper.GetStringAsync(client, treasurerId, "/Index");
 
         var tasks = Element(html, "ul", "tasks");
         Assert.Contains("Revisar ingresos", tasks, StringComparison.Ordinal);
@@ -158,7 +158,7 @@ public sealed class HomePanelTests : IDisposable
             factory.Services, email: "secretari@example.org", number: 2,
             roles: AppRole.Secretary);
 
-        var html = await MembersTestHelper.GetStringAsync(client, secretaryId, "/");
+        var html = await MembersTestHelper.GetStringAsync(client, secretaryId, "/Index");
 
         Assert.Contains("Hola, Marta", html, StringComparison.Ordinal);
         Assert.Contains("Estado de cuentas", html, StringComparison.Ordinal);
@@ -176,7 +176,7 @@ public sealed class HomePanelTests : IDisposable
         var memberId = await MembersTestHelper.SeedMemberAsync(
             factory.Services, email: "socia@example.org", number: 3);
 
-        var html = await MembersTestHelper.GetStringAsync(client, memberId, "/");
+        var html = await MembersTestHelper.GetStringAsync(client, memberId, "/Index");
 
         Assert.Contains("Hola, Marta", html, StringComparison.Ordinal);
         Assert.Contains("Asocia ayuda a las asociaciones sin ánimo de lucro", html, StringComparison.Ordinal);
@@ -207,7 +207,7 @@ public sealed class HomePanelTests : IDisposable
         Assert.DoesNotContain("fonts.gstatic", css, StringComparison.Ordinal);
         Assert.DoesNotContain("cdn.", css, StringComparison.Ordinal);
 
-        var page = await client.GetAsync("/");
+        var page = await client.GetAsync("/Index");
         var html = await page.Content.ReadAsStringAsync();
         Assert.DoesNotContain("fonts.googleapis", html, StringComparison.Ordinal);
         Assert.DoesNotContain("fonts.gstatic", html, StringComparison.Ordinal);

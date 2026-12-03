@@ -54,7 +54,7 @@ public sealed class NavigationTests : IDisposable
     private static async Task<string> GetHtmlAsync(
         WebApplicationFactory<Program> factory,
         int memberId,
-        string url = "/")
+        string url = "/Index")
     {
         using var client = factory.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Get, url);

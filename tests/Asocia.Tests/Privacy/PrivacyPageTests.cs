@@ -82,7 +82,7 @@ public sealed class PrivacyPageTests : IDisposable
         using var factory = new AsociaWebFactory(_data.Path);
         using var client = factory.CreateClient();
 
-        var html = await SettingsHttp.ReadHtmlAsync(await client.GetAsync("/"));
+        var html = await SettingsHttp.ReadHtmlAsync(await client.GetAsync("/Index"));
 
         Assert.Contains("href=\"/Privacy\"", html, StringComparison.Ordinal);
         Assert.Contains("Privacidad", html, StringComparison.Ordinal);

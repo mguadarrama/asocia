@@ -20,8 +20,8 @@ public sealed class FactoryIsolationTests : IDisposable
         using var first = new AsociaWebFactory(_first.Path);
         using var second = new AsociaWebFactory(_second.Path);
 
-        var firstResponse = await first.CreateClient().GetAsync("/");
-        var secondResponse = await second.CreateClient().GetAsync("/");
+        var firstResponse = await first.CreateClient().GetAsync("/Index");
+        var secondResponse = await second.CreateClient().GetAsync("/Index");
 
         Assert.True(firstResponse.IsSuccessStatusCode, "la primera app arranca");
         Assert.True(secondResponse.IsSuccessStatusCode, "la segunda app arranca");

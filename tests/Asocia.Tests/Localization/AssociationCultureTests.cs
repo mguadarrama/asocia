@@ -18,7 +18,7 @@ public sealed class AssociationCultureTests : IDisposable
     {
         using var factory = CreateFactory("ca");
         var client = factory.CreateClient();
-        var request = new HttpRequestMessage(HttpMethod.Get, "/");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/Index");
         request.Headers.Add("Accept-Language", "es");
 
         var html = await (await client.SendAsync(request)).Content.ReadAsStringAsync();
@@ -32,7 +32,7 @@ public sealed class AssociationCultureTests : IDisposable
     {
         using var factory = CreateFactory("ca");
         var client = factory.CreateClient();
-        var request = new HttpRequestMessage(HttpMethod.Get, "/");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/Index");
         request.Headers.Add("Cookie", ".AspNetCore.Culture=c=es|uic=es");
         request.Headers.Add("Accept-Language", "ca");
 
