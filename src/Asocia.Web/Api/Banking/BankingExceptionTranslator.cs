@@ -8,11 +8,12 @@ namespace Asocia.Web.Api.Banking;
 // del dominio salen como <modulo>.<codigo_en_snake_case> y no se traducen:
 // React elige el texto.
 //
-// Las excepciones genéricas (KeyNotFoundException, InvalidOperationException
-// y ArgumentException) se traducen solo cuando la petición va a una ruta de
-// este módulo. Así no se pisan las de Cuotas ni las de Caja, que usan los
-// mismos tipos.
-public sealed class BankingExceptionTranslator(IHttpContextAccessor http) : IApiExceptionTranslator
+// El traductor se asocia al grupo de rutas de banco con
+// WithApiExceptionTranslator<BankingExceptionTranslator>(), así que las
+// excepciones genéricas (KeyNotFoundException, InvalidOperationException y
+// ArgumentException) solo se traducen en este módulo y no pisan las de
+// Cuotas ni las de Caja, que usan los mismos tipos.
+public sealed class BankingExceptionTranslator : IApiExceptionTranslator
 {
     public ApiProblem? Translate(Exception exception)
     {
@@ -28,11 +29,11 @@ public sealed class BankingExceptionTranslator(IHttpContextAccessor http) : IApi
                     BankingErrorCodes.StatusFor(reconciliation.Code),
                     BankingErrorCodes.For(reconciliation.Code));
 
-            case FeeOverpaymentException when IsBankingRequest():
+            case FeeOverpaymentException:
                 return new ApiProblem(
                     StatusCodes.Status409Conflict, BankingErrorCodes.Overpayment);
 
-            case FeeChargeOutsideMembershipException when IsBankingRequest():
+            case FeeChargeOutsideMembershipException:
                 return new ApiProblem(
                     StatusCodes.Status400BadRequest, BankingErrorCodes.ChargeOutsideMembership);
 
@@ -40,11 +41,6 @@ public sealed class BankingExceptionTranslator(IHttpContextAccessor http) : IApi
                 return new ApiProblem(
                     StatusCodes.Status400BadRequest,
                     BankingErrorCodes.For(format.ErrorCode));
-        }
-
-        if (!IsBankingRequest())
-        {
-            return null;
         }
 
         return exception switch
@@ -57,14 +53,5 @@ public sealed class BankingExceptionTranslator(IHttpContextAccessor http) : IApi
                 StatusCodes.Status409Conflict, BankingErrorCodes.OperationNotAllowed),
             _ => null,
         };
-    }
-
-    private bool IsBankingRequest()
-    {
-        var path = http.HttpContext?.Request.Path ?? default;
-        return path.StartsWithSegments("/api/v1/bank-accounts")
-            || path.StartsWithSegments("/api/v1/bank-statements")
-            || path.StartsWithSegments("/api/v1/bank-movements")
-            || path.StartsWithSegments("/api/v1/reconciliation");
     }
 }

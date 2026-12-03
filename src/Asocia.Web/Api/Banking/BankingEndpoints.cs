@@ -23,6 +23,8 @@ public static class BankingEndpoints
 
     public static RouteGroupBuilder MapBankingApi(this RouteGroupBuilder api)
     {
+        api.WithApiExceptionTranslator<BankingExceptionTranslator>();
+
         MapAccounts(api);
         MapStatements(api);
         MapMovements(api);

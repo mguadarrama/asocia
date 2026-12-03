@@ -1,5 +1,7 @@
 using Asocia.Core.Ledger;
 using Asocia.Infrastructure.Ledger;
+using Asocia.Web.Api;
+using Asocia.Web.Api.Ledger;
 using Asocia.Web.Auth;
 using Asocia.Web.Navigation;
 using Asocia.Web.Resources.Ledger;
@@ -17,6 +19,8 @@ public static class LedgerModule
         services.AddScoped<ILedgerCategoryService, LedgerCategoryService>();
         services.AddScoped<ILedgerMovementQueryService, LedgerMovementQueryService>();
         services.AddScoped<IAccountStatementReport, AccountStatementReportService>();
+
+        services.AddApiExceptionTranslator<LedgerExceptionTranslator>();
 
         services.AddScoped<PendingClassificationBadge>();
 
@@ -42,5 +46,9 @@ public static class LedgerModule
         return services;
     }
 
-    public static IEndpointRouteBuilder MapLedger(this IEndpointRouteBuilder endpoints) => endpoints;
+    public static IEndpointRouteBuilder MapLedger(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.ApiV1().MapLedgerApi();
+        return endpoints;
+    }
 }
