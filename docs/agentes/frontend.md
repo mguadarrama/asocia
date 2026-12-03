@@ -174,13 +174,27 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 - Los códigos `settings.*` y las claves de validación nuevas (`culture`, `time_zone`, `max_size`, `invalid_type`) están en `common.json` (es y ca). Los errores por campo del formulario de ajustes y de la cuenta técnica llegan en `validation.failed` (`name`, `shortName`, `logo`, `firstName`, `email`…).
 - Los tests de las cuatro pantallas se registran desde un único `SettingsPages.test.tsx` que importa los `*.cases.tsx` de cada pantalla: un solo proceso de Vitest para el módulo. Desde la tarea 208 el límite por test es de 15 s (`vite.config.ts`), pero agrupar sigue ahorrando procesos y memoria a la suite completa.
 
+## Conjuntos de roles (no los dupliques)
+Están en un solo sitio. **Impórtalos; no declares otros iguales:**
+- `BOARD_ROLES`, `SECRETARY_ROLES` y `ADMIN_ROLES`, en `src/features/members/roles.ts`;
+- `TREASURY_ROLES`, en `src/features/banking/types.ts`.
+
+Coinciden con las políticas Board, Secretary, Admin y Treasury de la API. Si hace falta otro conjunto, añádelo en `members/roles.ts`.
+
 ## Tests
 
 - Vitest + Testing Library con `jsdom`. Los tests están junto al código (`*.test.ts(x)`).
 - `renderWithProviders` (`src/test/render.tsx`) inicializa i18n y monta el `QueryClientProvider` y un `MemoryRouter`.
 - La API se simula con `installFetch` (`src/test/fetch.ts`), que recibe la `Request`; hay ayudas para JSON, ProblemDetails, respuestas vacías y un socio inventado. **No añadas paquetes de mocking.**
 - Al probar el verify, acuérdate de fijar la URL con `window.history.replaceState` y comprobar que el token desaparece.
+- **Mutaciones en diálogos:** los avisos y la navegación tras guardar van en el `onSuccess` del `useMutation` (dentro del hook), **no** en el de `mutate(...)`. Si la invalidación desmonta el diálogo, los callbacks de `mutate` se pierden (tarea 240).
+- **Límite por test: 15 s** (`vite.config.ts`). Con la máquina cargada, un test de unos 5 s puede pasar a 10: no lo bajes.
 - Si tocas un texto, ejecuta el test en los dos idiomas solo cuando el idioma sea parte del comportamiento; el resto, en `es`.
+
+## Tests E2E de React (Playwright)
+- Están en `tests/Asocia.E2E/React/` y usan las ayudas de `tests/Asocia.E2E/Support/ReactLogin.cs`.
+- Los tests marcados con `ReactFact` se saltan si falta `wwwroot/app`. Antes, ejecuta `npm run build`.
+- **No uses `WaitForURLAsync` para esperar las rutas de React.** React Router cambia la URL con `history.replaceState`, y Playwright puede perderlo. Usa la ayuda de `ReactLogin.cs` que sondea `window.location.pathname`.
 
 ## PWA
 
