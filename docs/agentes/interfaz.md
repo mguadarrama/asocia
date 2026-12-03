@@ -77,6 +77,7 @@ Primero lee [README.md](README.md).
 - Las tarjetas usan `.card`; las listas de acciones de una tarjeta, `.actions`.
 
 ## Menú agrupado
+- Razor y React usan menús separados. Este fichero describe el de Razor, que se retira en la 242b; el de React está en `src/Asocia.Client/src/app/navigation.ts` (grupos con política, ver `frontend.md`).
 - Hay **un solo `<nav>`** en el DOM (los tests buscan un único enlace): no dupliques el menú
   por breakpoint. En móvil se pliega con `<details class="site-nav">` y `<summary>`, sin
   JavaScript; en escritorio el summary se oculta y `::details-content` se fuerza visible.

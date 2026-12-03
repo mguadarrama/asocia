@@ -14,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useCan } from '@/app/permissions'
 import {
   Amount,
   ChargeStatusBadge,
@@ -44,6 +45,8 @@ export function FeeChargesPage() {
   const { t, i18n } = useTranslation(['fees', 'common'])
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = filtersFrom(searchParams)
+  const can = useCan()
+  const canOperate = can('treasury')
 
   useEnsureDueCharges()
   const charges = useFeeCharges(filters)
@@ -73,17 +76,19 @@ export function FeeChargesPage() {
       title={t('Charges_Index_Title')}
       description={t('Charges_Index_Subtitle')}
       actions={
-        <>
-          <Button asChild>
-            <Link to="/fees/charges/generate">{t('Action_Generate')}</Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/fees/charges/new">{t('Action_CreateSingle')}</Link>
-          </Button>
-          <Button asChild variant="outline">
-            <a href={exportHref}>{t('Action_Export')}</a>
-          </Button>
-        </>
+        canOperate ? (
+          <>
+            <Button asChild>
+              <Link to="/fees/charges/generate">{t('Action_Generate')}</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/fees/charges/new">{t('Action_CreateSingle')}</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <a href={exportHref}>{t('Action_Export')}</a>
+            </Button>
+          </>
+        ) : undefined
       }
     />
   )
@@ -210,9 +215,11 @@ export function FeeChargesPage() {
 
       {rows.length === 0 ? (
         <EmptyState title={t('Charges_Empty')}>
-          <Button asChild variant="outline">
-            <Link to="/fees/charges/new">{t('Action_CreateSingle')}</Link>
-          </Button>
+          {canOperate ? (
+            <Button asChild variant="outline">
+              <Link to="/fees/charges/new">{t('Action_CreateSingle')}</Link>
+            </Button>
+          ) : null}
         </EmptyState>
       ) : (
         <>

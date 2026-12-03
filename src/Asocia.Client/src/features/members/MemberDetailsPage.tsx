@@ -7,9 +7,11 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+import { useCan } from '@/app/permissions'
 import { MemberDetailsSkeleton, MembersError, MembersSkeleton } from '@/features/members/MembersUi'
 import {
   AnonymizeMemberDialog,
+  ChangeEmailDialog,
   ConvertMemberDialog,
   EditLeaveDialog,
   InviteMemberButton,
@@ -24,7 +26,6 @@ import {
   formatDateTime,
   formatHistoryDetails,
 } from '@/features/members/format'
-import { SECRETARY_ROLES, useHasAnyRole } from '@/features/members/roles'
 import type { MemberHistoryEntry, MemberSummary } from '@/features/members/types'
 
 function DetailItem({ label, children }: { label: string; children: ReactNode }) {
@@ -83,7 +84,9 @@ export function MemberDetailsPage() {
   const navigate = useNavigate()
   const id = Number(idParam)
   const errorMessage = useMemberErrorMessage()
-  const canManage = useHasAnyRole(SECRETARY_ROLES)
+  const can = useCan()
+  const canManage = can('secretary')
+  const canChangeEmail = can('board')
 
   const [notice, setNotice] = useState<string | null>(null)
   const details = useMemberDetails(id)
@@ -206,6 +209,16 @@ export function MemberDetailsPage() {
               <Button asChild>
                 <Link to={`/members/${details.data.member.id}/edit`}>{t('Action_Edit')}</Link>
               </Button>
+            ) : null}
+
+            {canChangeEmail &&
+            !details.data.isAnonymized &&
+            details.data.member.isActive &&
+            details.data.member.email ? (
+              <ChangeEmailDialog
+                member={details.data.member}
+                onDone={() => setNotice(t('ChangeEmail_Done'))}
+              />
             ) : null}
 
             {canManage &&

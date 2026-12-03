@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useCan } from '@/app/permissions'
 import {
   ActionError,
   Amount,
@@ -43,6 +44,8 @@ export function ChargeDetailsPage() {
   const { t, i18n } = useTranslation(['fees', 'common'])
   const params = useParams()
   const id = params.id && /^\d+$/.test(params.id) ? Number(params.id) : null
+  const can = useCan()
+  const canOperate = can('treasury')
 
   const chargeQuery = useFeeCharge(id)
   const cancelCharge = useCancelFeeCharge(id ?? 0)
@@ -151,7 +154,7 @@ export function ChargeDetailsPage() {
       <PageHeader
         title={t('Details_Title')}
         actions={
-          cancelled ? undefined : (
+          cancelled || !canOperate ? undefined : (
             <Button asChild>
               <Link to={`/fees/charges/${charge.id}/payment`}>{t('Action_RecordPayment')}</Link>
             </Button>
@@ -236,7 +239,7 @@ export function ChargeDetailsPage() {
                 <TableHead className="text-right">{t('Charges_Column_Amount')}</TableHead>
                 <TableHead>{t('Charges_Column_Method')}</TableHead>
                 <TableHead>{t('Charges_Column_Notes')}</TableHead>
-                <TableHead>{t('Charges_Column_Actions')}</TableHead>
+                {canOperate ? <TableHead>{t('Charges_Column_Actions')}</TableHead> : null}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -251,31 +254,33 @@ export function ChargeDetailsPage() {
                     {payment.notes ?? ''}
                   </TableCell>
                   <TableCell>
-                    {payment.bankTransactionId !== null ? (
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        disabled={pending}
-                        onClick={() => {
-                          setActionError(null)
-                          setConfirm({ kind: 'undo', paymentId: payment.id })
-                        }}
-                      >
-                        {t('Details_Action_UndoReconciliation')}
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        disabled={pending}
-                        onClick={() => {
-                          setActionError(null)
-                          setConfirm({ kind: 'remove', paymentId: payment.id })
-                        }}
-                      >
-                        {t('Action_RemovePayment')}
-                      </Button>
-                    )}
+                    {canOperate ? (
+                      payment.bankTransactionId !== null ? (
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          disabled={pending}
+                          onClick={() => {
+                            setActionError(null)
+                            setConfirm({ kind: 'undo', paymentId: payment.id })
+                          }}
+                        >
+                          {t('Details_Action_UndoReconciliation')}
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          disabled={pending}
+                          onClick={() => {
+                            setActionError(null)
+                            setConfirm({ kind: 'remove', paymentId: payment.id })
+                          }}
+                        >
+                          {t('Action_RemovePayment')}
+                        </Button>
+                      )
+                    ) : null}
                   </TableCell>
                 </TableRow>
               ))}
@@ -284,7 +289,7 @@ export function ChargeDetailsPage() {
         )}
       </section>
 
-      {cancelled ? null : (
+      {cancelled || !canOperate ? null : (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">{t('Details_Section_Cancel')}</h2>
           <div className="flex flex-col gap-3 sm:max-w-md">

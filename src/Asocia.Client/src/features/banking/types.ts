@@ -1,5 +1,6 @@
 import type { Role } from '@/api/me'
 import type { components } from '@/api/schema'
+import { PERMISSION_ROLES } from '@/app/permissions'
 
 // Alias cortos de los DTOs de la API de banco. El nombre del contrato
 // (components['schemas'][...]) sigue siendo el del DTO de .NET.
@@ -28,8 +29,8 @@ export type ReconcileDone = components['schemas']['ReconcileDoneResponse']
 export type ReconcileConfirmRequest = components['schemas']['ReconcileConfirmRequest']
 export type ReconcileBulkConfirm = components['schemas']['ReconcileBulkConfirmResponse']
 
-// La misma política que la API (Policies.Treasury) y las páginas Razor.
-export const TREASURY_ROLES: Role[] = ['Treasurer', 'President', 'Admin']
+// @deprecated Usa la política `treasury` de `app/permissions.ts` (`useCan()`).
+export const TREASURY_ROLES: Role[] = [...PERMISSION_ROLES.treasury]
 
 export const MOVEMENT_KINDS: BankMovementKind[] = ['All', 'Income', 'Expense']
 

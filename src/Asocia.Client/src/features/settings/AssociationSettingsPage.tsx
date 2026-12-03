@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
+import { useCan } from '@/app/permissions'
 
 import {
   useSaveSettings,
@@ -71,6 +72,8 @@ export function AssociationSettingsPage() {
   const settings = useSettings()
   const save = useSaveSettings()
   const upload = useUploadLogo()
+  const can = useCan()
+  const canWrite = can('admin')
 
   const [form, setForm] = useState<FormState | null>(null)
   const [logo, setLogo] = useState<File | null>(null)
@@ -157,6 +160,7 @@ export function AssociationSettingsPage() {
           submit()
         }}
       >
+        <fieldset disabled={!canWrite} className="m-0 flex flex-col gap-5 border-0 p-0">
         <FormField id="name" label={t('Association_Name')} error={firstFieldError(errors, 'name')}>
           <Input
             id="name"
@@ -252,10 +256,13 @@ export function AssociationSettingsPage() {
         </FormField>
 
         <div>
-          <Button type="submit" disabled={save.isPending}>
-            {t('Association_Save')}
-          </Button>
+          {canWrite ? (
+            <Button type="submit" disabled={save.isPending}>
+              {t('Association_Save')}
+            </Button>
+          ) : null}
         </div>
+        </fieldset>
       </form>
 
       <Separator />
@@ -276,31 +283,35 @@ export function AssociationSettingsPage() {
           <p className="text-sm text-muted-foreground">{t('Association_Logo_None')}</p>
         )}
 
-        <FormField
-          id="logo"
-          label={t('Association_Logo')}
-          hint={t('Association_Logo_Help')}
-          error={logoFieldError}
-        >
-          <Input
-            key={logoVersion}
-            id="logo"
-            type="file"
-            accept=".png,.jpg,.jpeg,.svg"
-            onChange={(event) => setLogo(event.target.files?.[0] ?? null)}
-          />
-        </FormField>
+        {canWrite ? (
+          <>
+            <FormField
+              id="logo"
+              label={t('Association_Logo')}
+              hint={t('Association_Logo_Help')}
+              error={logoFieldError}
+            >
+              <Input
+                key={logoVersion}
+                id="logo"
+                type="file"
+                accept=".png,.jpg,.jpeg,.svg"
+                onChange={(event) => setLogo(event.target.files?.[0] ?? null)}
+              />
+            </FormField>
 
-        <div>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={sendLogo}
-            disabled={!logo || upload.isPending}
-          >
-            {t('Association_Logo_Upload')}
-          </Button>
-        </div>
+            <div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={sendLogo}
+                disabled={!logo || upload.isPending}
+              >
+                {t('Association_Logo_Upload')}
+              </Button>
+            </div>
+          </>
+        ) : null}
 
         <ActionError message={logoError} />
       </section>

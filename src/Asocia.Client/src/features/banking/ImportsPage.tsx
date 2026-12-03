@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
+import { useCan } from '@/app/permissions'
 import { Card, CardContent } from '@/components/ui/card'
 import {
   Table,
@@ -21,6 +22,8 @@ export function ImportsPage() {
   const language = i18n.language
   const imports = useBankImports()
   const errorMessage = useBankingErrorMessage()
+  const can = useCan()
+  const canOperate = can('treasury')
 
   const items = imports.data?.items ?? []
 
@@ -132,9 +135,11 @@ export function ImportsPage() {
       ) : null}
 
       <div className="flex flex-wrap gap-2">
-        <Button asChild variant="secondary">
-          <Link to="/banking/import">{t('Link_Import')}</Link>
-        </Button>
+        {canOperate ? (
+          <Button asChild variant="secondary">
+            <Link to="/banking/import">{t('Link_Import')}</Link>
+          </Button>
+        ) : null}
         <Button asChild variant="outline">
           <Link to="/banking">{t('Link_Movements')}</Link>
         </Button>

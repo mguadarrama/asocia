@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
+import { useCan } from '@/app/permissions'
 
 import {
   useAnonymizeAll,
@@ -33,6 +34,8 @@ export function PrivacySettingsPage() {
   const saveNotice = useSavePrivacyNotice()
   const anonymizeOne = useAnonymizeCandidate()
   const anonymizeAll = useAnonymizeAll()
+  const can = useCan()
+  const canWrite = can('admin')
 
   const [notice, setNotice] = useState('')
   const [status, setStatus] = useState<string | null>(null)
@@ -137,23 +140,28 @@ export function PrivacySettingsPage() {
               id="privacy-notice"
               rows={16}
               value={notice}
+              readOnly={!canWrite}
               onChange={(event) => setNotice(event.target.value)}
             />
           </FormField>
 
           <ActionError message={noticeError} />
 
-          <div>
-            <Button type="submit" disabled={saveNotice.isPending}>
-              {t('Privacy_Notice_Save')}
-            </Button>
-          </div>
+          {canWrite ? (
+            <div>
+              <Button type="submit" disabled={saveNotice.isPending}>
+                {t('Privacy_Notice_Save')}
+              </Button>
+            </div>
+          ) : null}
         </form>
       </section>
 
-      <Separator />
+      {canWrite ? (
+        <>
+          <Separator />
 
-      <section className="flex flex-col gap-3" aria-labelledby="privacy-candidates-title">
+          <section className="flex flex-col gap-3" aria-labelledby="privacy-candidates-title">
         <h2 id="privacy-candidates-title" className="text-lg font-semibold">
           {t('Privacy_Candidates_Title')}
         </h2>
@@ -288,6 +296,8 @@ export function PrivacySettingsPage() {
           />
         </FormField>
       </ConfirmDialog>
+        </>
+      ) : null}
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useCan } from '@/app/permissions'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -167,6 +168,8 @@ export function CategoriesPage() {
   const errorMessage = useLedgerErrorMessage()
   const categories = useCategories()
   const toggle = useToggleCategory()
+  const can = useCan()
+  const canOperate = can('treasury')
 
   const [notice, setNotice] = useState<string | null>(null)
   const [formOpen, setFormOpen] = useState(false)
@@ -193,9 +196,11 @@ export function CategoriesPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <h1 className="text-2xl font-semibold tracking-tight">{t('Categories_Title')}</h1>
-        <Button type="button" onClick={openCreate}>
-          {t('Action_Create')}
-        </Button>
+        {canOperate ? (
+          <Button type="button" onClick={openCreate}>
+            {t('Action_Create')}
+          </Button>
+        ) : null}
       </div>
 
       <LedgerNav />
@@ -229,7 +234,9 @@ export function CategoriesPage() {
                         {t('Categories_Column_SortOrder')}
                       </th>
                       <th className="px-2 py-2 font-medium">{t('Categories_Column_Status')}</th>
-                      <th className="px-2 py-2 font-medium">{t('Categories_Column_Actions')}</th>
+                      {canOperate ? (
+                        <th className="px-2 py-2 font-medium">{t('Categories_Column_Actions')}</th>
+                      ) : null}
                     </tr>
                   </thead>
                   <tbody>
@@ -245,27 +252,31 @@ export function CategoriesPage() {
                         </td>
                         <td className="px-2 py-2">
                           <div className="flex flex-wrap gap-2">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => openEdit(category)}
-                            >
-                              {t('Action_Edit')}
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              size="sm"
-                              disabled={toggle.isPending}
-                              onClick={() =>
-                                toggle.mutate(category.id, {
-                                  onSuccess: () => setNotice(t('Categories_Toggled')),
-                                })
-                              }
-                            >
-                              {category.isActive ? t('Action_Deactivate') : t('Action_Activate')}
-                            </Button>
+                            {canOperate ? (
+                              <>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => openEdit(category)}
+                                >
+                                  {t('Action_Edit')}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="sm"
+                                  disabled={toggle.isPending}
+                                  onClick={() =>
+                                    toggle.mutate(category.id, {
+                                      onSuccess: () => setNotice(t('Categories_Toggled')),
+                                    })
+                                  }
+                                >
+                                  {category.isActive ? t('Action_Deactivate') : t('Action_Activate')}
+                                </Button>
+                              </>
+                            ) : null}
                           </div>
                         </td>
                       </tr>
@@ -291,27 +302,31 @@ export function CategoriesPage() {
                         {category.sortOrder}
                       </p>
                       <div className="flex flex-wrap gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => openEdit(category)}
-                        >
-                          {t('Action_Edit')}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          disabled={toggle.isPending}
-                          onClick={() =>
-                            toggle.mutate(category.id, {
-                              onSuccess: () => setNotice(t('Categories_Toggled')),
-                            })
-                          }
-                        >
-                          {category.isActive ? t('Action_Deactivate') : t('Action_Activate')}
-                        </Button>
+                        {canOperate ? (
+                          <>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => openEdit(category)}
+                            >
+                              {t('Action_Edit')}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              disabled={toggle.isPending}
+                              onClick={() =>
+                                toggle.mutate(category.id, {
+                                  onSuccess: () => setNotice(t('Categories_Toggled')),
+                                })
+                              }
+                            >
+                              {category.isActive ? t('Action_Deactivate') : t('Action_Activate')}
+                            </Button>
+                          </>
+                        ) : null}
                       </div>
                     </CardContent>
                   </Card>

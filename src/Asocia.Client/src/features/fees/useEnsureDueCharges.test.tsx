@@ -4,7 +4,7 @@ import { screen, waitFor } from '@testing-library/react'
 import type { Role } from '@/api/me'
 import { FeeChargesPage } from '@/features/fees/admin/FeeChargesPage'
 import { inventedCharge, installFeesApi } from '@/features/fees/admin/testUtils'
-import { inventedMe, jsonResponse, problemResponse } from '@/test/fetch'
+import { jsonResponse, problemResponse } from '@/test/fetch'
 import { renderWithProviders } from '@/test/render'
 
 const ensureDuePath = '/api/v1/fee-charges/ensure-due'
@@ -22,10 +22,6 @@ type PageAnswer = {
 function mockPage(answer: PageAnswer = {}) {
   const { requests } = installFeesApi(async (request) => {
     const url = new URL(request.url)
-
-    if (url.pathname === mePath) {
-      return jsonResponse({ ...inventedMe, roles: answer.roles ?? ['Treasurer'] })
-    }
 
     if (url.pathname === ensureDuePath && request.method === 'POST') {
       if (answer.delayEnsure) {
@@ -47,7 +43,7 @@ function mockPage(answer: PageAnswer = {}) {
     }
 
     return problemResponse(404, 'not_found')
-  })
+  }, answer.roles ?? ['Treasurer'])
 
   const of = (path: string, method: string) =>
     requests.filter((request) => request.path === path && request.method === method)
@@ -102,7 +98,6 @@ describe('useEnsureDueCharges', () => {
     await renderWithProviders(<FeeChargesPage />, { route: '/fees/charges' })
 
     await screen.findByRole('table')
-    await waitFor(() => expect(mock.me()).toHaveLength(1))
     expect(mock.ensureDue()).toHaveLength(0)
   })
 })

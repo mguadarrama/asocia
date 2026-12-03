@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 
+import { useCan } from '@/app/permissions'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -70,9 +71,11 @@ function initialScope(card: ClassificationCard): RuleScope {
 
 function PendingCard({
   card,
+  canOperate,
   onClassified,
 }: {
   card: ClassificationCard
+  canOperate: boolean
   onClassified: (id: number, categoryName: string) => void
 }) {
   const { t, i18n } = useTranslation('ledger')
@@ -140,61 +143,69 @@ function PendingCard({
           </Alert>
         ) : null}
 
-        {card.categories.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {t('Classify_NoCategories')}{' '}
-            <Link to="/ledger/categories" className="font-medium underline-offset-4 hover:underline">
-              {t('Action_Create')}
-            </Link>
-          </p>
-        ) : (
-          <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
-            <LedgerField id={`classify-category-${card.transaction.id}`} label={t('Classify_SelectCategory')}>
-              <LedgerSelect
-                id={`classify-category-${card.transaction.id}`}
-                value={categoryId}
-                onChange={(event) => setCategoryId(event.target.value)}
+        {canOperate ? (
+          card.categories.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {t('Classify_NoCategories')}{' '}
+              <Link
+                to="/ledger/categories"
+                className="font-medium underline-offset-4 hover:underline"
               >
-                {card.categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </LedgerSelect>
-            </LedgerField>
+                {t('Action_Create')}
+              </Link>
+            </p>
+          ) : (
+            <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
+              <LedgerField
+                id={`classify-category-${card.transaction.id}`}
+                label={t('Classify_SelectCategory')}
+              >
+                <LedgerSelect
+                  id={`classify-category-${card.transaction.id}`}
+                  value={categoryId}
+                  onChange={(event) => setCategoryId(event.target.value)}
+                >
+                  {card.categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </LedgerSelect>
+              </LedgerField>
 
-            <Button
-              type="submit"
-              size="lg"
-              className="w-full sm:w-auto"
-              disabled={classify.isPending}
-            >
-              {t('Action_Classify')}
-            </Button>
+              <Button
+                type="submit"
+                size="lg"
+                className="w-full sm:w-auto"
+                disabled={classify.isPending}
+              >
+                {t('Action_Classify')}
+              </Button>
 
-            <details className="rounded-md border border-border px-3 py-2">
-              <summary className="cursor-pointer text-sm font-medium">
-                {t('Classify_MoreOptions')}
-              </summary>
-              <fieldset className="mt-2 flex flex-col gap-2">
-                <legend className="text-sm">{t('Classify_Remember')}</legend>
-                {RULE_SCOPES.map((scope) => (
-                  <label key={scope} className="flex items-start gap-2 text-sm">
-                    <input
-                      type="radio"
-                      name={`learn-${card.transaction.id}`}
-                      className="mt-1 accent-primary"
-                      value={scope}
-                      checked={learn === scope}
-                      onChange={() => setLearn(scope)}
-                    />
-                    <span>{t(SCOPE_LABEL_KEYS[scope])}</span>
-                  </label>
-                ))}
-              </fieldset>
-            </details>
-          </form>
-        )}
+              <details className="rounded-md border border-border px-3 py-2">
+                <summary className="cursor-pointer text-sm font-medium">
+                  {t('Classify_MoreOptions')}
+                </summary>
+                <fieldset className="mt-2 flex flex-col gap-2">
+                  <legend className="text-sm">{t('Classify_Remember')}</legend>
+                  {RULE_SCOPES.map((scope) => (
+                    <label key={scope} className="flex items-start gap-2 text-sm">
+                      <input
+                        type="radio"
+                        name={`learn-${card.transaction.id}`}
+                        className="mt-1 accent-primary"
+                        value={scope}
+                        checked={learn === scope}
+                        onChange={() => setLearn(scope)}
+                      />
+                      <span>{t(SCOPE_LABEL_KEYS[scope])}</span>
+                    </label>
+                  ))}
+                </fieldset>
+              </details>
+            </form>
+          )
+        ) : null}
       </CardContent>
     </Card>
   )
@@ -254,6 +265,8 @@ export function ClassifyPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const errorMessage = useLedgerErrorMessage()
   const applyAll = useApplySuggestions()
+  const can = useCan()
+  const canOperate = can('treasury')
 
   const filters: ClassifyFilters = {
     accountId: parsePositiveInt(searchParams.get('accountId')),
@@ -349,7 +362,7 @@ export function ClassifyPage() {
               <strong>{t('Classify_PendingCount', { p0: data.totalPending })}</strong>
             </p>
 
-            {data.suggestedCount > 0 ? (
+            {canOperate && data.suggestedCount > 0 ? (
               <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
                 <DialogTrigger asChild>
                   <Button type="button" variant="secondary" disabled={applyAll.isPending}>
@@ -418,6 +431,7 @@ export function ClassifyPage() {
                   <PendingCard
                     key={card.transaction.id}
                     card={card}
+                    canOperate={canOperate}
                     onClassified={(id, categoryName) =>
                       setDoneRows((current) => ({ ...current, [id]: categoryName }))
                     }

@@ -5,14 +5,15 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useCan } from '@/app/permissions'
 import { cn } from '@/lib/utils'
 
 const NAV_ITEMS = [
   { to: '/banking', labelKey: 'Nav_Movements', end: true },
-  { to: '/banking/import', labelKey: 'Link_Import' },
+  { to: '/banking/import', labelKey: 'Link_Import', permission: 'treasury' as const },
   { to: '/banking/imports', labelKey: 'Link_Imports' },
   { to: '/banking/accounts', labelKey: 'Link_Accounts' },
-  { to: '/banking/reconcile', labelKey: 'Reconcile_Title' },
+  { to: '/banking/reconcile', labelKey: 'Reconcile_Title', permission: 'treasury' as const },
 ]
 
 function navLinkClass({ isActive }: { isActive: boolean }) {
@@ -27,13 +28,15 @@ function navLinkClass({ isActive }: { isActive: boolean }) {
 /** Secciones del módulo: la navegación principal solo lleva a Banco. */
 export function BankingNav() {
   const { t } = useTranslation('banking')
+  const can = useCan()
+  const items = NAV_ITEMS.filter((item) => !item.permission || can(item.permission))
 
   return (
     <nav
       aria-label={t('Banking_Nav')}
       className="flex flex-wrap gap-1 border-b border-border pb-3"
     >
-      {NAV_ITEMS.map((item) => (
+      {items.map((item) => (
         <NavLink key={item.to} to={item.to} end={item.end} className={navLinkClass}>
           {t(item.labelKey)}
         </NavLink>

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router'
 
 import { translateFieldError } from '@/api/errors'
+import { useCan } from '@/app/permissions'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -22,12 +23,15 @@ import { useSettingsErrorMessage } from './errors'
 /** Pestañas del módulo: las cuatro pantallas son de Admin. */
 export function SettingsSubNav() {
   const { t } = useTranslation()
+  const can = useCan()
 
   const items = [
     { to: '/settings', label: t('settings:Nav_Settings'), end: true },
     { to: '/settings/roles', label: t('settings:Nav_Roles'), end: false },
     { to: '/settings/privacy', label: t('settings:Nav_Privacy'), end: false },
-    { to: '/settings/email', label: t('email:Menu_Emails'), end: false },
+    ...(can('admin')
+      ? [{ to: '/settings/email', label: t('email:Menu_Emails'), end: false }]
+      : []),
   ]
 
   return (

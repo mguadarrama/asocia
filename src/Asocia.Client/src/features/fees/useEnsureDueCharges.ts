@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/api/client'
+import { hasPermission } from '@/app/permissions'
 import { useMe } from '@/api/me'
-import { TREASURY_ROLES } from '@/features/banking/types'
 import { feesKeys } from '@/features/fees/admin/api'
 
 /**
@@ -21,8 +21,7 @@ export function useEnsureDueCharges() {
   const queryClient = useQueryClient()
   const started = useRef(false)
 
-  const canRun =
-    me.data?.roles.some((role) => TREASURY_ROLES.includes(role)) ?? false
+  const canRun = me.data ? hasPermission(me.data.roles, 'treasury') : false
 
   useEffect(() => {
     if (!canRun || started.current) {

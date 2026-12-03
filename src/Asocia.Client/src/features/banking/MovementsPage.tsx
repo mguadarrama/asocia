@@ -15,6 +15,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
+import { useCan } from '@/app/permissions'
 import {
   BankingError,
   BankingNav,
@@ -76,10 +77,12 @@ function AssignedTo({
   movement,
   language,
   accountId,
+  canOperate,
 }: {
   movement: BankMovement
   language: string
   accountId?: number
+  canOperate: boolean
 }) {
   const { t } = useTranslation('banking')
   const classifyHref = accountId
@@ -119,18 +122,24 @@ function AssignedTo({
     return (
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline">{t('Status_NotAFee')}</Badge>
-        <Link
-          to={classifyHref}
-          className="text-sm font-medium underline-offset-4 hover:underline"
-        >
-          {t('Reconcile_LinkClassify')}
-        </Link>
+        {canOperate ? (
+          <Link
+            to={classifyHref}
+            className="text-sm font-medium underline-offset-4 hover:underline"
+          >
+            {t('Reconcile_LinkClassify')}
+          </Link>
+        ) : null}
       </div>
     )
   }
 
   if (movement.status === 'Ignored') {
     return <Badge variant="secondary">{t('Assigned_Ignored')}</Badge>
+  }
+
+  if (!canOperate) {
+    return <Badge variant="outline">{t('Status_Unreviewed')}</Badge>
   }
 
   return movement.amount > 0 ? (
@@ -163,6 +172,8 @@ export function MovementsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const language = i18n.language
   const errorMessage = useBankingErrorMessage()
+  const can = useCan()
+  const canOperate = can('treasury')
 
   const accountId = parseAccountId(searchParams.get('accountId'))
   const kind = parseKind(searchParams.get('kind'))
@@ -406,6 +417,7 @@ export function MovementsPage() {
                             movement={movement}
                             language={language}
                             accountId={selectedAccount ?? undefined}
+                            canOperate={canOperate}
                           />
                         </TableCell>
                       </TableRow>
@@ -444,6 +456,7 @@ export function MovementsPage() {
                             movement={movement}
                             language={language}
                             accountId={selectedAccount ?? undefined}
+                            canOperate={canOperate}
                           />
                         </div>
                       </CardContent>
@@ -506,14 +519,16 @@ export function MovementsPage() {
         </>
       ) : null}
 
-      <div className="flex flex-wrap gap-2">
-        <Button asChild variant="secondary">
-          <Link to="/banking/import">{t('Link_Import')}</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link to="/banking/reconcile">{t('Reconcile_Title')}</Link>
-        </Button>
-      </div>
+      {canOperate ? (
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="secondary">
+            <Link to="/banking/import">{t('Link_Import')}</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/banking/reconcile">{t('Reconcile_Title')}</Link>
+          </Button>
+        </div>
+      ) : null}
     </div>
   )
 }
