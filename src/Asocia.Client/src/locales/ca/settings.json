@@ -45,7 +45,7 @@
   "Privacy_ConfirmLabel": "Escriu {{p0}} per confirmar",
   "Privacy_ConfirmMismatch": "El número no coincideix. Escriu {{p0}} per confirmar.",
   "Privacy_Notice_Help": "Text pla. Separa els paràgrafs amb una línia en blanc. L'HTML no s'interpreta.",
-  "Privacy_Notice_Intro": "Aquest text es publica a /Privacy. Si el deixes buit, es fa servir el text per defecte, que ja inclou el nom de l'associació.",
+  "Privacy_Notice_Intro": "Aquest text es publica a /app/privacy. Si el deixes buit, es fa servir el text per defecte, que ja inclou el nom de l'associació.",
   "Privacy_Notice_Label": "Avís de privacitat",
   "Privacy_Notice_Save": "Guardar avís",
   "Privacy_Notice_Saved": "Avís de privacitat guardat.",

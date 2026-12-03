@@ -1,5 +1,6 @@
 using Asocia.Core.Banking;
 using Asocia.Core.Fees;
+using Asocia.Core.Ledger;
 using Asocia.Core.Members;
 using Asocia.Infrastructure.Persistence;
 
@@ -13,6 +14,23 @@ public static class ReactSeed
     public static readonly DateTime Now = new(2027, 4, 1, 12, 0, 0, DateTimeKind.Utc);
 
     public static readonly DateOnly Today = new(2027, 4, 1);
+
+    // Ficheros de ejemplo inventados que ya usan los tests de importacion.
+    public static string FixturePath(string name)
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Asocia.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        if (directory is null)
+        {
+            throw new InvalidOperationException("No se encontro la raiz del repositorio (Asocia.slnx).");
+        }
+
+        return Path.Combine(directory.FullName, "tests", "Asocia.Tests", "Fixtures", "Banking", name);
+    }
 
     public static Member AddMember(
         AsociaDbContext db,
@@ -140,6 +158,66 @@ public static class ReactSeed
         db.BankTransactions.Add(transaction);
         db.SaveChanges();
         return transaction;
+    }
+
+    // Gasto del banco sin clasificar, con el texto en Moviment como en el
+    // extracto de CaixaBank.
+    public static BankTransaction AddExpense(
+        AsociaDbContext db,
+        BankAccount account,
+        DateOnly bookingDate,
+        decimal amount,
+        string movement,
+        string details = "")
+    {
+        var import = new BankStatementImport
+        {
+            BankAccountId = account.Id,
+            OriginalFileName = "extracte-inventat.xls",
+            FileSha256 = Guid.NewGuid().ToString("N"),
+            ImportedAtUtc = Now,
+            TotalRows = 1,
+            NewRows = 1,
+            FirstBookingDate = bookingDate,
+            LastBookingDate = bookingDate,
+        };
+
+        db.BankStatementImports.Add(import);
+        db.SaveChanges();
+
+        var transaction = new BankTransaction
+        {
+            BankAccountId = account.Id,
+            ImportId = import.Id,
+            BookingDate = bookingDate,
+            ValueDate = bookingDate,
+            Movement = movement,
+            Details = details,
+            Amount = -amount,
+            Fingerprint = Guid.NewGuid().ToString("N"),
+            Status = BankTransactionStatus.Unreviewed,
+        };
+
+        db.BankTransactions.Add(transaction);
+        db.SaveChanges();
+        return transaction;
+    }
+
+    public static LedgerCategory AddCategory(
+        AsociaDbContext db,
+        string name,
+        LedgerCategoryKind kind = LedgerCategoryKind.Expense)
+    {
+        var category = new LedgerCategory
+        {
+            Name = name,
+            Kind = kind,
+            IsActive = true,
+        };
+
+        db.LedgerCategories.Add(category);
+        db.SaveChanges();
+        return category;
     }
 
     public static BankAccount AddBankAccount(AsociaDbContext db, string displayName)

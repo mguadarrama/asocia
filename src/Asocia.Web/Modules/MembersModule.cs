@@ -3,9 +3,7 @@ using Asocia.Infrastructure.Members;
 using Asocia.Web.Api;
 using Asocia.Web.Api.Members;
 using Asocia.Web.Auth;
-using Asocia.Web.Navigation;
-using Asocia.Web.Pages.Members;
-using Asocia.Web.Resources.Members;
+using Asocia.Web.Members;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace Asocia.Web.Modules;
@@ -21,8 +19,6 @@ public static class MembersModule
         services.AddScoped<IMemberInvitationService, MemberInvitationService>();
         services.AddScoped<IMemberAnonymizer, MemberAnonymizer>();
         services.AddApiExceptionTranslator<MembersExceptionTranslator>();
-        services.AddSingleton(new NavigationItem(
-            "/Members", typeof(MembersText), "Nav_Members", Policies.Board, 10, NavigationGroup.Main));
         return services;
     }
 

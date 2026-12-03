@@ -108,39 +108,3 @@ public sealed class AssociationLogoUnitTests
         Assert.Null(AssociationLogo.DetectContentType("logo.gif", Png));
     }
 }
-
-public sealed class SettingsResourcesTests
-{
-    private static string RepoFile(string relative)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Asocia.slnx")))
-        {
-            dir = dir.Parent;
-        }
-
-        Assert.NotNull(dir);
-        return Path.Combine(dir.FullName, relative);
-    }
-
-    private static List<string> ResxKeys(string relative)
-    {
-        var doc = System.Xml.Linq.XDocument.Load(RepoFile(relative));
-        return doc.Root!
-            .Elements("data")
-            .Select(e => e.Attribute("name")!.Value)
-            .OrderBy(k => k, StringComparer.Ordinal)
-            .ToList();
-    }
-
-    [Fact]
-    public void Spanish_AndCatalan_HaveSameKeys()
-    {
-        const string Base = "src/Asocia.Web/Resources/Settings/SettingsText";
-        var es = ResxKeys(Base + ".resx");
-        var ca = ResxKeys(Base + ".ca.resx");
-
-        Assert.NotEmpty(es);
-        Assert.Equal(es, ca);
-    }
-}

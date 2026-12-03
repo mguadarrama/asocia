@@ -515,7 +515,7 @@ public sealed class OutboxProcessorTests : IDisposable
                 EmailPriority.Normal);
         }
 
-        var response = await client.GetAsync("/Index");
+        var response = await client.GetAsync("/health");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         await Task.Delay(TimeSpan.FromSeconds(2.5));

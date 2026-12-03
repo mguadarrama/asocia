@@ -7,10 +7,10 @@ using Microsoft.AspNetCore.WebUtilities;
 
 namespace Asocia.Web.Api.Banking;
 
-// Endpoints de cuentas, extractos, movimientos y Revisar ingresos. Hacen lo
-// mismo que las páginas Razor de Pages/Banking: validan la forma de la
-// entrada, comprueban la política y llaman a los servicios de Core/Banking.
-// Nada de reglas de negocio aquí y ningún endpoint para borrar movimientos.
+// Endpoints de cuentas, extractos, movimientos y Revisar ingresos. Validan
+// la forma de la entrada, comprueban la politica y llaman a los servicios de
+// Core/Banking. Nada de reglas de negocio aqui y ningun endpoint para borrar
+// movimientos.
 public static class BankingEndpoints
 {
     // Mismos límites que Pages/Banking/Import.

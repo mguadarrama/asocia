@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Outlet } from 'react-router'
 
+import { Footer } from '@/app/layout/Footer'
 import { Header } from '@/app/layout/Header'
 
 export function AppLayout() {
@@ -18,6 +19,7 @@ export function AppLayout() {
       <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 md:px-6 md:py-10">
         <Outlet />
       </main>
+      <Footer />
     </div>
   )
 }

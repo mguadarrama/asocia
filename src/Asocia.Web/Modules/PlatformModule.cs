@@ -6,9 +6,7 @@ using Asocia.Infrastructure.Email;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Infrastructure.Settings;
 using Asocia.Web.Auth;
-using Asocia.Web.Infrastructure.Web;
 using Asocia.Web.Localization;
-using Asocia.Web.Resources.Shared;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
@@ -16,12 +14,10 @@ using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -138,48 +134,6 @@ public static class PlatformModule
             options.AddPolicy(Policies.Admin, policy => policy.RequireRole(nameof(AppRole.Admin)));
         });
 
-        services.AddRazorPages(options =>
-        {
-            options.Conventions.AuthorizeFolder("/", Policies.Member);
-            options.Conventions.AllowAnonymousToPage("/Index");
-            options.Conventions.AllowAnonymousToPage("/SetCulture");
-            options.Conventions.AllowAnonymousToPage("/Error");
-            options.Conventions.AllowAnonymousToFolder("/Auth");
-        })
-        .AddViewLocalization()
-        .AddDataAnnotationsLocalization(options =>
-            options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(ValidationText)))
-        .AddMvcOptions(options =>
-            options.ModelBinderProviders.Insert(0, new DateOnlyModelBinderProvider()));
-
-        // Mensajes de model binding traducidos (es/ca): el localizador se
-        // resuelve por petición, así que la cultura vigente se aplica al
-        // formatear. Cubre valor no válido, valor que falta y numéricos.
-        services.AddOptions<MvcOptions>().Configure<IStringLocalizerFactory>((mvc, factory) =>
-        {
-            var text = factory.Create(typeof(ValidationText));
-            mvc.ModelBindingMessageProvider.SetAttemptedValueIsInvalidAccessor(
-                (value, field) => string.Format(text["ModelBinding_AttemptedValueIsInvalid"], value, field));
-            mvc.ModelBindingMessageProvider.SetMissingBindRequiredValueAccessor(
-                field => string.Format(text["ModelBinding_MissingBindRequiredValue"], field));
-            mvc.ModelBindingMessageProvider.SetMissingKeyOrValueAccessor(
-                () => text["ModelBinding_MissingKeyOrValue"].Value);
-            mvc.ModelBindingMessageProvider.SetMissingRequestBodyRequiredValueAccessor(
-                () => text["ModelBinding_MissingRequestBodyRequiredValue"]);
-            mvc.ModelBindingMessageProvider.SetNonPropertyAttemptedValueIsInvalidAccessor(
-                value => string.Format(text["ModelBinding_NonPropertyAttemptedValueIsInvalid"], value));
-            mvc.ModelBindingMessageProvider.SetNonPropertyUnknownValueIsInvalidAccessor(
-                () => text["ModelBinding_NonPropertyUnknownValueIsInvalid"]);
-            mvc.ModelBindingMessageProvider.SetUnknownValueIsInvalidAccessor(
-                field => string.Format(text["ModelBinding_UnknownValueIsInvalid"], field));
-            mvc.ModelBindingMessageProvider.SetValueIsInvalidAccessor(
-                value => string.Format(text["ModelBinding_ValueIsInvalid"], value));
-            mvc.ModelBindingMessageProvider.SetValueMustBeANumberAccessor(
-                field => string.Format(text["ModelBinding_ValueMustBeANumber"], field));
-            mvc.ModelBindingMessageProvider.SetValueMustNotBeNullAccessor(
-                field => string.Format(text["ModelBinding_ValueMustNotBeNull"], field));
-        });
-
         return services;
     }
 
@@ -196,7 +150,6 @@ public static class PlatformModule
         app.UseRouting();
         app.UseAuthentication();
         app.UseAuthorization();
-        app.MapRazorPages();
 
         // Anonimo y sin datos: Docker y Caddy solo necesitan saber si la
         // app y su base de datos responden.

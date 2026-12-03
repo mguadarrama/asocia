@@ -3,7 +3,7 @@ using Asocia.Core.Banking.Reconciliation;
 using Asocia.Core.Fees;
 using Asocia.Core.Members;
 using Asocia.Infrastructure.Persistence;
-using Asocia.Tests.Banking.Pages;
+using Asocia.Tests.Banking;
 using Asocia.Tests.Members;
 using Asocia.Tests.Support;
 using Microsoft.EntityFrameworkCore;

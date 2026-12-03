@@ -3,11 +3,10 @@ using Microsoft.Extensions.Options;
 
 namespace Asocia.Web.Api.Settings;
 
-// Servir el logo de la asociacion con cache. Es el mismo resultado para la
-// cabecera de las paginas Razor (/settings/logo) y para React
-// (/api/v1/settings/logo): tipo de contenido por extension, ETag, 304 y
-// aislamiento del SVG. La pagina y la API lo comparten para no tener dos
-// copias de las cabeceras de seguridad.
+// Servir el logo de la asociacion con cache. Es el mismo resultado en
+// /settings/logo y en /api/v1/settings/logo: tipo de contenido por
+// extension, ETag, 304 y aislamiento del SVG. Las dos rutas lo comparten
+// para no tener dos copias de las cabeceras de seguridad.
 public static class AssociationLogoEndpoint
 {
     public static async Task<IResult> GetAsync(

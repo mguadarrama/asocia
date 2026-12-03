@@ -20,6 +20,14 @@ public sealed record PrivacyCandidateResponse(
 // Texto del aviso. Vacio o en blanco vuelve al texto por defecto.
 public sealed record PrivacyNoticeRequest(string? PrivacyNotice);
 
+// Aviso de privacidad publico: el texto de la asociacion o el de por
+// defecto (en el idioma de la peticion) troceado en parrafos. No lleva
+// ningun dato interno ni de otros socios.
+public sealed record PublicPrivacyNoticeResponse(
+    string AssociationName,
+    string? ContactEmail,
+    IReadOnlyList<string> Paragraphs);
+
 // Numero de socio (o cantidad de candidatos) escrito para confirmar.
 public sealed record PrivacyConfirmRequest(string? Confirmation);
 

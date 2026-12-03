@@ -6,10 +6,9 @@ using Microsoft.AspNetCore.Antiforgery;
 
 namespace Asocia.Web.Api.Auth;
 
-// Endpoints de sesion de la API. Reutilizan exactamente las mismas reglas
-// que las paginas Auth/Login y Auth/Verify: cola con limitador por email,
-// limitador por IP para pedir enlaces y consumo del token con la cookie
-// Asocia.Auth. Nada de redirecciones: React recibe el resultado.
+// Endpoints de sesion de la API: cola con limitador por email, limitador
+// por IP para pedir enlaces y consumo del token con la cookie Asocia.Auth.
+// Nada de redirecciones: React recibe el resultado.
 public static class AuthEndpoints
 {
     public static RouteGroupBuilder MapAuthApi(this RouteGroupBuilder api)

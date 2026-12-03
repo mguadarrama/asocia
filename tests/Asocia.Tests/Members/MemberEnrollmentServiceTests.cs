@@ -2,7 +2,7 @@ using Asocia.Core.Fees;
 using Asocia.Core.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Tests.Support;
-using Asocia.Web.Pages.Members;
+using Asocia.Web.Members;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;

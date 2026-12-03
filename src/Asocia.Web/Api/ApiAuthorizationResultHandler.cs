@@ -7,7 +7,7 @@ namespace Asocia.Web.Api;
 // En /api no hay redirecciones al login. Un rechazo de autorizacion sale
 // como ProblemDetails: 401 auth.required si no hay sesion y 403
 // auth.forbidden si la hay pero le falta el permiso. El resto de rutas
-// siguen con el comportamiento normal (la pagina Razor redirige).
+// siguen con el comportamiento normal de la cookie (redirige al login).
 public sealed class ApiAuthorizationResultHandler : IAuthorizationMiddlewareResultHandler
 {
     // No se inyecta: el servicio es este mismo y entraria en recursion.

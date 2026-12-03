@@ -104,58 +104,6 @@ public sealed class MemberAliasTests : IDisposable
     }
 
     [Fact]
-    public async Task List_SearchFindsByAlias()
-    {
-        using var factory = CreateFactory();
-        var client = factory.CreateClient();
-        var secretaryId = await SeedSecretaryAsync(factory);
-        var memberId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "socia1@example.org", number: 75,
-            firstName: "Jordi", lastName: "Vila Roca");
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            var member = (await db.Members.FindAsync(memberId))!;
-            member.Alias = "Parella Pere";
-            await db.SaveChangesAsync();
-        }
-
-        var byAlias = await MembersTestHelper.GetStringAsync(client, secretaryId, "/Members?Q=Parella");
-        Assert.Contains("Vila Roca", byAlias, StringComparison.Ordinal);
-
-        var missing = await MembersTestHelper.GetStringAsync(client, secretaryId, "/Members?Q=Inexistent");
-        Assert.DoesNotContain("Vila Roca", missing, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task DetailsAndList_ShowAlias_Escaped()
-    {
-        using var factory = CreateFactory();
-        var client = factory.CreateClient();
-        var secretaryId = await SeedSecretaryAsync(factory);
-        var memberId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "socia2@example.org", number: 76,
-            firstName: "Jordi", lastName: "Vila Roca");
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            var member = (await db.Members.FindAsync(memberId))!;
-            member.Alias = "<script>alert(1)</script>";
-            await db.SaveChangesAsync();
-        }
-
-        // Ficha y listado muestran el alias con escapado HTML normal.
-        var details = await MembersTestHelper.GetStringAsync(client, secretaryId, $"/Members/Details/{memberId}");
-        Assert.Contains("alert(1)", details, StringComparison.Ordinal);
-
-        var rawList = await (await client.SendAsync(
-            MembersTestHelper.Authed(HttpMethod.Get, "/Members?Q=Vila", secretaryId)))
-            .Content.ReadAsStringAsync();
-        Assert.Contains("&lt;script&gt;", rawList, StringComparison.Ordinal);
-        Assert.DoesNotContain("<script>alert(1)</script>", rawList, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void Export_IncludesAlias_AndProtectsFormula()
     {
         var member = new Member
@@ -170,19 +118,5 @@ public sealed class MemberAliasTests : IDisposable
         var text = Encoding.UTF8.GetString(MemberCsvExporter.Export([member]));
         Assert.Contains("Alias", text, StringComparison.Ordinal);
         Assert.Contains("'=SUMA(A1:A2)", text, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task LeavePage_ShowsImmediateEffectNotice()
-    {
-        using var factory = CreateFactory();
-        var client = factory.CreateClient();
-        var secretaryId = await SeedSecretaryAsync(factory);
-        var memberId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "socia3@example.org", number: 78,
-            firstName: "Jordi", lastName: "Vila Roca");
-
-        var html = await MembersTestHelper.GetStringAsync(client, secretaryId, $"/Members/Leave/{memberId}");
-        Assert.Contains("efecto inmediato", html, StringComparison.OrdinalIgnoreCase);
     }
 }

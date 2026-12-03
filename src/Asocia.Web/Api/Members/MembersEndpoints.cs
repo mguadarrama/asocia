@@ -7,8 +7,8 @@ using Microsoft.Extensions.Caching.Memory;
 namespace Asocia.Web.Api.Members;
 
 // API de socios. Reutiliza los servicios de la oleada 1 (directorio,
-// registro, altas y anonimizacion) con las mismas reglas y permisos que
-// las paginas de Pages/Members. Las cuentas tecnicas no aparecen y dan 404.
+// registro, altas y anonimizacion) con sus reglas y permisos. Las cuentas
+// tecnicas no aparecen y dan 404.
 public static class MembersEndpoints
 {
     // Mismo limite que la pagina de importacion.

@@ -6,7 +6,7 @@ namespace Asocia.Web.Api;
 // Convierte en ProblemDetails cualquier excepcion no controlada de /api.
 // El detalle interno solo va al log (y solo en desarrollo se registra la
 // traza completa); la respuesta nunca lo incluye. Lo que no sea /api sigue
-// su camino: las paginas Razor no cambian.
+// su camino (estaticos y React).
 public sealed class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExceptionMiddleware> logger)
 {
     public async Task InvokeAsync(

@@ -8,10 +8,9 @@ using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Api.Fees;
 
-// Endpoints de tipos de cuota, cuotas y «mis cuotas». Hacen lo mismo que las
-// paginas Razor de Pages/Fees: validan la forma de la entrada, comprueban la
-// politica y llaman a los servicios de Core/Fees. Nada de reglas de negocio
-// aqui.
+// Endpoints de tipos de cuota, cuotas y «mis cuotas». Validan la forma de la
+// entrada, comprueban la politica y llaman a los servicios de Core/Fees.
+// Nada de reglas de negocio aqui.
 public static class FeesEndpoints
 {
     public static RouteGroupBuilder MapFeesApi(this RouteGroupBuilder api)

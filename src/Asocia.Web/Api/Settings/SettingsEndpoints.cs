@@ -1,7 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 using Asocia.Core.Settings;
 using Asocia.Web.Auth;
+using Asocia.Web.Resources.Privacy;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 
 namespace Asocia.Web.Api.Settings;
 
@@ -24,6 +26,15 @@ public static class SettingsEndpoints
             .WithName("SettingsPublicGet")
             .WithTags("Settings")
             .Produces<PublicSettingsResponse>(StatusCodes.Status200OK);
+
+        // Aviso de privacidad publico: tiene que poder leerlo cualquiera
+        // antes de darse de alta. El texto por defecto se compone en el
+        // idioma de la peticion (el proveedor de cultura de la query).
+        api.MapGet("/privacy-notice", GetPrivacyNoticeAsync)
+            .AllowAnonymous()
+            .WithName("PrivacyNoticeGet")
+            .WithTags("Settings")
+            .Produces<PublicPrivacyNoticeResponse>(StatusCodes.Status200OK);
 
         return api;
     }
@@ -49,8 +60,8 @@ public static class SettingsEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
-        // React muestra el logo en la cabecera antes de que haya sesion,
-        // igual que las paginas Razor: mismo contenido y misma cache.
+        // React muestra el logo en la cabecera antes de que haya sesion:
+        // mismo contenido y misma cache que la ruta /settings/logo.
         api.MapGet("/settings/logo", AssociationLogoEndpoint.GetAsync)
             .AllowAnonymous()
             .WithName("SettingsLogoGet")
@@ -94,6 +105,24 @@ public static class SettingsEndpoints
                 association.ShortName,
                 culture,
                 !string.IsNullOrEmpty(association.LogoFileName)));
+    }
+
+    // `culture` solo documenta la opcion en OpenAPI: RequestLocalization ya
+    // aplica la cultura de la query antes de llegar aqui.
+    private static async Task<IResult> GetPrivacyNoticeAsync(
+        string? culture,
+        IAssociationSettingsProvider settings,
+        IStringLocalizer<PrivacyText> text,
+        CancellationToken ct)
+    {
+        _ = culture;
+        var association = await settings.GetAsync(ct);
+        var notice = PrivacyNoticeText.Resolve(association, text);
+
+        return Results.Ok(new PublicPrivacyNoticeResponse(
+            association.Name,
+            association.ContactEmail,
+            PrivacyNoticeText.SplitParagraphs(notice)));
     }
 
     private static async Task<IResult> GetSettingsAsync(
