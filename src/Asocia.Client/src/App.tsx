@@ -28,6 +28,10 @@ import { MemberFormPage } from '@/features/members/MemberFormPage'
 import { MemberImportPage } from '@/features/members/MemberImportPage'
 import { MembersListPage } from '@/features/members/MembersListPage'
 import { BOARD_ROLES, SECRETARY_ROLES } from '@/features/members/roles'
+import { AssociationSettingsPage } from '@/features/settings/AssociationSettingsPage'
+import { EmailOutboxPage } from '@/features/settings/EmailOutboxPage'
+import { PrivacySettingsPage } from '@/features/settings/PrivacySettingsPage'
+import { RolesPage } from '@/features/settings/RolesPage'
 
 /** Tesorería: el mismo trío que la política Treasury de la API. */
 const TREASURY_ROLES = ['Treasurer', 'President', 'Admin'] as const
@@ -120,6 +124,19 @@ export function App() {
             </RequireRole>
           }
         />
+        <Route
+          path="settings"
+          element={
+            <RequireRole roles={['Admin']}>
+              <Outlet />
+            </RequireRole>
+          }
+        >
+          <Route index element={<AssociationSettingsPage />} />
+          <Route path="roles" element={<RolesPage />} />
+          <Route path="privacy" element={<PrivacySettingsPage />} />
+          <Route path="email" element={<EmailOutboxPage />} />
+        </Route>
       </Route>
 
       {import.meta.env.DEV ? <Route path="/_ui" element={<UiShowcasePage />} /> : null}

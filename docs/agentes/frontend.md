@@ -146,6 +146,16 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 - Después de cualquier escritura se invalida `['fees']`, que incluye «mis cuotas»: un pago o una anulación cambia lo que ve el socio. Las acciones destructivas o irreversibles (borrar tipo, anular cuota, quitar pago, deshacer conciliación) piden confirmación con el mismo texto que la página Razor.
 - Códigos de error del módulo en `common.json` → `errors.fees.*` y `errors.validation.*` (no se traduce el `detail`). `FeesApiError` conserva los `errors` por campo de `validation.failed` y hereda de `ApiProblemError`, así que `errorCode` funciona igual que en «mis cuotas».
 
+## Ajustes, privacidad y emails (tarea 235)
+
+- Rutas bajo `/settings`, todas con `RequireRole roles={['Admin']}` (la misma política `Admin` de la API): `/settings` (Asociación), `/settings/roles`, `/settings/privacy` y `/settings/email`. El menú tiene una sola entrada, «Configuración»; dentro, `SettingsSubNav` enlaza las cuatro pantallas.
+- Todo vive en `src/features/settings/`: `api.ts` (claves `settingsKeys` y hooks), `components.tsx` (subnavegación, cabecera, estados vacío/error/carga, campos y `ConfirmDialog`), `format.ts` (fechas), `errors.ts` y una pantalla por fichero.
+- Endpoints: `/api/v1/settings` (GET/PUT), `/api/v1/settings/logo` (PUT multipart con el campo `logo`; el GET es anónimo y se pinta con `<img src>`), `/api/v1/roles` (GET con `?query=`) y `/api/v1/roles/{memberId}` (PUT con `{ roles }`), `/api/v1/roles/system-accounts` (alta, `activate`, `deactivate` y DELETE), `/api/v1/privacy` (GET), `/api/v1/privacy/notice` (PUT), `/api/v1/privacy/candidates/{memberId}/anonymize` y `/api/v1/privacy/anonymize-all` (POST con `{ confirmation }`), y `/api/v1/email/outbox` (GET y `retry`).
+- El logo se sube **aparte** de los demás ajustes (mejor que el formulario único de Razor). Tras guardar o subir se invalidan los ajustes y `['settings', 'public']`, porque cambian el nombre y el logo de la cabecera.
+- La anonimización y el borrado de una cuenta técnica piden confirmación en un `Dialog`; el número de socio o la cantidad se escriben dentro (como en Razor). `settings.confirmation_mismatch` es el único código que usa `detail`: lleva el valor que había que escribir y `translateSettingsError` lo interpola en el aviso.
+- Los códigos `settings.*` y las claves de validación nuevas (`culture`, `time_zone`, `max_size`, `invalid_type`) están en `common.json` (es y ca). Los errores por campo del formulario de ajustes y de la cuenta técnica llegan en `validation.failed` (`name`, `shortName`, `logo`, `firstName`, `email`…).
+- Los tests de las cuatro pantallas se registran desde un único `SettingsPages.test.tsx` que importa los `*.cases.tsx` de cada pantalla: un solo proceso de Vitest para el módulo. Así la suite completa no roza el límite de 5 s de los formularios de Socios y Cuotas, que son los que primero se resienten si se abren más procesos.
+
 ## Tests
 
 - Vitest + Testing Library con `jsdom`. Los tests están junto al código (`*.test.ts(x)`).
