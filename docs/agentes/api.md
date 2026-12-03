@@ -95,6 +95,10 @@ ASOCIA_UPDATE_OPENAPI=1 dotnet test --filter "FullyQualifiedName~ApiOpenApiTests
 - El documento no lleva `servers` (la URL cambia en cada instalación) y `ProblemDetails` declara `code` y `errors` mediante un schema transformer.
 - Los enums aparecen como `enum` de cadenas; `openapi-typescript` los convierte en uniones de valores.
 
+## Módulos
+
+- **Fees** (`/api/v1/fee-types`, `/api/v1/fee-charges`, `/api/v1/me/fees`): `Api/Fees/FeesEndpoints.cs`.
+
 ## Tests
 
 - Filtro: `FullyQualifiedName~Api`.
