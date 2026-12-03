@@ -9,6 +9,7 @@ import { RequireAuth } from '@/app/guards/RequireAuth'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { VerifyPage } from '@/features/auth/VerifyPage'
 import { HomePage } from '@/features/home/HomePage'
+import { MyFeesPage } from '@/features/fees/MyFeesPage'
 import { ForbiddenPage } from '@/features/errors/ForbiddenPage'
 import { NotFoundPage } from '@/features/errors/NotFoundPage'
 import { UiShowcasePage } from '@/features/dev/UiShowcasePage'
@@ -40,6 +41,7 @@ export function App() {
         }
       >
         <Route index element={<HomePage />} />
+        <Route path="my-fees" element={<MyFeesPage />} />
         <Route path="forbidden" element={<ForbiddenPage />} />
       </Route>
 

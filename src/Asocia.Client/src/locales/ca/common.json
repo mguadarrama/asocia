@@ -1,6 +1,7 @@
 {
   "App_Name": "Asocia",
   "Common_Close": "Tanca",
+  "Common_Retry": "Torna-ho a provar",
   "Date_Placeholder": "dd/mm/aaaa",
   "Dialog_Body": "Contingut inventat per revisar el component.",
   "Dialog_Title": "Diàleg d'exemple",
@@ -18,7 +19,15 @@
   "Home_ColumnDate": "Data",
   "Home_Greeting": "Hola, {{p0}}",
   "Home_Latest": "Darrers moviments",
+  "Home_MyFees_Count_one": "1 quota pendent",
+  "Home_MyFees_Count_other": "{{count}} quotes pendents",
+  "Home_MyFees_Link": "Veure les meves quotes",
+  "Home_MyFees_None": "Encara no tens quotes.",
+  "Home_MyFees_Pending": "Pendent de pagament",
+  "Home_MyFees_Title": "Les teves quotes",
+  "Home_MyFees_UpToDate": "Al dia",
   "Home_NoMovements": "Encara no hi ha moviments.",
+  "Home_QuickLinks": "Accessos directes",
   "Home_StatusClassify": "Sense classificar",
   "Home_StatusIgnored": "Ignorat",
   "Home_StatusNotAFee": "No és quota",
@@ -103,6 +112,9 @@
     "conflict": "El canvi no es pot aplicar perquè les dades han canviat.",
     "csrf": {
       "invalid": "La sessió ha caducat. Recarrega la pàgina i torna-ho a provar."
+    },
+    "fees": {
+      "not_found": "No s'ha trobat la quota."
     },
     "generic": "Alguna cosa ha fallat. Torna-ho a provar.",
     "internal": {

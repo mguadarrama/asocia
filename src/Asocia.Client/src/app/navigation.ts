@@ -19,6 +19,11 @@ export const navigationItems: NavigationItem[] = [
     requiresAuth: true,
     end: true,
   },
+  {
+    to: '/my-fees',
+    labelKey: 'fees:Nav_MyFees',
+    requiresAuth: true,
+  },
 ]
 
 /** Filtra el menú según la sesión y los permisos de quien mira. */
