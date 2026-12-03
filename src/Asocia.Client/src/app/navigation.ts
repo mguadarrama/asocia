@@ -1,4 +1,5 @@
 import type { Role } from '@/api/me'
+import { BOARD_ROLES } from '@/features/members/roles'
 
 /**
  * Entradas del menú. Cada módulo añade las suyas aquí: la ruta, la clave de
@@ -54,6 +55,12 @@ export const navigationItems: NavigationItem[] = [
     labelKey: 'banking:Nav_Banking',
     requiresAuth: true,
     roles: ['Treasurer', 'President', 'Admin'],
+  },
+  {
+    to: '/ledger',
+    labelKey: 'ledger:Nav_Ledger',
+    requiresAuth: true,
+    roles: BOARD_ROLES,
   },
 ]
 
