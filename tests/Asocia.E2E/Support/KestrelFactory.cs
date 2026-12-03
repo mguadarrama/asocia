@@ -72,6 +72,10 @@ public sealed class KestrelFactory : WebApplicationFactory<Program>
 
     public bool UseRealAuthentication { get; set; }
 
+    // Ajustes por test (por ejemplo, Email:Smtp:Host para el enlace magico).
+    // Se aplican con UseSetting al construir el host, como en Asocia.Tests.
+    public Dictionary<string, string?> Settings { get; } = new();
+
     public KestrelFactory(string? dataPath = null)
     {
         DataPath =
@@ -85,6 +89,20 @@ public sealed class KestrelFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("Asocia:DataPath", DataPath);
+        foreach (var (key, value) in Settings)
+        {
+            builder.UseSetting(key, value);
+        }
+
+        // La app de React compilada vive en src/Asocia.Web/wwwroot/app. Se fija
+        // como web root con ruta absoluta para que la sirva tambien cuando el
+        // proceso de test se ejecute desde otra carpeta.
+        var webRoot = Path.Combine(ReactApp.RepositoryRoot, "src", "Asocia.Web", "wwwroot");
+        if (Directory.Exists(webRoot))
+        {
+            builder.UseWebRoot(webRoot);
+        }
+
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<TimeProvider>(Time);
