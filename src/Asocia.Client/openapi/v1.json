@@ -3159,6 +3159,46 @@
         }
       }
     },
+    "/api/v1/fee-charges/ensure-due": {
+      "post": {
+        "tags": [
+          "Fees"
+        ],
+        "operationId": "FeesChargesEnsureDue",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeChargeEnsureDueResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/fee-charges/{id}/cancel": {
       "post": {
         "tags": [
@@ -8146,6 +8186,18 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "FeeChargeEnsureDueResponse": {
+        "required": [
+          "created"
+        ],
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

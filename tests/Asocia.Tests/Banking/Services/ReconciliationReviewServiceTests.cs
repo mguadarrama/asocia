@@ -55,8 +55,30 @@ public sealed class ReconciliationReviewServiceTests : IDisposable
         return memberId;
     }
 
-    private static async Task<FeeChargeStatus?> ChargeStatusAsync(
-        IServiceProvider services, int memberId, DateOnly periodStart)
+    // Un mes ya existente, para los tests que confirman un pago y esperan que
+    // otro mes siga pendiente sin depender de que el GET lo genere.
+    private static async Task SeedMonthlyChargeAsync(
+        IServiceProvider services, int memberId, DateOnly periodStart, decimal amount)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        var member = await db.Members.FindAsync(memberId);
+        db.FeeCharges.Add(new FeeCharge
+        {
+            MemberId = memberId,
+            FeeTypeId = member!.RecurringFeeTypeId!.Value,
+            Concept = RecurringFeeCalendar.ToConcept(periodStart),
+            PeriodStart = periodStart,
+            PeriodEnd = periodStart.AddMonths(1).AddDays(-1),
+            Amount = amount,
+            DueDate = new DateOnly(periodStart.Year, periodStart.Month, 10),
+            CreatedAtUtc = DateTime.UtcNow,
+            IsRecurring = true,
+        });
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task<FeeChargeStatus?> ChargeStatusAsync(        IServiceProvider services, int memberId, DateOnly periodStart)
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
@@ -120,6 +142,32 @@ public sealed class ReconciliationReviewServiceTests : IDisposable
         Assert.True(suggestion.Score >= ReconcileRules.DefaultMinScore);
         Assert.Equal(SuggestionConfidence.High, suggestion.Confidence);
         Assert.Contains(suggestion.MonthChoices, m => m.PeriodStart == new DateOnly(2027, 2, 1) && m.Suggested);
+    }
+
+    // Leer Revisar ingresos no escribe: los meses que falten salen como
+    // cuota virtual y se crean al confirmar.
+    [Fact]
+    public async Task LoadAsync_DoesNotCreateTheMissingMonthlyCharges()
+    {
+        using var factory = CreateFactory();
+        await SeedMonthlyMemberAsync(
+            factory.Services, number: 5, joinedOn: new DateOnly(2026, 12, 1), amount: 150);
+        var accountId = await BankingPagesHelper.SeedAccountAsync(factory.Services);
+        await BankingPagesHelper.SeedTransactionAsync(
+            factory.Services, accountId, 150m, movement: "TRANSF AL SEU FAVOR",
+            details: "MARTA PUIG SOLER", bookingDate: new DateOnly(2027, 2, 20));
+
+        using var scope = factory.Services.CreateScope();
+        var review = scope.ServiceProvider.GetRequiredService<IReconciliationReviewService>();
+
+        var page = await review.LoadAsync(accountId, 1);
+
+        Assert.NotNull(page);
+        var suggestion = Assert.Single(Assert.Single(page.Rows).Suggestions);
+        Assert.Equal(new DateOnly(2027, 2, 1), suggestion.SuggestedMonth);
+
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        Assert.Equal(0, await db.FeeCharges.CountAsync());
     }
 
     [Fact]
@@ -202,7 +250,9 @@ public sealed class ReconciliationReviewServiceTests : IDisposable
         using var scope = factory.Services.CreateScope();
         var review = scope.ServiceProvider.GetRequiredService<IReconciliationReviewService>();
 
-        // La petición real hace antes el GET, que genera los meses que faltan.
+        // Enero ya existía; febrero lo crea la confirmación al pagarlo.
+        await SeedMonthlyChargeAsync(
+            factory.Services, martaId, new DateOnly(2027, 1, 1), 150m);
         await review.LoadAsync(accountId, 1);
         await review.ConfirmAsync(new ReconcileConfirmCommand(
             transactionId, martaId, [], ChosenMonth: null, [], LearnAlias: true,
@@ -239,6 +289,9 @@ public sealed class ReconciliationReviewServiceTests : IDisposable
 
         using var scope = factory.Services.CreateScope();
         var review = scope.ServiceProvider.GetRequiredService<IReconciliationReviewService>();
+        // Febrero ya existía: pagar enero no puede tocarlo.
+        await SeedMonthlyChargeAsync(
+            factory.Services, martaId, new DateOnly(2027, 2, 1), 150m);
         await review.LoadAsync(accountId, 1);
 
         await review.ConfirmAsync(new ReconcileConfirmCommand(

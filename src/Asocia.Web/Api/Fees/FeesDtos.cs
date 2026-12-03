@@ -130,6 +130,10 @@ public sealed record FeeChargeCreatedResponse(int Id);
 
 public sealed record FeeChargeGenerationResponse(int Created, int AlreadyExisted);
 
+// POST /api/v1/fee-charges/ensure-due: cuotas mensuales creadas en esta
+// llamada (0 si ya estaban todas).
+public sealed record FeeChargeEnsureDueResponse(int Created);
+
 public sealed record MemberFeeChargesResponse(
     int MemberId,
     int? MemberNumber,

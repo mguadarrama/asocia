@@ -111,6 +111,7 @@ ASOCIA_UPDATE_OPENAPI=1 dotnet test --filter "FullyQualifiedName~ApiOpenApiTests
 ## Módulos
 
 - **Fees** (`/api/v1/fee-types`, `/api/v1/fee-charges`, `/api/v1/me/fees`): `Api/Fees/FeesEndpoints.cs`.
+  - **Los GET no escriben.** Generar los meses de cuota mensual es `POST /api/v1/fee-charges/ensure-due` (política Treasury, CSRF del grupo, idempotente): crea los meses que falten hasta hoy —y el siguiente por adelantado, igual que `RecurringFeeHostedService`— y devuelve `{ created }`. React lo llama al abrir «Quién debe qué» y «Revisar ingresos»; el trabajo diario sigue en el hosted service. Si el cliente no lo llama, las pantallas funcionan igual: Revisar ingresos enseña el mes sin cargo como cuota virtual y el cargo se crea al confirmar.
 
 ## Tests
 
