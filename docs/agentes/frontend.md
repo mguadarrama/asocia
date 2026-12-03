@@ -159,6 +159,11 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 - Después de cualquier escritura se invalida `['fees']`, que incluye «mis cuotas»: un pago o una anulación cambia lo que ve el socio. Las acciones destructivas o irreversibles (borrar tipo, anular cuota, quitar pago, deshacer conciliación) piden confirmación con el mismo texto que la página Razor.
 - Códigos de error del módulo en `common.json` → `errors.fees.*` y `errors.validation.*` (no se traduce el `detail`). `FeesApiError` conserva los `errors` por campo de `validation.failed` y hereda de `ApiProblemError`, así que `errorCode` funciona igual que en «mis cuotas».
 
+## Cuotas pendientes e invitación (tarea 241)
+
+- Los GET de cuotas y de conciliación **ya no escriben**: `useEnsureDueCharges()` (`src/features/fees/useEnsureDueCharges.ts`) hace un único `POST /api/v1/fee-charges/ensure-due` por montaje (un `ref` lo guarda, así que StrictMode no lo repite) y solo con rol de Tesorería. Si devuelve `created > 0`, invalida `['fees']` y `['banking', 'reconcile']`; si falla, se ignora y la pantalla se pinta igual. Lo usan `/fees/charges` y `/banking/reconcile`.
+- El enlace de la invitación por email es `/app/login?email=…`; `LoginPage` rellena el campo con ese parámetro y lo quita de la URL con `replace` para no dejarlo en el historial.
+
 ## Ajustes, privacidad y emails (tarea 235)
 
 - Rutas bajo `/settings`, todas con `RequireRole roles={['Admin']}` (la misma política `Admin` de la API): `/settings` (Asociación), `/settings/roles`, `/settings/privacy` y `/settings/email`. El menú tiene una sola entrada, «Configuración»; dentro, `SettingsSubNav` enlaza las cuatro pantallas.

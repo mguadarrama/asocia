@@ -16,9 +16,9 @@ type LoginStatus = 'idle' | 'sent' | 'rate_limited' | 'error'
 export function LoginPage() {
   const { t } = useTranslation('auth')
   const { t: tCommon } = useTranslation()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const me = useMe()
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(() => searchParams.get('email') ?? '')
   const [status, setStatus] = useState<LoginStatus>('idle')
   const [submitting, setSubmitting] = useState(false)
 
@@ -28,6 +28,18 @@ export function LoginPage() {
     // Sin returnTo se limpia el que hubiera quedado de un intento anterior.
     storeReturnTo(returnTo)
   }, [returnTo])
+
+  useEffect(() => {
+    // El email del enlace de la invitación rellena el campo y desaparece de
+    // la URL (`replace`, sin una entrada nueva en el historial).
+    if (!searchParams.has('email')) {
+      return
+    }
+
+    const next = new URLSearchParams(searchParams)
+    next.delete('email')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams])
 
   if (me.data) {
     return <Navigate to={returnTo ?? '/'} replace />

@@ -362,8 +362,8 @@ public sealed class MemberAccessTests : IDisposable
             var html = AuthFixture.DecryptBody(factory.Services, row.HtmlBody);
             var textBody = AuthFixture.DecryptBody(factory.Services, row.TextBody);
             Assert.Contains("Te invitamos", row.Subject, StringComparison.Ordinal);
-            Assert.Contains("/Auth/Login?email=convidada%40example.org", html, StringComparison.Ordinal);
-            Assert.Contains("/Auth/Login?email=convidada%40example.org", textBody, StringComparison.Ordinal);
+            Assert.Contains("/app/login?email=convidada%40example.org", html, StringComparison.Ordinal);
+            Assert.Contains("/app/login?email=convidada%40example.org", textBody, StringComparison.Ordinal);
             Assert.DoesNotContain("token=", html, StringComparison.Ordinal);
             Assert.DoesNotContain("token=", textBody, StringComparison.Ordinal);
         }

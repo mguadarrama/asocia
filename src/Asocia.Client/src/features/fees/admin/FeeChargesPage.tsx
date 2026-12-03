@@ -27,6 +27,7 @@ import { useFeeCharges, type ChargeFilters } from '@/features/fees/admin/api'
 import { formatConcept } from '@/features/fees/admin/format'
 import { numberParam } from '@/features/fees/admin/params'
 import { formatDate, formatMoney } from '@/features/fees/format'
+import { useEnsureDueCharges } from '@/features/fees/useEnsureDueCharges'
 
 const STATUSES = ['open', 'pending', 'partial', 'paid', 'overdue', 'cancelled', 'all'] as const
 
@@ -44,6 +45,7 @@ export function FeeChargesPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = filtersFrom(searchParams)
 
+  useEnsureDueCharges()
   const charges = useFeeCharges(filters)
 
   const [draft, setDraft] = useState({

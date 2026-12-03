@@ -87,7 +87,7 @@ public sealed class MemberInvitationService(
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo(language);
-            var loginUrl = $"{baseUrl}/Auth/Login?email={Uri.EscapeDataString(member.Email)}";
+            var loginUrl = $"{baseUrl}/app/login?email={Uri.EscapeDataString(member.Email)}";
             var privacyUrl = $"{baseUrl}/Privacy";
             var subject = text["Invite_Subject", association.Name].Value;
             var title = text["Invite_Title"].Value;
