@@ -104,16 +104,21 @@ public sealed class SettingsPermissionsTests
         }
     }
 
-    [Fact]
-    public async Task President_CannotUploadLogo()
+    [Theory]
+    [InlineData(AppRole.President)]
+    [InlineData(AppRole.Secretary)]
+    [InlineData(AppRole.Treasurer)]
+    public async Task BoardRolesWithoutAdmin_CannotUploadLogo(AppRole role)
     {
         using var fixture = new ApiFixture();
-        var president = await fixture.AddMemberAsync(role: AppRole.President);
-        using var client = fixture.AuthenticatedClient(president.Id);
+        var member = await fixture.AddMemberAsync(role: role);
+        using var client = fixture.AuthenticatedClient(member.Id);
         var csrf = await GetCsrfAsync(client);
 
         var response = await UploadLogoAsync(client, csrf, MinimalPng);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        using var problem = await ApiFixture.ReadProblemAsync(response);
+        Assert.Equal("auth.forbidden", problem.RootElement.GetProperty("code").GetString());
     }
 }

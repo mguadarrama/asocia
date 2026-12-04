@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.Json;
+using Asocia.Core.Members;
+using static Asocia.Tests.Api.Settings.SettingsApiTestClient;
 
 namespace Asocia.Tests.Api;
 
@@ -34,5 +36,37 @@ public sealed class PrivacyNoticeApiTests
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var paragraphs = body.RootElement.GetProperty("paragraphs").EnumerateArray().ToList();
         Assert.Contains(paragraphs, p => p.GetString()!.Contains("Responsable del tractament", StringComparison.Ordinal));
+    }
+
+    // El texto guardado por la asociacion se devuelve tal cual: la API no
+    // escapa ni filtra el contenido; es React quien lo pinta como texto.
+    [Fact]
+    public async Task PrivacyNotice_CustomText_ReturnsItVerbatim()
+    {
+        using var fixture = new ApiFixture();
+        var admin = await fixture.AddMemberAsync(role: AppRole.Admin);
+        using var client = fixture.AuthenticatedClient(admin.Id);
+        var csrf = await GetCsrfAsync(client);
+        var notice = "<script>alert('inventado')</script>\n\nTexto con <b>negrita</b>.";
+
+        var save = await SendJsonAsync(
+            client,
+            HttpMethod.Put,
+            "/api/v1/privacy/notice",
+            new { privacyNotice = notice },
+            csrf);
+
+        Assert.Equal(HttpStatusCode.NoContent, save.StatusCode);
+
+        var response = await fixture.Client.GetAsync("/api/v1/privacy-notice");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var paragraphs = body.RootElement.GetProperty("paragraphs").EnumerateArray()
+            .Select(paragraph => paragraph.GetString())
+            .ToList();
+        Assert.Equal(
+            ["<script>alert('inventado')</script>", "Texto con <b>negrita</b>."],
+            paragraphs);
     }
 }

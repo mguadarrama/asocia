@@ -141,6 +141,80 @@ public sealed class MembersWriteEndpointsTests
     }
 
     [Fact]
+    public async Task Create_TooLongFields_ReturnsTooLongCodes()
+    {
+        using var fixture = new ApiFixture();
+        var secretary = await MembersApi.AddMemberAsync(fixture, AppRole.Secretary);
+        var (client, csrf) = await MembersApi.SignedInAsync(fixture, secretary.Id);
+        using var _ = client;
+
+        var response = await MembersApi.PostJsonAsync(
+            client,
+            "/api/v1/members",
+            new
+            {
+                memberNumber = 5005,
+                firstName = new string('a', 101),
+                lastName = new string('b', 151),
+                email = MembersApi.Email("largos"),
+                phone = new string('1', 31),
+                nationalId = new string('x', 21),
+                alias = new string('c', 101),
+                coHolderName = new string('d', 201),
+                joinedOn = "2027-01-15",
+                sendInvitation = false,
+            },
+            csrf);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var problem = await ApiFixture.ReadProblemAsync(response);
+        Assert.Equal("validation.failed", problem.RootElement.GetProperty("code").GetString());
+        var errors = problem.RootElement.GetProperty("errors");
+        foreach (var field in new[]
+                 {
+                     "firstName", "lastName", "phone", "nationalId", "alias", "coHolderName",
+                 })
+        {
+            Assert.Equal("too_long", errors.GetProperty(field)[0].GetString());
+        }
+    }
+
+    [Fact]
+    public async Task Update_TooLongAlias_ReturnsTooLongCode()
+    {
+        using var fixture = new ApiFixture();
+        var secretary = await MembersApi.AddMemberAsync(fixture, AppRole.Secretary);
+        var member = await MembersApi.AddMemberAsync(fixture);
+        var (client, csrf) = await MembersApi.SignedInAsync(fixture, secretary.Id);
+        using var _ = client;
+
+        var response = await MembersApi.PutJsonAsync(
+            client,
+            $"/api/v1/members/{member.Id}",
+            new
+            {
+                memberNumber = member.MemberNumber!.Value,
+                firstName = "Núria",
+                lastName = "Pou Estel",
+                email = member.Email,
+                phone = (string?)null,
+                nationalId = (string?)null,
+                alias = new string('c', 101),
+                coHolderName = (string?)null,
+                joinedOn = "2027-01-15",
+                sendInvitation = false,
+            },
+            csrf);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var problem = await ApiFixture.ReadProblemAsync(response);
+        Assert.Equal("validation.failed", problem.RootElement.GetProperty("code").GetString());
+        Assert.Equal(
+            "too_long",
+            problem.RootElement.GetProperty("errors").GetProperty("alias")[0].GetString());
+    }
+
+    [Fact]
     public async Task Update_ChangesFields_AndReturnsMember()
     {
         using var fixture = new ApiFixture();

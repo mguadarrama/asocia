@@ -120,6 +120,9 @@ Registro de socios, roles, login con enlace mágico, ajustes, RGPD y emails. Pri
 - Filtro de tests: `FullyQualifiedName~Audit|FullyQualifiedName~Members|FullyQualifiedName~Settings`; en React, `MembersListPage`, `MemberDetailsPage` y `SettingsPages` (incluye `AuditPage.cases.tsx`).
 
 ## Trampas conocidas
+- Un campo demasiado largo del socio se traduce como `too_long`, no `max_length` (Ajustes sí usa `max_length`). `Notes` solo llega por el CSV: `MemberInput` no lo lleva, así que alta y edición no pueden probarlo.
+- El idioma inicial de React es: preferencia guardada → `defaultCulture` de `/settings/public` → `es`. El navegador no se consulta nunca; no añadas detección por `navigator.language` sin cambiar antes la decisión.
+- El aviso de privacidad guardado se devuelve tal cual (con `<script>` incluido) y React lo pinta como texto: no lo escapes en el servidor ni lo metas con `dangerouslySetInnerHTML`.
 - El historial guarda **nombres de campos**, no valores. Una ficha con historial anterior a la tarea 055 puede tener entradas con `BirthDate` o `Address`: se muestran tal cual y no rompen la página; no hay que tocarlas.
 - **Fechas del historial** (tarea 056): `LeaveUpdated` y `Rejoined` guardan la fecha en ISO (`yyyy-MM-dd`) dentro de `Details`. No se cambia lo guardado: al mostrar, `HistoryText.FormatDates` cambia cada fecha ISO completa por `DateText.Format`. Una fecha imposible o un número que no es una fecha se dejan igual. Lo hace así porque el historial ya escrito no se puede reescribir sin tocarlo a mano.
 - Cambiar el email sin renovar `SecurityStamp` deja la sesión vieja viva. El servicio ya lo hace en la misma transacción.
@@ -137,3 +140,5 @@ Registro de socios, roles, login con enlace mágico, ajustes, RGPD y emails. Pri
 - `Members/RemovedMemberFieldsTests.cs` impide que vuelvan `BirthDate` o `Address` al código y a los textos (salvo Migrations y las direcciones de email).
 - Si añades una migración, solo una tarea a la vez; nunca edites una publicada y no uses nombres fijos en la cadena de migraciones.
 - Los helpers de `tests/*/Support` son un contrato compartido: si el administrador de prueba se crea como socio, adáptate en tus tests en lugar de cambiar Support.
+- Tarea 250: `Api/Members/MembersAuthorizationTests` (403 del socio sin cargo en todo Socios), `Api/Settings/SettingsPermissionsTests` (logo con Secretario y Tesorero), `Api/ApiAuthEndpointsTests` (`LastLoginAtUtc` al verificar), `Api/Members/MembersFileEndpointsTests` (CSV Windows-1252 y campos largos), `Api/PrivacyNoticeApiTests` y `features/privacy/PrivacyNoticePage.test.tsx` (texto sin HTML), `Api/Settings/SettingsApiTests` (SVG con CSP) e `i18n/i18n.test.ts` (idioma). El registro de auditoría ya lo cubría `Api/Audit/AuditApiTests`.
+- En un worktree nuevo, `npm test` falla si no hay `node_modules`: ejecuta antes `npm ci` en `src/Asocia.Client` (no añade paquetes, usa el lock).

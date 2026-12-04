@@ -219,6 +219,34 @@ public sealed class SettingsApiTests
     }
 
     [Fact]
+    public async Task UploadLogo_Svg_IsServedWithSandboxAndNosniff()
+    {
+        using var fixture = new ApiFixture();
+        var admin = await fixture.AddMemberAsync(role: AppRole.Admin);
+        using var client = fixture.AuthenticatedClient(admin.Id);
+        var csrf = await GetCsrfAsync(client);
+        var svg = System.Text.Encoding.UTF8.GetBytes(
+            "<?xml version=\"1.0\"?><svg xmlns=\"http://www.w3.org/2000/svg\" "
+            + "width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\"/></svg>");
+
+        var upload = await UploadLogoAsync(
+            client, csrf, svg, "logo.svg", AssociationLogo.SvgContentType);
+        Assert.Equal(HttpStatusCode.NoContent, upload.StatusCode);
+
+        var logo = await fixture.Client.GetAsync("/api/v1/settings/logo");
+
+        Assert.Equal(HttpStatusCode.OK, logo.StatusCode);
+        Assert.Equal("image/svg+xml", logo.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(svg, await logo.Content.ReadAsByteArrayAsync());
+        Assert.True(logo.Headers.TryGetValues("X-Content-Type-Options", out var nosniff));
+        Assert.Contains("nosniff", string.Join(" ", nosniff), StringComparison.Ordinal);
+        Assert.True(
+            logo.Headers.TryGetValues("Content-Security-Policy", out var csp),
+            "El SVG se sirve sin Content-Security-Policy.");
+        Assert.Contains("sandbox", string.Join(" ", csp), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task UploadLogo_ExeRenamedToPng_ReturnsValidationFailed()
     {
         using var fixture = new ApiFixture();

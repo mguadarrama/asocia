@@ -119,6 +119,46 @@ public sealed class MembersFileEndpointsTests
     }
 
     [Fact]
+    public async Task Import_Windows1252Csv_KeepsAccentsThroughPreviewAndCommit()
+    {
+        using var fixture = new ApiFixture();
+        var admin = await MembersApi.AddMemberAsync(fixture, AppRole.Admin);
+        var (client, csrf) = await MembersApi.SignedInAsync(fixture, admin.Id);
+        using var _ = client;
+        var email = MembersApi.Email("windows");
+        var csv = Header + "\n"
+            + $"5010;Núria;Martí Peña;{email};600111222;00000001R;15/01/2027;;;";
+        // Windows-1252: los acentos no son UTF-8 valido, asi que el lector
+        // tiene que detectar la codificacion por el fallo del decodificador.
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        var bytes = Encoding.GetEncoding(1252).GetBytes(csv);
+
+        var preview = await MembersApi.PostFileAsync(
+            client, "/api/v1/members/imports/preview", bytes, "socios.csv", csrf);
+
+        Assert.Equal(HttpStatusCode.OK, preview.StatusCode);
+        using var previewBody = await MembersApi.ReadJsonAsync(preview);
+        var validRow = Assert.Single(
+            previewBody.RootElement.GetProperty("validRows").EnumerateArray());
+        Assert.Equal("Núria", validRow.GetProperty("firstName").GetString());
+        Assert.Equal("Martí Peña", validRow.GetProperty("lastName").GetString());
+        var token = previewBody.RootElement.GetProperty("token").GetString();
+
+        var commit = await MembersApi.PostJsonAsync(
+            client, $"/api/v1/members/imports/{token}/commit", new { }, csrf);
+
+        Assert.Equal(HttpStatusCode.OK, commit.StatusCode);
+        using var commitBody = await MembersApi.ReadJsonAsync(commit);
+        Assert.Equal(1, commitBody.RootElement.GetProperty("imported").GetInt32());
+
+        using var scope = fixture.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        var imported = await db.Members.SingleAsync(m => m.Email == email);
+        Assert.Equal("Núria", imported.FirstName);
+        Assert.Equal("Martí Peña", imported.LastName);
+    }
+
+    [Fact]
     public async Task Import_PreviewReportsIgnoredOldColumns()
     {
         using var fixture = new ApiFixture();
@@ -235,6 +275,42 @@ public sealed class MembersFileEndpointsTests
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal("members.import_expired", await MembersApi.ReadCodeAsync(response));
+    }
+
+    [Fact]
+    public async Task Import_TooLongNotesAndAlias_ReportTooLongInPreview()
+    {
+        using var fixture = new ApiFixture();
+        var admin = await MembersApi.AddMemberAsync(fixture, AppRole.Admin);
+        var (client, csrf) = await MembersApi.SignedInAsync(fixture, admin.Id);
+        using var _ = client;
+        var csv = Header + "\n"
+            + $"5011;Júlia;Ferrer Casals;{MembersApi.Email("largos")};600111222;00000001R;"
+            + $"15/01/2027;{new string('a', 101)};;{new string('n', 2001)}";
+
+        var preview = await MembersApi.PostFileAsync(
+            client, "/api/v1/members/imports/preview", Encoding.UTF8.GetBytes(csv),
+            "socios.csv", csrf);
+
+        Assert.Equal(HttpStatusCode.OK, preview.StatusCode);
+        using var body = await MembersApi.ReadJsonAsync(preview);
+        var errorRow = Assert.Single(body.RootElement.GetProperty("errorRows").EnumerateArray());
+        var errors = errorRow.GetProperty("errors").EnumerateArray().ToList();
+        Assert.Contains(errors, violation =>
+            violation.GetProperty("field").GetString() == "alias"
+            && violation.GetProperty("code").GetString() == "too_long");
+        Assert.Contains(errors, violation =>
+            violation.GetProperty("field").GetString() == "notes"
+            && violation.GetProperty("code").GetString() == "too_long");
+
+        var token = body.RootElement.GetProperty("token").GetString();
+        var commit = await MembersApi.PostJsonAsync(
+            client, $"/api/v1/members/imports/{token}/commit", new { }, csrf);
+
+        Assert.Equal(HttpStatusCode.OK, commit.StatusCode);
+        using var commitBody = await MembersApi.ReadJsonAsync(commit);
+        Assert.Equal(0, commitBody.RootElement.GetProperty("imported").GetInt32());
+        Assert.Equal(1, commitBody.RootElement.GetProperty("skipped").GetInt32());
     }
 
     [Fact]
