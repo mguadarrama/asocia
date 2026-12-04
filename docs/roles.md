@@ -60,7 +60,7 @@ Se aplica el **mínimo privilegio**: cada cargo opera solo en lo suyo y consulta
 |---|:-:|:-:|:-:|:-:|:-:|
 | Ver movimientos del banco, importaciones y cuentas bancarias | — | ✅ | 👁 | 👁 | ✅ |
 | Importar extractos del banco | — | ✅ | — | — | ✅ |
-| Revisar ingresos (emparejar un pago con un socio y una cuota) | — | ✅ | — | — | ✅ |
+| Revisar ingresos (emparejar un pago con un socio y una cuota) | — | ✅ | 👁 | 👁 | ✅ |
 | Clasificar gastos e ingresos que no son cuotas, y gestionar sus categorías y reglas | — | ✅ | 👁 | 👁 | ✅ |
 | Caja (efectivo) y cuentas de caja | — | ✅ | 👁 | 👁 | ✅ |
 | Tipos de cuota, cuotas y pagos a mano | — | ✅ | 👁 | 👁 | ✅ |
