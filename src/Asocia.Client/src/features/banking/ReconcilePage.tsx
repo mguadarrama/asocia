@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useCan } from '@/app/permissions'
 import {
   BankingError,
   BankingNav,
@@ -404,6 +405,7 @@ function PendingCard({
   const notAFee = useMarkNotAFee()
   const ignore = useIgnoreReconciliation()
   const errorMessage = useBankingErrorMessage()
+  const mayOperate = useCan()('treasury')
 
   const [error, setError] = useState<unknown>(null)
   const [lastPayload, setLastPayload] = useState<ConfirmPayload | null>(null)
@@ -466,7 +468,7 @@ function PendingCard({
           <Alert variant="destructive">
             <AlertDescription className="flex flex-col items-start gap-2">
               <span>{errorMessage(error)}</span>
-              {overpayment && lastPayload ? (
+              {mayOperate && overpayment && lastPayload ? (
                 <Button
                   type="button"
                   size="sm"
@@ -491,7 +493,7 @@ function PendingCard({
 
             <SuggestionDetails suggestion={best} />
 
-            {best.hasMonthlyFee ? (
+            {mayOperate && best.hasMonthlyFee ? (
               <>
                 <MonthField
                   id={`month-${row.transaction.id}`}
@@ -508,7 +510,9 @@ function PendingCard({
                   />
                 ) : null}
               </>
-            ) : best.charges.length > 0 ? (
+            ) : null}
+
+            {mayOperate && !best.hasMonthlyFee && best.charges.length > 0 ? (
               <DebtCheckboxes
                 label={t('Reconcile_Charges')}
                 debts={best.charges}
@@ -517,43 +521,47 @@ function PendingCard({
               />
             ) : null}
 
-            <details className="rounded-md border border-border px-3 py-2">
-              <summary className="cursor-pointer text-sm font-medium">
-                {t('Reconcile_MoreOptions')}
-              </summary>
-              <div className="mt-2 flex flex-col gap-2 text-sm">
-                <label className="flex items-start gap-2">
-                  <input
-                    type="checkbox"
-                    className="mt-1 accent-primary"
-                    checked={learnAlias}
-                    onChange={(event) => setLearnAlias(event.target.checked)}
-                  />
-                  <span>{t('Reconcile_LearnAlias')}</span>
-                </label>
-                <label className="flex items-start gap-2">
-                  <input
-                    type="checkbox"
-                    className="mt-1 accent-primary"
-                    checked={allowOverpayment}
-                    onChange={(event) => setAllowOverpayment(event.target.checked)}
-                  />
-                  <span>{t('Reconcile_AllowOverpayment')}</span>
-                </label>
-              </div>
-            </details>
+            {mayOperate ? (
+              <details className="rounded-md border border-border px-3 py-2">
+                <summary className="cursor-pointer text-sm font-medium">
+                  {t('Reconcile_MoreOptions')}
+                </summary>
+                <div className="mt-2 flex flex-col gap-2 text-sm">
+                  <label className="flex items-start gap-2">
+                    <input
+                      type="checkbox"
+                      className="mt-1 accent-primary"
+                      checked={learnAlias}
+                      onChange={(event) => setLearnAlias(event.target.checked)}
+                    />
+                    <span>{t('Reconcile_LearnAlias')}</span>
+                  </label>
+                  <label className="flex items-start gap-2">
+                    <input
+                      type="checkbox"
+                      className="mt-1 accent-primary"
+                      checked={allowOverpayment}
+                      onChange={(event) => setAllowOverpayment(event.target.checked)}
+                    />
+                    <span>{t('Reconcile_AllowOverpayment')}</span>
+                  </label>
+                </div>
+              </details>
+            ) : null}
 
-            <div>
-              <Button
-                type="button"
-                size="lg"
-                className="w-full sm:w-auto"
-                disabled={busy || (!best.hasMonthlyFee && selectedCharges.length === 0)}
-                onClick={confirmBest}
-              >
-                {t('Reconcile_Action_Confirm')}
-              </Button>
-            </div>
+            {mayOperate ? (
+              <div>
+                <Button
+                  type="button"
+                  size="lg"
+                  className="w-full sm:w-auto"
+                  disabled={busy || (!best.hasMonthlyFee && selectedCharges.length === 0)}
+                  onClick={confirmBest}
+                >
+                  {t('Reconcile_Action_Confirm')}
+                </Button>
+              </div>
+            ) : null}
           </>
         ) : (
           <p role="note" className="text-sm text-muted-foreground">
@@ -561,47 +569,51 @@ function PendingCard({
           </p>
         )}
 
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Button
-            type="button"
-            variant="secondary"
-            size="lg"
-            className="w-full sm:w-auto"
-            disabled={busy}
-            onClick={() =>
-              notAFee.mutate(row.transaction.id, { onSuccess: onDone, onError: setError })
-            }
-          >
-            {t('Reconcile_Action_NotAFee')}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            className="w-full sm:w-auto"
-            disabled={busy}
-            onClick={() =>
-              ignore.mutate(row.transaction.id, { onSuccess: onDone, onError: setError })
-            }
-          >
-            {t('Reconcile_Action_Ignore')}
-          </Button>
-        </div>
-
-        <details className="rounded-md border border-border px-3 py-2" open={!best}>
-          <summary className="cursor-pointer text-sm font-medium">
-            {t('Reconcile_Action_AssignOther')}
-          </summary>
-          <div className="mt-3">
-            <MemberSearch
-              transactionId={row.transaction.id}
-              accountId={accountId}
-              page={page}
+        {mayOperate ? (
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              className="w-full sm:w-auto"
               disabled={busy}
-              onAssign={runConfirm}
-            />
+              onClick={() =>
+                notAFee.mutate(row.transaction.id, { onSuccess: onDone, onError: setError })
+              }
+            >
+              {t('Reconcile_Action_NotAFee')}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="w-full sm:w-auto"
+              disabled={busy}
+              onClick={() =>
+                ignore.mutate(row.transaction.id, { onSuccess: onDone, onError: setError })
+              }
+            >
+              {t('Reconcile_Action_Ignore')}
+            </Button>
           </div>
-        </details>
+        ) : null}
+
+        {mayOperate ? (
+          <details className="rounded-md border border-border px-3 py-2" open={!best}>
+            <summary className="cursor-pointer text-sm font-medium">
+              {t('Reconcile_Action_AssignOther')}
+            </summary>
+            <div className="mt-3">
+              <MemberSearch
+                transactionId={row.transaction.id}
+                accountId={accountId}
+                page={page}
+                disabled={busy}
+                onAssign={runConfirm}
+              />
+            </div>
+          </details>
+        ) : null}
 
         {best && row.suggestions.length > 1 ? (
           <details className="rounded-md border border-border px-3 py-2">
@@ -615,28 +627,30 @@ function PendingCard({
                   className="flex flex-col gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0"
                 >
                   <SuggestionDetails suggestion={suggestion} />
-                  <div>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      disabled={busy}
-                      onClick={() =>
-                        runConfirm({
-                          memberId: suggestion.memberId,
-                          chargeIds: suggestion.hasMonthlyFee ? [] : suggestion.feeChargeIds,
-                          chosenMonth: suggestion.hasMonthlyFee
-                            ? (suggestion.suggestedMonth ?? null)
-                            : null,
-                          extraChargeIds: [],
-                          learnAlias: true,
-                          allowOverpayment: false,
-                        })
-                      }
-                    >
-                      {t('Reconcile_Action_Confirm')}
-                    </Button>
-                  </div>
+                  {mayOperate ? (
+                    <div>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() =>
+                          runConfirm({
+                            memberId: suggestion.memberId,
+                            chargeIds: suggestion.hasMonthlyFee ? [] : suggestion.feeChargeIds,
+                            chosenMonth: suggestion.hasMonthlyFee
+                              ? (suggestion.suggestedMonth ?? null)
+                              : null,
+                            extraChargeIds: [],
+                            learnAlias: true,
+                            allowOverpayment: false,
+                          })
+                        }
+                      >
+                        {t('Reconcile_Action_Confirm')}
+                      </Button>
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -653,6 +667,7 @@ function DoneCard({ done, onUndone }: { done: ReconcileDone; onUndone: () => voi
   const undo = useUndoReconciliation()
   const errorMessage = useBankingErrorMessage()
   const [error, setError] = useState<unknown>(null)
+  const mayOperate = useCan()('treasury')
 
   const concepts = done.concepts
     .map((concept) => formatConcept(concept, language))
@@ -691,21 +706,23 @@ function DoneCard({ done, onUndone }: { done: ReconcileDone; onUndone: () => voi
           </Alert>
         ) : null}
 
-        <div>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={undo.isPending}
-            onClick={() =>
-              undo.mutate(done.transactionId, {
-                onSuccess: onUndone,
-                onError: setError,
-              })
-            }
-          >
-            {t('Reconcile_Action_Undo')}
-          </Button>
-        </div>
+        {mayOperate ? (
+          <div>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={undo.isPending}
+              onClick={() =>
+                undo.mutate(done.transactionId, {
+                  onSuccess: onUndone,
+                  onError: setError,
+                })
+              }
+            >
+              {t('Reconcile_Action_Undo')}
+            </Button>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   )
@@ -781,6 +798,7 @@ export function ReconcilePage() {
   const { t } = useTranslation('banking')
   const [searchParams, setSearchParams] = useSearchParams()
   const errorMessage = useBankingErrorMessage()
+  const mayOperate = useCan()('treasury')
   const accountId = parseAccountId(searchParams.get('accountId'))
   const page = parsePage(searchParams.get('page'))
 
@@ -870,7 +888,7 @@ export function ReconcilePage() {
                   </Alert>
                 ) : null}
 
-                {data.confirmableCount > 0 && data.accountId ? (
+                {mayOperate && data.confirmableCount > 0 && data.accountId ? (
                   <ConfirmAllCard
                     accountId={data.accountId}
                     confirmableCount={data.confirmableCount}

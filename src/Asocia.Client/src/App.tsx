@@ -180,7 +180,7 @@ export function App() {
         <Route
           path="banking/reconcile"
           element={
-            <RequireRole permission="treasury">
+            <RequireRole permission="treasuryRead">
               <ReconcilePage />
             </RequireRole>
           }

@@ -247,7 +247,7 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 
 ## Banco
 
-- Rutas en `/app`: `/banking` (movimientos), `/banking/imports` y `/banking/accounts` (con su ficha) exigen `treasuryRead`; `/banking/import` y `/banking/reconcile` exigen `treasury`. El menú principal solo lleva a **Banco** y la subnavegación esconde Importar y Revisar ingresos a quien no opera.
+- Rutas en `/app`: `/banking` (movimientos), `/banking/imports`, `/banking/accounts` (con su ficha) y `/banking/reconcile` exigen `treasuryRead`; `/banking/import` exige `treasury`. El menú principal solo lleva a **Banco** y la subnavegación esconde Importar a quien no opera. **Revisar ingresos se consulta** (tarea 253): la ruta, la entrada del menú y `BankingNav` usan `treasuryRead`, y la pantalla esconde confirmar, «no es cuota», ignorar, deshacer, asignar a otro socio y confirmar en bloque sin `treasury`.
 - Todo vive en `src/features/banking/`: `api.ts` (consultas y mutaciones; las claves cuelgan de `['banking']`), `MovementsPage.tsx`, `ImportPage.tsx`, `ImportsPage.tsx`, `AccountsPage.tsx`, `AccountPage.tsx`, `ReconcilePage.tsx`, `BankingUi.tsx` (navegación, error, esqueleto y selects), `format.ts` y `errors.ts`.
 - **No hay ningún botón para borrar movimientos**, ni en la tabla ni en las tarjetas: la API no tiene ese endpoint. Las acciones de Revisar ingresos son reversibles con **Deshacer**.
 - Revisar ingresos guarda el estado final de cada fila en un mapa local (`doneRows`) a partir del `ReconcileDoneResponse`. Confirmar, «no es cuota» e ignorar no recargan la lista entera; deshacer borra ese estado e invalida la consulta para que el ingreso vuelva a salir pendiente. La confirmación masiva sí invalida la lista.

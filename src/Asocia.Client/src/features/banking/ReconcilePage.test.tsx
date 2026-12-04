@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { i18n } from '@/i18n'
+import type { Role } from '@/api/me'
 import { ReconcilePage } from '@/features/banking/ReconcilePage'
 import {
   inventedBulkConfirm,
@@ -30,6 +31,7 @@ type MockOptions = {
   members?: ReconcileMemberSearch
   done?: ReconcileDone
   overpaymentOnce?: boolean
+  roles?: Role[]
 }
 
 function mockReconcileApi(options?: MockOptions) {
@@ -93,7 +95,7 @@ function mockReconcileApi(options?: MockOptions) {
       }
 
       return problemResponse(404, 'not_found')
-    }),
+    }, options?.roles),
   )
 }
 
@@ -320,5 +322,38 @@ describe('ReconcilePage', () => {
     expect(
       screen.getByRole('button', { name: i18n.t('Common_Retry', { ns: 'common' }) }),
     ).toBeInTheDocument()
+  })
+})
+
+describe('Revisar ingresos en modo consulta', () => {
+  const readOnlyRoles: Role[] = ['Secretary', 'President']
+
+  it.each(readOnlyRoles)('%s ve las propuestas sin botones de operar', async (role) => {
+    const fetchMock = mockReconcileApi({ roles: [role] })
+
+    await renderPage()
+
+    await screen.findByText(/Júlia Ferrer Casals \(12\)/)
+    expect(screen.getByText(t('Reconcile_Confidence_High'))).toBeInTheDocument()
+
+    expect(
+      screen.queryByRole('button', { name: t('Reconcile_Action_Confirm') }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: t('Reconcile_Action_NotAFee') }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: t('Reconcile_Action_Ignore') }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: t('Reconcile_Action_ConfirmAll', { p0: 1 }) }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText(t('Reconcile_Action_AssignOther'))).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: t('Reconcile_Action_Assign') }),
+    ).not.toBeInTheDocument()
+
+    // Sin rol de tesorería no se piden las cuotas del mes.
+    expect(requestsTo(fetchMock, '/api/v1/fee-charges/ensure-due')).toHaveLength(0)
   })
 })

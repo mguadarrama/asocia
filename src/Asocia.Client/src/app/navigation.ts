@@ -139,7 +139,7 @@ export const navigationGroups: NavigationGroup[] = [
           {
             to: '/banking/reconcile',
             labelKey: 'banking:Reconcile_Title',
-            permission: 'treasury',
+            permission: 'treasuryRead',
           },
           {
             to: '/banking/accounts',
