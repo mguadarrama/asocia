@@ -38,7 +38,7 @@ public sealed class ReactSecretaryTests : ReactTestHost
 
         await page
             .GetByRole(AriaRole.Navigation, new PageGetByRoleOptions { Name = "Menú" })
-            .GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = "Socios", Exact = true })
+            .GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = "Registro de socios", Exact = true })
             .ClickAsync();
         await page
             .GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Socios" })

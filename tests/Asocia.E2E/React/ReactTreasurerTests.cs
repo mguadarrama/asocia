@@ -68,18 +68,15 @@ public sealed class ReactTreasurerTests : ReactTestHost
 
         await ReactLogin.OpenAppAsAsync(page, BaseUrl, _treasurerId, "Joana Tresorera Exemple");
 
-        // Menu -> Tesoreria -> Banco -> Revisar ingresos.
-        await page
-            .GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Tesorería", Exact = true })
-            .ClickAsync();
-        await page
-            .GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Banco", Exact = true })
+        // Columna lateral -> Banco -> Revisar ingresos.
+        var menu = page.GetByRole(AriaRole.Navigation, new PageGetByRoleOptions { Name = "Menú" });
+        await menu
+            .GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = "Banco", Exact = true })
             .ClickAsync();
         await page
             .GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Movimientos bancarios" })
             .WaitForAsync();
-        await page
-            .GetByRole(AriaRole.Navigation, new PageGetByRoleOptions { Name = "Secciones de banco" })
+        await menu
             .GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = "Revisar ingresos", Exact = true })
             .ClickAsync();
         await page

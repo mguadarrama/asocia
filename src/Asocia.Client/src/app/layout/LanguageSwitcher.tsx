@@ -13,7 +13,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { LANGUAGES, setLanguage, type Language } from '@/i18n'
 
-const languageLabelKey: Record<Language, string> = {
+export const languageLabelKey: Record<Language, string> = {
   es: 'Language_Spanish',
   ca: 'Language_Catalan',
 }
