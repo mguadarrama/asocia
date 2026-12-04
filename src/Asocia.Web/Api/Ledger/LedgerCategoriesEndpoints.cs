@@ -18,7 +18,7 @@ internal static class LedgerCategoriesEndpoints
     private static void MapCategories(RouteGroupBuilder api)
     {
         var categories = api.MapGroup("/ledger-categories")
-            .RequireAuthorization(Policies.Treasury)
+            .RequireAuthorization(Policies.TreasuryRead)
             .WithTags("Ledger");
 
         categories.MapGet("", ListCategoriesAsync)
@@ -42,6 +42,7 @@ internal static class LedgerCategoriesEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         categories.MapPost("", CreateCategoryAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("LedgerCategoriesCreate")
             .Produces<LedgerCategoryResponse>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -50,6 +51,7 @@ internal static class LedgerCategoriesEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         categories.MapPut("/{id:int}", UpdateCategoryAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("LedgerCategoriesUpdate")
             .Produces<LedgerCategoryResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -59,6 +61,7 @@ internal static class LedgerCategoriesEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         categories.MapPost("/{id:int}/toggle-active", ToggleCategoryAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("LedgerCategoriesToggleActive")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -68,7 +71,7 @@ internal static class LedgerCategoriesEndpoints
     private static void MapRules(RouteGroupBuilder api)
     {
         var rules = api.MapGroup("/category-rules")
-            .RequireAuthorization(Policies.Treasury)
+            .RequireAuthorization(Policies.TreasuryRead)
             .WithTags("Ledger");
 
         rules.MapGet("", ListRulesAsync)
@@ -78,6 +81,7 @@ internal static class LedgerCategoriesEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         rules.MapPut("/{id:int}/category", ChangeRuleCategoryAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("LedgerCategoryRulesChangeCategory")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -86,6 +90,7 @@ internal static class LedgerCategoriesEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         rules.MapDelete("/{id:int}", DeleteRuleAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("LedgerCategoryRulesDelete")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status401Unauthorized)

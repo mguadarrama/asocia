@@ -12,9 +12,10 @@ public enum MemberRuleCode
     EmailTaken,
     EmailBelongsToSystemAccount,
 
-    // El email es la llave del login: solo un Admin puede cambiarlo en una
-    // ficha que tiene algun cargo (Treasurer, Secretary, President o Admin).
-    EmailRequiresAdmin,
+    // El email es la llave del login: solo un cargo de la Junta (Treasurer,
+    // Secretary, President o Admin) puede cambiarlo en una ficha que tiene
+    // algun cargo.
+    EmailRequiresBoard,
     NumberTaken,
     NumberOutOfRange,
     InvalidNumber,

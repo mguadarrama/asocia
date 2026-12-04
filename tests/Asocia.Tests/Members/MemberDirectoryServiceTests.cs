@@ -395,15 +395,15 @@ public sealed class MemberDirectoryServiceTests : IDisposable
         using var scope = factory.Services.CreateScope();
         var directory = scope.ServiceProvider.GetRequiredService<IMemberDirectoryService>();
 
-        var asSecretary = await directory.GetEditFormAsync(roleHolder, actorIsAdmin: false);
+        var asSecretary = await directory.GetEditFormAsync(roleHolder, actorIsBoard: false);
         Assert.NotNull(asSecretary);
         Assert.False(asSecretary.CanEditEmail);
         Assert.Equal("Tresorera", asSecretary.Member.FirstName);
 
-        var asAdmin = await directory.GetEditFormAsync(roleHolder, actorIsAdmin: true);
+        var asAdmin = await directory.GetEditFormAsync(roleHolder, actorIsBoard: true);
         Assert.True(asAdmin!.CanEditEmail);
 
-        var plainAsSecretary = await directory.GetEditFormAsync(plain, actorIsAdmin: false);
+        var plainAsSecretary = await directory.GetEditFormAsync(plain, actorIsBoard: false);
         Assert.True(plainAsSecretary!.CanEditEmail);
     }
 

@@ -1,4 +1,5 @@
 using System.Net;
+using Asocia.Core.Members;
 
 namespace Asocia.Tests.Api.Ledger;
 
@@ -88,14 +89,92 @@ public sealed class LedgerApiAuthorizationTests
     }
 
     [Fact]
-    public async Task Secretary_CannotOpenCash()
+    public async Task Secretary_CanReadCashButNotWriteIt()
     {
         using var fixture = new ApiFixture();
         var secretary = await LedgerApiHelper.AddSecretaryAsync(fixture);
         using var client = fixture.AuthenticatedClient(secretary.Id);
+        var csrf = await LedgerApiHelper.GetCsrfAsync(client);
 
-        var response = await LedgerApiHelper.GetAsync(client, "/api/v1/cash-entries");
+        var read = await LedgerApiHelper.GetAsync(client, "/api/v1/cash-entries");
+        var write = await LedgerApiHelper.PutAsync(
+            client, "/api/v1/cash-entries/1", new { }, csrf);
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, write.StatusCode);
+    }
+
+    public static TheoryData<string, string> TreasuryWriteEndpoints => new()
+    {
+        { "POST", "/api/v1/cash-accounts" },
+        { "PUT", "/api/v1/cash-accounts/1" },
+        { "POST", "/api/v1/cash-accounts/1/toggle-active" },
+        { "POST", "/api/v1/cash-entries/fee-payments" },
+        { "POST", "/api/v1/cash-entries" },
+        { "PUT", "/api/v1/cash-entries/1" },
+        { "DELETE", "/api/v1/cash-entries/1" },
+        { "POST", "/api/v1/ledger-categories" },
+        { "PUT", "/api/v1/ledger-categories/1" },
+        { "POST", "/api/v1/ledger-categories/1/toggle-active" },
+        { "PUT", "/api/v1/category-rules/1/category" },
+        { "DELETE", "/api/v1/category-rules/1" },
+        { "POST", "/api/v1/ledger-movements/classify-suggestions" },
+        { "POST", "/api/v1/ledger-movements/1/classify" },
+        { "POST", "/api/v1/ledger-movements/1/unclassify" },
+        { "PUT", "/api/v1/ledger-movements/1/category" },
+        { "DELETE", "/api/v1/ledger-movements/1/category" },
+    };
+
+    [Theory]
+    [MemberData(nameof(TreasuryWriteEndpoints))]
+    public async Task PresidentAndSecretary_CannotWriteLedger(string method, string url)
+    {
+        foreach (var role in new[] { AppRole.President, AppRole.Secretary })
+        {
+            using var fixture = new ApiFixture();
+            var member = await fixture.AddMemberAsync(role: role);
+            using var client = fixture.AuthenticatedClient(member.Id);
+            var csrf = await LedgerApiHelper.GetCsrfAsync(client);
+
+            var response = await LedgerApiHelper.SendAsync(
+                client, new HttpMethod(method), url, body: new { }, csrf: csrf);
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+            using var problem = await ApiFixture.ReadProblemAsync(response);
+            Assert.Equal("auth.forbidden", LedgerApiHelper.Code(problem));
+        }
+    }
+
+    public static TheoryData<string> TreasuryReadEndpoints => new()
+    {
+        { "/api/v1/cash-accounts" },
+        { "/api/v1/cash-accounts/1" },
+        { "/api/v1/cash-entries" },
+        { "/api/v1/cash-entries/fee-members" },
+        { "/api/v1/cash-entries/1" },
+        { "/api/v1/ledger-categories" },
+        { "/api/v1/ledger-categories/next-sort-order" },
+        { "/api/v1/ledger-categories/1" },
+        { "/api/v1/category-rules" },
+        { "/api/v1/ledger-movements" },
+        { "/api/v1/ledger-movements/pending" },
+        { "/api/v1/account-statement?range=year" },
+    };
+
+    [Theory]
+    [MemberData(nameof(TreasuryReadEndpoints))]
+    public async Task SecretaryAndPresident_CanReadLedger(string url)
+    {
+        foreach (var role in new[] { AppRole.Secretary, AppRole.President })
+        {
+            using var fixture = new ApiFixture();
+            var member = await fixture.AddMemberAsync(role: role);
+            using var client = fixture.AuthenticatedClient(member.Id);
+
+            var response = await LedgerApiHelper.GetAsync(client, url);
+
+            Assert.NotEqual(HttpStatusCode.Forbidden, response.StatusCode);
+            Assert.NotEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
     }
 }

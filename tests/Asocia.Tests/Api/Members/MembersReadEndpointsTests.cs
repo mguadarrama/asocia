@@ -148,7 +148,7 @@ public sealed class MembersReadEndpointsTests
     }
 
     [Fact]
-    public async Task EditForm_OnlyAdminCanEditEmailOfRoleHolder()
+    public async Task EditForm_SecretaryAndAdminCanEditEmailOfRoleHolder()
     {
         using var fixture = new ApiFixture();
         var secretary = await MembersApi.AddMemberAsync(fixture, AppRole.Secretary);
@@ -163,8 +163,25 @@ public sealed class MembersReadEndpointsTests
 
         using var secretaryBody = await MembersApi.ReadJsonAsync(asSecretary);
         using var adminBody = await MembersApi.ReadJsonAsync(asAdmin);
-        Assert.False(secretaryBody.RootElement.GetProperty("canEditEmail").GetBoolean());
+        Assert.True(secretaryBody.RootElement.GetProperty("canEditEmail").GetBoolean());
         Assert.True(adminBody.RootElement.GetProperty("canEditEmail").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData(AppRole.Treasurer, true)]
+    [InlineData(null, false)]
+    public async Task Details_ReturnsHasBoardRole(AppRole? role, bool expected)
+    {
+        using var fixture = new ApiFixture();
+        var reader = await MembersApi.AddMemberAsync(fixture, AppRole.President);
+        var target = await MembersApi.AddMemberAsync(fixture, role);
+        using var client = fixture.AuthenticatedClient(reader.Id);
+
+        var response = await client.GetAsync($"/api/v1/members/{target.Id}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var body = await MembersApi.ReadJsonAsync(response);
+        Assert.Equal(expected, body.RootElement.GetProperty("hasBoardRole").GetBoolean());
     }
 
     [Fact]

@@ -14,7 +14,7 @@ internal static class LedgerCashEntriesEndpoints
     public static void Map(RouteGroupBuilder api)
     {
         var entries = api.MapGroup("/cash-entries")
-            .RequireAuthorization(Policies.Treasury)
+            .RequireAuthorization(Policies.TreasuryRead)
             .WithTags("Ledger");
 
         entries.MapGet("", ListCashEntriesAsync)
@@ -33,6 +33,7 @@ internal static class LedgerCashEntriesEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         entries.MapPost("/fee-payments", RecordFeePaymentAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("LedgerCashEntriesRecordFeePayment")
             .Produces<CashFeePaymentResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -49,6 +50,7 @@ internal static class LedgerCashEntriesEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         entries.MapPost("", CreateCashEntryAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("LedgerCashEntriesCreate")
             .Produces<CashEntryResponse>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -58,6 +60,7 @@ internal static class LedgerCashEntriesEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         entries.MapPut("/{id:int}", UpdateCashEntryAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("LedgerCashEntriesUpdate")
             .Produces<CashEntryResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -67,6 +70,7 @@ internal static class LedgerCashEntriesEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         entries.MapDelete("/{id:int}", DeleteCashEntryAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("LedgerCashEntriesDelete")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status401Unauthorized)

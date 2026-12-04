@@ -98,7 +98,7 @@ internal static class MembersResults
         MemberRuleCode.EmailRequired => "email_required",
         MemberRuleCode.EmailTaken => "email_taken",
         MemberRuleCode.EmailBelongsToSystemAccount => "email_belongs_to_system_account",
-        MemberRuleCode.EmailRequiresAdmin => "email_requires_admin",
+        MemberRuleCode.EmailRequiresBoard => "email_requires_board",
         MemberRuleCode.NumberTaken => "number_taken",
         MemberRuleCode.NumberOutOfRange => "number_out_of_range",
         MemberRuleCode.InvalidNumber => "invalid_number",

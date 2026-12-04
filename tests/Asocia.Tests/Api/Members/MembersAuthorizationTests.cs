@@ -29,33 +29,55 @@ public sealed class MembersAuthorizationTests
         { "POST", "/api/v1/members/imports/token/commit" },
         { "PUT", "/api/v1/members/123" },
         { "PUT", "/api/v1/members/123/leave" },
+        { "PUT", "/api/v1/members/123/email" },
     };
 
     // Rol que si entra en la API pero no tiene el permiso del endpoint:
-    // socio sin cargo para los de la Junta, tesorero para los de secretaria
-    // y secretario para los de administracion.
+    // socio sin cargo para lo de la Junta, tesorero y presidente para lo de
+    // secretaria, secretaria/tesorero/presidente para lo de administracion.
     public static TheoryData<string, string, AppRole?> Forbidden => new()
     {
         { "GET", "/api/v1/members", null },
         { "GET", "/api/v1/members/123", null },
         { "GET", "/api/v1/members/123/history", null },
         { "GET", "/api/v1/members/export", AppRole.Treasurer },
+        { "GET", "/api/v1/members/export", AppRole.President },
+        { "GET", "/api/v1/members/import-sample", AppRole.Secretary },
         { "GET", "/api/v1/members/import-sample", AppRole.Treasurer },
+        { "GET", "/api/v1/members/import-sample", AppRole.President },
         { "GET", "/api/v1/members/new", AppRole.Treasurer },
+        { "GET", "/api/v1/members/new", AppRole.President },
         { "GET", "/api/v1/members/123/edit-form", AppRole.Treasurer },
+        { "GET", "/api/v1/members/123/edit-form", AppRole.President },
         { "GET", "/api/v1/members/123/leave-form", AppRole.Treasurer },
+        { "GET", "/api/v1/members/123/leave-form", AppRole.President },
         { "GET", "/api/v1/members/123/rejoin-form", AppRole.Treasurer },
+        { "GET", "/api/v1/members/123/rejoin-form", AppRole.President },
         { "POST", "/api/v1/members", AppRole.Treasurer },
+        { "POST", "/api/v1/members", AppRole.President },
         { "POST", "/api/v1/members/123/leave", AppRole.Treasurer },
+        { "POST", "/api/v1/members/123/leave", AppRole.President },
         { "POST", "/api/v1/members/123/rejoin", AppRole.Treasurer },
+        { "POST", "/api/v1/members/123/rejoin", AppRole.President },
         { "POST", "/api/v1/members/123/invitations", AppRole.Treasurer },
+        { "POST", "/api/v1/members/123/invitations", AppRole.President },
         { "POST", "/api/v1/members/invitations", AppRole.Treasurer },
+        { "POST", "/api/v1/members/invitations", AppRole.President },
+        { "POST", "/api/v1/members/imports/preview", AppRole.Secretary },
         { "POST", "/api/v1/members/imports/preview", AppRole.Treasurer },
+        { "POST", "/api/v1/members/imports/preview", AppRole.President },
+        { "POST", "/api/v1/members/imports/token/commit", AppRole.Secretary },
         { "POST", "/api/v1/members/imports/token/commit", AppRole.Treasurer },
+        { "POST", "/api/v1/members/imports/token/commit", AppRole.President },
         { "PUT", "/api/v1/members/123", AppRole.Treasurer },
+        { "PUT", "/api/v1/members/123", AppRole.President },
         { "PUT", "/api/v1/members/123/leave", AppRole.Treasurer },
+        { "PUT", "/api/v1/members/123/leave", AppRole.President },
+        { "PUT", "/api/v1/members/123/email", null },
         { "POST", "/api/v1/members/123/convert-to-system-account", AppRole.Secretary },
-        { "POST", "/api/v1/members/123/anonymize", AppRole.Secretary },
+        { "POST", "/api/v1/members/123/convert-to-system-account", AppRole.Treasurer },
+        { "POST", "/api/v1/members/123/convert-to-system-account", AppRole.President },
+        { "POST", "/api/v1/members/123/anonymize", null },
     };
 
     [Theory]
@@ -99,5 +121,24 @@ public sealed class MembersAuthorizationTests
 
         Assert.Equal(HttpStatusCode.OK, list.StatusCode);
         Assert.Equal(HttpStatusCode.OK, details.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(AppRole.Secretary)]
+    [InlineData(AppRole.President)]
+    [InlineData(AppRole.Admin)]
+    public async Task BoardEndpoints_AreOpenToEveryBoardRole(AppRole role)
+    {
+        using var fixture = new ApiFixture();
+        var member = await MembersApi.AddMemberAsync(fixture, role);
+        using var client = fixture.AuthenticatedClient(member.Id);
+
+        var list = await client.GetAsync("/api/v1/members");
+        var details = await client.GetAsync($"/api/v1/members/{member.Id}");
+        var history = await client.GetAsync($"/api/v1/members/{member.Id}/history");
+
+        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, details.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, history.StatusCode);
     }
 }

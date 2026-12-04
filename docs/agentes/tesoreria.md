@@ -86,7 +86,7 @@ Las páginas de `Pages/Ledger` ya no usan `AsociaDbContext`. La única excepció
 
 ## API de cuotas (tarea 221)
 
-`/api/v1/fee-types` y `/api/v1/fee-charges` exponen exactamente lo que hacen las páginas de `Pages/Fees`; `/api/v1/me/fees` es «mis cuotas» (política `Member`, sin id: las del socio de la sesión). Todos los demás usan `Policies.Treasury`, como las páginas.
+`/api/v1/fee-types` y `/api/v1/fee-charges` exponen exactamente lo que hacen las páginas de `Pages/Fees`; `/api/v1/me/fees` es «mis cuotas» (política `Member`, sin id: las del socio de la sesión). Desde la tarea 243, **todas las lecturas (`GET`) usan `Policies.TreasuryRead`** (Tesorero, Secretario, Presidente y Admin) y **solo lo que cambia datos usa `Policies.Treasury`** (Tesorero y Admin).
 
 - **Tipos:** listar (`?show=all` para incluir inactivos), ficha, alta, edición, activar/desactivar, borrar (409 si tiene cuotas), asignar a socios activos sin cuota (400 si no es mensual).
 - **Cuotas:** listar con los filtros de «Quién debe qué» (sin escribir nada), exportar el mismo CSV `cuotas.csv`, ficha con pagos, alta suelta, generar por periodo, **`POST /fee-charges/ensure-due`** (genera los meses que falten hasta hoy, como el servicio diario, y devuelve `{ created }`; es idempotente), anular, formulario de pago, apuntar pago, borrar pago y deshacer la conciliación.
@@ -99,7 +99,7 @@ Las páginas de `Pages/Ledger` ya no usan `AsociaDbContext`. La única excepció
 
 ## API de banco (tarea 223)
 
-`/api/v1/bank-accounts`, `/api/v1/bank-statements`, `/api/v1/bank-movements` y `/api/v1/reconciliation` exponen exactamente lo que hacen las páginas de `Pages/Banking`. Todo usa `Policies.Treasury`, como las páginas, y los servicios de la tarea 212 sin ampliarlos.
+`/api/v1/bank-accounts`, `/api/v1/bank-statements`, `/api/v1/bank-movements` y `/api/v1/reconciliation` exponen exactamente lo que hacen las páginas de `Pages/Banking`. Desde la tarea 243 los `GET` piden `Policies.TreasuryRead` y las escrituras (renombrar, importar, confirmar, no-cuota, ignorar, deshacer y la confirmación masiva) `Policies.Treasury`. Los servicios de la tarea 212 no cambian.
 
 - **Cuentas:** listar (IBAN enmascarado), ficha (IBAN completo) y renombrar (`PUT`, 204).
 - **Extractos:** historial (`GET`) e importación `multipart/form-data` (`file`, `accountId`, `fromDate`, `toDate`), con el límite de 5 MB del fichero y las extensiones `.xls`, `.xlsx` y `.csv` de la página. La petición entera se corta en 8 MiB **antes de leer el formulario** (`RequestSizeLimit` del endpoint y comprobación de `Content-Length`); si se pasa, responde 413 `request.too_large` y no importa nada. Las fechas del formulario van en `yyyy-MM-dd`. Una importación correcta responde 200 con `Imported` o `AlreadyImported`; los errores de formato son 400 con `banking.statement_*` (y `row` si el parser la conoce).
@@ -111,7 +111,7 @@ Las páginas de `Pages/Ledger` ya no usan `AsociaDbContext`. La única excepció
 
 ## API de caja (tarea 224)
 
-`/api/v1/cash-accounts`, `/api/v1/cash-entries`, `/api/v1/ledger-categories`, `/api/v1/category-rules`, `/api/v1/ledger-movements` y `/api/v1/account-statement` exponen exactamente lo que hacen las páginas de `Pages/Ledger`, con los servicios de la tarea 213 sin ampliarlos. Caja usa `Policies.Treasury` y el Estado de cuentas `Policies.Board`, como las páginas.
+`/api/v1/cash-accounts`, `/api/v1/cash-entries`, `/api/v1/ledger-categories`, `/api/v1/category-rules`, `/api/v1/ledger-movements` y `/api/v1/account-statement` exponen exactamente lo que hacen las páginas de `Pages/Ledger`, con los servicios de la tarea 213 sin ampliarlos. Desde la tarea 243 los `GET` de Caja y del libro usan `Policies.TreasuryRead` y sus escrituras `Policies.Treasury`; el Estado de cuentas es `TreasuryRead` (lo ven también Secretario y Presidente).
 
 - **Cajas:** listar (con el saldo actual), ficha, alta, edición y activar/desactivar (204 también con un id que no existe, como la página).
 - **Apuntes:** la página de Caja con los filtros (`cashAccountId`, `month` en `yyyy-MM` o `yyyy-MM-dd`, `from`, `to`, `categoryId`), filas con saldo acumulado y totales del filtro; ficha de edición, alta y edición (importe con signo: positivo entrada, negativo salida), borrado, buscador de socios (`/fee-members?q=`) y cobro de cuota en efectivo (`POST /fee-payments`; si falta la fecha se usa «hoy» en la zona de la asociación).

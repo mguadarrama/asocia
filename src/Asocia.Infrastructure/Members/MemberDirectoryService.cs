@@ -139,7 +139,14 @@ public sealed class MemberDirectoryService(
             actorNames,
             hasPendingCharges,
             MemberRetention.HasElapsed(member.LeftOn, today, retentionYears),
-            await SystemAccountService.CanConvertAsync(db, memberId, ct));
+            await SystemAccountService.CanConvertAsync(db, memberId, ct),
+            await db.MemberRoles.AnyAsync(
+                r => r.MemberId == memberId
+                    && (r.Role == AppRole.Treasurer
+                        || r.Role == AppRole.Secretary
+                        || r.Role == AppRole.President
+                        || r.Role == AppRole.Admin),
+                ct));
     }
 
     public async Task<MemberCreateForm> GetCreateFormAsync(CancellationToken ct = default)
@@ -152,7 +159,7 @@ public sealed class MemberDirectoryService(
     }
 
     public async Task<MemberEditForm?> GetEditFormAsync(
-        int memberId, bool actorIsAdmin, CancellationToken ct = default)
+        int memberId, bool actorIsBoard, CancellationToken ct = default)
     {
         var member = await FindRealMemberAsync(memberId, ct);
         if (member is null)
@@ -160,9 +167,9 @@ public sealed class MemberDirectoryService(
             return null;
         }
 
-        // Un Admin siempre puede cambiar el email; el resto, solo si la
-        // ficha no tiene ningún cargo.
-        var canEditEmail = actorIsAdmin
+        // Un cargo de la Junta siempre puede cambiar el email; el resto,
+        // solo si la ficha no tiene ningún cargo.
+        var canEditEmail = actorIsBoard
             || !await db.MemberRoles.AnyAsync(r => r.MemberId == memberId, ct);
 
         return new MemberEditForm(

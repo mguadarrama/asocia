@@ -74,7 +74,11 @@ public sealed class MemberRegistryService(
     }
 
     public async Task<IReadOnlyList<string>> UpdateAsync(
-        int memberId, Member values, CancellationToken ct = default, bool actorIsAdmin = false)
+        int memberId,
+        Member values,
+        CancellationToken ct = default,
+        bool actorIsBoard = false,
+        int? byMemberId = null)
     {
         ArgumentNullException.ThrowIfNull(values);
 
@@ -87,12 +91,13 @@ public sealed class MemberRegistryService(
         var violations = MemberRules.ValidateMember(values, Today()).ToList();
 
         // El email es la llave del login. En una ficha con cargo solo lo
-        // puede cambiar un Admin: si no, un secretario podria quedarse con
-        // la cuenta de un tesorero, un presidente o otro administrador.
-        if (emailChanged && !actorIsAdmin
+        // puede cambiar un miembro de la Junta: si no, un secretario podria
+        // quedarse con la cuenta de un tesorero, un presidente o otro
+        // administrador.
+        if (emailChanged && !actorIsBoard
             && await db.MemberRoles.AnyAsync(r => r.MemberId == memberId, ct))
         {
-            violations.Add(new(nameof(Member.Email), MemberRuleCode.EmailRequiresAdmin));
+            violations.Add(new(nameof(Member.Email), MemberRuleCode.EmailRequiresBoard));
         }
 
         if (values.Email is not null
@@ -153,6 +158,7 @@ public sealed class MemberRegistryService(
                 MemberId = member.Id,
                 OccurredAtUtc = member.UpdatedAtUtc,
                 Kind = MemberHistoryKind.DataChanged,
+                ByMemberId = byMemberId,
                 // Solo los nombres de los campos, nunca los valores (RGPD).
                 Details = string.Join(", ", changed),
             });
@@ -160,6 +166,39 @@ public sealed class MemberRegistryService(
         }
 
         return changed;
+    }
+
+    public async Task ChangeEmailAsync(
+        int memberId,
+        string? email,
+        int actorMemberId,
+        bool actorIsBoard,
+        CancellationToken ct = default)
+    {
+        // Se reutiliza la edicion completa con el resto de la ficha igual:
+        // asi valen las mismas reglas (formato, unicidad, EmailRequiresBoard,
+        // historial, SecurityStamp y enlaces pendientes) en un solo sitio.
+        var current = await db.Members
+            .AsNoTracking()
+            .FirstOrDefaultAsync(m => m.Id == memberId, ct)
+            ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
+
+        var values = new Member
+        {
+            MemberNumber = current.MemberNumber,
+            FirstName = current.FirstName,
+            LastName = current.LastName,
+            Email = email,
+            Phone = current.Phone,
+            NationalId = current.NationalId,
+            Alias = current.Alias,
+            CoHolderName = current.CoHolderName,
+            Notes = current.Notes,
+            JoinedOn = current.JoinedOn,
+            IsSystemAccount = current.IsSystemAccount,
+        };
+
+        await UpdateAsync(memberId, values, ct, actorIsBoard, byMemberId: actorMemberId);
     }
 
     public async Task<MemberRuleCode?> LeaveAsync(int memberId, DateOnly leftOn, LeaveReason reason, CancellationToken ct = default)

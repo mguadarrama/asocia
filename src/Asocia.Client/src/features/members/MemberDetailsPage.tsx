@@ -86,7 +86,7 @@ export function MemberDetailsPage() {
   const errorMessage = useMemberErrorMessage()
   const can = useCan()
   const canManage = can('secretary')
-  const canChangeEmail = can('board')
+  const canChangeAnyEmail = can('secretary')
 
   const [notice, setNotice] = useState<string | null>(null)
   const details = useMemberDetails(id)
@@ -211,7 +211,7 @@ export function MemberDetailsPage() {
               </Button>
             ) : null}
 
-            {canChangeEmail &&
+            {(details.data.hasBoardRole || canChangeAnyEmail) &&
             !details.data.isAnonymized &&
             details.data.member.isActive &&
             details.data.member.email ? (

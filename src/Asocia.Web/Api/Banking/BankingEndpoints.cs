@@ -41,7 +41,7 @@ public static class BankingEndpoints
     private static void MapAccounts(RouteGroupBuilder api)
     {
         var accounts = api.MapGroup("/bank-accounts")
-            .RequireAuthorization(Policies.Treasury)
+            .RequireAuthorization(Policies.TreasuryRead)
             .WithTags("Banking");
 
         accounts.MapGet("", ListAccountsAsync)
@@ -58,6 +58,7 @@ public static class BankingEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         accounts.MapPut("/{id:int}", RenameAccountAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("BankingAccountsRename")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -69,7 +70,7 @@ public static class BankingEndpoints
     private static void MapStatements(RouteGroupBuilder api)
     {
         var statements = api.MapGroup("/bank-statements")
-            .RequireAuthorization(Policies.Treasury)
+            .RequireAuthorization(Policies.TreasuryRead)
             .WithTags("Banking");
 
         statements.MapGet("", ListStatementsAsync)
@@ -98,7 +99,7 @@ public static class BankingEndpoints
     private static void MapMovements(RouteGroupBuilder api)
     {
         api.MapGet("/bank-movements", ListMovementsAsync)
-            .RequireAuthorization(Policies.Treasury)
+            .RequireAuthorization(Policies.TreasuryRead)
             .WithName("BankingMovementsList")
             .WithTags("Banking")
             .Produces<BankMovementListResponse>(StatusCodes.Status200OK)
@@ -110,7 +111,7 @@ public static class BankingEndpoints
     private static void MapReconciliation(RouteGroupBuilder api)
     {
         var reconciliation = api.MapGroup("/reconciliation")
-            .RequireAuthorization(Policies.Treasury)
+            .RequireAuthorization(Policies.TreasuryRead)
             .WithTags("Banking");
 
         reconciliation.MapGet("", GetReconciliationAsync)
@@ -121,6 +122,7 @@ public static class BankingEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         reconciliation.MapPost("/confirm-all", ConfirmAllAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("BankingReconciliationConfirmAll")
             .Produces<ReconcileBulkConfirmResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -143,6 +145,7 @@ public static class BankingEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         reconciliation.MapPost("/{transactionId:int}/confirm", ConfirmAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("BankingReconciliationConfirm")
             .Produces<ReconcileDoneResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -152,6 +155,7 @@ public static class BankingEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         reconciliation.MapPost("/{transactionId:int}/not-a-fee", MarkNotAFeeAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("BankingReconciliationNotAFee")
             .Produces<ReconcileDoneResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -161,6 +165,7 @@ public static class BankingEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         reconciliation.MapPost("/{transactionId:int}/ignore", IgnoreAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("BankingReconciliationIgnore")
             .Produces<ReconcileDoneResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -170,6 +175,7 @@ public static class BankingEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         reconciliation.MapPost("/{transactionId:int}/undo", UndoAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("BankingReconciliationUndo")
             .Produces<ReconcileDoneResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)

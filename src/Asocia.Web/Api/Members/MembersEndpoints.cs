@@ -47,7 +47,7 @@ public static class MembersEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         api.MapGet("/members/import-sample", GetImportSampleAsync)
-            .RequireAuthorization(Policies.Secretary)
+            .RequireAuthorization(Policies.Admin)
             .WithName("MembersImportSample")
             .WithTags("Members")
             .Produces(StatusCodes.Status200OK, contentType: "text/csv")
@@ -109,6 +109,19 @@ public static class MembersEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        // El email de una persona con cargo lo puede cambiar cualquier
+        // cargo de la Junta, sin pasar por la edición completa. Para los
+        // socios sin cargo el email se cambia con la edición normal.
+        api.MapPut("/members/{id:int}/email", ChangeEmailAsync)
+            .RequireAuthorization(Policies.Board)
+            .WithName("MembersChangeEmail")
+            .WithTags("Members")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         api.MapGet("/members/{id:int}/leave-form", GetLeaveFormAsync)
             .RequireAuthorization(Policies.Secretary)
@@ -189,7 +202,7 @@ public static class MembersEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         api.MapPost("/members/{id:int}/anonymize", AnonymizeAsync)
-            .RequireAuthorization(Policies.Admin)
+            .RequireAuthorization(Policies.Board)
             .WithName("MembersAnonymize")
             .WithTags("Members")
             .Produces(StatusCodes.Status204NoContent)
@@ -200,7 +213,7 @@ public static class MembersEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         api.MapPost("/members/imports/preview", PreviewImportAsync)
-            .RequireAuthorization(Policies.Secretary)
+            .RequireAuthorization(Policies.Admin)
             .WithMetadata(new RequestSizeLimitAttribute(MaxImportRequestBytes))
             .Accepts<MemberImportRequest>("multipart/form-data")
             // El grupo ya valida el token con ApiAntiforgeryFilter. El
@@ -216,7 +229,7 @@ public static class MembersEndpoints
             .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
 
         api.MapPost("/members/imports/{token}/commit", CommitImportAsync)
-            .RequireAuthorization(Policies.Secretary)
+            .RequireAuthorization(Policies.Admin)
             .WithName("MembersImportCommit")
             .WithTags("Members")
             .Produces<MemberImportCommitResponse>(StatusCodes.Status200OK)
@@ -364,7 +377,10 @@ public static class MembersEndpoints
         var member = details.Member;
         var isAdmin = current.IsInRole(AppRole.Admin);
         var isAnonymized = member.AnonymizedAtUtc is not null;
-        var canAnonymize = !isAnonymized && !member.IsActive && isAdmin;
+
+        // Anonimizar es de cualquier cargo de la Junta (politica Board); la
+        // conversion en cuenta tecnica sigue siendo solo del Admin.
+        var canAnonymize = !isAnonymized && !member.IsActive;
 
         return Results.Ok(new MemberDetailsResponse(
             MemberDtoMapper.ToResponse(member),
@@ -373,7 +389,8 @@ public static class MembersEndpoints
             canAnonymize && !details.RetentionElapsed,
             details.HasPendingCharges,
             details.RetentionElapsed,
-            details.CanConvertToSystemAccount && isAdmin));
+            details.CanConvertToSystemAccount && isAdmin,
+            details.HasBoardRole));
     }
 
     private static async Task<IResult> GetHistoryAsync(
@@ -397,10 +414,9 @@ public static class MembersEndpoints
     private static async Task<IResult> GetEditFormAsync(
         int id,
         IMemberDirectoryService directory,
-        ICurrentMember current,
         CancellationToken ct)
     {
-        var form = await directory.GetEditFormAsync(id, current.IsInRole(AppRole.Admin), ct);
+        var form = await directory.GetEditFormAsync(id, actorIsBoard: true, ct);
         if (form is null)
         {
             return ApiResults.NotFound(MemberErrorCodes.NotFound);
@@ -421,8 +437,7 @@ public static class MembersEndpoints
         ICurrentMember current,
         CancellationToken ct)
     {
-        var isAdmin = current.IsInRole(AppRole.Admin);
-        if (await directory.GetEditFormAsync(id, isAdmin, ct) is null)
+        if (await directory.GetEditFormAsync(id, actorIsBoard: true, ct) is null)
         {
             return ApiResults.NotFound(MemberErrorCodes.NotFound);
         }
@@ -435,7 +450,12 @@ public static class MembersEndpoints
         try
         {
             await enrollment.UpdateRegistrationAsync(
-                new MemberUpdateCommand(id, input.ToMember(), input.SendInvitation, isAdmin),
+                new MemberUpdateCommand(
+                    id,
+                    input.ToMember(),
+                    input.SendInvitation,
+                    ActorIsBoard: true,
+                    ByMemberId: current.MemberId),
                 ct);
         }
         catch (MemberValidationException exception)
@@ -447,6 +467,50 @@ public static class MembersEndpoints
         return summary is null
             ? ApiResults.NotFound(MemberErrorCodes.NotFound)
             : Results.Ok(MemberDtoMapper.ToResponse(summary));
+    }
+
+    // Cambia solo el email. Para una ficha con cargo vale cualquier miembro
+    // de la Junta; para un socio sin cargo, solo Secretaria o Admin (el
+    // resto lo cambia con la edicion normal). El servicio revalida la regla,
+    // la unicidad y renueva la sesion y los enlaces pendientes.
+    private static async Task<IResult> ChangeEmailAsync(
+        int id,
+        MemberEmailRequest request,
+        IMemberDirectoryService directory,
+        IMemberRegistryService registry,
+        ICurrentMember current,
+        CancellationToken ct)
+    {
+        var details = await directory.GetDetailsAsync(id, ct);
+        if (details is null)
+        {
+            return ApiResults.NotFound(MemberErrorCodes.NotFound);
+        }
+
+        var isSecretaryOrAdmin = current.IsInRole(AppRole.Secretary)
+            || current.IsInRole(AppRole.Admin);
+        if (!details.HasBoardRole && !isSecretaryOrAdmin)
+        {
+            return ApiResults.Forbidden(ApiErrorCodes.AuthForbidden);
+        }
+
+        var actorId = current.MemberId;
+        if (actorId is null)
+        {
+            return ApiResults.Unauthorized(ApiErrorCodes.AuthRequired);
+        }
+
+        try
+        {
+            await registry.ChangeEmailAsync(
+                id, request.Email, actorId.Value, actorIsBoard: true, ct);
+        }
+        catch (MemberValidationException exception)
+        {
+            return MembersResults.FromValidation(exception);
+        }
+
+        return Results.NoContent();
     }
 
     private static async Task<IResult> GetLeaveFormAsync(
@@ -615,8 +679,9 @@ public static class MembersEndpoints
         ICurrentMember current,
         CancellationToken ct)
     {
-        var adminId = current.MemberId;
-        if (adminId is null)
+        // Cualquier cargo de la Junta puede anonimizar (politica Board).
+        var actorId = current.MemberId;
+        if (actorId is null)
         {
             return ApiResults.Unauthorized(ApiErrorCodes.AuthRequired);
         }
@@ -631,7 +696,7 @@ public static class MembersEndpoints
 
         await anonymizer.AnonymizeAsync(
             new MemberAnonymizationCommand(
-                id, adminId.Value, request.AtMemberRequest, request.Confirmation),
+                id, actorId.Value, request.AtMemberRequest, request.Confirmation),
             ct);
         return Results.NoContent();
     }

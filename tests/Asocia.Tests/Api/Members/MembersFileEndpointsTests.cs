@@ -18,10 +18,10 @@ public sealed class MembersFileEndpointsTests
     public async Task Export_ReturnsCsvWithFilteredRegister()
     {
         using var fixture = new ApiFixture();
-        var secretary = await MembersApi.AddMemberAsync(fixture, AppRole.Secretary);
+        var admin = await MembersApi.AddMemberAsync(fixture, AppRole.Admin);
         var member = await MembersApi.AddMemberAsync(fixture);
         await MembersApi.AddLeftMemberAsync(fixture);
-        using var client = fixture.AuthenticatedClient(secretary.Id);
+        using var client = fixture.AuthenticatedClient(admin.Id);
 
         var response = await client.GetAsync("/api/v1/members/export");
 
@@ -43,8 +43,8 @@ public sealed class MembersFileEndpointsTests
     public async Task ImportSample_ReturnsExampleCsv()
     {
         using var fixture = new ApiFixture();
-        var secretary = await MembersApi.AddMemberAsync(fixture, AppRole.Secretary);
-        using var client = fixture.AuthenticatedClient(secretary.Id);
+        var admin = await MembersApi.AddMemberAsync(fixture, AppRole.Admin);
+        using var client = fixture.AuthenticatedClient(admin.Id);
 
         var response = await client.GetAsync("/api/v1/members/import-sample");
 
@@ -63,8 +63,8 @@ public sealed class MembersFileEndpointsTests
     public async Task Import_PreviewAndCommit_InsertsOnlyValidRows()
     {
         using var fixture = new ApiFixture();
-        var secretary = await MembersApi.AddMemberAsync(fixture, AppRole.Secretary);
-        var (client, csrf) = await MembersApi.SignedInAsync(fixture, secretary.Id);
+        var admin = await MembersApi.AddMemberAsync(fixture, AppRole.Admin);
+        var (client, csrf) = await MembersApi.SignedInAsync(fixture, admin.Id);
         using var _ = client;
         var email = MembersApi.Email("importada");
         var csv = Header + "\n"
@@ -101,8 +101,8 @@ public sealed class MembersFileEndpointsTests
     public async Task Import_PreviewReportsIgnoredOldColumns()
     {
         using var fixture = new ApiFixture();
-        var secretary = await MembersApi.AddMemberAsync(fixture, AppRole.Secretary);
-        var (client, csrf) = await MembersApi.SignedInAsync(fixture, secretary.Id);
+        var admin = await MembersApi.AddMemberAsync(fixture, AppRole.Admin);
+        var (client, csrf) = await MembersApi.SignedInAsync(fixture, admin.Id);
         using var _ = client;
         var csv = Header + ";BirthDate\n"
             + $"5003;Júlia;Ferrer Casals;{MembersApi.Email("antigua")};600111222;00000001R;15/01/2027;;;01/01/1990";
@@ -122,8 +122,8 @@ public sealed class MembersFileEndpointsTests
     public async Task Import_PreviewWithoutCsrf_ReturnsCsrfInvalid()
     {
         using var fixture = new ApiFixture();
-        var secretary = await MembersApi.AddMemberAsync(fixture, AppRole.Secretary);
-        var (client, _) = await MembersApi.SignedInAsync(fixture, secretary.Id);
+        var admin = await MembersApi.AddMemberAsync(fixture, AppRole.Admin);
+        var (client, _) = await MembersApi.SignedInAsync(fixture, admin.Id);
         using var __ = client;
         var form = new MultipartFormDataContent();
         form.Add(new StringContent(Header), "ignored");
@@ -139,8 +139,8 @@ public sealed class MembersFileEndpointsTests
     public async Task Import_PreviewWithoutFile_ReturnsValidationFailed()
     {
         using var fixture = new ApiFixture();
-        var secretary = await MembersApi.AddMemberAsync(fixture, AppRole.Secretary);
-        var (client, csrf) = await MembersApi.SignedInAsync(fixture, secretary.Id);
+        var admin = await MembersApi.AddMemberAsync(fixture, AppRole.Admin);
+        var (client, csrf) = await MembersApi.SignedInAsync(fixture, admin.Id);
         using var _ = client;
         var form = new MultipartFormDataContent();
         // Un formulario multipart bien formado pero sin el campo "file".
@@ -165,8 +165,8 @@ public sealed class MembersFileEndpointsTests
     public async Task Import_PreviewWithRequestOverLimit_Returns413AndDoesNotProcessIt()
     {
         using var fixture = new ApiFixture();
-        var secretary = await MembersApi.AddMemberAsync(fixture, AppRole.Secretary);
-        var (client, csrf) = await MembersApi.SignedInAsync(fixture, secretary.Id);
+        var admin = await MembersApi.AddMemberAsync(fixture, AppRole.Admin);
+        var (client, csrf) = await MembersApi.SignedInAsync(fixture, admin.Id);
 
         var form = new MultipartFormDataContent();
         var csv = $"{Header}\n1;Marta;Puig;socia@example.org;;;2027-01-10;;;";
@@ -188,8 +188,8 @@ public sealed class MembersFileEndpointsTests
     public async Task Import_PreviewWithoutHeaders_ReturnsDomainCode()
     {
         using var fixture = new ApiFixture();
-        var secretary = await MembersApi.AddMemberAsync(fixture, AppRole.Secretary);
-        var (client, csrf) = await MembersApi.SignedInAsync(fixture, secretary.Id);
+        var admin = await MembersApi.AddMemberAsync(fixture, AppRole.Admin);
+        var (client, csrf) = await MembersApi.SignedInAsync(fixture, admin.Id);
         using var _ = client;
         var csv = "Foo;Bar\n1;2";
 
@@ -205,8 +205,8 @@ public sealed class MembersFileEndpointsTests
     public async Task Import_CommitWithUnknownToken_ReturnsImportExpired()
     {
         using var fixture = new ApiFixture();
-        var secretary = await MembersApi.AddMemberAsync(fixture, AppRole.Secretary);
-        var (client, csrf) = await MembersApi.SignedInAsync(fixture, secretary.Id);
+        var admin = await MembersApi.AddMemberAsync(fixture, AppRole.Admin);
+        var (client, csrf) = await MembersApi.SignedInAsync(fixture, admin.Id);
         using var _ = client;
 
         var response = await MembersApi.PostJsonAsync(
@@ -220,9 +220,9 @@ public sealed class MembersFileEndpointsTests
     public async Task Import_PreviewOfDuplicateEmail_ReportsCodeInRow()
     {
         using var fixture = new ApiFixture();
-        var secretary = await MembersApi.AddMemberAsync(fixture, AppRole.Secretary);
+        var admin = await MembersApi.AddMemberAsync(fixture, AppRole.Admin);
         var existing = await MembersApi.AddMemberAsync(fixture);
-        var (client, csrf) = await MembersApi.SignedInAsync(fixture, secretary.Id);
+        var (client, csrf) = await MembersApi.SignedInAsync(fixture, admin.Id);
         using var _ = client;
         var csv = Header + "\n"
             + $"5004;Júlia;Ferrer Casals;{existing.Email};600111222;00000001R;15/01/2027;;;";

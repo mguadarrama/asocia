@@ -120,10 +120,17 @@ public static class PlatformModule
             options.AddPolicy(Policies.Member, policy => policy.RequireAuthenticatedUser());
             options.AddPolicy(
                 Policies.Treasury,
-                policy => policy.RequireRole(nameof(AppRole.Treasurer), nameof(AppRole.President), nameof(AppRole.Admin)));
+                policy => policy.RequireRole(nameof(AppRole.Treasurer), nameof(AppRole.Admin)));
+            options.AddPolicy(
+                Policies.TreasuryRead,
+                policy => policy.RequireRole(
+                    nameof(AppRole.Treasurer),
+                    nameof(AppRole.Secretary),
+                    nameof(AppRole.President),
+                    nameof(AppRole.Admin)));
             options.AddPolicy(
                 Policies.Secretary,
-                policy => policy.RequireRole(nameof(AppRole.Secretary), nameof(AppRole.President), nameof(AppRole.Admin)));
+                policy => policy.RequireRole(nameof(AppRole.Secretary), nameof(AppRole.Admin)));
             options.AddPolicy(
                 Policies.Board,
                 policy => policy.RequireRole(
@@ -131,6 +138,9 @@ public static class PlatformModule
                     nameof(AppRole.Secretary),
                     nameof(AppRole.President),
                     nameof(AppRole.Admin)));
+            options.AddPolicy(
+                Policies.SettingsRead,
+                policy => policy.RequireRole(nameof(AppRole.President), nameof(AppRole.Admin)));
             options.AddPolicy(Policies.Admin, policy => policy.RequireRole(nameof(AppRole.Admin)));
         });
 

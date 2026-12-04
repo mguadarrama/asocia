@@ -76,4 +76,80 @@ public sealed class FeesApiAuthorizationTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
+
+    // Todo lo que cambia datos sigue siendo solo del Tesorero y del Admin:
+    // el Presidente y el Secretario consultan, no operan.
+    public static TheoryData<string, string> TreasuryWriteEndpoints => new()
+    {
+        { "POST", "/api/v1/fee-types" },
+        { "PUT", "/api/v1/fee-types/1" },
+        { "POST", "/api/v1/fee-types/1/toggle-active" },
+        { "DELETE", "/api/v1/fee-types/1" },
+        { "POST", "/api/v1/fee-types/1/assign-to-active-members" },
+        { "POST", "/api/v1/fee-charges" },
+        { "POST", "/api/v1/fee-charges/generate" },
+        { "POST", "/api/v1/fee-charges/ensure-due" },
+        { "POST", "/api/v1/fee-charges/1/cancel" },
+        { "POST", "/api/v1/fee-charges/1/payments" },
+        { "DELETE", "/api/v1/fee-charges/1/payments/1" },
+        { "POST", "/api/v1/fee-charges/1/payments/1/undo-reconciliation" },
+    };
+
+    [Theory]
+    [MemberData(nameof(TreasuryWriteEndpoints))]
+    public async Task PresidentAndSecretary_CannotWriteTreasury(string method, string url)
+    {
+        foreach (var role in new[] { AppRole.President, AppRole.Secretary })
+        {
+            using var fixture = new ApiFixture();
+            var member = await fixture.AddMemberAsync(role: role);
+            using var client = fixture.AuthenticatedClient(member.Id);
+            var csrf = await FeesApiHelper.GetCsrfAsync(client);
+
+            var response = await FeesApiHelper.SendAsync(
+                client, new HttpMethod(method), url, body: new { }, csrf: csrf);
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+            Assert.Equal("auth.forbidden", await ReadCodeAsync(response));
+        }
+    }
+
+    // Todas las lecturas de tesorería las ven también el Secretario y el
+    // Presidente (política TreasuryRead).
+    public static TheoryData<string> TreasuryReadEndpoints => new()
+    {
+        { "/api/v1/fee-types" },
+        { "/api/v1/fee-types/1" },
+        { "/api/v1/fee-charges" },
+        { "/api/v1/fee-charges/export" },
+        { "/api/v1/fee-charges/create-form" },
+        { "/api/v1/fee-charges/generate-form" },
+        { "/api/v1/fee-charges/by-member/1" },
+        { "/api/v1/fee-charges/1" },
+        { "/api/v1/fee-charges/1/payment-form" },
+    };
+
+    [Theory]
+    [MemberData(nameof(TreasuryReadEndpoints))]
+    public async Task SecretaryAndPresident_CanReadFees(string url)
+    {
+        foreach (var role in new[] { AppRole.Secretary, AppRole.President })
+        {
+            using var fixture = new ApiFixture();
+            var member = await fixture.AddMemberAsync(role: role);
+            using var client = fixture.AuthenticatedClient(member.Id);
+
+            var response = await FeesApiHelper.GetAsync(client, url);
+
+            // Los ids inventados pueden no existir (404), pero nunca 403.
+            Assert.NotEqual(HttpStatusCode.Forbidden, response.StatusCode);
+            Assert.NotEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+    }
+
+    private static async Task<string?> ReadCodeAsync(HttpResponseMessage response)
+    {
+        using var problem = await ApiFixture.ReadProblemAsync(response);
+        return problem.RootElement.GetProperty("code").GetString();
+    }
 }

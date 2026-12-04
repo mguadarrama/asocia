@@ -1489,6 +1489,80 @@
         }
       }
     },
+    "/api/v1/members/{id}/email": {
+      "put": {
+        "tags": [
+          "Members"
+        ],
+        "operationId": "MembersChangeEmail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/members/{id}/leave-form": {
       "get": {
         "tags": [
@@ -9288,7 +9362,8 @@
           "requiresSuppressionRequest",
           "hasPendingCharges",
           "retentionElapsed",
-          "canConvertToSystemAccount"
+          "canConvertToSystemAccount",
+          "hasBoardRole"
         ],
         "type": "object",
         "properties": {
@@ -9311,6 +9386,9 @@
             "type": "boolean"
           },
           "canConvertToSystemAccount": {
+            "type": "boolean"
+          },
+          "hasBoardRole": {
             "type": "boolean"
           }
         }
@@ -9339,6 +9417,20 @@
             "items": {
               "$ref": "#/components/schemas/MemberFeeTypeOptionResponse"
             }
+          }
+        }
+      },
+      "MemberEmailRequest": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

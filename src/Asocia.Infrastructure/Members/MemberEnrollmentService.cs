@@ -62,7 +62,8 @@ public sealed class MemberEnrollmentService(
             command.MemberId,
             command.Values,
             ct,
-            actorIsAdmin: command.ActorIsAdmin);
+            actorIsBoard: command.ActorIsBoard,
+            byMemberId: command.ByMemberId);
 
         // El registro no toca la cuota mensual (vive en otro módulo): se
         // guarda aquí mismo. Si cambia la cuota o la fecha de alta, se
