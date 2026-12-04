@@ -13,7 +13,7 @@ const NAV_ITEMS = [
   { to: '/banking/import', labelKey: 'Link_Import', permission: 'treasury' as const },
   { to: '/banking/imports', labelKey: 'Link_Imports' },
   { to: '/banking/accounts', labelKey: 'Link_Accounts' },
-  { to: '/banking/reconcile', labelKey: 'Reconcile_Title', permission: 'treasury' as const },
+  { to: '/banking/reconcile', labelKey: 'Reconcile_Title', permission: 'treasuryRead' as const },
 ]
 
 function navLinkClass({ isActive }: { isActive: boolean }) {

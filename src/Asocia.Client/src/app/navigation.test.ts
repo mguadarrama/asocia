@@ -69,7 +69,8 @@ describe('columna lateral por rol', () => {
     const keys = visibleKeys(['Secretary'])
     expect(keys).toContain('banking:Link_Imports')
     expect(keys).not.toContain('banking:Link_Import')
-    expect(keys).not.toContain('banking:Reconcile_Title')
+    // Revisar ingresos se consulta, pero no se opera (tarea 253, punto 6).
+    expect(keys).toContain('banking:Reconcile_Title')
   })
 
   it('el Presidente ve además Configuración, sin la pantalla de Emails', () => {

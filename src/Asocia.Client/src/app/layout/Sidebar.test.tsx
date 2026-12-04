@@ -141,7 +141,8 @@ describe('columna lateral', () => {
     expect(within(nav).getByRole('link', { name: 'Historial de importaciones' })).toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: 'Cuentas' })).toBeInTheDocument()
     expect(within(nav).queryByRole('link', { name: 'Importar extracto' })).not.toBeInTheDocument()
-    expect(within(nav).queryByRole('link', { name: 'Revisar ingresos' })).not.toBeInTheDocument()
+    // Revisar ingresos se consulta, no se opera (tarea 253, punto 6).
+    expect(within(nav).getByRole('link', { name: 'Revisar ingresos' })).toBeInTheDocument()
   })
 
   it('el Presidente ve Configuración sin Emails', async () => {

@@ -35,7 +35,7 @@ function mockBanking() {
 }
 
 describe('Banco en modo consulta (Presidente)', () => {
-  it('movimientos no ofrece importar ni revisar ingresos', async () => {
+  it('movimientos no ofrece importar ni operar, y revisar ingresos solo desde la navegación', async () => {
     mockBanking()
 
     await renderWithProviders(<MovementsPage />, { route: '/banking' })
@@ -43,14 +43,15 @@ describe('Banco en modo consulta (Presidente)', () => {
     await screen.findByRole('table')
 
     expect(screen.queryByRole('link', { name: t('Link_Import') })).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('link', { name: t('Reconcile_Title') }),
-    ).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: t('Action_Review') })).not.toBeInTheDocument()
+
+    // Revisar ingresos se consulta (navegación) pero no se opera: el único
+    // enlace es el de la subnavegación, no el botón de la pantalla (tarea 253).
+    expect(screen.getAllByRole('link', { name: t('Reconcile_Title') })).toHaveLength(1)
 
     const nav = screen.getByRole('navigation', { name: t('Banking_Nav') })
     expect(nav).not.toHaveTextContent(t('Link_Import'))
-    expect(nav).not.toHaveTextContent(t('Reconcile_Title'))
+    expect(nav).toHaveTextContent(t('Reconcile_Title'))
   })
 
   it('las cuentas no ofrecen renombrar', async () => {
