@@ -8,14 +8,16 @@ namespace Asocia.Core.Members;
 // termina (si el socio tiene email).
 public sealed record MemberRegistrationCommand(Member Member, bool SendInvitation);
 
-// Edición de la ficha. ActorIsAdmin decide si se puede cambiar el email de
+// Edición de la ficha. ActorIsBoard decide si se puede cambiar el email de
 // un socio con cargo (el flag sale de la sesión, nunca del formulario).
-// SendInvitation solo invita cuando el email ha cambiado.
+// SendInvitation solo invita cuando el email ha cambiado. ByMemberId es
+// quien hace el cambio, para que el historial lo guarde.
 public sealed record MemberUpdateCommand(
     int MemberId,
     Member Values,
     bool SendInvitation,
-    bool ActorIsAdmin);
+    bool ActorIsBoard,
+    int? ByMemberId = null);
 
 // Baja lógica: fecha y motivo. Devuelve el código de error si la rechaza.
 public sealed record MemberLeaveCommand(int MemberId, DateOnly LeftOn, LeaveReason Reason);
@@ -28,7 +30,7 @@ public sealed record MemberLeaveUpdateCommand(
 public sealed record MemberRejoinCommand(int MemberId, DateOnly JoinedOn);
 
 // Anonimización de un exsocio (RGPD). Confirmation es el número de socio
-// que escribe el administrador para confirmar: el servicio lo revalida
+// que escribe quien anonimiza para confirmar: el servicio lo revalida
 // porque el POST se puede manipular.
 public sealed record MemberAnonymizationCommand(
     int MemberId,

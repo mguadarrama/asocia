@@ -162,11 +162,10 @@ public sealed class MembersWriteEndpointsTests
     }
 
     [Fact]
-    public async Task Update_EmailOfRoleHolder_RequiresAdmin()
+    public async Task Update_EmailOfRoleHolder_AllowedForSecretary()
     {
         using var fixture = new ApiFixture();
         var secretary = await MembersApi.AddMemberAsync(fixture, AppRole.Secretary);
-        var admin = await MembersApi.AddMemberAsync(fixture, AppRole.Admin);
         var treasurer = await MembersApi.AddMemberAsync(fixture, AppRole.Treasurer);
         var (secretaryClient, secretaryCsrf) = await MembersApi.SignedInAsync(fixture, secretary.Id);
         using var _ = secretaryClient;
@@ -178,24 +177,106 @@ public sealed class MembersWriteEndpointsTests
             MemberBody(newEmail, treasurer.MemberNumber!.Value),
             secretaryCsrf);
 
-        Assert.Equal(HttpStatusCode.BadRequest, asSecretary.StatusCode);
-        using (var problem = await ApiFixture.ReadProblemAsync(asSecretary))
-        {
-            Assert.Equal(
-                "email_requires_admin",
-                problem.RootElement.GetProperty("errors").GetProperty("email")[0].GetString());
-        }
-
-        var (adminClient, adminCsrf) = await MembersApi.SignedInAsync(fixture, admin.Id);
-        using var __ = adminClient;
-        var asAdmin = await MembersApi.PutJsonAsync(
-            adminClient,
-            $"/api/v1/members/{treasurer.Id}",
-            MemberBody(newEmail, treasurer.MemberNumber!.Value),
-            adminCsrf);
-
-        Assert.Equal(HttpStatusCode.OK, asAdmin.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, asSecretary.StatusCode);
         Assert.Equal(newEmail, (await MembersApi.GetMemberAsync(fixture, treasurer.Id)).Email);
+    }
+
+    [Theory]
+    [InlineData(AppRole.Treasurer)]
+    [InlineData(AppRole.President)]
+    public async Task ChangeEmail_OfRoleHolder_AllowedForBoardWithoutSecretary(AppRole role)
+    {
+        using var fixture = new ApiFixture();
+        var actor = await MembersApi.AddMemberAsync(fixture, role);
+        var treasurer = await MembersApi.AddMemberAsync(fixture, AppRole.Treasurer);
+        var (client, csrf) = await MembersApi.SignedInAsync(fixture, actor.Id);
+        using var _ = client;
+        var newEmail = MembersApi.Email("cargo");
+
+        var response = await MembersApi.PutJsonAsync(
+            client,
+            $"/api/v1/members/{treasurer.Id}/email",
+            new { email = newEmail },
+            csrf);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(newEmail, (await MembersApi.GetMemberAsync(fixture, treasurer.Id)).Email);
+
+        // El historial guarda quien lo cambio y solo el nombre del campo.
+        var history = await client.GetAsync($"/api/v1/members/{treasurer.Id}/history");
+        Assert.Equal(HttpStatusCode.OK, history.StatusCode);
+        using var body = await MembersApi.ReadJsonAsync(history);
+        var entry = body.RootElement.GetProperty("items").EnumerateArray()
+            .Single(i => i.GetProperty("kind").GetString() == "DataChanged");
+        Assert.Equal("Email", entry.GetProperty("details").GetString());
+        Assert.Equal(actor.Id, entry.GetProperty("byMemberId").GetInt32());
+        Assert.Equal(actor.FullName, entry.GetProperty("actorName").GetString());
+    }
+
+    [Theory]
+    [InlineData(AppRole.Treasurer)]
+    [InlineData(AppRole.President)]
+    public async Task ChangeEmail_OfPlainMember_ForbiddenForBoardWithoutSecretary(AppRole role)
+    {
+        using var fixture = new ApiFixture();
+        var actor = await MembersApi.AddMemberAsync(fixture, role);
+        var plain = await MembersApi.AddMemberAsync(fixture);
+        var (client, csrf) = await MembersApi.SignedInAsync(fixture, actor.Id);
+        using var _ = client;
+        var newEmail = MembersApi.Email("sense");
+
+        var response = await MembersApi.PutJsonAsync(
+            client,
+            $"/api/v1/members/{plain.Id}/email",
+            new { email = newEmail },
+            csrf);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal("auth.forbidden", await MembersApi.ReadCodeAsync(response));
+        Assert.NotEqual(newEmail, (await MembersApi.GetMemberAsync(fixture, plain.Id)).Email);
+    }
+
+    [Fact]
+    public async Task ChangeEmail_OfPlainMember_AllowedForSecretary()
+    {
+        using var fixture = new ApiFixture();
+        var secretary = await MembersApi.AddMemberAsync(fixture, AppRole.Secretary);
+        var plain = await MembersApi.AddMemberAsync(fixture);
+        var (client, csrf) = await MembersApi.SignedInAsync(fixture, secretary.Id);
+        using var _ = client;
+        var newEmail = MembersApi.Email("sense");
+
+        var response = await MembersApi.PutJsonAsync(
+            client,
+            $"/api/v1/members/{plain.Id}/email",
+            new { email = newEmail },
+            csrf);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(newEmail, (await MembersApi.GetMemberAsync(fixture, plain.Id)).Email);
+    }
+
+    [Fact]
+    public async Task ChangeEmail_InvalidEmail_ReturnsValidationFailed()
+    {
+        using var fixture = new ApiFixture();
+        var treasurer = await MembersApi.AddMemberAsync(fixture, AppRole.Treasurer);
+        var target = await MembersApi.AddMemberAsync(fixture, AppRole.President);
+        var (client, csrf) = await MembersApi.SignedInAsync(fixture, treasurer.Id);
+        using var _ = client;
+
+        var response = await MembersApi.PutJsonAsync(
+            client,
+            $"/api/v1/members/{target.Id}/email",
+            new { email = "no-es-un-email" },
+            csrf);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var problem = await ApiFixture.ReadProblemAsync(response);
+        Assert.Equal("validation.failed", problem.RootElement.GetProperty("code").GetString());
+        Assert.Equal(
+            "invalid_email",
+            problem.RootElement.GetProperty("errors").GetProperty("email")[0].GetString());
     }
 
     [Fact]
@@ -564,6 +645,31 @@ public sealed class MembersWriteEndpointsTests
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal("members.not_admin", await MembersApi.ReadCodeAsync(response));
+    }
+
+    [Theory]
+    [InlineData(AppRole.Treasurer)]
+    [InlineData(AppRole.President)]
+    public async Task Anonymize_AllowedForTreasurerAndPresident(AppRole role)
+    {
+        using var fixture = new ApiFixture();
+        var actor = await MembersApi.AddMemberAsync(fixture, role);
+        var left = await MembersApi.AddLeftMemberAsync(fixture);
+        var (client, csrf) = await MembersApi.SignedInAsync(fixture, actor.Id);
+        using var _ = client;
+
+        var response = await MembersApi.PostJsonAsync(
+            client,
+            $"/api/v1/members/{left.Id}/anonymize",
+            new
+            {
+                confirmation = left.MemberNumber!.Value.ToString(),
+                atMemberRequest = true,
+            },
+            csrf);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.NotNull((await MembersApi.GetMemberAsync(fixture, left.Id)).AnonymizedAtUtc);
     }
 
     [Fact]

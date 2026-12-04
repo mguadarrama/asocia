@@ -180,6 +180,26 @@ describe('Socios en modo consulta', () => {
     expect(await request.json()).toEqual({ email: 'nou@example.org' })
   })
 
+  it('el Presidente no ve «Cambiar email» en la ficha de un socio sin cargo', async () => {
+    mockDetails(['President'], { ...inventedDetails, hasBoardRole: false })
+
+    await renderWithProviders(detailsPage(), { route: '/members/7' })
+
+    await screen.findByRole('heading', { name: 'Júlia Ferrer Casals' })
+
+    expect(screen.queryByRole('button', { name: t('Action_ChangeEmail') })).not.toBeInTheDocument()
+  })
+
+  it('el Secretario ve «Cambiar email» aunque el socio no tenga cargo', async () => {
+    mockDetails(['Secretary'], { ...inventedDetails, hasBoardRole: false })
+
+    await renderWithProviders(detailsPage(), { route: '/members/7' })
+
+    await screen.findByRole('heading', { name: 'Júlia Ferrer Casals' })
+
+    expect(screen.getByRole('button', { name: t('Action_ChangeEmail') })).toBeInTheDocument()
+  })
+
   it('el Secretario sí da de baja y edita', async () => {
     mockDetails(['Secretary'])
 

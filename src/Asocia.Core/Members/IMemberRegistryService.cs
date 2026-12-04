@@ -12,12 +12,26 @@ public interface IMemberRegistryService
     // Aplica los datos y devuelve los nombres de los campos cambiados
     // (entrada DataChanged, sin valores). Sin cambios no hay entrada.
     // El email es la llave del login: cambiar el de un socio con algun rol
-    // exige actorIsAdmin = true (EmailRequiresAdmin si no).
+    // exige actorIsBoard = true (EmailRequiresBoard si no). byMemberId es
+    // quien hace el cambio, para que el historial lo guarde.
     Task<IReadOnlyList<string>> UpdateAsync(
         int memberId,
         Member values,
         CancellationToken ct = default,
-        bool actorIsAdmin = false);
+        bool actorIsBoard = false,
+        int? byMemberId = null);
+
+    // Cambia solo el email de la ficha. Reutiliza las reglas de la edición:
+    // formato, unicidad entre socios y cuentas técnicas, EmailRequiresBoard
+    // si la ficha tiene cargo, historial con quien lo cambió y revocación de
+    // la sesión y de los enlaces mágicos pendientes. Lanza
+    // MemberValidationException.
+    Task ChangeEmailAsync(
+        int memberId,
+        string? email,
+        int actorMemberId,
+        bool actorIsBoard,
+        CancellationToken ct = default);
 
     // Baja logica: fija fecha y motivo, renueva el SecurityStamp (el
     // socio pierde la sesion) y deja la entrada Left. Devuelve null si

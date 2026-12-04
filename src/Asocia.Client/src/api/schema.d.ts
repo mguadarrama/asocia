@@ -356,6 +356,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/members/{id}/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["MembersChangeEmail"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/members/{id}/leave-form": {
         parameters: {
             query?: never;
@@ -2163,6 +2179,7 @@ export interface components {
             hasPendingCharges: boolean;
             retentionElapsed: boolean;
             canConvertToSystemAccount: boolean;
+            hasBoardRole: boolean;
         };
         MemberEditFormResponse: {
             member: components["schemas"]["MemberSummaryResponse"];
@@ -2170,6 +2187,9 @@ export interface components {
             /** Format: date */
             today: string;
             monthlyFeeTypes: components["schemas"]["MemberFeeTypeOptionResponse"][];
+        };
+        MemberEmailRequest: {
+            email: null | string;
         };
         MemberFeeChargesResponse: {
             /** Format: int32 */
@@ -4050,6 +4070,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemberEditFormResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MembersChangeEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Unauthorized */

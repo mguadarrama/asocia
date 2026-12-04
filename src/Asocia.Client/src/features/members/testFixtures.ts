@@ -72,6 +72,7 @@ export const inventedDetails: MemberDetails = {
   hasPendingCharges: false,
   retentionElapsed: true,
   canConvertToSystemAccount: false,
+  hasBoardRole: true,
 }
 
 export const inventedHistory: MemberHistory = {

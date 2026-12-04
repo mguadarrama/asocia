@@ -11,7 +11,7 @@ public static class PrivacyEndpoints
     public static RouteGroupBuilder MapPrivacyApi(this RouteGroupBuilder api)
     {
         api.MapGet("/privacy", GetAsync)
-            .RequireAuthorization(Policies.Admin)
+            .RequireAuthorization(Policies.SettingsRead)
             .WithName("PrivacyGet")
             .WithTags("Settings")
             .Produces<PrivacyResponse>(StatusCodes.Status200OK)
@@ -19,7 +19,7 @@ public static class PrivacyEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         api.MapGet("/privacy/candidate-count", GetCandidateCountAsync)
-            .RequireAuthorization(Policies.Admin)
+            .RequireAuthorization(Policies.SettingsRead)
             .WithName("PrivacyCandidateCount")
             .WithTags("Settings")
             .Produces<PrivacyCandidateCountResponse>(StatusCodes.Status200OK)

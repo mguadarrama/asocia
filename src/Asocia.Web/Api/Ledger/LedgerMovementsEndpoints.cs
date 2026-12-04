@@ -17,7 +17,7 @@ internal static class LedgerMovementsEndpoints
     public static void Map(RouteGroupBuilder api)
     {
         var movements = api.MapGroup("/ledger-movements")
-            .RequireAuthorization(Policies.Treasury)
+            .RequireAuthorization(Policies.TreasuryRead)
             .WithTags("Ledger");
 
         movements.MapGet("", ListMovementsAsync)
@@ -35,12 +35,14 @@ internal static class LedgerMovementsEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         movements.MapPost("/classify-suggestions", ApplySuggestionsAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("LedgerMovementsApplySuggestions")
             .Produces<ApplySuggestionsResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         movements.MapPost("/{id:int}/classify", ClassifyAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("LedgerMovementsClassify")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -50,6 +52,7 @@ internal static class LedgerMovementsEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         movements.MapPost("/{id:int}/unclassify", UnclassifyAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("LedgerMovementsUnclassify")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -57,6 +60,7 @@ internal static class LedgerMovementsEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         movements.MapPut("/{id:int}/category", ChangeMovementCategoryAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("LedgerMovementsChangeCategory")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -66,6 +70,7 @@ internal static class LedgerMovementsEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         movements.MapDelete("/{id:int}/category", RemoveMovementCategoryAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("LedgerMovementsRemoveCategory")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status401Unauthorized)

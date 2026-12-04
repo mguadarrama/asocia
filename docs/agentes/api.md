@@ -15,6 +15,7 @@ Base de la API para el cliente React. Primero lee [README.md](README.md) y, si t
 ## Módulos
 
 - Ajustes, roles, privacidad y cola de emails: `/api/v1/settings`, `/api/v1/roles`, `/api/v1/privacy` y `/api/v1/email/outbox` (ficheros `Api/Settings/` y `Api/Email/`).
+- Políticas de la tarea 243 (`Policies.*`): `Member` (cualquier sesión), `Treasury` (Treasurer, Admin), `TreasuryRead` (Treasurer, Secretary, President, Admin), `Secretary` (Secretary, Admin), `Board` (los cuatro), `SettingsRead` (President, Admin) y `Admin`. En tesorería **los GET son `TreasuryRead` y las escrituras `Treasury`**; en Ajustes los GET son `SettingsRead` y los cambios y la cola, `Admin`.
 
 ## Añadir un módulo
 
@@ -131,6 +132,6 @@ ASOCIA_UPDATE_OPENAPI=1 dotnet test --filter "FullyQualifiedName~ApiOpenApiTests
 
 ## Módulos
 
-- Socios: `/api/v1/members` en `Api/Members/MembersEndpoints.cs`.
+- Socios: `/api/v1/members` en `Api/Members/MembersEndpoints.cs`. Desde la tarea 243: lista, ficha, historial y anonimizar `Board`; exportar `Secretary`; importar y convertir en cuenta técnica `Admin`; el resto de escrituras `Secretary`; `PUT /members/{id}/email` (`Board`, CSRF) solo cambia el email y da 403 `auth.forbidden` en un socio sin cargo si quien llama no es Secretario ni Admin. La ficha devuelve `hasBoardRole` y el código de validación del email de un cargo es `email_requires_board`.
 - Banco: `/api/v1/bank-accounts`, `/api/v1/bank-statements`, `/api/v1/bank-movements` y `/api/v1/reconciliation` en `Api/Banking/BankingEndpoints.cs`.
 - Caja: `/api/v1/cash-accounts`, `/api/v1/cash-entries`, `/api/v1/ledger-categories`, `/api/v1/category-rules`, `/api/v1/ledger-movements` y `/api/v1/account-statement` en `Api/Ledger/LedgerEndpoints.cs`.

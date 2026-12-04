@@ -15,7 +15,7 @@ internal static class LedgerAccountStatementEndpoints
         // El Estado de cuentas lo ve la Junta entera; el resto de Caja, solo
         // Tesorería (docs/roles.md).
         api.MapGet("/account-statement", GetAccountStatementAsync)
-            .RequireAuthorization(Policies.Board)
+            .RequireAuthorization(Policies.TreasuryRead)
             .WithName("LedgerAccountStatementGet")
             .WithTags("Ledger")
             .Produces<AccountStatementResponse>(StatusCodes.Status200OK)

@@ -33,7 +33,7 @@ public static class FeesEndpoints
     private static void MapFeeTypes(RouteGroupBuilder api)
     {
         var types = api.MapGroup("/fee-types")
-            .RequireAuthorization(Policies.Treasury)
+            .RequireAuthorization(Policies.TreasuryRead)
             .WithTags("Fees");
 
         types.MapGet("", ListFeeTypesAsync)
@@ -50,6 +50,7 @@ public static class FeesEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         types.MapPost("", CreateFeeTypeAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("FeesTypeCreate")
             .Produces<FeeTypeSummaryResponse>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -57,6 +58,7 @@ public static class FeesEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         types.MapPut("/{id:int}", UpdateFeeTypeAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("FeesTypeUpdate")
             .Produces<FeeTypeSummaryResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -65,12 +67,14 @@ public static class FeesEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         types.MapPost("/{id:int}/toggle-active", ToggleFeeTypeAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("FeesTypeToggleActive")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         types.MapDelete("/{id:int}", DeleteFeeTypeAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("FeesTypeDelete")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -78,6 +82,7 @@ public static class FeesEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         types.MapPost("/{id:int}/assign-to-active-members", AssignFeeTypeAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("FeesTypeAssign")
             .Produces<FeeTypeAssignResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -89,7 +94,7 @@ public static class FeesEndpoints
     private static void MapFeeCharges(RouteGroupBuilder api)
     {
         var charges = api.MapGroup("/fee-charges")
-            .RequireAuthorization(Policies.Treasury)
+            .RequireAuthorization(Policies.TreasuryRead)
             .WithTags("Fees");
 
         charges.MapGet("", ListFeeChargesAsync)
@@ -131,6 +136,7 @@ public static class FeesEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         charges.MapPost("", CreateFeeChargeAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("FeesChargeCreate")
             .Produces<FeeChargeCreatedResponse>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -139,6 +145,7 @@ public static class FeesEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         charges.MapPost("/generate", GenerateFeeChargesAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("FeesChargeGenerate")
             .Produces<FeeChargeGenerationResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -149,12 +156,14 @@ public static class FeesEndpoints
         // Lo que antes hacia el GET de la lista y el de Revisar ingresos:
         // ahora es una escritura explicita, idempotente y con CSRF.
         charges.MapPost("/ensure-due", EnsureDueFeeChargesAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("FeesChargesEnsureDue")
             .Produces<FeeChargeEnsureDueResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         charges.MapPost("/{id:int}/cancel", CancelFeeChargeAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("FeesChargeCancel")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -171,6 +180,7 @@ public static class FeesEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         charges.MapPost("/{id:int}/payments", RecordPaymentAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("FeesChargeRecordPayment")
             .Produces<FeePaymentResponse>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -180,6 +190,7 @@ public static class FeesEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         charges.MapDelete("/{id:int}/payments/{paymentId:int}", RemovePaymentAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("FeesChargeRemovePayment")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -189,6 +200,7 @@ public static class FeesEndpoints
         charges.MapPost(
                 "/{id:int}/payments/{paymentId:int}/undo-reconciliation",
                 UndoReconciliationAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("FeesChargeUndoReconciliation")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status401Unauthorized)

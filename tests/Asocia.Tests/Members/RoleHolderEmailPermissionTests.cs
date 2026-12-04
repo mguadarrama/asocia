@@ -61,7 +61,7 @@ public sealed class RoleHolderEmailPermissionTests : IDisposable
     }
 
     [Fact]
-    public async Task Service_RejectsEmailChangeOfRoleHolder_WithoutAdminFlag()
+    public async Task Service_RejectsEmailChangeOfRoleHolder_WithoutBoardFlag()
     {
         using var factory = CreateFactory();
         var treasurerId = await SeedTreasurerAsync(factory);
@@ -83,7 +83,7 @@ public sealed class RoleHolderEmailPermissionTests : IDisposable
             Assert.Contains(
                 ex.Violations,
                 v => v.Field == nameof(Member.Email)
-                    && v.Code == MemberRuleCode.EmailRequiresAdmin);
+                    && v.Code == MemberRuleCode.EmailRequiresBoard);
         }
 
         using (var scope = factory.Services.CreateScope())
@@ -96,7 +96,7 @@ public sealed class RoleHolderEmailPermissionTests : IDisposable
     }
 
     [Fact]
-    public async Task Service_AllowsEmailChangeOfRoleHolder_WithAdminFlag()
+    public async Task Service_AllowsEmailChangeOfRoleHolder_WithBoardFlag()
     {
         using var factory = CreateFactory();
         var treasurerId = await SeedTreasurerAsync(factory);
@@ -114,7 +114,7 @@ public sealed class RoleHolderEmailPermissionTests : IDisposable
             };
 
             var changed = await registry.UpdateAsync(
-                treasurerId, values, actorIsAdmin: true);
+                treasurerId, values, actorIsBoard: true);
             Assert.Contains(nameof(Member.Email), changed);
         }
 

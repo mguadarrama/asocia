@@ -124,14 +124,16 @@ public sealed record MemberListPage(
 
 // Todo lo que enseña la ficha: el socio, su historial, los nombres de quien
 // hizo cada entrada, si tiene cuotas pendientes, si la baja ya superó el
-// plazo de conservación y si se puede convertir en cuenta técnica.
+// plazo de conservación, si se puede convertir en cuenta técnica y si la
+// ficha tiene algún cargo de la Junta (para el cambio de email).
 public sealed record MemberDetails(
     MemberSummary Member,
     IReadOnlyList<MemberHistoryItem> History,
     IReadOnlyDictionary<int, string> HistoryActorNames,
     bool HasPendingCharges,
     bool RetentionElapsed,
-    bool CanConvertToSystemAccount);
+    bool CanConvertToSystemAccount,
+    bool HasBoardRole);
 
 // Datos del formulario de alta: el siguiente número libre, la fecha de hoy
 // y los tipos de cuota mensual que se pueden asignar.
@@ -141,7 +143,7 @@ public sealed record MemberCreateForm(
     IReadOnlyList<MemberFeeTypeOption> MonthlyFeeTypes);
 
 // Datos del formulario de edición, incluido si quien actúa puede cambiar el
-// email (solo un Admin cuando la ficha tiene algún cargo).
+// email (solo un cargo de la Junta cuando la ficha tiene algún cargo).
 public sealed record MemberEditForm(
     MemberSummary Member,
     bool CanEditEmail,
@@ -178,7 +180,7 @@ public interface IMemberDirectoryService
     // Datos del formulario de edición. Null si no existe o es una cuenta
     // técnica.
     Task<MemberEditForm?> GetEditFormAsync(
-        int memberId, bool actorIsAdmin, CancellationToken ct = default);
+        int memberId, bool actorIsBoard, CancellationToken ct = default);
 
     // Datos del formulario de baja. leftOn es la fecha que trae la petición
     // (null = hoy). Null si el socio no existe o es una cuenta técnica.

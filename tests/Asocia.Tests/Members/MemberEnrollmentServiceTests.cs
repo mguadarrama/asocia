@@ -178,7 +178,7 @@ public sealed class MemberEnrollmentServiceTests : IDisposable
                 memberId,
                 NewMember(311, "despres@example.org", today, feeTypeId),
                 SendInvitation: true,
-                ActorIsAdmin: true));
+                ActorIsBoard: true));
         }
 
         using var checkScope = factory.Services.CreateScope();
@@ -209,7 +209,7 @@ public sealed class MemberEnrollmentServiceTests : IDisposable
                 memberId,
                 NewMember(312, "igual@example.org", today),
                 SendInvitation: true,
-                ActorIsAdmin: true));
+                ActorIsBoard: true));
         }
 
         using var checkScope = factory.Services.CreateScope();
@@ -235,7 +235,7 @@ public sealed class MemberEnrollmentServiceTests : IDisposable
                 memberId,
                 NewMember(313, "nova@example.org", today, feeTypeId: 999_999),
                 SendInvitation: true,
-                ActorIsAdmin: true)));
+                ActorIsBoard: true)));
 
         Assert.Contains(ex.Violations, v =>
             v.Code == MemberRuleCode.RecurringFeeTypeInvalid);
@@ -248,7 +248,7 @@ public sealed class MemberEnrollmentServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task UpdateRegistrationAsync_NonAdminChangingRoleHolderEmail_ThrowsEmailRequiresAdmin()
+    public async Task UpdateRegistrationAsync_NonBoardChangingRoleHolderEmail_ThrowsEmailRequiresBoard()
     {
         using var factory = CreateFactory();
         var memberId = await MembersTestHelper.SeedMemberAsync(
@@ -264,8 +264,8 @@ public sealed class MemberEnrollmentServiceTests : IDisposable
                 memberId,
                 NewMember(314, "canvi@example.org", today),
                 SendInvitation: false,
-                ActorIsAdmin: false)));
+                ActorIsBoard: false)));
 
-        Assert.Contains(ex.Violations, v => v.Code == MemberRuleCode.EmailRequiresAdmin);
+        Assert.Contains(ex.Violations, v => v.Code == MemberRuleCode.EmailRequiresBoard);
     }
 }

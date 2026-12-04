@@ -14,7 +14,7 @@ public static class RolesEndpoints
     public static RouteGroupBuilder MapRolesApi(this RouteGroupBuilder api)
     {
         api.MapGet("/roles", ListAsync)
-            .RequireAuthorization(Policies.Admin)
+            .RequireAuthorization(Policies.SettingsRead)
             .WithName("RolesList")
             .WithTags("Settings")
             .Produces<RolesResponse>(StatusCodes.Status200OK)

@@ -61,6 +61,8 @@ public sealed record MemberRejoinFormResponse(MemberSummaryResponse Member, Date
 
 // Lo que pide la ficha para decidir que acciones enseña. CanAnonymize y
 // CanConvertToSystemAccount ya tienen en cuenta el rol de quien pide.
+// HasBoardRole dice si la ficha tiene algun cargo de la Junta (para enseñar
+// «Cambiar email»).
 public sealed record MemberDetailsResponse(
     MemberSummaryResponse Member,
     bool IsAnonymized,
@@ -68,7 +70,8 @@ public sealed record MemberDetailsResponse(
     bool RequiresSuppressionRequest,
     bool HasPendingCharges,
     bool RetentionElapsed,
-    bool CanConvertToSystemAccount);
+    bool CanConvertToSystemAccount,
+    bool HasBoardRole);
 
 public sealed record MemberHistoryEntryResponse(
     MemberHistoryKind Kind,
@@ -110,6 +113,12 @@ public sealed record MemberInput(
         RecurringFeeAmount = RecurringFeeAmount,
     };
 }
+
+// Cuerpo del cambio de email aislado. El servicio revalida el formato, la
+// unicidad y la regla del cargo (EmailRequiresBoard).
+public sealed record MemberEmailRequest(string? Email);
+
+// Cuerpo del alta y la edición (ver MemberInput).
 
 // Los dos formularios de baja (dar de baja y corregirla) llevan los mismos
 // campos. Null se valida en el endpoint: la pagina marca el campo requerido.

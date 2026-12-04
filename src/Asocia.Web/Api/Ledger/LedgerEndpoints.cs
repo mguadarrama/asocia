@@ -25,7 +25,7 @@ public static class LedgerEndpoints
     private static void MapCashAccounts(RouteGroupBuilder api)
     {
         var accounts = api.MapGroup("/cash-accounts")
-            .RequireAuthorization(Policies.Treasury)
+            .RequireAuthorization(Policies.TreasuryRead)
             .WithTags("Ledger");
 
         accounts.MapGet("", ListCashAccountsAsync)
@@ -42,6 +42,7 @@ public static class LedgerEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         accounts.MapPost("", CreateCashAccountAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("LedgerCashAccountsCreate")
             .Produces<CashAccountResponse>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -50,6 +51,7 @@ public static class LedgerEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         accounts.MapPut("/{id:int}", UpdateCashAccountAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("LedgerCashAccountsUpdate")
             .Produces<CashAccountResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -59,6 +61,7 @@ public static class LedgerEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         accounts.MapPost("/{id:int}/toggle-active", ToggleCashAccountAsync)
+            .RequireAuthorization(Policies.Treasury)
             .WithName("LedgerCashAccountsToggleActive")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status401Unauthorized)

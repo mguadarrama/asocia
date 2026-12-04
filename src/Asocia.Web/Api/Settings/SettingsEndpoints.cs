@@ -44,7 +44,7 @@ public static class SettingsEndpoints
         api.WithApiExceptionTranslator<SettingsExceptionTranslator>();
 
         api.MapGet("/settings", GetSettingsAsync)
-            .RequireAuthorization(Policies.Admin)
+            .RequireAuthorization(Policies.SettingsRead)
             .WithName("SettingsGet")
             .WithTags("Settings")
             .Produces<SettingsResponse>(StatusCodes.Status200OK)
