@@ -204,4 +204,21 @@ describe('CashPage', () => {
       cashAccountId: 1,
     })
   })
+
+  it('pinta la descripción del apunte como texto, sin interpretar HTML', async () => {
+    const row = inventedCashPage.rows[1]
+    const description = "<script>alert('caja')</script> & socios"
+    mockCashApi({
+      page: {
+        ...inventedCashPage,
+        rows: [{ ...row, entry: { ...row.entry, description } }],
+      },
+    })
+
+    const { container } = await renderWithProviders(<CashPage />, { route: '/ledger/cash' })
+
+    expect((await screen.findAllByText(description)).length).toBeGreaterThan(0)
+    expect(container.querySelector('script')).toBeNull()
+    expect(container.querySelector('img')).toBeNull()
+  })
 })
