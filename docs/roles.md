@@ -48,11 +48,14 @@ Se aplica el **mínimo privilegio**: cada cargo opera solo en lo suyo y consulta
 | Anonimizar a un exsocio (RGPD) | — | ✅ | ✅ | ✅ | ✅ |
 | Importar socios (CSV, puesta en marcha) | — | — | — | — | ✅ |
 | Convertir un socio en cuenta técnica | — | — | — | — | ✅ |
+| Ver el capital social de un socio (solo cooperativas) | 👁 (el suyo) | 👁 | 👁 | 👁 | ✅ |
+| Apuntar, corregir y borrar movimientos de capital social (solo cooperativas) | — | ✅ | — | — | ✅ |
 
 - **Exportar** saca solo los campos necesarios, avisa al descargar de que el fichero tiene datos personales y deja registrado quién exportó y cuándo.
 - **Cambiar el email de una persona con cargo:** el email es la llave del login. Lo puede cambiar cualquier cargo de la Junta (por ejemplo, si el tesorero ha perdido el acceso a su correo). Se avisa al email antiguo y el historial guarda quién lo cambió.
 - **Anonimizar** pide confirmar escribiendo el número de socio.
 - **Importar** es una herramienta para poner en marcha una asociación nueva; no está en el menú de la Junta.
+- **Capital social:** solo existe si la entidad es una **cooperativa** (se elige en Configuración → Asociación). Cada socio tiene sus aportaciones y devoluciones; el saldo no puede quedar negativo. Lo apunta el tesorero y el socio ve lo suyo en **Mis datos**.
 
 ### Tesorería
 
@@ -72,6 +75,7 @@ Se aplica el **mínimo privilegio**: cada cargo opera solo en lo suyo y consulta
 | Acción | Socio | Tesorero | Secretario | Presidente | Admin |
 |---|:-:|:-:|:-:|:-:|:-:|
 | Datos de la asociación (nombre, NIF, email de contacto, logo, idioma…) | — | — | — | 👁 | ✅ |
+| Tipo de entidad (asociación o cooperativa) | — | — | — | 👁 | ✅ |
 | Roles: ver quién tiene cada uno | — | — | — | 👁 | ✅ |
 | Roles: asignarlos y gestionar cuentas técnicas | — | — | — | — | ✅ |
 | Privacidad: texto del aviso y años de conservación | — | — | — | 👁 | ✅ |
@@ -112,7 +116,7 @@ No hay contraseñas. Un exsocio, una ficha anonimizada o una cuenta técnica des
 ### Administrador: poner en marcha la instalación
 
 1. **Primer acceso.** El email de administrador inicial se pone en la configuración del servidor (`.env`). Al arrancar, la aplicación crea con él una cuenta técnica de administrador, o, si ese email ya es de un socio, le da el rol. Ver [despliegue.md](despliegue.md).
-2. **Configuración → Asociación:** nombre, nombre corto, NIF, email de contacto, logo, idioma por defecto y zona horaria. El email de contacto es el que sale en el aviso de privacidad.
+2. **Configuración → Asociación:** nombre, nombre corto, NIF, email de contacto, logo, idioma por defecto, zona horaria y **tipo de entidad**. Si es una cooperativa, se activa el capital social de los socios; si es una asociación, esa parte no aparece. El email de contacto es el que sale en el aviso de privacidad.
 3. **Configuración → Roles:** asignar presidente, tesorero y secretario. Si hace falta, crear más cuentas técnicas.
 4. **Socios → Importar** (solo administrador): si la asociación ya tenía una lista de socios, se sube un CSV. La aplicación enseña una vista previa con los errores antes de guardar nada.
 5. **Configuración → Privacidad:** revisar el texto del aviso de privacidad y los años que se conservan los datos de los exsocios.

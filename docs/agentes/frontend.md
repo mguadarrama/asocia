@@ -215,6 +215,16 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 - **Subnavegación de cada módulo:** `BankingNav`, `LedgerNav`, `SettingsSubNav` y los enlaces de `FeesHomePage` se mantienen. No estorban y siguen siendo la forma rápida de cambiar de subpágina con la columna plegada; el menú lateral y ellos comparten las mismas rutas y políticas.
 - **No se añadió** el componente `sidebar` de shadcn: con `radix-ui` ya instalado se hizo con `Button`, `Sheet` y `DropdownMenu`; así no hay dependencias nuevas ni ficheros de `components/ui` de más.
 
+## Capital social (tarea 252)
+
+- Solo aparece cuando la API lo activa: la ficha (`GET /members/{id}`) y la lista (`GET /members`) traen `capitalEnabled`. No se consulta `/settings/public` para esto.
+- Todo vive en `features/members/CapitalSection.tsx` y en los hooks `useMemberCapital`, `useCapitalOverview`, `useAddCapitalEntry`, `useUpdateCapitalEntry` y `useDeleteCapitalEntry` (claves bajo `['members']`).
+- La lista pide el listado general (`GET /capital`) solo con `capitalEnabled` y pinta el saldo de cada socio (0 si no tiene movimientos).
+- El formulario acepta coma o punto y el signo con `parseAmountInput`; la fecha por defecto es la del navegador. Un importe de cero o con más de dos decimales lo rechaza el servidor con `validation.failed`; un saldo negativo, con `capital.negative_balance`.
+- En **Mis datos**, `MyDataMemberResponse.capital` es null en asociaciones y cuentas técnicas: la tarjeta no se pinta.
+- El tipo de entidad se elige en **Ajustes → Asociación** (`entityKind` en `SettingsResponse`/`SettingsUpdateRequest`). Cambiar de cooperativa a asociación no borra los movimientos: dejan de verse y vuelven si se reactiva.
+- **Tests:** `Intl` mete un espacio duro antes del euro; normalízalo (`value.replace(/\u00a0/g, ' ')`) antes de `getByText`.
+
 ## Tests
 
 - Vitest + Testing Library con `jsdom`. Los tests están junto al código (`*.test.ts(x)`).
