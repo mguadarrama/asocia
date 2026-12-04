@@ -97,7 +97,7 @@ describe('MembersListPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('exporta el CSV con la búsqueda y el estado activos', async () => {
+  it('avisa de los datos personales antes de exportar y espera confirmación', async () => {
     const fetchMock = mockMembersApi()
     const user = userEvent.setup()
 
@@ -106,6 +106,14 @@ describe('MembersListPage', () => {
     })
 
     await user.click(await screen.findByRole('button', { name: t('Action_Export') }))
+
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(t('Export_Warning'))).toBeInTheDocument()
+    expect(requestsTo(fetchMock, '/api/v1/members/export')).toHaveLength(0)
+
+    await user.click(
+      within(dialog).getByRole('button', { name: t('Export_Confirm') }),
+    )
 
     await waitFor(() => {
       expect(requestsTo(fetchMock, '/api/v1/members/export')).toHaveLength(1)

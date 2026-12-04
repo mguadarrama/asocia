@@ -1,3 +1,4 @@
+using Asocia.Core.Email;
 using Asocia.Core.Fees;
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
@@ -81,6 +82,7 @@ public sealed class MemberDirectoryService(
                 Phone = m.Phone,
                 NationalId = m.NationalId,
                 JoinedOn = m.JoinedOn,
+                LeftOn = m.LeftOn,
                 Alias = m.Alias,
                 CoHolderName = m.CoHolderName,
                 Notes = m.Notes,
@@ -133,6 +135,16 @@ public sealed class MemberDirectoryService(
                     && (c.Payments.Sum(p => (decimal?)p.Amount) ?? 0m) < c.Amount,
                 ct);
 
+        var invitation = await db.OutboxMessages
+            .AsNoTracking()
+            .Where(m => m.Category == MemberEmailCategories.Invitation
+                && (m.MemberId == memberId
+                    || (member.Email != null && m.ToAddress == member.Email)))
+            .OrderByDescending(m => m.CreatedAtUtc)
+            .ThenByDescending(m => m.Id)
+            .Select(m => new { m.Status, m.CreatedAtUtc, m.SentAtUtc })
+            .FirstOrDefaultAsync(ct);
+
         return new MemberDetails(
             member,
             history,
@@ -146,7 +158,16 @@ public sealed class MemberDirectoryService(
                         || r.Role == AppRole.Secretary
                         || r.Role == AppRole.President
                         || r.Role == AppRole.Admin),
-                ct));
+                ct),
+            invitation is null
+                ? MemberInvitationStatus.None
+                : invitation.Status switch
+                {
+                    OutboxStatus.Sent => MemberInvitationStatus.Sent,
+                    OutboxStatus.Failed => MemberInvitationStatus.Failed,
+                    _ => MemberInvitationStatus.Pending,
+                },
+            invitation is null ? null : invitation.SentAtUtc ?? invitation.CreatedAtUtc);
     }
 
     public async Task<MemberCreateForm> GetCreateFormAsync(CancellationToken ct = default)

@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/v1/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AuditList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings": {
         parameters: {
             query?: never;
@@ -1562,6 +1578,31 @@ export interface components {
         AppRole: "Treasurer" | "Secretary" | "President" | "Admin";
         /** @enum {unknown} */
         AssociationCulture: "es" | "ca";
+        AuditEntryResponse: {
+            /** Format: int32 */
+            id: number;
+            /** Format: date-time */
+            occurredAtUtc: string;
+            /** Format: int32 */
+            actorMemberId: null | number;
+            actorName: null | string;
+            actorRoles: string;
+            action: string;
+            targetType: null | string;
+            targetId: null | string;
+            details: null | string;
+        };
+        AuditListResponse: {
+            items: components["schemas"]["AuditEntryResponse"][];
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
         BankAccountDetailsResponse: {
             /** Format: int32 */
             id: number;
@@ -2247,6 +2288,9 @@ export interface components {
             retentionElapsed: boolean;
             canConvertToSystemAccount: boolean;
             hasBoardRole: boolean;
+            invitationStatus: string;
+            /** Format: date-time */
+            invitationStatusAtUtc: null | string;
         };
         MemberEditFormResponse: {
             member: components["schemas"]["MemberSummaryResponse"];
@@ -2879,6 +2923,56 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    AuditList: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditListResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     SettingsGet: {
         parameters: {
             query?: never;

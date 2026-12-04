@@ -43,6 +43,7 @@ import { LedgerMovementsPage } from '@/features/ledger/LedgerMovementsPage'
 import { RulesPage } from '@/features/ledger/RulesPage'
 import { StatementPage } from '@/features/ledger/StatementPage'
 import { AssociationSettingsPage } from '@/features/settings/AssociationSettingsPage'
+import { AuditPage } from '@/features/settings/AuditPage'
 import { EmailOutboxPage } from '@/features/settings/EmailOutboxPage'
 import { PrivacySettingsPage } from '@/features/settings/PrivacySettingsPage'
 import { RolesPage } from '@/features/settings/RolesPage'
@@ -252,6 +253,7 @@ export function App() {
           <Route index element={<AssociationSettingsPage />} />
           <Route path="roles" element={<RolesPage />} />
           <Route path="privacy" element={<PrivacySettingsPage />} />
+          <Route path="audit" element={<AuditPage />} />
           <Route
             path="email"
             element={

@@ -60,6 +60,23 @@ function accessText(member: MemberSummary, t: TFunction) {
   return t('Access_Never')
 }
 
+function invitationText(
+  status: string,
+  at: string | null,
+  t: TFunction,
+): string {
+  switch (status) {
+    case 'pending':
+      return t('Invitation_Pending')
+    case 'sent':
+      return t('Invitation_Sent', { p0: at ? formatDateTime(at) : '—' })
+    case 'failed':
+      return t('Invitation_Failed')
+    default:
+      return t('Invitation_None')
+  }
+}
+
 function historyText(
   entry: MemberHistoryEntry,
   t: TFunction,
@@ -193,6 +210,15 @@ export function MemberDetailsPage() {
             {!details.data.isAnonymized ? (
               <DetailItem label={t('Field_Access')}>
                 {accessText(details.data.member, t)}
+              </DetailItem>
+            ) : null}
+            {!details.data.isAnonymized ? (
+              <DetailItem label={t('Field_Invitation')}>
+                {invitationText(
+                  details.data.invitationStatus,
+                  details.data.invitationStatusAtUtc,
+                  t,
+                )}
               </DetailItem>
             ) : null}
             {details.data.member.anonymizedAtUtc ? (

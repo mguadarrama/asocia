@@ -25,6 +25,7 @@ public static class MemberCsvExporter
             Phone = m.Phone,
             NationalId = m.NationalId,
             JoinedOn = m.JoinedOn,
+            LeftOn = m.LeftOn,
             Alias = m.Alias,
             CoHolderName = m.CoHolderName,
             Notes = m.Notes,
@@ -54,6 +55,38 @@ public static class MemberCsvExporter
                 Escape(row.Alias ?? ""),
                 Escape(row.CoHolderName ?? ""),
                 Escape(row.Notes?.ReplaceLineEndings(" ") ?? ""),
+            }));
+        }
+
+        var preamble = Encoding.UTF8.GetPreamble();
+        var content = Encoding.UTF8.GetBytes(body.ToString());
+        return [.. preamble, .. content];
+    }
+
+    // La exportación del registro de socios lleva solo lo necesario para
+    // gestionar socios: número, nombre, apellidos, email, teléfono, alta y
+    // estado. Ni notas, ni alias, ni DNI, ni historial (minimización).
+    public static readonly string[] RegisterExportHeaders =
+        ["MemberNumber", "FirstName", "LastName", "Email", "Phone", "JoinedOn", "Status"];
+
+    public static byte[] ExportRegister(IEnumerable<MemberExportRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+
+        var body = new StringBuilder();
+        body.AppendLine(string.Join(";", RegisterExportHeaders));
+
+        foreach (var row in rows)
+        {
+            body.AppendLine(string.Join(";", new[]
+            {
+                row.MemberNumber?.ToString(CultureInfo.InvariantCulture) ?? "",
+                Escape(row.FirstName),
+                Escape(row.LastName),
+                Escape(row.Email ?? ""),
+                Escape(row.Phone ?? ""),
+                Escape(row.JoinedOn.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)),
+                row.LeftOn is null ? "active" : "left",
             }));
         }
 

@@ -99,6 +99,8 @@ public sealed record MemberExportRow
 
     public DateOnly JoinedOn { get; init; }
 
+    public DateOnly? LeftOn { get; init; }
+
     public string? Alias { get; init; }
 
     public string? CoHolderName { get; init; }
@@ -133,7 +135,9 @@ public sealed record MemberDetails(
     bool HasPendingCharges,
     bool RetentionElapsed,
     bool CanConvertToSystemAccount,
-    bool HasBoardRole);
+    bool HasBoardRole,
+    string InvitationStatus,
+    DateTime? InvitationStatusAtUtc);
 
 // Datos del formulario de alta: el siguiente número libre, la fecha de hoy
 // y los tipos de cuota mensual que se pueden asignar.

@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 
 import { useSettingsErrorMessage } from './errors'
 
-/** Pestañas del módulo: las cuatro pantallas son de Admin. */
+/** Pestañas del módulo: lectura para Presidente y Admin; Emails solo para Admin. */
 export function SettingsSubNav() {
   const { t } = useTranslation()
   const can = useCan()
@@ -29,6 +29,7 @@ export function SettingsSubNav() {
     { to: '/settings', label: t('settings:Nav_Settings'), end: true },
     { to: '/settings/roles', label: t('settings:Nav_Roles'), end: false },
     { to: '/settings/privacy', label: t('settings:Nav_Privacy'), end: false },
+    { to: '/settings/audit', label: t('settings:Nav_Audit'), end: false },
     ...(can('admin')
       ? [{ to: '/settings/email', label: t('email:Menu_Emails'), end: false }]
       : []),
