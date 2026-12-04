@@ -299,33 +299,6 @@ public sealed class MonthlyChargeInvariantTests : IDisposable
         }
     }
 
-    // La página de baja avisa de cuántos meses posteriores sin pagos se
-    // anularán.
-    [Fact]
-    public async Task LeavePage_WarnsAboutCancelledMonths()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var client = factory.CreateClient();
-        var secretaryId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "secretaria@example.org", number: 1,
-            roles: AppRole.Secretary);
-        var feeTypeId = await SeedMonthlyTypeAsync(factory.Services, "Cuota mensual", 150);
-        var memberId = await SeedMemberAsync(
-            factory.Services, number: 5, feeTypeId, joinedOn: new DateOnly(2027, 1, 10));
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var service = scope.ServiceProvider.GetRequiredService<IRecurringFeeService>();
-            await service.EnsureChargesAsync(new DateOnly(2027, 4, 1));
-        }
-
-        var html = await MembersTestHelper.GetStringAsync(
-            client, secretaryId, $"/Members/Leave/{memberId}");
-
-        // Hoy es el 1 de abril: solo mayo queda por delante y sin pagos.
-        Assert.Contains("se anularán 1", html, StringComparison.Ordinal);
-    }
-
     private static async Task<int> SeedMonthlyTypeAsync(
         IServiceProvider services, string name, decimal amount)
     {

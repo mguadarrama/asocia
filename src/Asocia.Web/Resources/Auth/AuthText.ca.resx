@@ -91,9 +91,6 @@
   <data name="Verify_NewLink" xml:space="preserve">
     <value>Demana un altre enllaç</value>
   </data>
-  <data name="LoginStatus_Login" xml:space="preserve">
-    <value>Entra</value>
-  </data>
   <data name="Logout_Submit" xml:space="preserve">
     <value>Surt</value>
   </data>

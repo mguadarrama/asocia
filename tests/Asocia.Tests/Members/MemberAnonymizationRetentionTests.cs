@@ -3,7 +3,6 @@ using Asocia.Core.Members;
 using Asocia.Core.Settings;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Tests.Support;
-using Asocia.Web.Pages.Settings;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,8 +20,6 @@ public sealed class MemberAnonymizationRetentionTests : IDisposable
 
     private AsociaWebFactory CreateFactory() => new(_data.Path);
 
-    private static HttpClient NoRedirectClient(AsociaWebFactory factory) =>
-        factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
     private sealed record Seed(int MemberId, int AdminId);
 
@@ -86,7 +83,7 @@ public sealed class MemberAnonymizationRetentionTests : IDisposable
     // La regla del servicio y la lista de candidatos de Privacidad no pueden
     // separarse: si una cambia, este test lo dice.
     [Fact]
-    public async Task RetentionRule_MatchesPrivacyCandidates()
+    public async Task RetentionRule_MatchesPrivacySettingsService()
     {
         using var factory = CreateFactory();
         var seed = await SeedAsync(factory, retentionYears: 2);
@@ -109,17 +106,18 @@ public sealed class MemberAnonymizationRetentionTests : IDisposable
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            var candidates = await PrivacyCandidates.LoadAsync(db, 2, today);
+            var privacy = scope.ServiceProvider.GetRequiredService<IPrivacySettingsService>();
+            var page = await privacy.GetAsync();
             var expected = await db.Members
                 .Where(m => m.Id == seed.MemberId || m.Email == "cutoff@example.org" || m.Email == "abans@example.org")
                 .ToListAsync();
-            Assert.Equal(
-                expected.Where(m => MemberRetention.HasElapsed(m.LeftOn, today, 2))
-                    .Select(m => m.Id)
-                    .OrderBy(id => id),
-                candidates.Select(m => m.Id).OrderBy(id => id));
-            Assert.Single(candidates, m => m.Email == "abans@example.org");
-            Assert.DoesNotContain(candidates, m => m.Email == "cutoff@example.org");
+            var expectedIds = expected
+                .Where(m => MemberRetention.HasElapsed(m.LeftOn, today, 2))
+                .Select(m => m.Id)
+                .OrderBy(id => id);
+            Assert.Equal(expectedIds, page.Candidates.Select(c => c.MemberId).OrderBy(id => id));
+            Assert.Single(page.Candidates, c => c.MemberId == expected.Single(m => m.Email == "abans@example.org").Id);
+            Assert.DoesNotContain(page.Candidates, c => c.MemberId == expected.Single(m => m.Email == "cutoff@example.org").Id);
         }
     }
 
@@ -200,91 +198,4 @@ public sealed class MemberAnonymizationRetentionTests : IDisposable
         Assert.Null(entry.Details);
         Assert.Equal(seed.AdminId, entry.ByMemberId);
     }
-
-    // La ficha avisa y no deja anonimizar sin la marca: el POST se puede
-    // manipular, así que el servicio también lo rechaza.
-    [Fact]
-    public async Task Page_BeforeRetention_WithoutTheRequestMark_DoesNotAnonymize()
-    {
-        using var factory = CreateFactory();
-        var client = NoRedirectClient(factory);
-        var seed = await SeedAsync(factory);
-
-        var form = await MembersTestHelper.GetStringAsync(
-            client, seed.AdminId, $"/Members/Details/{seed.MemberId}");
-        Assert.Contains("no ha pasado el plazo de conservación", form, StringComparison.Ordinal);
-        Assert.Contains("id=\"anonymize-request\"", form, StringComparison.Ordinal);
-        // El botón no se activa hasta marcar la petición.
-        Assert.Contains("id=\"anonymize-submit\"", form, StringComparison.Ordinal);
-        Assert.Contains("disabled=\"disabled\"", form, StringComparison.Ordinal);
-
-        var response = await MembersTestHelper.PostFormAsync(
-            client, seed.AdminId, $"/Members/Details/{seed.MemberId}?handler=Anonymize",
-            new Dictionary<string, string?> { ["confirmation"] = "701" });
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var html = await MembersTestHelper.ReadHtmlAsync(response);
-        Assert.Contains("no ha pasado el plazo de conservación", html, StringComparison.Ordinal);
-
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        Assert.Null((await db.Members.SingleAsync(m => m.Id == seed.MemberId)).AnonymizedAtUtc);
-    }
-
-    // La lista de Privacidad solo enseña candidatos pasada la retención, pero
-    // el POST se puede manipular con otro id: el servicio lo rechaza igual.
-    [Fact]
-    public async Task PrivacyPage_ManipulatedIdBeforeRetention_DoesNotAnonymize()
-    {
-        using var factory = CreateFactory();
-        var client = NoRedirectClient(factory);
-        var seed = await SeedAsync(factory);
-
-        var response = await SettingsHttpPostAsync(
-            client, seed.AdminId,
-            $"/Settings/Privacy?handler=Anonymize&id={seed.MemberId}",
-            new Dictionary<string, string?> { ["confirmation"] = "701" });
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        Assert.Null((await db.Members.SingleAsync(m => m.Id == seed.MemberId)).AnonymizedAtUtc);
-    }
-
-    private static async Task<HttpResponseMessage> SettingsHttpPostAsync(
-        HttpClient client, int memberId, string url, Dictionary<string, string?> fields)
-    {
-        var html = await MembersTestHelper.GetStringAsync(client, memberId, "/Settings/Privacy");
-        var token = MembersTestHelper.ExtractAntiforgeryToken(html);
-        fields["__RequestVerificationToken"] = token;
-        using var content = new FormUrlEncodedContent(fields!);
-        var post = MembersTestHelper.Authed(HttpMethod.Post, url, memberId);
-        post.Content = content;
-        return await client.SendAsync(post);
-    }
-
-    // Con la marca, la ficha anonimiza igual que cuando el plazo ya pasó.
-    [Fact]
-    public async Task Page_BeforeRetention_WithTheRequestMark_Anonymizes()
-    {
-        using var factory = CreateFactory();
-        var client = NoRedirectClient(factory);
-        var seed = await SeedAsync(factory);
-
-        var response = await MembersTestHelper.PostFormAsync(
-            client, seed.AdminId, $"/Members/Details/{seed.MemberId}?handler=Anonymize",
-            new Dictionary<string, string?>
-            {
-                ["confirmation"] = "701",
-                ["atMemberRequest"] = "true",
-            });
-
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-
-        var html = await MembersTestHelper.GetStringAsync(
-            client, seed.AdminId, $"/Members/Details/{seed.MemberId}");
-        Assert.Contains("Exsocio nº 701", html, StringComparison.Ordinal);
-        Assert.Contains("a petición del exsocio", html, StringComparison.Ordinal);
-    }
 }
-

@@ -28,12 +28,11 @@ public static class ApiModule
         // /api; AddProblemDetails deja el servicio y cubre el resto.
         services.AddProblemDetails();
 
-        // Antiforgery por cabecera. El campo de formulario sigue valiendo,
-        // asi que las paginas Razor no cambian.
+        // Antiforgery por cabecera: React manda X-XSRF-TOKEN en cada
+        // peticion que cambia datos.
         services.AddAntiforgery(options => options.HeaderName = "X-XSRF-TOKEN");
 
         // Los enums de los DTOs viajan como texto ("Treasurer", "es"...).
-        // Solo afecta al JSON de la API, no a Razor Pages.
         // NumberHandling.Strict: los numeros no se leen desde texto. Sin esto,
         // ASP.NET Core marca cada entero como ["integer","string"] con
         // "pattern" en OpenAPI y el cliente TypeScript acaba con
@@ -46,8 +45,8 @@ public static class ApiModule
 
         services.AddOpenApi(OpenApiDocumentName, options =>
         {
-            // El documento es solo de la API: las paginas Razor siguen
-            // fuera del contrato de React.
+            // El documento es solo de la API: React y el cliente generado
+            // son los unicos consumidores del contrato.
             options.ShouldInclude = description =>
                 description.RelativePath?.StartsWith("api/", StringComparison.OrdinalIgnoreCase) == true;
             options.AddDocumentTransformer((document, _, _) =>

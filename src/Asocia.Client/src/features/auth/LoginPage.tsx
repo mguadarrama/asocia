@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useSearchParams } from 'react-router'
 
 import { api } from '@/api/client'
 import { useMe } from '@/api/me'
@@ -102,6 +102,13 @@ export function LoginPage() {
             {t('Login_Submit')}
           </Button>
         </form>
+
+        <Link
+          to="/privacy"
+          className="text-center text-sm text-muted-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          {tCommon('Footer_Privacy')}
+        </Link>
       </div>
     </AuthShell>
   )

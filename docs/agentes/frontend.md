@@ -8,11 +8,17 @@ Lo que hay que saber antes de tocar una pantalla:
 - Nada de colores escritos a mano: solo clases del tema de `src/index.css`.
 - El cliente de la API es **generado**: no se edita `src/api/schema.d.ts` a mano.
 
-## Entrada por defecto (tarea 240)
+## Entrada por defecto (tareas 240 y 242b)
 
-- **React es la entrada por defecto; Razor sigue hasta su retirada.** `GET /` redirige (302) a `/app/`, el email del enlace mágico abre `/app/auth/verify?token=…` y, sin sesión, la cookie redirige a `/app/login?returnTo=…`. Los enlaces internos de React ya no apuntan a rutas Razor.
-- El `returnTo` que pone el servidor es una ruta Razor (`/Members`); `safeReturnTo` la trata como ruta interna y el login navega a `/app/Members`, que no existe: mientras convivan las dos interfaces, después de entrar se acaba en «no encontrado». Se corrige solo al retirar Razor.
-- El `VerifyPage` no consume el token solo: lo quita de la URL y espera a que se pulse «Entrar», como la página Razor (así los antivirus que abren el enlace no lo gastan). Los tests de `tests/Asocia.E2E/React/` son los que cubren el recorrido completo de login.
+- **React es la única interfaz desde la tarea 242b.** `GET /` redirige (302) a `/app/`, el email del enlace mágico abre `/app/auth/verify?token=…` y, sin sesión, la cookie redirige a `/app/login?returnTo=…`. Las rutas antiguas de Razor (`/Members`, `/Fees`…) dan 404. Los enlaces internos de React no apuntan a rutas del servidor.
+- El `VerifyPage` no consume el token solo: lo quita de la URL y espera a que se pulse «Entrar» (así los antivirus que abren el enlace no lo gastan). Los tests de `tests/Asocia.E2E/React/` son los que cubren el recorrido completo de login.
+- **Aviso de privacidad público:** `/privacy` es una ruta sin sesión (`PrivacyNoticePage`) que lee `GET /api/v1/privacy-notice?culture=…`; el texto puede ser el que guarde la asociación o el de por defecto en el idioma de la interfaz. Se enlaza desde el login y desde el `Footer` de `AppLayout`. No se renderiza HTML: el aviso llega en párrafos y se pinta como texto.
+
+## Retirada de Razor (tarea 242b)
+
+- Ya no hay `src/Asocia.Web/Pages/`, `Navigation/`, TagHelpers, htmx ni `wwwroot/{css,js,lib,fonts}`. No añadas `AddRazorPages`/`MapRazorPages` ni `.cshtml`: la única interfaz es React en `/app`.
+- Los `.resx` que quedan son solo los que usan emails o el servidor (`Auth`, `Members`, `Fees` para el CSV y `Privacy` para el aviso por defecto). `Banking`, `Email`, `Ledger`, `Settings`, `Shared` y `Validation` se borraron con sus páginas; no los resucites para una pantalla nueva: el texto va en los JSON de i18next.
+- El menú, los badges y `SetCulture` eran de Razor: el menú es `src/app/navigation.ts` y el idioma lo lleva `src/i18n/`.
 
 ## Dónde va cada cosa
 
@@ -21,6 +27,7 @@ src/api/            cliente openapi-fetch, schema generado, CSRF, errores, useMe
 src/app/            App.tsx (rutas), layout/, guards/ y navigation.ts (menú)
 src/components/ui/  componentes de shadcn/ui sobre Radix (no cambiar colores a mano)
 src/features/<modulo>/  pantallas, hooks y tests del módulo
+src/features/privacy/ aviso de privacidad público y su hook
 src/i18n/           init, idioma guardado y cambio de idioma
 src/lib/            utilidades (cn, localStorage y sessionStorage con try/catch)
 src/locales/<es|ca>/<namespace>.json
@@ -144,19 +151,19 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 
 - `/` (Inicio) enseña el saludo y, a cualquier socio con sesión, el resumen de sus cuotas; comparte `myFeesQueryKey(memberId)` (`['fees', 'my', <id>]`) con `/my-fees`, así que las dos pantallas hacen una sola petición.
 - `/my-fees` es de cualquier socio (`RequireAuth`), sin rol: `GET /api/v1/me/fees`. La API devuelve las cuotas por vencimiento; la pantalla las reordena dejando primero las pendientes o parciales, la más antigua antes, y después las pagadas y anuladas.
-- Los accesos directos de Inicio solo aparecen con los roles de `docs/roles.md`: tesorería (Treasurer, President, Admin), socios y estado de cuentas (Board) y configuración (Admin). Todas las pantallas ya son de React y se enlazan con `<Link>` a rutas internas (`/members`, `/fees/charges`, `/ledger/cash`, `/settings/email`…); no quedan enlaces a las páginas Razor desde Inicio.
+- Los accesos directos de Inicio solo aparecen con los roles de `docs/roles.md`: tesorería (Treasurer, President, Admin), socios y estado de cuentas (Board) y configuración (Admin). Todas las pantallas ya son de React y se enlazan con `<Link>` a rutas internas (`/members`, `/fees/charges`, `/ledger/cash`, `/settings/email`…).
 - El dinero y las fechas se formatean en `src/features/fees/format.ts` con `Intl` y `es-ES`/`ca-ES`. Las fechas `YYYY-MM-DD` se construyen como fecha local para no perder un día por la zona horaria. Los importes de `Intl` llevan espacio duro: en los tests, normalízalo antes de buscar el texto.
 - La tabla de `/my-fees` se oculta en el móvil (`hidden md:block`) y en su lugar salen tarjetas (`md:hidden`); por eso un mismo dato aparece dos veces en el DOM de los tests: limita las búsquedas con `within(screen.getByRole('table'))`.
 - Los errores del módulo se traducen con `translateApiError` desde `common` (`errors.fees.not_found` incluido). El reintento vuelve a lanzar la consulta, no recarga la página.
 
 ## Cuotas de la Junta (tarea 232)
 
-- Rutas bajo `/fees`, todas con `treasuryRead` (Treasurer, Secretary, President, Admin) para consultar: `/fees` (portada del módulo, como el índice de Razor), `/fees/charges` (Quién debe qué), `/fees/charges/:id`, `/fees/members/:memberId`, `/fees/types`; con `treasury` (Treasurer, Admin) las de operar: `/fees/charges/new`, `/fees/charges/generate`, `/fees/charges/:id/payment`, `/fees/types/new` y `/fees/types/:id/edit`. El menú tiene una sola entrada, «Cuotas»; los tipos están dentro.
+- Rutas bajo `/fees`, todas con `treasuryRead` (Treasurer, Secretary, President, Admin) para consultar: `/fees` (portada del módulo), `/fees/charges` (Quién debe qué), `/fees/charges/:id`, `/fees/members/:memberId`, `/fees/types`; con `treasury` (Treasurer, Admin) las de operar: `/fees/charges/new`, `/fees/charges/generate`, `/fees/charges/:id/payment`, `/fees/types/new` y `/fees/types/:id/edit`. El menú tiene una sola entrada, «Cuotas»; los tipos están dentro.
 - Todo vive en `src/features/fees/admin/`: `api.ts` (claves `feesKeys` y hooks), `components.tsx` (cabecera, estados vacío/error/carga, `ConfirmDialog`), `format.ts` (importes, fechas, concepto del mes) y una pantalla por fichero con su test.
 - Endpoints: `/api/v1/fee-types` (lista con `show=all`, ficha, alta, edición, `toggle-active`, borrado y `assign-to-active-members`) y `/api/v1/fee-charges` (lista con filtros, `create-form`, `generate-form`, `generate`, `by-member/{id}`, ficha, alta, `cancel`, `payment-form`, `payments`, borrado de pago y `undo-reconciliation`). La exportación es un **enlace directo** a `/api/v1/fee-charges/export` con los filtros: el navegador descarga el CSV y no hace falta tocar blobs.
 - Los **selects son nativos** con las clases del tema (`NativeSelect`): en el móvil abren el selector del sistema, no necesitan portal y funcionan en jsdom. Los campos de importe aceptan coma o punto (`parseAmount`) y se envían como número; las fechas van como `type="date"` con `yyyy-MM-dd`.
 - El concepto de una cuota mensual se guarda neutro (`2026-03`): `formatConcept` lo pinta como «Marzo 2026» / «Març 2026» según el idioma. Los importes y fechas salen de `features/fees/format.ts`.
-- Después de cualquier escritura se invalida `['fees']`, que incluye «mis cuotas»: un pago o una anulación cambia lo que ve el socio. Las acciones destructivas o irreversibles (borrar tipo, anular cuota, quitar pago, deshacer conciliación) piden confirmación con el mismo texto que la página Razor.
+- Después de cualquier escritura se invalida `['fees']`, que incluye «mis cuotas»: un pago o una anulación cambia lo que ve el socio. Las acciones destructivas o irreversibles (borrar tipo, anular cuota, quitar pago, deshacer conciliación) piden confirmación con el mismo texto de siempre.
 - Códigos de error del módulo en `common.json` → `errors.fees.*` y `errors.validation.*` (no se traduce el `detail`). `FeesApiError` conserva los `errors` por campo de `validation.failed` y hereda de `ApiProblemError`, así que `errorCode` funciona igual que en «mis cuotas».
 
 ## Cuotas pendientes e invitación (tarea 241)
@@ -178,8 +185,8 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 - Rutas bajo `/settings`: `/settings` (Asociación), `/settings/roles` y `/settings/privacy` con `settingsRead` (President, Admin); `/settings/email` con `admin`. El menú tiene una sola entrada, «Configuración»; dentro, `SettingsSubNav` enseña las cuatro pantallas al Admin y esconde **Emails** al Presidente. El Presidente ve los formularios en solo lectura y sin Guardar, y no puede asignar roles ni gestionar cuentas técnicas.
 - Todo vive en `src/features/settings/`: `api.ts` (claves `settingsKeys` y hooks), `components.tsx` (subnavegación, cabecera, estados vacío/error/carga, campos y `ConfirmDialog`), `format.ts` (fechas), `errors.ts` y una pantalla por fichero.
 - Endpoints: `/api/v1/settings` (GET/PUT), `/api/v1/settings/logo` (PUT multipart con el campo `logo`; el GET es anónimo y se pinta con `<img src>`), `/api/v1/roles` (GET con `?query=`) y `/api/v1/roles/{memberId}` (PUT con `{ roles }`), `/api/v1/roles/system-accounts` (alta, `activate`, `deactivate` y DELETE), `/api/v1/privacy` (GET), `/api/v1/privacy/notice` (PUT), `/api/v1/privacy/candidates/{memberId}/anonymize` y `/api/v1/privacy/anonymize-all` (POST con `{ confirmation }`), y `/api/v1/email/outbox` (GET y `retry`).
-- El logo se sube **aparte** de los demás ajustes (mejor que el formulario único de Razor). Tras guardar o subir se invalidan los ajustes y `['settings', 'public']`, porque cambian el nombre y el logo de la cabecera.
-- La anonimización y el borrado de una cuenta técnica piden confirmación en un `Dialog`; el número de socio o la cantidad se escriben dentro (como en Razor). `settings.confirmation_mismatch` es el único código que usa `detail`: lleva el valor que había que escribir y `translateSettingsError` lo interpola en el aviso.
+- El logo se sube **aparte** de los demás ajustes. Tras guardar o subir se invalidan los ajustes y `['settings', 'public']`, porque cambian el nombre y el logo de la cabecera.
+- La anonimización y el borrado de una cuenta técnica piden confirmación en un `Dialog`; el número de socio o la cantidad se escriben dentro. `settings.confirmation_mismatch` es el único código que usa `detail`: lleva el valor que había que escribir y `translateSettingsError` lo interpola en el aviso.
 - Los códigos `settings.*` y las claves de validación nuevas (`culture`, `time_zone`, `max_size`, `invalid_type`) están en `common.json` (es y ca). Los errores por campo del formulario de ajustes y de la cuenta técnica llegan en `validation.failed` (`name`, `shortName`, `logo`, `firstName`, `email`…).
 - Los tests de las cuatro pantallas se registran desde un único `SettingsPages.test.tsx` que importa los `*.cases.tsx` de cada pantalla: un solo proceso de Vitest para el módulo. Desde la tarea 208 el límite por test es de 15 s (`vite.config.ts`), pero agrupar sigue ahorrando procesos y memoria a la suite completa.
 
@@ -204,7 +211,7 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 - Si tocas un texto, ejecuta el test en los dos idiomas solo cuando el idioma sea parte del comportamiento; el resto, en `es`.
 
 ## Tests E2E de React (Playwright)
-- Están en `tests/Asocia.E2E/React/` y usan las ayudas de `tests/Asocia.E2E/Support/ReactLogin.cs`.
+- Están en `tests/Asocia.E2E/React/` y usan las ayudas de `tests/Asocia.E2E/Support/ReactLogin.cs`. Desde la tarea 242b son el único E2E: cubren login, alta/baja de socio, anonimizar, importar extracto, revisar un ingreso, clasificar, caja, el aviso de privacidad público y la parte móvil.
 - Los tests marcados con `ReactFact` se saltan si falta `wwwroot/app`. Antes, ejecuta `npm run build`.
 - **No uses `WaitForURLAsync` para esperar las rutas de React.** React Router cambia la URL con `history.replaceState`, y Playwright puede perderlo. Usa `ReactLogin.WaitForPathAsync(page, "/app/...")`, que sondea `window.location.pathname`.
 
@@ -240,7 +247,7 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 - Todo vive en `src/features/ledger/`: `api.ts` (claves `ledgerKeys` y hooks), `LedgerUi.tsx` (navegación, error, esqueleto, campos, importes y `ConfirmDialog`), `format.ts` (reutiliza el formato de `banking/format` y añade `parseAmount`), `errors.ts`, una pantalla por fichero y sus tests.
 - Endpoints: `/api/v1/cash-accounts` (lista, ficha, alta, edición, `toggle-active`), `/api/v1/cash-entries` (lista con filtros, ficha, alta, edición, borrado, buscador `fee-members` y cobro `fee-payments`), `/api/v1/ledger-categories` (lista, ficha, alta, edición, `toggle-active`), `/api/v1/category-rules` (lista, cambio de categoría y borrado), `/api/v1/ledger-movements` (lista, `pending`, `classify-suggestions`, clasificar, desclasificar, cambiar y quitar categoría) y `/api/v1/account-statement`.
 - **Importes de caja con signo**: el formulario pide el importe en positivo y el tipo (entrada/salida) decide el signo; la API siempre recibe positivo para una entrada y negativo para una salida. En un cobro de cuota el importe y la fecha van bloqueados.
-- **Clasificar** guarda en memoria las tarjetas ya clasificadas (`doneRows`) y las pinta con **Deshacer** aunque la consulta se invalide y el pendiente desaparezca de la cola, como el parcial de htmx de Razor. Cambiar de filtro o de página limpia ese estado.
+- **Clasificar** guarda en memoria las tarjetas ya clasificadas (`doneRows`) y las pinta con **Deshacer** aunque la consulta se invalide y el pendiente desaparezca de la cola. Cambiar de filtro o de página limpia ese estado.
 - Los formularios usan **selects nativos** y los diálogos, `Dialog` de Radix. Las tablas se ocultan en el móvil (`hidden md:block`) y dejan paso a tarjetas (`md:hidden`); en el Estado de cuentas las tablas se desplazan dentro de su caja.
 - El **Estado de cuentas** está pensado para imprimir: la barra de filtros es `print:hidden`, las secciones `print:break-inside-avoid` y el botón de imprimir abre antes los `<details>` de detalle (`data-print`). Usa el nombre de `usePublicSettings()` y la fecha de hoy del navegador.
 - Errores: `LedgerApiError` conserva el `ProblemDetails`; `translateApiError` traduce `errors.ledger.*` y `translateFieldError` los códigos por campo (`errors.validation.*`, con `money_decimals` añadido). No se traduce el `detail`.

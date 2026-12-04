@@ -41,56 +41,6 @@ public sealed class SystemAccountTests : IDisposable
             r => r.MemberId == admin.Id && r.Role == AppRole.Admin));
         Assert.False(await db.FeeCharges.AnyAsync(c => c.MemberId == admin.Id));
     }
-
-    [Fact]
-    public async Task SystemAccount_SignsIn_WithMagicLink()
-    {
-        using var fixture = new AuthFixture(AuthFixture.Settings());
-        await CreateSystemAccountAsync(fixture.Services, "tecnic@example.org");
-
-        var raw = await RequestLinkAsync(fixture, "tecnic@example.org");
-        var login = await ConsumeAsync(fixture, raw);
-        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
-
-        var home = await fixture.Client.GetAsync("/Index");
-        Assert.Equal(HttpStatusCode.OK, home.StatusCode);
-        var html = WebUtility.HtmlDecode(await home.Content.ReadAsStringAsync());
-        Assert.Contains("Tècnic Inventat", html, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task NotInMemberListNorExport_NorCountedAsActive()
-    {
-        using var factory = CreateFactory();
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        var adminId = await SeedRealMemberAsync(factory.Services, "socia.real@example.org", AppRole.Admin);
-        await CreateSystemAccountAsync(factory.Services, "tecnic@example.org");
-        await SeedMonthlyFeeTypeAsync(factory.Services);
-
-        var list = await MembersTestHelper.GetStringAsync(client, adminId, "/Members?Status=all");
-        Assert.Contains("socia.real@example.org", list, StringComparison.Ordinal);
-        Assert.DoesNotContain("tecnic@example.org", list, StringComparison.Ordinal);
-
-        var export = await MembersTestHelper.GetStringAsync(client, adminId, "/Members?handler=Export&Status=all");
-        Assert.Contains("socia.real@example.org", export, StringComparison.Ordinal);
-        Assert.DoesNotContain("tecnic@example.org", export, StringComparison.Ordinal);
-
-        // Solo el socio real cuenta como activo sin cuota (la cuenta
-        // técnica no se cuenta ni se le asigna nada).
-        var types = await MembersTestHelper.GetStringAsync(client, adminId, "/Fees/Types");
-        Assert.Contains("a 1 socios activos", types, StringComparison.Ordinal);
-
-        var assign = await MembersTestHelper.PostFormAsync(
-            client, adminId, "/Fees/Types?handler=Assign", new Dictionary<string, string?>());
-        Assert.Equal(HttpStatusCode.Redirect, assign.StatusCode);
-
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        var account = await db.Members.SingleAsync(m => m.IsSystemAccount);
-        Assert.Null(account.RecurringFeeTypeId);
-        Assert.False(await db.FeeCharges.AnyAsync(c => c.MemberId == account.Id));
-    }
-
     [Fact]
     public async Task EnsureCharges_IgnoresSystemAccounts_AndMonthChargeThrows()
     {
@@ -124,98 +74,6 @@ public sealed class SystemAccountTests : IDisposable
             Assert.False(await db.FeeCharges.AnyAsync(c => c.MemberId == accountId));
         }
     }
-
-    [Fact]
-    public async Task MatcherAndOtherMemberSearch_IgnoreSystemAccounts_EvenIfTextMatches()
-    {
-        using var factory = CreateFactory();
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        var treasurerId = await SeedRealMemberAsync(
-            factory.Services, "tresorera@example.org", AppRole.Treasurer);
-        var accountId = await CreateSystemAccountAsync(
-            factory.Services, "tecnic@example.org", "Tecnica Administradora");
-
-        int transactionId;
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            var feeType = TestData.FeeType();
-            db.FeeTypes.Add(feeType);
-            await db.SaveChangesAsync();
-
-            // Dato mal puesto a propósito: una cuota de la cuenta técnica.
-            // El emparejador no debe proponerla aunque el texto coincida.
-            db.FeeCharges.Add(TestData.FeeCharge(accountId, feeType.Id, amount: 30m));
-            await db.SaveChangesAsync();
-
-            var account = TestData.BankAccount();
-            db.BankAccounts.Add(account);
-            await db.SaveChangesAsync();
-            var import = new BankStatementImport
-            {
-                BankAccountId = account.Id,
-                OriginalFileName = "moviments.xls",
-                FileSha256 = Guid.NewGuid().ToString("N"),
-                ImportedAtUtc = new DateTime(2027, 4, 1, 12, 0, 0, DateTimeKind.Utc),
-            };
-            db.BankStatementImports.Add(import);
-            await db.SaveChangesAsync();
-            var transaction = new BankTransaction
-            {
-                BankAccountId = account.Id,
-                ImportId = import.Id,
-                BookingDate = new DateOnly(2027, 3, 30),
-                ValueDate = new DateOnly(2027, 3, 30),
-                Movement = "TRANSFERÈNCIA",
-                Details = "TECNICA ADMINISTRADORA",
-                Amount = 30m,
-                Balance = 1030m,
-                Fingerprint = Guid.NewGuid().ToString("N"),
-                Status = BankTransactionStatus.Unreviewed,
-            };
-            db.BankTransactions.Add(transaction);
-            await db.SaveChangesAsync();
-            transactionId = transaction.Id;
-        }
-
-        var page = await MembersTestHelper.GetStringAsync(client, treasurerId, "/Banking/Reconcile");
-        Assert.DoesNotContain("Tecnica Administradora", page, StringComparison.Ordinal);
-
-        var search = await MembersTestHelper.GetStringAsync(
-            client, treasurerId,
-            $"/Banking/Reconcile?handler=SearchMembers&assign={transactionId}&q=tecnica");
-        Assert.DoesNotContain("Tecnica Administradora", search, StringComparison.Ordinal);
-        Assert.DoesNotContain("tecnic@example.org", search, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task AssigningTreasurerRole_ToSystemAccount_ShowsError()
-    {
-        using var factory = CreateFactory();
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        var adminId = await SeedRealMemberAsync(factory.Services, "admin@example.org", AppRole.Admin);
-        var accountId = await CreateSystemAccountAsync(factory.Services, "tecnic@example.org");
-
-        var response = await MembersTestHelper.PostFormAsync(
-            client, adminId, "/Settings/Roles",
-            new Dictionary<string, string?>
-            {
-                ["MemberId"] = accountId.ToString(),
-                ["SelectedRoles"] = "Treasurer",
-            });
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var html = await MembersTestHelper.ReadHtmlAsync(response);
-        Assert.Contains("Una cuenta técnica solo puede tener el rol Admin.", html, StringComparison.Ordinal);
-
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        Assert.True(await db.MemberRoles.AnyAsync(
-            r => r.MemberId == accountId && r.Role == AppRole.Admin));
-        Assert.False(await db.MemberRoles.AnyAsync(
-            r => r.MemberId == accountId && r.Role == AppRole.Treasurer));
-    }
-
     [Fact]
     public async Task LastAdminSystemAccount_CannotBeDeleted()
     {
@@ -250,55 +108,6 @@ public sealed class SystemAccountTests : IDisposable
             Assert.False(await db.Members.AnyAsync(m => m.Id == accountId));
         }
     }
-
-    [Fact]
-    public async Task OwnSystemAccount_CannotBeDeletedFromRolesPage()
-    {
-        using var factory = CreateFactory();
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        var accountId = await CreateSystemAccountAsync(factory.Services, "tecnic@example.org");
-
-        var response = await MembersTestHelper.PostFormAsync(
-            client, accountId, "/Settings/Roles?handler=DeleteSystemAccount",
-            new Dictionary<string, string?> { ["id"] = accountId.ToString() });
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var html = await MembersTestHelper.ReadHtmlAsync(response);
-        Assert.Contains("tu propia cuenta", html, StringComparison.Ordinal);
-
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        Assert.True(await db.Members.AnyAsync(m => m.Id == accountId));
-    }
-
-    [Fact]
-    public async Task Convert_AdminMemberWithoutData_BecomesSystemAccount()
-    {
-        using var factory = CreateFactory();
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        var adminId = await SeedRealMemberAsync(factory.Services, "admin@example.org", AppRole.Admin);
-        var memberId = await SeedRealMemberAsync(factory.Services, "voluntari@example.org", AppRole.Admin);
-
-        var response = await MembersTestHelper.PostFormAsync(
-            client, adminId, $"/Members/Details/{memberId}?handler=ConvertToSystemAccount",
-            new Dictionary<string, string?>());
-
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        var converted = (await db.Members.FindAsync(memberId))!;
-        Assert.True(converted.IsSystemAccount);
-        Assert.Null(converted.MemberNumber);
-        Assert.Null(converted.RecurringFeeTypeId);
-        Assert.Null(converted.RecurringFeeAmount);
-        var roles = await db.MemberRoles
-            .Where(r => r.MemberId == memberId)
-            .Select(r => r.Role)
-            .ToListAsync();
-        Assert.Equal([AppRole.Admin], roles);
-    }
-
     [Fact]
     public async Task Convert_MemberWithCharges_IsRejected()
     {
@@ -419,35 +228,5 @@ public sealed class SystemAccountTests : IDisposable
         }
 
         throw new Xunit.Sdk.XunitException("El administrador inicial no se ha creado.");
-    }
-
-    private static async Task<string> RequestLinkAsync(AuthFixture fixture, string email)
-    {
-        var token = await AuthFixture.AntiforgeryTokenAsync(fixture.Client, "/Auth/Login");
-        var post = await AuthFixture.PostFormAsync(
-            fixture.Client, "/Auth/Login",
-            new Dictionary<string, string> { ["Email"] = email }, token);
-        Assert.Equal(HttpStatusCode.Redirect, post.StatusCode);
-
-        await AuthFixture.WaitForOutboxAsync(fixture.Services, email, 1);
-        using var scope = fixture.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        var row = await db.OutboxMessages
-            .Where(m => m.ToAddress == email)
-            .OrderByDescending(m => m.Id)
-            .FirstAsync();
-        return AuthFixture.ExtractTokenFromOutbox(
-            AuthFixture.DecryptBody(fixture.Services, row.HtmlBody));
-    }
-
-    private static async Task<HttpResponseMessage> ConsumeAsync(AuthFixture fixture, string raw)
-    {
-        var get = await fixture.Client.GetAsync(
-            "/Auth/Verify?token=" + Uri.EscapeDataString(raw));
-        Assert.Equal(HttpStatusCode.Redirect, get.StatusCode);
-        var location = get.Headers.Location?.ToString() ?? "";
-        var token = await AuthFixture.AntiforgeryTokenAsync(fixture.Client, location);
-        return await AuthFixture.PostFormAsync(
-            fixture.Client, location, new Dictionary<string, string>(), token);
     }
 }

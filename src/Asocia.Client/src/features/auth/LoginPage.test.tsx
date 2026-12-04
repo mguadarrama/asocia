@@ -70,6 +70,17 @@ describe('LoginPage', () => {
     expect(screen.queryByText(i18n.t('Login_Sent', { ns: 'auth' }))).not.toBeInTheDocument()
   })
 
+  it('enlaza el aviso de privacidad público', async () => {
+    mockLoginApi('accepted')
+
+    await renderWithProviders(<LoginPage />)
+
+    expect(screen.getByRole('link', { name: i18n.t('Footer_Privacy') })).toHaveAttribute(
+      'href',
+      '/privacy',
+    )
+  })
+
   it('rellena el email del enlace de la invitación y lo quita de la URL', async () => {
     mockLoginApi('accepted')
 

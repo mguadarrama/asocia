@@ -1,6 +1,6 @@
 using Asocia.Core.Banking;
 using Asocia.Infrastructure.Persistence;
-using Asocia.Tests.Banking.Pages;
+using Asocia.Tests.Banking;
 using Asocia.Tests.Support;
 using Microsoft.Extensions.DependencyInjection;
 

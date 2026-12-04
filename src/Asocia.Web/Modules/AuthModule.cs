@@ -67,27 +67,12 @@ public static class AuthModule
                     }));
             options.OnRejected = async (context, _) =>
             {
-                // En /api nunca se redirige: React necesita un error con
-                // codigo para poder mostrarlo.
-                if (context.HttpContext.Request.Path.StartsWithSegments("/api"))
-                {
-                    await ApiProblems.WriteAsync(
-                        context.HttpContext,
-                        StatusCodes.Status429TooManyRequests,
-                        ApiErrorCodes.AuthRateLimited);
-                    return;
-                }
-
-                // La pagina de login siempre muestra el mismo mensaje
-                // generico: redirige alli en lugar de devolver un error.
-                if (context.HttpContext.Request.Query.ContainsKey("sent"))
-                {
-                    context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-                }
-                else
-                {
-                    context.HttpContext.Response.Redirect(AuthSchemes.LoginPath);
-                }
+                // La politica solo la usa la API: nunca se redirige, React
+                // necesita un error con codigo para poder mostrarlo.
+                await ApiProblems.WriteAsync(
+                    context.HttpContext,
+                    StatusCodes.Status429TooManyRequests,
+                    ApiErrorCodes.AuthRateLimited);
             };
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
         });
@@ -98,7 +83,7 @@ public static class AuthModule
     public static IEndpointRouteBuilder MapAuth(this IEndpointRouteBuilder endpoints)
     {
         // UseRateLimiter tiene que estar en el pipeline para que la
-        // politica [EnableRateLimiting] de la pagina de login se aplique.
+        // politica de /api/v1/auth/login-link se aplique.
         if (endpoints is WebApplication app)
         {
             app.UseRateLimiter();

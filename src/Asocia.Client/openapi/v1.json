@@ -6691,6 +6691,35 @@
           }
         }
       }
+    },
+    "/api/v1/privacy-notice": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "operationId": "PrivacyNoticeGet",
+        "parameters": [
+          {
+            "name": "culture",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPrivacyNoticeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -10797,6 +10826,31 @@
               "items": {
                 "type": "string"
               }
+            }
+          }
+        }
+      },
+      "PublicPrivacyNoticeResponse": {
+        "required": [
+          "associationName",
+          "contactEmail",
+          "paragraphs"
+        ],
+        "type": "object",
+        "properties": {
+          "associationName": {
+            "type": "string"
+          },
+          "contactEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "paragraphs": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }

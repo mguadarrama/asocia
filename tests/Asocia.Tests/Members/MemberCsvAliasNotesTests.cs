@@ -139,24 +139,4 @@ public sealed class MemberCsvAliasNotesTests : IDisposable
         Assert.Contains("'=SUMA(A1:A2)", text, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task PreviewPage_ShowsAliasNextToName()
-    {
-        using var factory = CreateFactory();
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        var secretaryId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "secretaria@example.org", firstName: "Secretaria",
-            lastName: "Junta", roles: AppRole.Secretary);
-
-        const string content =
-            "MemberNumber;FirstName;LastName;Email;Phone;NationalId;JoinedOn;Alias\n"
-            + "317;Marta;Puig Soler;socia317@example.org;;;10/01/2027;La Marta\n";
-        var response = await MembersTestHelper.PostMultipartAsync(
-            client, secretaryId, "/Members/Import?handler=Preview", "socios.csv",
-            Encoding.UTF8.GetBytes(content));
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var html = await MembersTestHelper.ReadHtmlAsync(response);
-
-        Assert.Contains("La Marta", html, StringComparison.Ordinal);
-    }
 }

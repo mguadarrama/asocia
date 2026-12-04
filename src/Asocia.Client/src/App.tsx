@@ -46,6 +46,7 @@ import { AssociationSettingsPage } from '@/features/settings/AssociationSettings
 import { EmailOutboxPage } from '@/features/settings/EmailOutboxPage'
 import { PrivacySettingsPage } from '@/features/settings/PrivacySettingsPage'
 import { RolesPage } from '@/features/settings/RolesPage'
+import { PrivacyNoticePage } from '@/features/privacy/PrivacyNoticePage'
 
 export function App() {
   const navigate = useNavigate()
@@ -67,6 +68,7 @@ export function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/auth/verify" element={<VerifyPage />} />
+      <Route path="/privacy" element={<PrivacyNoticePage />} />
 
       <Route
         path="/"

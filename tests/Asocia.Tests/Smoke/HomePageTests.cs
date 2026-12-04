@@ -13,40 +13,11 @@ public sealed class HomePageTests : IDisposable
     }
 
     [Fact]
-    public async Task Get_ReturnsSuccess_WithSpanishByDefault()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var client = factory.CreateClient();
-
-        var response = await client.GetAsync("/Index");
-
-        Assert.True(response.IsSuccessStatusCode, $"GET / devolvio {(int)response.StatusCode}");
-        var html = await response.Content.ReadAsStringAsync();
-        Assert.Contains("Te damos la bienvenida a Asocia", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Et donem la benvinguda", html, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task Get_WithCatalanCookie_ReturnsCatalan()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var client = factory.CreateClient();
-        var request = new HttpRequestMessage(HttpMethod.Get, "/Index");
-        request.Headers.Add("Cookie", ".AspNetCore.Culture=c=ca|uic=ca");
-
-        var response = await client.SendAsync(request);
-
-        Assert.True(response.IsSuccessStatusCode, $"GET / devolvio {(int)response.StatusCode}");
-        var html = await response.Content.ReadAsStringAsync();
-        Assert.Contains("Et donem la benvinguda a Asocia", html, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task Startup_CreatesDatabaseInWalMode_AndKeysFolder()
     {
         using var factory = new AsociaWebFactory(_data.Path);
         var client = factory.CreateClient();
-        var response = await client.GetAsync("/Index");
+        var response = await client.GetAsync("/health");
         response.EnsureSuccessStatusCode();
 
         var dbFile = Path.Combine(_data.Path, "app.db");

@@ -4,7 +4,7 @@ using Asocia.Core.Settings;
 namespace Asocia.Web.Api.Settings;
 
 // Traduce las excepciones con codigo del modulo a ProblemDetails. No cambia
-// las excepciones: los servicios y las paginas Razor siguen igual. Los
+// las excepciones de los servicios. Los
 // codigos estan en SettingsErrorCodes.
 public sealed class SettingsExceptionTranslator : IApiExceptionTranslator
 {

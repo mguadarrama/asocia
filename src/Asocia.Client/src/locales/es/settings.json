@@ -45,7 +45,7 @@
   "Privacy_ConfirmLabel": "Escribe {{p0}} para confirmar",
   "Privacy_ConfirmMismatch": "El número no coincide. Escribe {{p0}} para confirmar.",
   "Privacy_Notice_Help": "Texto plano. Separa los párrafos con una línea en blanco. El HTML no se interpreta.",
-  "Privacy_Notice_Intro": "Este texto se publica en /Privacy. Si lo dejas vacío, se usa el texto por defecto, que ya incluye el nombre de la asociación.",
+  "Privacy_Notice_Intro": "Este texto se publica en /app/privacy. Si lo dejas vacío, se usa el texto por defecto, que ya incluye el nombre de la asociación.",
   "Privacy_Notice_Label": "Aviso de privacidad",
   "Privacy_Notice_Save": "Guardar aviso",
   "Privacy_Notice_Saved": "Aviso de privacidad guardado.",

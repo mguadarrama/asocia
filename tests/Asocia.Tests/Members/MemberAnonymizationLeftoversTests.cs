@@ -193,11 +193,6 @@ public sealed class MemberAnonymizationLeftoversTests : IDisposable
             Assert.Null(payment.Notes);
             Assert.Equal(30, payment.Amount);
         }
-
-        using var client = NoRedirectClient(factory);
-        var html = await MembersTestHelper.GetStringAsync(client, seed.AdminId, "/Ledger/Cash/Index");
-        Assert.Contains("Exsocio nº 801", html, StringComparison.Ordinal);
-        Assert.DoesNotContain(OldAlias, html, StringComparison.Ordinal);
     }
 
     // 2b. Si el socio cambió de email, el mensaje encolado a la dirección
@@ -369,10 +364,5 @@ public sealed class MemberAnonymizationLeftoversTests : IDisposable
                 await db.MemberHistoryEntries.AsNoTracking().Select(h => h.Details ?? "").ToListAsync());
             Assert.DoesNotContain("Ada Ministra", everything, StringComparison.OrdinalIgnoreCase);
         }
-
-        using var client = NoRedirectClient(factory);
-        var html = await MembersTestHelper.GetStringAsync(client, secondAdminId, $"/Members/Details/{seed.MemberId}");
-        Assert.Contains("Exsocio nº 800", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Ada Ministra", html, StringComparison.Ordinal);
     }
 }

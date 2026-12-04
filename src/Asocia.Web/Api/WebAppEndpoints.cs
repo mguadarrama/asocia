@@ -11,25 +11,9 @@ public static class WebAppEndpoints
 
     public static IEndpointRouteBuilder MapWebApp(this IEndpointRouteBuilder endpoints)
     {
-        // React es la entrada por defecto desde la tarea 240: GET / redirige
-        // (302) a /app/. Las paginas Razor siguen respondiendo en las suyas
-        // (/Members, /Fees...) hasta su retirada. No se puede mapear otro
-        // endpoint GET "/": la pagina Index de Razor ya ocupa ese patron y
-        // habria rutas ambiguas; el middleware corta antes de ejecutarla.
-        if (endpoints is WebApplication app)
-        {
-            app.Use(async (context, next) =>
-            {
-                if (HttpMethods.IsGet(context.Request.Method)
-                    && context.Request.Path == "/")
-                {
-                    context.Response.Redirect("/app/");
-                    return;
-                }
-
-                await next();
-            });
-        }
+        // React es la unica interfaz: GET / redirige a /app/. Las rutas
+        // antiguas de Razor (/Members, /Fees...) ya no existen y dan 404.
+        endpoints.MapGet("/", () => Results.Redirect("/app/")).AllowAnonymous();
 
         endpoints.MapGet("/app", ServeIndex).AllowAnonymous();
         endpoints.MapGet("/app/{**path}", ServeIndex).AllowAnonymous();

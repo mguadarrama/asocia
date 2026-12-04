@@ -327,27 +327,4 @@ public sealed class AccountStatementReportTests : IDisposable
         Assert.Equal(1200, report.ClosingBank);
     }
 
-    // La Junta (secretaria) si; un socio normal no.
-    [Fact]
-    public async Task Page_ForBoard_IsAllowed_AndForMember_IsForbidden()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var client = NewClient(factory);
-        var boardId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "secretaria@example.org", number: 2,
-            roles: AppRole.Secretary);
-        var memberId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "socia@example.org", number: 3);
-
-        var allowed = await client.SendAsync(
-            MembersTestHelper.Authed(HttpMethod.Get, "/Ledger/Statement", boardId));
-        Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
-        var html = await MembersTestHelper.ReadHtmlAsync(allowed);
-        Assert.Contains("Estado de cuentas", html, StringComparison.Ordinal);
-        Assert.Contains("Saldo inicial", html, StringComparison.Ordinal);
-
-        var forbidden = await client.SendAsync(
-            MembersTestHelper.Authed(HttpMethod.Get, "/Ledger/Statement", memberId));
-        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
-    }
 }
