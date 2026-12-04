@@ -101,6 +101,47 @@ public sealed class AccountStatementReportTests : IDisposable
         Assert.Equal(50, month.BankExpenses);
     }
 
+    // El cierre no depende del Id: con movimientos desordenados dentro del
+    // día, el saldo de cierre (a mitad de periodo y al final) lo decide la
+    // cadena de saldos.
+    [Fact]
+    public async Task ClosingBalance_FollowsBalanceChain_WhenIdsAreOutOfOrder()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var accountId = await AccountStatementTestHelper.SeedBankAccountAsync(factory.Services);
+        await AccountStatementTestHelper.SeedTransactionAsync(
+            factory.Services, accountId, new DateOnly(2027, 1, 10), 100, 1100);
+        // Día 3 de febrero, en orden de Id 1200, 1175, 1225:
+        // la cadena real es 1200 -> 1225 -> 1175, así que cierra el Id 2.
+        await AccountStatementTestHelper.SeedTransactionAsync(
+            factory.Services, accountId, new DateOnly(2027, 2, 3), 100, 1200);
+        await AccountStatementTestHelper.SeedTransactionAsync(
+            factory.Services, accountId, new DateOnly(2027, 2, 3), -50, 1175);
+        await AccountStatementTestHelper.SeedTransactionAsync(
+            factory.Services, accountId, new DateOnly(2027, 2, 3), 25, 1225);
+
+        var partial = await BuildAsync(factory, new DateOnly(2027, 2, 1), new DateOnly(2027, 2, 5));
+
+        Assert.Equal(1100, partial.OpeningBank);
+        Assert.Equal(1175, partial.ClosingBank);
+        Assert.DoesNotContain(
+            partial.Warnings,
+            w => w.Kind == AccountStatementWarningKind.BankChainNotReconstructed);
+
+        // Un movimiento posterior cambia el cierre, no el orden del día.
+        await AccountStatementTestHelper.SeedTransactionAsync(
+            factory.Services, accountId, new DateOnly(2027, 2, 10), -25, 1150);
+
+        var full = await BuildAsync(factory, new DateOnly(2027, 2, 1), new DateOnly(2027, 2, 28));
+
+        Assert.Equal(1100, full.OpeningBank);
+        Assert.Equal(1150, full.ClosingBank);
+        var month = Assert.Single(full.Months);
+        Assert.Equal(125, month.BankIncomes);
+        Assert.Equal(75, month.BankExpenses);
+        Assert.Equal(full.OpeningBank + month.Incomes - month.Expenses, full.ClosingBank);
+    }
+
     // Si la cadena no se puede reconstruir, se ordena por Id y se avisa.
     [Fact]
     public async Task BalanceChain_WhenNotReconstructable_WarnsAndFallsBackToId()

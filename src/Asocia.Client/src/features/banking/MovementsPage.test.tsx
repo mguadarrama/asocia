@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 
 import { i18n } from '@/i18n'
 import { MovementsPage } from '@/features/banking/MovementsPage'
+import { formatDate } from '@/features/banking/format'
 import {
   inventedMovementList,
   withCsrf,
@@ -143,5 +144,50 @@ describe('MovementsPage', () => {
       const last = requests[requests.length - 1]
       expect(new URL(last.url).searchParams.get('page')).toBe('2')
     })
+  })
+
+  it('muestra la fecha valor solo cuando difiere de la fecha', async () => {
+    mockMovementsApi()
+
+    await renderWithProviders(<MovementsPage />, { route: '/banking' })
+
+    await screen.findAllByText('Júlia F.')
+    const valueDate = t('Column_ValueDate_Inline', {
+      p0: formatDate('2026-10-05', 'es'),
+    })
+    expect(screen.getAllByText(valueDate).length).toBeGreaterThan(0)
+    expect(
+      screen.queryByText(
+        t('Column_ValueDate_Inline', { p0: formatDate('2026-10-02', 'es') }),
+      ),
+    ).not.toBeInTheDocument()
+  })
+
+  it('pinta los textos del banco como texto, sin interpretar HTML', async () => {
+    const movement = inventedMovementList.rows[0]
+    mockMovementsApi({
+      list: {
+        ...inventedMovementList,
+        rows: [
+          {
+            ...movement,
+            id: 903,
+            movement: "<script>alert('moviment')</script> & socios",
+            details: "\"><img src=x onerror=alert('dades')>",
+          },
+        ],
+      },
+    })
+
+    const { container } = await renderWithProviders(<MovementsPage />, { route: '/banking' })
+
+    expect(
+      (await screen.findAllByText("<script>alert('moviment')</script> & socios")).length,
+    ).toBeGreaterThan(0)
+    expect(
+      screen.getAllByText("\"><img src=x onerror=alert('dades')>").length,
+    ).toBeGreaterThan(0)
+    expect(container.querySelector('script')).toBeNull()
+    expect(container.querySelector('img')).toBeNull()
   })
 })

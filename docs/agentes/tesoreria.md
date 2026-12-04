@@ -133,3 +133,11 @@ Las páginas de `Pages/Ledger` ya no usan `AsociaDbContext`. La única excepció
 - Filtro: `FullyQualifiedName~Fees|FullyQualifiedName~Banking|FullyQualifiedName~Ledger`. La suite completa solo se ejecuta antes de pasar a main.
 - Si añades una migración, los tests de la cadena de migraciones no usan nombres fijos (GetMigrations().Last()).
 - Los .xls de prueba son **inventados** e imitan el formato de CaixaBank.
+- **Cobertura de dinero repuesta en la 249** (sin Razor, contra servicios y API):
+  - `Banking/Reconciliation/MonthlyReconciliationTests`: importes de varios meses, atrasos, socio sin mensualidad con una cuota puntual, confirmación masiva con meses que compiten, mes posterior a la baja, reversión del cargo virtual al fallar por sobrante y reasignación a otro socio/mes.
+  - `Banking/Reconciliation/UndoCategorizedTests`: deshacer un ingreso o un gasto ya clasificado da `AlreadyCategorized` y conserva la categoría.
+  - `Fees/Charges/UndoReconciliationFromChargeTests`: deshacer desde la ficha de una cuota restaura **todas** las deudas que pagó el movimiento.
+  - `Banking/Reconciliation/ReconcilePerformanceTests` y `Banking/Services/BankMovementPerformanceTests`: reutilizan `CountingCommandInterceptor`; las consultas no crecen por fila (5 s de tope en Revisar ingresos).
+  - `Banking/Api/BankMovementApiTextTests`: fecha valor y textos del banco (`<script>`, `&`) llegan literales en el JSON, sin entidades HTML.
+  - En React, `MovementsPage.test.tsx` y `CashPage.cases.tsx` comprueban que esos textos se pintan como texto y que la fecha valor solo sale cuando difiere.
+- **Trampa al sembrar deudas:** `CreateSingleAsync` no rellena `PeriodStart`. Para mirar el pendiente de una cuota puntual, búscala por `Id`; `PendingAmountAsync(memberId, periodo)` solo vale para cuotas mensuales.
