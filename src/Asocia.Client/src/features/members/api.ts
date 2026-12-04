@@ -5,7 +5,11 @@ import { readProblem, type ProblemDetails } from '@/api/errors'
 
 import {
   MEMBER_LIST_PAGE_SIZE,
+  type CapitalEntry,
+  type CapitalEntryInput,
+  type CapitalOverview,
   type MemberAnonymizeRequest,
+  type MemberCapital,
   type MemberCreateForm,
   type MemberDetails,
   type MemberEditForm,
@@ -77,6 +81,84 @@ async function readEmpty(response: Response, error: unknown): Promise<void> {
   }
 }
 
+// --- Capital social (cooperativas) ---
+
+export function useMemberCapital(id: number, enabled = true) {
+  return useQuery({
+    queryKey: memberQueryKeys.capital(id),
+    queryFn: async () => {
+      const { data, error, response } = await api.GET('/api/v1/members/{id}/capital', {
+        params: { path: { id } },
+      })
+
+      return readData<MemberCapital>(response, data, error)
+    },
+    enabled: enabled && Number.isInteger(id) && id > 0,
+  })
+}
+
+/** El saldo de cada socio, para la columna de la lista. Solo cooperativas. */
+export function useCapitalOverview(enabled = true) {
+  return useQuery({
+    queryKey: memberQueryKeys.capitalOverview(),
+    queryFn: async () => {
+      const { data, error, response } = await api.GET('/api/v1/capital')
+
+      return readData<CapitalOverview>(response, data, error)
+    },
+    enabled,
+  })
+}
+
+export function useAddCapitalEntry(id: number) {
+  const invalidate = useInvalidateMembers()
+  return useMutation({
+    mutationFn: async (input: CapitalEntryInput) => {
+      const { data, error, response } = await api.POST('/api/v1/members/{id}/capital', {
+        params: { path: { id } },
+        body: input,
+      })
+
+      return readData<CapitalEntry>(response, data, error)
+    },
+    onSuccess: invalidate,
+  })
+}
+
+export function useUpdateCapitalEntry(id: number) {
+  const invalidate = useInvalidateMembers()
+  return useMutation({
+    mutationFn: async (input: CapitalEntryInput & { entryId: number }) => {
+      const { entryId, ...body } = input
+      const { data, error, response } = await api.PUT(
+        '/api/v1/members/{id}/capital/{entryId}',
+        {
+          params: { path: { id, entryId } },
+          body,
+        },
+      )
+
+      return readData<CapitalEntry>(response, data, error)
+    },
+    onSuccess: invalidate,
+  })
+}
+
+export function useDeleteCapitalEntry(id: number) {
+  const invalidate = useInvalidateMembers()
+  return useMutation({
+    mutationFn: async (entryId: number) => {
+      const { error, response } = await api.DELETE(
+        '/api/v1/members/{id}/capital/{entryId}',
+        { params: { path: { id, entryId } } },
+      )
+
+      await readEmpty(response, error)
+    },
+    onSuccess: invalidate,
+  })
+}
+
 export const memberQueryKeys = {
   all: ['members'] as const,
   list: (params: MemberListParams) => ['members', 'list', params] as const,
@@ -87,6 +169,8 @@ export const memberQueryKeys = {
   leaveForm: (id: number, leftOn: string | undefined) =>
     ['members', 'leave-form', id, leftOn ?? null] as const,
   rejoinForm: (id: number) => ['members', 'rejoin-form', id] as const,
+  capital: (id: number) => ['members', 'capital', id] as const,
+  capitalOverview: () => ['members', 'capital', 'overview'] as const,
 }
 
 function useInvalidateMembers() {

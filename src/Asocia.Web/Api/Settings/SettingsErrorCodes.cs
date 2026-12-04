@@ -14,6 +14,7 @@ public static class SettingsErrorCodes
     public const string ContactEmailTooLong = "settings.contact_email_too_long";
     public const string ContactEmailInvalid = "settings.contact_email_invalid";
     public const string CultureInvalid = "settings.culture_invalid";
+    public const string EntityKindInvalid = "settings.entity_kind_invalid";
     public const string TimeZoneInvalid = "settings.time_zone_invalid";
     public const string AnonymizeAfterYearsInvalid =
         "settings.anonymize_after_years_invalid";

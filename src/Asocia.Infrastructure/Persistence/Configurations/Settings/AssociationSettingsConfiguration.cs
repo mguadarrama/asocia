@@ -14,6 +14,13 @@ public sealed class AssociationSettingsConfiguration : IEntityTypeConfiguration<
         builder.Property(e => e.ContactEmail).HasMaxLength(200);
         builder.Property(e => e.LogoFileName).HasMaxLength(200);
         builder.Property(e => e.DefaultCulture).HasMaxLength(5).IsRequired();
+        // Una asociacion por defecto: las instalaciones que ya existen se
+        // quedan como estaban al migrar.
+        builder.Property(e => e.EntityKind)
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .HasDefaultValue(EntityKind.Association)
+            .IsRequired();
         builder.Property(e => e.TimeZoneId).HasMaxLength(64).IsRequired();
         builder.Property(e => e.PrivacyNotice).HasMaxLength(20000);
     }

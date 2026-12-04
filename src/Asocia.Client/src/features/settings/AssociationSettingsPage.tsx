@@ -11,6 +11,7 @@ import {
   useSettings,
   useUploadLogo,
   type AssociationCulture,
+  type EntityKind,
   type TimeZone,
 } from './api'
 import {
@@ -30,6 +31,7 @@ type FormState = {
   shortName: string
   taxId: string
   contactEmail: string
+  entityKind: EntityKind
   defaultCulture: AssociationCulture
   timeZoneId: string
   anonymizeAfterYears: string
@@ -40,6 +42,7 @@ function formFrom(settings: {
   shortName: string | null
   taxId: string | null
   contactEmail: string | null
+  entityKind: EntityKind
   defaultCulture: AssociationCulture
   timeZoneId: string
   anonymizeAfterYears: number | null
@@ -49,6 +52,7 @@ function formFrom(settings: {
     shortName: settings.shortName ?? '',
     taxId: settings.taxId ?? '',
     contactEmail: settings.contactEmail ?? '',
+    entityKind: settings.entityKind,
     defaultCulture: settings.defaultCulture,
     timeZoneId: settings.timeZoneId,
     anonymizeAfterYears:
@@ -125,6 +129,7 @@ export function AssociationSettingsPage() {
       shortName: currentForm.shortName.trim() || null,
       taxId: currentForm.taxId.trim() || null,
       contactEmail: currentForm.contactEmail.trim() || null,
+      entityKind: currentForm.entityKind,
       defaultCulture: currentForm.defaultCulture,
       timeZoneId: currentForm.timeZoneId,
       anonymizeAfterYears: parseYears(currentForm.anonymizeAfterYears),
@@ -181,6 +186,22 @@ export function AssociationSettingsPage() {
             value={form.shortName}
             onChange={(event) => set('shortName', event.target.value)}
           />
+        </FormField>
+
+        <FormField
+          id="entityKind"
+          label={t('Association_EntityKind')}
+          hint={t('Association_EntityKind_Help')}
+          error={firstFieldError(errors, 'entityKind')}
+        >
+          <NativeSelect
+            id="entityKind"
+            value={form.entityKind}
+            onChange={(event) => set('entityKind', event.target.value as EntityKind)}
+          >
+            <option value="Association">{t('Association_EntityKind_Association')}</option>
+            <option value="Cooperative">{t('Association_EntityKind_Cooperative')}</option>
+          </NativeSelect>
         </FormField>
 
         <FormField id="taxId" label={t('Association_TaxId')} error={firstFieldError(errors, 'taxId')}>

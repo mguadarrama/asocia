@@ -580,6 +580,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/capital": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CapitalOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/members/{id}/capital": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MemberCapitalGet"];
+        put?: never;
+        post: operations["MemberCapitalAdd"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/members/{id}/capital/{entryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["MemberCapitalUpdate"];
+        post?: never;
+        delete: operations["MemberCapitalDelete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fee-types": {
         parameters: {
             query?: never;
@@ -1733,6 +1781,41 @@ export interface components {
         BankStatementImportStatus: "Imported" | "AlreadyImported";
         /** @enum {unknown} */
         BankTransactionStatus: "Unreviewed" | "Matched" | "NotAFee" | "Ignored" | "Categorized" | null;
+        CapitalEntryRequest: {
+            /** Format: date */
+            entryDate: null | string;
+            /** Format: double */
+            amount: null | number;
+            concept: null | string;
+        };
+        CapitalEntryResponse: {
+            /** Format: int32 */
+            id: number;
+            /** Format: date */
+            entryDate: string;
+            /** Format: double */
+            amount: number;
+            concept: null | string;
+            /** Format: int32 */
+            recordedByMemberId: null | number;
+            recordedByName: null | string;
+            /** Format: date-time */
+            createdAtUtc: string;
+        };
+        CapitalMemberBalanceResponse: {
+            /** Format: int32 */
+            memberId: number;
+            /** Format: int32 */
+            memberNumber: null | number;
+            fullName: string;
+            /** Format: double */
+            balance: number;
+        };
+        CapitalOverviewResponse: {
+            items: components["schemas"]["CapitalMemberBalanceResponse"][];
+            /** Format: double */
+            total: number;
+        };
         CashAccountListResponse: {
             items: components["schemas"]["CashAccountRowResponse"][];
         };
@@ -1945,6 +2028,8 @@ export interface components {
         CsrfResponse: {
             token: string;
         };
+        /** @enum {unknown} */
+        EntityKind: "Association" | "Cooperative";
         FeeChargeCancelRequest: {
             reason: null | string;
         };
@@ -2272,6 +2357,13 @@ export interface components {
             confirmation: null | string;
             atMemberRequest: boolean;
         };
+        MemberCapitalResponse: {
+            /** Format: int32 */
+            memberId: number;
+            /** Format: double */
+            balance: number;
+            entries: components["schemas"]["CapitalEntryResponse"][];
+        };
         MemberCreateFormResponse: {
             /** Format: int32 */
             nextMemberNumber: number;
@@ -2291,6 +2383,7 @@ export interface components {
             invitationStatus: string;
             /** Format: date-time */
             invitationStatusAtUtc: null | string;
+            capitalEnabled: boolean;
         };
         MemberEditFormResponse: {
             member: components["schemas"]["MemberSummaryResponse"];
@@ -2327,7 +2420,7 @@ export interface components {
             details: null | string;
         };
         /** @enum {unknown} */
-        MemberHistoryKind: "Joined" | "DataChanged" | "Left" | "Rejoined" | "RolesChanged" | "LeaveUpdated" | "Anonymized" | "AnonymizedAtRequest";
+        MemberHistoryKind: "Joined" | "DataChanged" | "Left" | "Rejoined" | "RolesChanged" | "LeaveUpdated" | "Anonymized" | "AnonymizedAtRequest" | "CapitalAdded" | "CapitalUpdated" | "CapitalRemoved";
         MemberHistoryResponse: {
             items: components["schemas"]["MemberHistoryEntryResponse"][];
         };
@@ -2414,6 +2507,7 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
             status: string;
+            capitalEnabled: boolean;
         };
         MemberRejoinFormResponse: {
             member: components["schemas"]["MemberSummaryResponse"];
@@ -2510,6 +2604,18 @@ export interface components {
             /** Format: double */
             balance: number;
         };
+        MyDataCapitalEntryResponse: {
+            /** Format: date */
+            entryDate: string;
+            /** Format: double */
+            amount: number;
+            concept: null | string;
+        };
+        MyDataCapitalResponse: {
+            /** Format: double */
+            balance: number;
+            entries: components["schemas"]["MyDataCapitalEntryResponse"][];
+        };
         MyDataChargeResponse: {
             /** Format: int32 */
             id: number;
@@ -2580,6 +2686,7 @@ export interface components {
             recurringFeeTypeName: null | string;
             /** Format: double */
             recurringFeeAmount: null | number;
+            capital: null | components["schemas"]["MyDataCapitalResponse"];
         };
         MyDataPaymentResponse: {
             /** Format: double */
@@ -2833,6 +2940,7 @@ export interface components {
             shortName: null | string;
             taxId: null | string;
             contactEmail: null | string;
+            entityKind: components["schemas"]["EntityKind"];
             defaultCulture: components["schemas"]["AssociationCulture"];
             timeZoneId: string;
             /** Format: int32 */
@@ -2849,6 +2957,7 @@ export interface components {
             timeZoneId: null | string;
             /** Format: int32 */
             anonymizeAfterYears: null | number;
+            entityKind?: null | components["schemas"]["EntityKind"];
         };
         StatementBankMovementResponse: {
             /** Format: date */
@@ -5008,6 +5117,311 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CapitalOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapitalOverviewResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MemberCapitalGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberCapitalResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MemberCapitalAdd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CapitalEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapitalEntryResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MemberCapitalUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                entryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CapitalEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapitalEntryResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MemberCapitalDelete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                entryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -124,11 +124,38 @@ describe('AssociationSettingsPage', () => {
       shortName: 'Camí de Riu',
       taxId: 'G00000000',
       contactEmail: 'contacte@example.org',
+      entityKind: 'Association',
       defaultCulture: 'ca',
       timeZoneId: 'Europe/Madrid',
       anonymizeAfterYears: 5,
     })
     expect(await screen.findByText(t('Association_Saved'))).toBeInTheDocument()
+  })
+
+  it('guarda el tipo de entidad cooperativa', async () => {
+    const fetchMock = mockSettingsApi()
+    const user = userEvent.setup({ delay: null })
+
+    await renderWithProviders(<AssociationSettingsPage />, { route: '/settings' })
+
+    await user.selectOptions(
+      await screen.findByLabelText(t('Association_EntityKind')),
+      'Cooperative',
+    )
+    await user.click(screen.getByRole('button', { name: t('Association_Save') }))
+
+    await waitFor(() => {
+      expect(
+        requestsTo(fetchMock, '/api/v1/settings').filter(
+          (request) => request.method === 'PUT',
+        ),
+      ).toHaveLength(1)
+    })
+
+    const request = requestsTo(fetchMock, '/api/v1/settings').find(
+      (item) => item.method === 'PUT',
+    )
+    expect((await request?.json()).entityKind).toBe('Cooperative')
   })
 
   it('sube el logo nuevo al endpoint multipart', async () => {

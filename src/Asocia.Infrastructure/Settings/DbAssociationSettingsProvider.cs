@@ -78,6 +78,7 @@ public sealed class DbAssociationSettingsProvider(IServiceScopeFactory scopes, I
             TaxId = source.TaxId,
             ContactEmail = source.ContactEmail,
             LogoFileName = source.LogoFileName,
+            EntityKind = source.EntityKind,
             DefaultCulture = source.DefaultCulture,
             TimeZoneId = source.TimeZoneId,
             AnonymizeAfterYears = source.AnonymizeAfterYears,

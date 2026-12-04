@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { useCan } from '@/app/permissions'
+import { CapitalSection } from '@/features/members/CapitalSection'
 import { MemberDetailsSkeleton, MembersError, MembersSkeleton } from '@/features/members/MembersUi'
 import {
   AnonymizeMemberDialog,
@@ -304,6 +305,16 @@ export function MemberDetailsPage() {
 
           {details.data.canConvertToSystemAccount ? (
             <p className="text-sm text-muted-foreground">{t('Convert_Warning')}</p>
+          ) : null}
+
+          {details.data.capitalEnabled ? (
+            <>
+              <Separator />
+              <CapitalSection
+                memberId={details.data.member.id}
+                canManage={can('treasury') && !details.data.isAnonymized}
+              />
+            </>
           ) : null}
 
           <Separator />

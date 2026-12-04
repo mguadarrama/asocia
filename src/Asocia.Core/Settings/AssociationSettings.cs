@@ -16,6 +16,10 @@ public sealed class AssociationSettings
 
     public string? LogoFileName { get; set; }
 
+    // Tipo de entidad: decide que modulos se activan. Por defecto, una
+    // asociacion; una cooperativa activa, por ejemplo, el capital social.
+    public EntityKind EntityKind { get; set; } = EntityKind.Association;
+
     public string DefaultCulture { get; set; } = "es";
 
     public string TimeZoneId { get; set; } = "Europe/Madrid";

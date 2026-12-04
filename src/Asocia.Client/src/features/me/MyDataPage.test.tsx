@@ -3,11 +3,16 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { i18n } from '@/i18n'
-import { formatDate } from '@/features/fees/format'
+import { formatDate, formatMoney } from '@/features/fees/format'
 import { MyDataPage } from '@/features/me/MyDataPage'
 import type { MyProfile } from '@/features/me/api'
 import { renderWithProviders } from '@/test/render'
 import { installFetch, inventedMe, jsonResponse, problemResponse, requestsTo } from '@/test/fetch'
+
+/** Intl mete un espacio duro antes del euro: Testing Library normaliza. */
+function normalizeMoney(value: string): string {
+  return value.replace(/\u00a0/g, ' ')
+}
 
 const profile: MyProfile = {
   associationContactEmail: 'contacto@example.org',
@@ -31,6 +36,7 @@ const profile: MyProfile = {
     isSystemAccount: false,
     recurringFeeTypeName: 'Cuota mensual inventada',
     recurringFeeAmount: 15,
+    capital: null,
   },
 }
 
@@ -132,5 +138,49 @@ describe('MyDataPage', () => {
 
     expect(await screen.findByText('Marta Puig')).toBeInTheDocument()
     expect(requestsTo(fetchMock, '/api/v1/me/profile')).toHaveLength(2)
+  })
+
+  it('enseña el capital social propio en una cooperativa', async () => {
+    mockProfile('ok', {
+      ...profile,
+      member: {
+        ...profile.member,
+        capital: {
+          balance: 350,
+          entries: [
+            { entryDate: '2026-02-01', amount: 400, concept: 'Aportación inicial' },
+            { entryDate: '2026-03-01', amount: -50, concept: null },
+          ],
+        },
+      },
+    })
+
+    await renderWithProviders(<MyDataPage />)
+
+    expect(
+      await screen.findByText(i18n.t('MyData_CapitalTitle', { ns: 'mydata' })),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        normalizeMoney(
+          i18n.t('MyData_CapitalBalance', {
+            ns: 'mydata',
+            p0: formatMoney(350, 'es'),
+          }),
+        ),
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/Aportación inicial/)).toBeInTheDocument()
+  })
+
+  it('no enseña el capital en una asociación', async () => {
+    mockProfile()
+
+    await renderWithProviders(<MyDataPage />)
+
+    await screen.findByText('Marta Puig')
+    expect(
+      screen.queryByText(i18n.t('MyData_CapitalTitle', { ns: 'mydata' })),
+    ).not.toBeInTheDocument()
   })
 })

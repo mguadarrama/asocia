@@ -127,5 +127,9 @@
   "Validation_Email": "El camp «{{p0}}» no és un correu vàlid.",
   "Validation_MaxLength": "El camp «{{p0}}» supera els {{p1}} caràcters.",
   "Validation_Required": "El camp «{{p0}}» és obligatori.",
-  "Validation_TimeZone": "Zona horària no vàlida."
+  "Validation_TimeZone": "Zona horària no vàlida.",
+  "Association_EntityKind": "Tipus d'entitat",
+  "Association_EntityKind_Help": "Una cooperativa activa els mòduls que només té ella, com el capital social. Si tornes a associació, aquestes dades deixen de veure's però no s'esborren.",
+  "Association_EntityKind_Association": "Associació",
+  "Association_EntityKind_Cooperative": "Cooperativa"
 }

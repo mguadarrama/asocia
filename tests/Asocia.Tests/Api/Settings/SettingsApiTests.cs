@@ -341,4 +341,68 @@ public sealed class SettingsApiTests
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
+
+    // El tipo de entidad (asociacion o cooperativa) decide que modulos se
+    // activan. Por defecto, asociacion; solo el Admin lo cambia.
+    [Fact]
+    public async Task Update_EntityKind_IsAdminOnlyAndPersists()
+    {
+        using var fixture = new ApiFixture();
+        var admin = await fixture.AddMemberAsync(
+            email: "admin1@example.org", role: AppRole.Admin);
+        using var client = fixture.AuthenticatedClient(admin.Id);
+        var csrf = await GetCsrfAsync(client);
+
+        var initial = await client.GetAsync("/api/v1/settings");
+        using (var before = await ReadJsonAsync(initial))
+        {
+            Assert.Equal("Association", before.RootElement.GetProperty("entityKind").GetString());
+        }
+
+        var update = await SendJsonAsync(
+            client,
+            HttpMethod.Put,
+            "/api/v1/settings",
+            new
+            {
+                name = "Cooperativa Inventada",
+                defaultCulture = "es",
+                timeZoneId = "Europe/Madrid",
+                entityKind = "Cooperative",
+            },
+            csrf);
+        Assert.Equal(HttpStatusCode.NoContent, update.StatusCode);
+
+        var get = await client.GetAsync("/api/v1/settings");
+        using (var body = await ReadJsonAsync(get))
+        {
+            Assert.Equal("Cooperative", body.RootElement.GetProperty("entityKind").GetString());
+        }
+
+        // Un tipo que no existe no se guarda.
+        var invalid = await SendJsonAsync(
+            client,
+            HttpMethod.Put,
+            "/api/v1/settings",
+            new
+            {
+                name = "Cooperativa Inventada",
+                defaultCulture = "es",
+                timeZoneId = "Europe/Madrid",
+                entityKind = "Fundacion",
+            },
+            csrf);
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+
+        var treasurer = await fixture.AddMemberAsync(
+            email: "tesorero1@example.org", role: AppRole.Treasurer);
+        using var treasurerClient = fixture.AuthenticatedClient(treasurer.Id);
+        var forbidden = await SendJsonAsync(
+            treasurerClient,
+            HttpMethod.Put,
+            "/api/v1/settings",
+            new { name = "Otra", entityKind = "Association" },
+            null);
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+    }
 }

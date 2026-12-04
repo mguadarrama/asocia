@@ -27,7 +27,21 @@ public sealed record MemberDataProfile(
     DateTime? LastLoginAtUtc,
     bool IsSystemAccount,
     string? RecurringFeeTypeName,
-    decimal? RecurringFeeAmount);
+    decimal? RecurringFeeAmount,
+    MemberDataCapital? Capital);
+
+// Un movimiento de capital social tal como lo ve el socio (sin el id de
+// quien lo apunto, que es de otra persona).
+public sealed record MemberDataCapitalEntry(
+    DateOnly EntryDate,
+    decimal Amount,
+    string? Concept);
+
+// El capital social del socio con su saldo. Null cuando la entidad no es
+// una cooperativa o es una cuenta tecnica.
+public sealed record MemberDataCapital(
+    decimal Balance,
+    IReadOnlyList<MemberDataCapitalEntry> Entries);
 
 // Un pago tal como lo ve el socio: sin el id de quien lo apunto ni la
 // transaccion del banco, que son datos internos de otras personas.

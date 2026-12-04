@@ -15,6 +15,7 @@ export const inventedSettings: Settings = {
   shortName: 'Camí de Riu',
   taxId: 'G00000000',
   contactEmail: 'contacte@example.org',
+  entityKind: 'Association',
   defaultCulture: 'ca',
   timeZoneId: 'Europe/Madrid',
   anonymizeAfterYears: 5,

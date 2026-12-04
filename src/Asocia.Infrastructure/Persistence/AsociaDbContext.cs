@@ -23,6 +23,8 @@ public class AsociaDbContext(DbContextOptions<AsociaDbContext> options) : DbCont
 
     public DbSet<MemberHistoryEntry> MemberHistoryEntries => Set<MemberHistoryEntry>();
 
+    public DbSet<CapitalContribution> CapitalContributions => Set<CapitalContribution>();
+
     public DbSet<MagicLinkToken> MagicLinkTokens => Set<MagicLinkToken>();
 
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();

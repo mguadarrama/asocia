@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 
 import { i18n } from '@/i18n'
 import { MembersListPage } from '@/features/members/MembersListPage'
+import { formatAmount } from '@/features/members/format'
 import {
   csvResponse,
   inventedList,
@@ -22,10 +23,16 @@ function t(key: string, options?: Record<string, unknown>) {
   return i18n.t(key, { ns: 'members', ...options })
 }
 
+/** Intl mete un espacio duro antes del euro: Testing Library normaliza. */
+function normalizeMoney(value: string): string {
+  return value.replace(/\u00a0/g, ' ')
+}
+
 function mockMembersApi(options?: {
   list?: unknown
   listError?: boolean
   status?: string
+  capital?: unknown
 }) {
   return installFetch(
     withCsrf(async (request) => {
@@ -33,6 +40,10 @@ function mockMembersApi(options?: {
 
       if (path === '/api/v1/me') {
         return jsonResponse(meWithRoles(['Secretary']))
+      }
+
+      if (path === '/api/v1/capital') {
+        return jsonResponse(options?.capital ?? { items: [], total: 0 })
       }
 
       if (path === '/api/v1/members' && request.method === 'GET') {
@@ -184,5 +195,44 @@ describe('MembersListPage', () => {
       const last = requests[requests.length - 1]
       expect(new URL(last.url).searchParams.get('status')).toBe('left')
     })
+  })
+
+  it('enseña la columna de capital social solo en una cooperativa', async () => {
+    mockMembersApi({
+      list: { ...inventedList, capitalEnabled: true },
+      capital: {
+        items: [
+          { memberId: 7, memberNumber: 12, fullName: 'Júlia Ferrer Casals', balance: 300 },
+          { memberId: 8, memberNumber: 13, fullName: 'Pau Vidal Rius', balance: 50 },
+        ],
+        total: 350,
+      },
+    })
+
+    await renderWithProviders(<MembersListPage />, { route: '/members' })
+
+    expect(
+      await screen.findByRole('columnheader', { name: t('Column_Capital') }),
+    ).toBeInTheDocument()
+
+    const table = screen.getByRole('table')
+    expect(
+      within(table).getByText(normalizeMoney(formatAmount(300, i18n.language))),
+    ).toBeInTheDocument()
+    expect(
+      within(table).getByText(normalizeMoney(formatAmount(50, i18n.language))),
+    ).toBeInTheDocument()
+  })
+
+  it('no pide el capital ni enseña la columna en una asociación', async () => {
+    const fetchMock = mockMembersApi()
+
+    await renderWithProviders(<MembersListPage />, { route: '/members' })
+
+    await screen.findByText('Júlia Ferrer Casals')
+    expect(
+      screen.queryByRole('columnheader', { name: t('Column_Capital') }),
+    ).not.toBeInTheDocument()
+    expect(requestsTo(fetchMock, '/api/v1/capital')).toHaveLength(0)
   })
 })

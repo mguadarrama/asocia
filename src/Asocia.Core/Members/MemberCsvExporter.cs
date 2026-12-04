@@ -69,16 +69,26 @@ public static class MemberCsvExporter
     public static readonly string[] RegisterExportHeaders =
         ["MemberNumber", "FirstName", "LastName", "Email", "Phone", "JoinedOn", "Status"];
 
-    public static byte[] ExportRegister(IEnumerable<MemberExportRow> rows)
+    // Columna que solo aparece con las cooperativas (capital social activo).
+    public const string CapitalHeader = "Capital";
+
+    // includeCapital lo decide el endpoint segun el tipo de entidad: asi el
+    // CSV de una asociacion es exactamente el de siempre.
+    public static byte[] ExportRegister(
+        IEnumerable<MemberExportRow> rows, bool includeCapital = false)
     {
         ArgumentNullException.ThrowIfNull(rows);
 
+        string[] headers = includeCapital
+            ? [.. RegisterExportHeaders, CapitalHeader]
+            : RegisterExportHeaders;
+
         var body = new StringBuilder();
-        body.AppendLine(string.Join(";", RegisterExportHeaders));
+        body.AppendLine(string.Join(";", headers));
 
         foreach (var row in rows)
         {
-            body.AppendLine(string.Join(";", new[]
+            var fields = new List<string>
             {
                 row.MemberNumber?.ToString(CultureInfo.InvariantCulture) ?? "",
                 Escape(row.FirstName),
@@ -87,7 +97,15 @@ public static class MemberCsvExporter
                 Escape(row.Phone ?? ""),
                 Escape(row.JoinedOn.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)),
                 row.LeftOn is null ? "active" : "left",
-            }));
+            };
+
+            if (includeCapital)
+            {
+                // El saldo es la suma de los movimientos; sin movimientos es 0.
+                fields.Add((row.CapitalBalance ?? 0m).ToString("0.00", CultureInfo.InvariantCulture));
+            }
+
+            body.AppendLine(string.Join(";", fields));
         }
 
         var preamble = Encoding.UTF8.GetPreamble();

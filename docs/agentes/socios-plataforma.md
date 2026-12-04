@@ -119,6 +119,18 @@ Registro de socios, roles, login con enlace mágico, ajustes, RGPD y emails. Pri
 - `GET /api/v1/audit` exige `SettingsRead` (Presidente y Admin), pagina con `?page&pageSize` y la pantalla es Configuración → Registro. Solo lectura.
 - Filtro de tests: `FullyQualifiedName~Audit|FullyQualifiedName~Members|FullyQualifiedName~Settings`; en React, `MembersListPage`, `MemberDetailsPage` y `SettingsPages` (incluye `AuditPage.cases.tsx`).
 
+## Cooperativas y capital social (tarea 252)
+- `AssociationSettings.EntityKind` (`Association` por defecto, `Cooperative`) decide qué módulos se activan. Se guarda como texto; la migración `AddCapitalSocial` deja `Association` a las instalaciones que ya existían. Solo el Admin lo cambia (`PUT /settings`) y, si el cuerpo no trae `entityKind`, se conserva el que hubiera.
+- `CapitalContribution` (`Core/Members`): socio, `EntryDate`, `Amount` (positivo = aportación, negativo = devolución), `Concept` opcional, `RecordedByMemberId` y `CreatedAtUtc`. Restricción `CK_CapitalContributions_NotZero` y claves foráneas Restrict. El importe sigue siendo `decimal` en el dominio y céntimos en SQLite.
+- `ICapitalContributionService` (`Infrastructure/Members`): `IsEnabledAsync`, `GetMemberCapitalAsync`, `GetOverviewAsync`, `AddAsync`, `UpdateAsync` y `DeleteAsync`. Cada escritura abre transacción antes de leer el saldo: SQLite serializa y dos tesoreros a la vez no saltan la regla. Devuelve `CapitalErrorCode.NegativeBalance` si el alta, la corrección o el borrado dejaría el saldo por debajo de cero (también al borrar la aportación que sostenía una devolución).
+- **Historial:** cada escritura deja `CapitalAdded`, `CapitalUpdated` o `CapitalRemoved`, con `ByMemberId` y `Details` = fecha ISO + importe (`2026-03-01; 500.00`). La ficha lo pinta con el formato de siempre.
+- **API** (`Api/Members/CapitalEndpoints.cs`, registrada desde `MapMembersApi`): `GET /capital` (Board: total por socio y total de la entidad; solo los socios con movimientos) y `GET/POST/PUT/DELETE /members/{id}/capital[/{entryId}]`. Leer es de la Junta **o del propio socio** (lo decide el endpoint con `ICurrentMember`, no una política); escribir, `Treasury`. Entidad no cooperativa → **409 `capital.disabled`**, nunca 500.
+- La lista y la ficha llevan `capitalEnabled` para que React sepa si pedir el capital. El tipo de entidad **no** se publica en `/settings/public`.
+- `/me/profile` y el export RGPD llevan `member.capital` (saldo y movimientos, sin `RecordedByMemberId`); es `null` en asociaciones y cuentas técnicas.
+- El CSV del registro añade la columna `Capital` (saldo con dos decimales) solo con cooperativa; el CSV de ejemplo y la importación no cambian.
+- Un socio con aportaciones no se convierte en cuenta técnica (`SystemAccountService.HasMemberDataAsync`).
+- Tests: `Api/Members/CapitalApiTests` (permisos por rol, `capital.disabled`, saldo negativo en alta/corrección/borrado, historial, listado, Mis datos y CSV) y `Persistence/CapitalMigrationTests` (la instalación existente queda como asociación y la tabla nueva aparece).
+
 ## Trampas conocidas
 - Un campo demasiado largo del socio se traduce como `too_long`, no `max_length` (Ajustes sí usa `max_length`). `Notes` solo llega por el CSV: `MemberInput` no lo lleva, así que alta y edición no pueden probarlo.
 - El idioma inicial de React es: preferencia guardada → `defaultCulture` de `/settings/public` → `es`. El navegador no se consulta nunca; no añadas detección por `navigator.language` sin cambiar antes la decisión.

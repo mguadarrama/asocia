@@ -39,7 +39,13 @@ internal static class MeDataMapper
             profile.LastLoginAtUtc,
             profile.IsSystemAccount,
             profile.RecurringFeeTypeName,
-            profile.RecurringFeeAmount);
+            profile.RecurringFeeAmount,
+            profile.Capital is { } capital
+                ? new MyDataCapitalResponse(
+                    capital.Balance,
+                    [.. capital.Entries.Select(entry => new MyDataCapitalEntryResponse(
+                        entry.EntryDate, entry.Amount, entry.Concept))])
+                : null);
 
     private static MyDataChargeResponse ToResponse(MemberDataCharge charge) =>
         new(

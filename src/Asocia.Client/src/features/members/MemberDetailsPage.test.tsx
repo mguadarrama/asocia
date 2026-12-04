@@ -6,7 +6,7 @@ import { Route, Routes } from 'react-router'
 import type { Role } from '@/api/me'
 import { i18n } from '@/i18n'
 import { MemberDetailsPage } from '@/features/members/MemberDetailsPage'
-import { formatDateTime } from '@/features/members/format'
+import { formatAmount, formatDateTime } from '@/features/members/format'
 import {
   inventedDetails,
   inventedHistory,
@@ -27,6 +27,11 @@ import {
 
 function t(key: string, options?: Record<string, unknown>) {
   return i18n.t(key, { ns: 'members', ...options })
+}
+
+/** Intl mete un espacio duro antes del euro: Testing Library normaliza. */
+function normalizeMoney(value: string): string {
+  return value.replace(/\u00a0/g, ' ')
 }
 
 function detailsPage() {
@@ -387,5 +392,89 @@ describe('MemberDetailsPage', () => {
     await renderWithProviders(detailsPage(), { route: '/members/7' })
 
     expect(await screen.findByText(t('Invitation_Failed'))).toBeInTheDocument()
+  })
+
+  it('enseña el capital social de una cooperativa y apunta un movimiento', async () => {
+    const fetchMock = mockDetailsApi({
+      details: { ...inventedDetails, capitalEnabled: true },
+      meRoles: ['Treasurer'],
+      onAction: (request) => {
+        const path = new URL(request.url).pathname
+        if (path !== '/api/v1/members/7/capital') {
+          return null
+        }
+
+        if (request.method === 'GET') {
+          return jsonResponse({
+            memberId: 7,
+            balance: 150,
+            entries: [
+              {
+                id: 1,
+                entryDate: '2026-03-01',
+                amount: 200,
+                concept: 'Aportación inicial',
+                recordedByMemberId: 1,
+                recordedByName: 'Marta Puig',
+                createdAtUtc: '2026-03-01T10:00:00Z',
+              },
+              {
+                id: 2,
+                entryDate: '2026-04-01',
+                amount: -50,
+                concept: null,
+                recordedByMemberId: 1,
+                recordedByName: 'Marta Puig',
+                createdAtUtc: '2026-04-01T10:00:00Z',
+              },
+            ],
+          })
+        }
+
+        return jsonResponse(
+          {
+            id: 3,
+            entryDate: '2026-05-01',
+            amount: 25,
+            concept: null,
+            recordedByMemberId: 1,
+            recordedByName: null,
+            createdAtUtc: '2026-05-01T10:00:00Z',
+          },
+          201,
+        )
+      },
+    })
+    const user = userEvent.setup()
+
+    await renderWithProviders(detailsPage(), { route: '/members/7' })
+
+    expect(await screen.findByText(t('Capital_Title'))).toBeInTheDocument()
+    expect(
+      await screen.findByText(
+        normalizeMoney(t('Capital_Balance', { p0: formatAmount(150, i18n.language) })),
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/Sin concepto/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: t('Action_AddCapital') }))
+
+    const dialog = await screen.findByRole('dialog')
+    await user.type(within(dialog).getByLabelText(t('Capital_Field_Amount')), '25')
+    await user.click(within(dialog).getByRole('button', { name: t('Action_Add') }))
+
+    await waitFor(() => {
+      const posts = requestsTo(fetchMock, '/api/v1/members/7/capital').filter(
+        (request) => request.method === 'POST',
+      )
+      expect(posts).toHaveLength(1)
+    })
+
+    const post = requestsTo(fetchMock, '/api/v1/members/7/capital').find(
+      (request) => request.method === 'POST',
+    )
+    const body = await post?.json()
+    expect(body.amount).toBe(25)
+    expect(body.entryDate).toBeTruthy()
   })
 })
