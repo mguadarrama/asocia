@@ -191,5 +191,16 @@ public sealed class LastAdminConcurrencyTests : IDisposable
 
     private static MemberRegistryService CreateRegistry(
         AsociaDbContext db, TimeProvider time) =>
-        new(db, time, new RoleAssignmentService(db, time), new FeeChargeService(db, time));
+        new(
+            db,
+            time,
+            new RoleAssignmentService(db, time),
+            new FeeChargeService(db, time),
+            new NoEmailChangeNotifier());
+
+    private sealed class NoEmailChangeNotifier : IMemberEmailChangeNotifier
+    {
+        public Task NotifyAsync(Member member, string oldEmail, CancellationToken ct = default) =>
+            Task.CompletedTask;
+    }
 }

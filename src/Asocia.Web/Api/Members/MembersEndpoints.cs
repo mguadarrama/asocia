@@ -1,5 +1,8 @@
+using System.Globalization;
 using System.Text;
+using Asocia.Core.Audit;
 using Asocia.Core.Members;
+using Asocia.Web.Audit;
 using Asocia.Web.Auth;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
@@ -285,12 +288,24 @@ public static class MembersEndpoints
     private static async Task<IResult> ExportAsync(
         [FromQuery] string? search,
         [FromQuery] string? status,
+        HttpContext http,
         IMemberDirectoryService directory,
+        IAuditLog audit,
         CancellationToken ct)
     {
         // La exportacion ignora la paginacion: es todo el registro filtrado.
         var rows = await directory.ExportAsync(new MemberListQuery(search, status), ct);
-        var bytes = MemberCsvExporter.Export(rows);
+
+        // Toda descarga del registro queda anotada, la haga quien la haga.
+        await audit.RecordAsync(
+            new AuditRecord(
+                AuditActions.MembersExport,
+                AuditActor.MemberId(http),
+                AuditActor.Roles(http)),
+            ct);
+
+        // El CSV lleva solo los campos necesarios para gestionar socios.
+        var bytes = MemberCsvExporter.ExportRegister(rows);
         return Results.File(bytes, "text/csv; charset=utf-8", "socios.csv");
     }
 
@@ -390,7 +405,9 @@ public static class MembersEndpoints
             details.HasPendingCharges,
             details.RetentionElapsed,
             details.CanConvertToSystemAccount && isAdmin,
-            details.HasBoardRole));
+            details.HasBoardRole,
+            details.InvitationStatus,
+            details.InvitationStatusAtUtc));
     }
 
     private static async Task<IResult> GetHistoryAsync(
@@ -432,12 +449,15 @@ public static class MembersEndpoints
     private static async Task<IResult> UpdateAsync(
         int id,
         MemberInput input,
+        HttpContext http,
         IMemberDirectoryService directory,
         IMemberEnrollmentService enrollment,
         ICurrentMember current,
+        IAuditLog audit,
         CancellationToken ct)
     {
-        if (await directory.GetEditFormAsync(id, actorIsBoard: true, ct) is null)
+        var form = await directory.GetEditFormAsync(id, actorIsBoard: true, ct);
+        if (form is null)
         {
             return ApiResults.NotFound(MemberErrorCodes.NotFound);
         }
@@ -446,6 +466,9 @@ public static class MembersEndpoints
         {
             return invalid;
         }
+
+        var emailChanged = !string.Equals(
+            form.Member.Email, input.ToMember().Email, StringComparison.Ordinal);
 
         try
         {
@@ -463,6 +486,20 @@ public static class MembersEndpoints
             return MembersResults.FromValidation(exception);
         }
 
+        // La edición completa también puede cambiar el email. Si la ficha
+        // tiene cargo, queda registrado igual que el cambio aislado.
+        if (emailChanged && (await directory.GetDetailsAsync(id, ct))?.HasBoardRole == true)
+        {
+            await audit.RecordAsync(
+                new AuditRecord(
+                    AuditActions.MembersChangeEmail,
+                    current.MemberId,
+                    AuditActor.Roles(http),
+                    "member",
+                    id.ToString(CultureInfo.InvariantCulture)),
+                ct);
+        }
+
         var summary = await directory.GetMemberAsync(id, ct);
         return summary is null
             ? ApiResults.NotFound(MemberErrorCodes.NotFound)
@@ -476,9 +513,11 @@ public static class MembersEndpoints
     private static async Task<IResult> ChangeEmailAsync(
         int id,
         MemberEmailRequest request,
+        HttpContext http,
         IMemberDirectoryService directory,
         IMemberRegistryService registry,
         ICurrentMember current,
+        IAuditLog audit,
         CancellationToken ct)
     {
         var details = await directory.GetDetailsAsync(id, ct);
@@ -509,6 +548,15 @@ public static class MembersEndpoints
         {
             return MembersResults.FromValidation(exception);
         }
+
+        await audit.RecordAsync(
+            new AuditRecord(
+                AuditActions.MembersChangeEmail,
+                actorId,
+                AuditActor.Roles(http),
+                "member",
+                id.ToString(CultureInfo.InvariantCulture)),
+            ct);
 
         return Results.NoContent();
     }
@@ -675,8 +723,10 @@ public static class MembersEndpoints
     private static async Task<IResult> AnonymizeAsync(
         int id,
         MemberAnonymizeRequest request,
+        HttpContext http,
         IMemberAnonymizer anonymizer,
         ICurrentMember current,
+        IAuditLog audit,
         CancellationToken ct)
     {
         // Cualquier cargo de la Junta puede anonimizar (politica Board).
@@ -698,6 +748,18 @@ public static class MembersEndpoints
             new MemberAnonymizationCommand(
                 id, actorId.Value, request.AtMemberRequest, request.Confirmation),
             ct);
+
+        // La anonimizacion la puede hacer cualquier cargo: se registra aqui
+        // para que quede constancia, no solo cuando la hace el Admin.
+        await audit.RecordAsync(
+            new AuditRecord(
+                AuditActions.MembersAnonymize,
+                actorId,
+                AuditActor.Roles(http),
+                "member",
+                id.ToString(CultureInfo.InvariantCulture)),
+            ct);
+
         return Results.NoContent();
     }
 

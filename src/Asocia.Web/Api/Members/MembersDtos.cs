@@ -71,7 +71,9 @@ public sealed record MemberDetailsResponse(
     bool HasPendingCharges,
     bool RetentionElapsed,
     bool CanConvertToSystemAccount,
-    bool HasBoardRole);
+    bool HasBoardRole,
+    string InvitationStatus,
+    DateTime? InvitationStatusAtUtc);
 
 public sealed record MemberHistoryEntryResponse(
     MemberHistoryKind Kind,

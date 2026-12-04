@@ -27,7 +27,7 @@ public sealed class MemberInvitationService(
     IStringLocalizer<MembersText> text,
     ILogger<MemberInvitationService> logger) : IMemberInvitationService
 {
-    public const string Category = "invitation";
+    public const string Category = MemberEmailCategories.Invitation;
 
     public async Task<bool> InviteAsync(int memberId, CancellationToken ct = default)
     {

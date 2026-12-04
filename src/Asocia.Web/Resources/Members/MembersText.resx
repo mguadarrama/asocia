@@ -574,4 +574,16 @@
   <data name="Anonymize_Error_NotAMember" xml:space="preserve">
     <value>Las cuentas técnicas no son socios y no se anonimizan.</value>
   </data>
+  <data name="EmailChange_Subject" xml:space="preserve">
+    <value>Se ha cambiado el email de tu cuenta en {0}</value>
+  </data>
+  <data name="EmailChange_Title" xml:space="preserve">
+    <value>Cambio de correo electrónico</value>
+  </data>
+  <data name="EmailChange_Body" xml:space="preserve">
+    <value>Se ha cambiado el email de tu cuenta en {0}. Si no has sido tú, avisa a la Junta.</value>
+  </data>
+  <data name="EmailChange_Footer" xml:space="preserve">
+    <value>Recibes este correo porque eres socio de {0}.</value>
+  </data>
 </root>

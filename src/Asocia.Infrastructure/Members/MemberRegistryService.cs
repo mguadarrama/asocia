@@ -15,7 +15,8 @@ public sealed class MemberRegistryService(
     AsociaDbContext db,
     TimeProvider time,
     IRoleAssignmentService roles,
-    IFeeChargeService fees) : IMemberRegistryService
+    IFeeChargeService fees,
+    IMemberEmailChangeNotifier emailChangeNotifier) : IMemberRegistryService
 {
     // Motivo con el que quedan anulados los meses de cuota posteriores a
     // una baja que se adelanta.
@@ -87,6 +88,7 @@ public sealed class MemberRegistryService(
 
         EnsureNotAnonymized(member);
         Normalize(values);
+        var oldEmail = member.Email;
         var emailChanged = !string.Equals(member.Email, values.Email, StringComparison.Ordinal);
         var violations = MemberRules.ValidateMember(values, Today()).ToList();
 
@@ -163,6 +165,15 @@ public sealed class MemberRegistryService(
                 Details = string.Join(", ", changed),
             });
             await db.SaveChangesAsync(ct);
+        }
+
+        // El email es la llave del login. Si la ficha tiene un cargo, se avisa
+        // al email antiguo para que quien lo pierda lo sepa y pueda reaccionar.
+        if (emailChanged
+            && oldEmail is not null
+            && await db.MemberRoles.AnyAsync(r => r.MemberId == memberId, ct))
+        {
+            await emailChangeNotifier.NotifyAsync(member, oldEmail, ct);
         }
 
         return changed;

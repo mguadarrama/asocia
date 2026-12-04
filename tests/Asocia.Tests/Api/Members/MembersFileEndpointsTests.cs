@@ -33,10 +33,31 @@ public sealed class MembersFileEndpointsTests
                 ?? response.Content.Headers.ContentDisposition?.FileNameStar
                 ?? "");
         var csv = await response.Content.ReadAsStringAsync();
-        Assert.Contains("MemberNumber;FirstName", csv);
+        var header = csv.Split('\n')[0].TrimEnd('\r');
+        Assert.Equal(
+            "MemberNumber;FirstName;LastName;Email;Phone;JoinedOn;Status", header);
+        Assert.DoesNotContain("NationalId", csv);
+        Assert.DoesNotContain("Alias", csv);
+        Assert.DoesNotContain("Notes", csv);
+        Assert.DoesNotContain("CoHolderName", csv);
         Assert.Contains(member.Email!, csv);
         // La exportacion por defecto es el registro activo: la baja no sale.
         Assert.Equal(2, csv.Split('\n').Count(line => line.Contains("@example.org")));
+    }
+
+    [Fact]
+    public async Task Export_WithAll_ShowsTheStatusColumn()
+    {
+        using var fixture = new ApiFixture();
+        var admin = await MembersApi.AddMemberAsync(fixture, AppRole.Admin);
+        await MembersApi.AddMemberAsync(fixture);
+        await MembersApi.AddLeftMemberAsync(fixture);
+        using var client = fixture.AuthenticatedClient(admin.Id);
+
+        var csv = await client.GetStringAsync("/api/v1/members/export?status=all");
+
+        Assert.Contains(";active", csv);
+        Assert.Contains(";left", csv);
     }
 
     [Fact]
