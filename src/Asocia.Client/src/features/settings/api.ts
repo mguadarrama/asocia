@@ -23,6 +23,8 @@ export type PrivacyAnonymized = Schemas['PrivacyAnonymizedResponse']
 export type Outbox = Schemas['OutboxResponse']
 export type OutboxFailed = Schemas['OutboxFailedResponse']
 export type OutboxRetry = Schemas['OutboxRetryResponse']
+export type AuditList = Schemas['AuditListResponse']
+export type AuditEntry = Schemas['AuditEntryResponse']
 
 // Error de la API con el ProblemDetails completo: las pantallas necesitan el
 // código (para traducirlo), el detalle de confirmation_mismatch y los errores
@@ -83,6 +85,7 @@ export const settingsKeys = {
   roles: (query: string) => ['settings', 'admin', 'roles', query] as const,
   privacy: ['settings', 'admin', 'privacy'] as const,
   outbox: ['settings', 'admin', 'outbox'] as const,
+  audit: (page: number) => ['settings', 'admin', 'audit', page] as const,
 }
 
 function useInvalidateSettings() {
@@ -305,5 +308,18 @@ export function useRetryFailedEmails() {
       return readData<OutboxRetry>(response, data, error)
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: settingsKeys.outbox }),
+  })
+}
+
+/** Registro de auditoria (Presidente y Admin): de lo mas reciente a lo mas antiguo. */
+export function useAudit(page: number) {
+  return useQuery({
+    queryKey: settingsKeys.audit(page),
+    queryFn: async () => {
+      const { data, error, response } = await api.GET('/api/v1/audit', {
+        params: { query: { page } },
+      })
+      return readData<AuditList>(response, data, error)
+    },
   })
 }

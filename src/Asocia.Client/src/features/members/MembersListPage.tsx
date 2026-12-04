@@ -76,6 +76,7 @@ export function MembersListPage() {
   const [inviteSent, setInviteSent] = useState<number | null>(null)
   const [downloadError, setDownloadError] = useState<unknown>(null)
   const [downloading, setDownloading] = useState<'export' | 'sample' | null>(null)
+  const [exportOpen, setExportOpen] = useState(false)
 
   const notice = (location.state as { notice?: string } | null)?.notice
   const list = useMembersList({ search, status, page })
@@ -191,9 +192,7 @@ export function MembersListPage() {
                 type="button"
                 variant="secondary"
                 disabled={downloading !== null}
-                onClick={() =>
-                  runDownload('export', () => downloadMembersCsv({ search, status }))
-                }
+                onClick={() => setExportOpen(true)}
               >
                 {t('Action_Export')}
               </Button>
@@ -216,6 +215,32 @@ export function MembersListPage() {
           ) : null}
         </div>
       ) : null}
+
+      <Dialog open={exportOpen} onOpenChange={setExportOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('Export_Warning_Title')}</DialogTitle>
+            <DialogDescription>{t('Export_Warning')}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline">
+                {t('Action_Cancel')}
+              </Button>
+            </DialogClose>
+            <Button
+              type="button"
+              disabled={downloading !== null}
+              onClick={() => {
+                setExportOpen(false)
+                void runDownload('export', () => downloadMembersCsv({ search, status }))
+              }}
+            >
+              {t('Export_Confirm')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {downloadError ? <MembersError message={errorMessage(downloadError)} /> : null}
 

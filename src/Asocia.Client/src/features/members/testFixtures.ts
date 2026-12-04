@@ -73,6 +73,8 @@ export const inventedDetails: MemberDetails = {
   retentionElapsed: true,
   canConvertToSystemAccount: false,
   hasBoardRole: true,
+  invitationStatus: 'none',
+  invitationStatusAtUtc: null,
 }
 
 export const inventedHistory: MemberHistory = {

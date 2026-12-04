@@ -6,6 +6,7 @@ import { Route, Routes } from 'react-router'
 import type { Role } from '@/api/me'
 import { i18n } from '@/i18n'
 import { MemberDetailsPage } from '@/features/members/MemberDetailsPage'
+import { formatDateTime } from '@/features/members/format'
 import {
   inventedDetails,
   inventedHistory,
@@ -358,5 +359,33 @@ describe('MemberDetailsPage', () => {
     expect(
       screen.queryByRole('button', { name: t('Action_EditLeave') }),
     ).not.toBeInTheDocument()
+  })
+
+  it('enseña cuándo se envió la última invitación', async () => {
+    mockDetailsApi({
+      details: {
+        ...inventedDetails,
+        invitationStatus: 'sent',
+        invitationStatusAtUtc: '2026-12-01T10:00:00Z',
+      },
+    })
+
+    await renderWithProviders(detailsPage(), { route: '/members/7' })
+
+    expect(
+      await screen.findByText(
+        t('Invitation_Sent', { p0: formatDateTime('2026-12-01T10:00:00Z') }),
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('avisa cuando no se pudo enviar la invitación', async () => {
+    mockDetailsApi({
+      details: { ...inventedDetails, invitationStatus: 'failed' },
+    })
+
+    await renderWithProviders(detailsPage(), { route: '/members/7' })
+
+    expect(await screen.findByText(t('Invitation_Failed'))).toBeInTheDocument()
   })
 })
