@@ -90,7 +90,7 @@ La Junta no ve la cola de emails, pero sí el estado del envío donde le importa
 
 ## El menú y la página de Inicio
 
-**Menú:** Inicio, Mis cuotas y Mis datos, para todos. Debajo, según el rol: **Socios**, **Tesorería** (Cuotas, con los tipos dentro; Banco; Contabilidad) y **Configuración**. Quien solo consulta ve las mismas pantallas, sin los botones de operar.
+**Menú:** una columna lateral plegable a la izquierda (estilo Claude/ChatGPT, decidido el 2026-12-04, tarea 251), con la **misma estructura para todos los roles**: cambian solo las entradas que salen. Inicio y **Mi área** (Mis cuotas y Mis datos), para todos. Debajo, según el rol: **Socios**, **Tesorería** (Cuotas, con los tipos dentro; Banco; Caja) y **Configuración**. La sección abierta enseña sus subpáginas, cada una con el permiso de su ruta. Abajo, el usuario, con Mis datos, el idioma y Salir. En el móvil, la columna sale como panel desde la izquierda y hay una barra abajo con los 3-5 accesos más usados del rol. Quien solo consulta ve las mismas pantallas, sin los botones de operar.
 
 **Inicio según el rol** (quien tiene varios roles ve todos sus bloques):
 - **Socio:** sus cuotas y un enlace a Mis datos.
