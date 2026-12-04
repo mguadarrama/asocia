@@ -15,7 +15,8 @@ Que la página de Inicio enseñe a cada rol lo que dice la sección «El menú y
    - `admin` (Admin): emails fallidos y pendientes en la cola.
    El Presidente **no** recibe número de socios. Reutiliza los servicios que ya calculan estas cifras (badges, conciliación, deudas, cola); la lógica nueva en un servicio en `Core`/`Infrastructure`, el endpoint fino.
 2. **React** (`src/features/home/HomePage.tsx`): un bloque por cada parte del resumen, con sus enlaces y botones (Tesorero: Importar y Revisar; Presidente: Estado de cuentas; Socio: Mis cuotas y Mis datos). Sin botones de operar para quien solo consulta. Traducciones ca y es.
-3. **Tests:**
+3. **Retoque de la 243:** en `src/locales/{es,ca}/common.json`, renombra `errors.validation.email_requires_admin` a `email_requires_board` con el texto «Solo un cargo de la Junta puede cambiar el correo de una persona con cargo.» / «Només un càrrec de la Junta pot canviar el correu d'una persona amb càrrec.» y busca con grep si algún componente usa la clave antigua.
+4. **Tests:**
    - xUnit: para cada rol, qué bloques vienen y cuáles no (el Presidente no recibe socios; el Tesorero no recibe el bloque de secretaría; el Socio solo `member`).
    - Vitest: la página pinta los bloques que llegan.
 
