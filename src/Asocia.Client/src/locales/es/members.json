@@ -143,6 +143,7 @@
   "List_Empty": "No hay socios con ese filtro.",
   "List_Showing": "Mostrando {{p0}} de {{p1}}.",
   "Nav_Members": "Socios",
+  "Nav_Register": "Registro de socios",
   "Pager_Label": "Paginación",
   "Pager_Next": "Siguiente",
   "Pager_Previous": "Anterior",

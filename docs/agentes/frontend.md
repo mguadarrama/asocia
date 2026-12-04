@@ -143,9 +143,9 @@ Los roles del contrato son `Treasurer`, `Secretary`, `President` y `Admin`. Un s
 
 ## Idioma
 
-`initI18n()` se ejecuta antes de montar React (`src/main.tsx`). El orden es: idioma guardado en `localStorage` → `defaultCulture` de `/api/v1/settings/public` → `es`. El selector de la cabecera usa `setLanguage`, que guarda la preferencia y actualiza `<html lang>`.
+`initI18n()` se ejecuta antes de montar React (`src/main.tsx`). El orden es: idioma guardado en `localStorage` → `defaultCulture` de `/api/v1/settings/public` → `es`. El selector del menú del usuario usa `setLanguage`, que guarda la preferencia y actualiza `<html lang>`. Desde la tarea 251 el idioma ya no está en una cabecera: vive en el menú del usuario (`Sidebar`), pero `languageLabelKey` se comparte desde `app/layout/LanguageSwitcher.tsx`.
 
-Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, permisos). No guardes tokens en el almacenamiento: el de CSRF vive en memoria y el de verificación también. La **ruta de vuelta** va en `sessionStorage` y se borra al leerla; lo único persistente permitido es el idioma.
+Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, permisos). No guardes tokens en el almacenamiento: el de CSRF vive en memoria y el de verificación también. La **ruta de vuelta** va en `sessionStorage` y se borra al leerla; lo persistente permitido son solo preferencias de interfaz: el idioma (`asocia.language`) y el plegado de la columna (`asocia.sidebar.collapsed`).
 
 ## Inicio por rol (tareas 230 y 245)
 
@@ -197,10 +197,23 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 - Las políticas viven **solo** en `src/app/permissions.ts`: `treasury` (Treasurer, Admin), `treasuryRead` (Treasurer, Secretary, President, Admin), `secretary` (Secretary, Admin), `board` (los cuatro), `settingsRead` (President, Admin) y `admin` (Admin). Son las mismas de `docs/roles.md` y de la API.
 - `useCan()` devuelve una función: `const can = useCan(); can('treasury')`. `hasPermission(roles, policy)` sirve para código sin hook. `RequireRole` recibe `permission="…"`, no una lista de roles.
 - **Modo consulta:** quien tiene `treasuryRead` o `board` ve las pantallas, pero los componentes no pintan las acciones que necesitan `treasury`, `secretary` o `admin`. No basta con esconder el enlace del menú: cada bloque de botones comprueba su política.
-- El **menú** está agrupado en `navigation.ts`: arriba Inicio, Mis cuotas y Mis datos (`/my-data`, la página llega en la 246); debajo Socios, Tesorería (Cuotas, Banco, Contabilidad) y Configuración. En escritorio los grupos con más de un enlace son un `DropdownMenu`; en el Sheet móvil van como secciones con título. La entrada «Tipos de cuota» ya no está en el menú: se llega desde Cuotas.
+- El **menú** sale de `navigation.ts` y se pinta en la columna lateral (tarea 251): Inicio, Mi área (Mis cuotas y Mis datos), Socios, Tesorería (Cuotas, Banco y Caja con sus subpáginas) y Configuración (Ajustes). La entrada «Tipos de cuota» es una subpágina de Cuotas, no una entrada de primer nivel.
 - `useEnsureDueCharges()` solo se ejecuta con `treasury`.
 - **Cambiar email de una persona con cargo:** diálogo en la ficha (`ChangeEmailDialog`). El endpoint `PUT /api/v1/members/{id}/email` lo crea la 243; mientras el cliente generado no lo tenga, `useChangeMemberEmail` hace la petición a mano con `TODO(243)`. La ficha no sabe si el socio tiene cargo (el DTO actual no lo dice): el botón se enseña a `board` y el servidor responde 403 si no procede.
 - Tests: `app/navigation.test.ts` cubre el menú por rol; `features/*/*Permissions.test.tsx` cubre que en modo consulta no salen los botones de operar.
+
+## Navegación lateral (tarea 251)
+
+- **Sin barra de arriba.** En escritorio manda `app/layout/Sidebar.tsx` (columna `sticky`, `md:flex`); en el móvil, `app/layout/MobileNavigation.tsx` pinta la cabecera fina con ☰ y las iniciales, la barra de abajo y un `Sheet` por la izquierda que reutiliza `SidebarContent`. `Header.tsx` es ya solo esa cabecera del móvil.
+- **Un solo sitio para el árbol:** `navigation.ts` guarda grupos, entradas, iconos (`LucideIcon`), subpáginas y la `permission` de cada una. `visibleSubItems()` aplica la misma política que la ruta de `App.tsx` (por ejemplo, Importar extracto y Revisar ingresos solo con `treasury`; Emails solo con `admin`).
+- **Secciones desplegables:** la sección de la ruta actual se abre sola; su flecha la abre y la cierra a mano (`aria-expanded`). Al pulsar una sección con subpáginas estando plegada, la columna se despliega y la sección se abre. Una sección con subpáginas **no lleva `aria-current`**: el `aria-current="page"` es de la subpágina exacta; la sección se marca con el fondo.
+- **Plegado:** `asocia.sidebar.collapsed` (`'true'`/`'false'`) en `localStorage`, leído en el primer render y escrito al pulsar el botón. Plegada solo se ven iconos (con `title` y `aria-label`), las iniciales del usuario y el botón de desplegar.
+- **Sin duplicar el menú en el DOM:** la columna de escritorio y el `Sheet` no se montan a la vez con contenido duplicado (el `Sheet` solo existe abierto). Aun así, en jsdom no hay CSS: los tests de la columna usan `data-testid="sidebar-nav"` y los de la barra inferior `data-testid="bottom-nav"`.
+- **Barra inferior:** las reglas de permisos están en `mobileNavigation()` y se aplican en orden Admin → `treasury` → `board` → sin cargo. «Más» abre el mismo panel.
+- **Migas de pan:** `navigationBreadcrumbKeys(pathname)` devuelve grupo › sección › subpágina; `Breadcrumbs` las pinta sobre el título de cada pantalla dentro de `AppLayout`. `findNavigationLocation()` también da el título de la cabecera del móvil.
+- **Textos:** los nuevos van en `common.json` (`Nav_Group_MyArea`, `Nav_Collapse`, `Nav_Expand`, `Nav_More`, `Nav_Sub_*`, `Nav_Role_Member`…) y `members:Nav_Register` para no repetir «Socios» como título y como entrada. El grupo se llama Configuración y la sección Ajustes (`settings:Nav_Settings`).
+- **Subnavegación de cada módulo:** `BankingNav`, `LedgerNav`, `SettingsSubNav` y los enlaces de `FeesHomePage` se mantienen. No estorban y siguen siendo la forma rápida de cambiar de subpágina con la columna plegada; el menú lateral y ellos comparten las mismas rutas y políticas.
+- **No se añadió** el componente `sidebar` de shadcn: con `radix-ui` ya instalado se hizo con `Button`, `Sheet` y `DropdownMenu`; así no hay dependencias nuevas ni ficheros de `components/ui` de más.
 
 ## Tests
 

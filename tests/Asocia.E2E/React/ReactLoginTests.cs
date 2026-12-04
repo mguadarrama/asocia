@@ -77,12 +77,27 @@ public sealed class ReactLoginTests : ReactTestHost
 
         // El enlace ha llevado a la portada de la app y el nombre sale en Inicio.
         Assert.Equal($"{BaseUrl}app", page.Url.TrimEnd('/'));
-        await Expect(page.GetByText("Laia Ferrer Clos")).ToBeVisibleAsync();
+        await Expect(
+            page.GetByRole(
+                AriaRole.Heading,
+                new PageGetByRoleOptions { Name = "Hola, Laia Ferrer Clos" }))
+            .ToBeVisibleAsync();
 
         // Salir es un POST despues del login: el cliente manda el token
         // cacheado de antes de entrar, el servidor lo rechaza y el middleware
         // pide uno nuevo y repite la peticion.
-        await ReactLogin.SignOutAsync(page);
+        await page
+            .GetByRole(
+                AriaRole.Button,
+                new PageGetByRoleOptions { Name = "Laia Ferrer Clos", Exact = true })
+            .ClickAsync();
+        await page
+            .GetByRole(AriaRole.Menuitem, new PageGetByRoleOptions { Name = "Salir", Exact = true })
+            .ClickAsync();
+        await ReactLogin.WaitForPathAsync(page, "/app/login");
+        await page
+            .GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Enviar el enlace" })
+            .WaitForAsync();
         var logout = logoutStatuses.ToArray();
         Assert.Contains(400, logout);
         Assert.Equal(204, logout[^1]);
@@ -133,7 +148,7 @@ public sealed class ReactLoginTests : ReactTestHost
 
         await page
             .GetByRole(AriaRole.Navigation, new PageGetByRoleOptions { Name = "Menú" })
-            .GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = "Configuración", Exact = true })
+            .GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = "Ajustes", Exact = true })
             .ClickAsync();
         await page
             .GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Configuración de la asociación" })

@@ -34,7 +34,12 @@ public sealed class ReactLanguageTests : ReactTestHost
 
         await ReactLogin.OpenAppAsAsync(page, BaseUrl, 1, "Laia Ferrer Clos");
 
-        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Idioma" }).ClickAsync();
+        // El idioma vive en el menú del usuario, abajo en la columna lateral.
+        await page
+            .GetByRole(
+                AriaRole.Button,
+                new PageGetByRoleOptions { Name = "Laia Ferrer Clos", Exact = true })
+            .ClickAsync();
         await page
             .GetByRole(AriaRole.Menuitemradio, new PageGetByRoleOptions { Name = "Catalán" })
             .ClickAsync();

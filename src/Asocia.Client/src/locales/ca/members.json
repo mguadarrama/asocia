@@ -143,6 +143,7 @@
   "List_Empty": "No hi ha socis amb aquest filtre.",
   "List_Showing": "Mostrant {{p0}} de {{p1}}.",
   "Nav_Members": "Socis",
+  "Nav_Register": "Registre de socis",
   "Pager_Label": "Paginació",
   "Pager_Next": "Següent",
   "Pager_Previous": "Anterior",
