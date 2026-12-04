@@ -6794,6 +6794,36 @@
           }
         }
       }
+    },
+    "/api/v1/home/summary": {
+      "get": {
+        "tags": [
+          "Home"
+        ],
+        "operationId": "HomeSummary",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeSummaryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -9075,6 +9105,191 @@
           },
           "isActive": {
             "type": "boolean"
+          }
+        }
+      },
+      "HomeAccountsSummaryResponse": {
+        "required": [
+          "bankBalance",
+          "cashBalance",
+          "pendingToCollect"
+        ],
+        "type": "object",
+        "properties": {
+          "bankBalance": {
+            "type": "number",
+            "format": "double"
+          },
+          "cashBalance": {
+            "type": "number",
+            "format": "double"
+          },
+          "pendingToCollect": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "HomeAdminSummaryResponse": {
+        "required": [
+          "failedEmails",
+          "pendingEmails"
+        ],
+        "type": "object",
+        "properties": {
+          "failedEmails": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pendingEmails": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "HomeMemberSummaryResponse": {
+        "required": [
+          "pendingCount",
+          "pendingAmount"
+        ],
+        "type": "object",
+        "properties": {
+          "pendingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pendingAmount": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "HomeSecretarySummaryResponse": {
+        "required": [
+          "joinedLast30Days",
+          "leftLast30Days",
+          "activeWithoutEmail",
+          "failedInvitations",
+          "pendingAnonymizations"
+        ],
+        "type": "object",
+        "properties": {
+          "joinedLast30Days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "leftLast30Days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeWithoutEmail": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failedInvitations": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pendingAnonymizations": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "HomeSummaryResponse": {
+        "required": [
+          "member",
+          "treasury",
+          "secretary",
+          "accounts",
+          "admin"
+        ],
+        "type": "object",
+        "properties": {
+          "member": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HomeMemberSummaryResponse"
+              }
+            ]
+          },
+          "treasury": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HomeTreasurySummaryResponse"
+              }
+            ]
+          },
+          "secretary": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HomeSecretarySummaryResponse"
+              }
+            ]
+          },
+          "accounts": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HomeAccountsSummaryResponse"
+              }
+            ]
+          },
+          "admin": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HomeAdminSummaryResponse"
+              }
+            ]
+          }
+        }
+      },
+      "HomeTreasurySummaryResponse": {
+        "required": [
+          "incomesToReview",
+          "unclassifiedMovements",
+          "overdueCharges",
+          "overdueAmount",
+          "lastImportAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "incomesToReview": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unclassifiedMovements": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "overdueCharges": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "overdueAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "lastImportAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -11889,6 +12104,9 @@
     },
     {
       "name": "Auth"
+    },
+    {
+      "name": "Home"
     }
   ]
 }

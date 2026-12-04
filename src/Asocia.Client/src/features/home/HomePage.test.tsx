@@ -1,46 +1,63 @@
 import { describe, expect, it } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { i18n } from '@/i18n'
-import type { MyFees } from '@/features/fees/useMyFees'
+import type { HomeSummary } from '@/features/home/api'
 import { HomePage } from '@/features/home/HomePage'
 import { renderWithProviders } from '@/test/render'
 import { installFetch, inventedMe, jsonResponse, problemResponse, requestsTo } from '@/test/fetch'
 
-const pendingFees: MyFees = {
-  totalPending: 25.5,
-  rows: [
-    {
-      id: 1,
-      concept: 'Cuota de marzo de 2026',
-      periodStart: '2026-03-01',
-      periodEnd: '2026-03-31',
-      amount: 15,
-      dueDate: '2026-03-31',
-      paid: 0,
-      pending: 15,
-      status: 'Pending',
-      overdue: false,
-    },
-    {
-      id: 2,
-      concept: 'Cuota de febrero de 2026',
-      periodStart: '2026-02-01',
-      periodEnd: '2026-02-28',
-      amount: 15,
-      dueDate: '2026-02-28',
-      paid: 4.5,
-      pending: 10.5,
-      status: 'PartiallyPaid',
-      overdue: true,
-    },
-  ],
+const EMPTY: HomeSummary = {
+  member: null,
+  treasury: null,
+  secretary: null,
+  accounts: null,
+  admin: null,
 }
 
-type FeesAnswer = 'ok' | 'empty' | 'error'
+const MEMBER: HomeSummary = {
+  ...EMPTY,
+  member: { pendingCount: 2, pendingAmount: 25.5 },
+}
 
-function mockHome(roles: string[], answer: FeesAnswer = 'ok') {
+const TREASURY: HomeSummary = {
+  ...MEMBER,
+  treasury: {
+    incomesToReview: 3,
+    unclassifiedMovements: 4,
+    overdueCharges: 2,
+    overdueAmount: 30,
+    lastImportAtUtc: '2027-03-30T08:15:00Z',
+  },
+}
+
+const SECRETARY: HomeSummary = {
+  ...MEMBER,
+  secretary: {
+    joinedLast30Days: 1,
+    leftLast30Days: 2,
+    activeWithoutEmail: 3,
+    failedInvitations: 4,
+    pendingAnonymizations: 5,
+  },
+}
+
+const ACCOUNTS: HomeSummary = {
+  ...MEMBER,
+  accounts: { bankBalance: 1000, cashBalance: 50, pendingToCollect: 75.5 },
+}
+
+const ADMIN: HomeSummary = {
+  ...TREASURY,
+  secretary: SECRETARY.secretary,
+  accounts: ACCOUNTS.accounts,
+  admin: { failedEmails: 1, pendingEmails: 6 },
+}
+
+type Answer = 'ok' | 'error'
+
+function mockHome(roles: string[], summary: HomeSummary, answer: Answer = 'ok') {
   let calls = 0
   return installFetch(async (request) => {
     const path = new URL(request.url).pathname
@@ -49,112 +66,145 @@ function mockHome(roles: string[], answer: FeesAnswer = 'ok') {
       return jsonResponse({ ...inventedMe, roles })
     }
 
-    if (path === '/api/v1/me/fees') {
+    if (path === '/api/v1/home/summary') {
       calls += 1
       if (answer === 'error' && calls === 1) {
         return problemResponse(500, 'internal.error')
       }
-      if (answer === 'empty') {
-        return jsonResponse({ rows: [], totalPending: 0 })
-      }
-      return jsonResponse(pendingFees)
+      return jsonResponse(summary)
     }
 
     return problemResponse(404, 'not_found')
   })
 }
 
+const t = (key: string, ns = 'common', options?: Record<string, unknown>) =>
+  i18n.t(key, { ns, ...options })
+
 describe('HomePage', () => {
-  it('saluda por su nombre y resume las cuotas pendientes', async () => {
-    mockHome([])
+  it('saluda y pinta el bloque de cuotas del socio con sus dos enlaces', async () => {
+    mockHome([], MEMBER)
 
     await renderWithProviders(<HomePage />)
 
     expect(
-      await screen.findByText(i18n.t('Home_Greeting', { ns: 'common', p0: 'Marta Puig' })),
+      await screen.findByText(t('Home_Greeting', 'common', { p0: 'Marta Puig' })),
     ).toBeInTheDocument()
-    expect(screen.getByText(i18n.t('Home_MyFees_Title', { ns: 'common' }))).toBeInTheDocument()
+    expect(screen.getByText(t('Home_MyFees_Title'))).toBeInTheDocument()
     expect(screen.getByText(/25,50/)).toBeInTheDocument()
-    expect(
-      screen.getByText(i18n.t('Home_MyFees_Count', { ns: 'common', count: 2 })),
-    ).toBeInTheDocument()
+    expect(screen.getByText(t('Home_MyFees_Count', 'common', { count: 2 }))).toBeInTheDocument()
 
-    const link = screen.getByRole('link', { name: i18n.t('Home_MyFees_Link', { ns: 'common' }) })
-    expect(link).toHaveAttribute('href', '/my-fees')
+    expect(screen.getByRole('link', { name: t('Home_MyFees_Link') })).toHaveAttribute(
+      'href',
+      '/my-fees',
+    )
+    expect(screen.getByRole('link', { name: t('Nav_MyData') })).toHaveAttribute(
+      'href',
+      '/my-data',
+    )
   })
 
-  it('no enseña accesos directos a un socio sin rol de Junta', async () => {
-    mockHome([])
+  it('el socio sin rol solo ve su bloque de cuotas', async () => {
+    mockHome([], MEMBER)
 
     await renderWithProviders(<HomePage />)
 
-    await screen.findByText(i18n.t('Home_MyFees_Title', { ns: 'common' }))
-    expect(
-      screen.queryByRole('navigation', { name: i18n.t('Home_QuickLinks', { ns: 'common' }) }),
-    ).not.toBeInTheDocument()
+    await screen.findByText(t('Home_MyFees_Title'))
+    expect(screen.queryByText(t('Nav_Group_Treasury'))).not.toBeInTheDocument()
+    expect(screen.queryByText(t('Nav_Members', 'members'))).not.toBeInTheDocument()
+    expect(screen.queryByText(t('Home_Accounts_Title'))).not.toBeInTheDocument()
+    expect(screen.queryByText(t('Outbox_Title', 'email'))).not.toBeInTheDocument()
   })
 
-  it('enseña al tesorero solo los accesos de tesorería y socios', async () => {
-    mockHome(['Treasurer'])
+  it('el tesorero ve la tesorería con Importar y Revisar, sin el bloque de secretaría', async () => {
+    mockHome(['Treasurer'], TREASURY)
 
     await renderWithProviders(<HomePage />)
 
-    const nav = await screen.findByRole('navigation', {
-      name: i18n.t('Home_QuickLinks', { ns: 'common' }),
-    })
-
+    expect(await screen.findByText(t('Nav_Group_Treasury'))).toBeInTheDocument()
+    expect(screen.getByText(t('Home_Tile_Reconcile'))).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: t('Import_Title', 'banking') })).toHaveAttribute(
+      'href',
+      '/banking/import',
+    )
     expect(
-      within(nav).getByRole('heading', { name: i18n.t('Nav_Members', { ns: 'members' }) }),
-    ).toBeInTheDocument()
-    expect(
-      within(nav).getByRole('link', { name: i18n.t('Reconcile_Title', { ns: 'banking' }) }),
+      screen.getByRole('link', { name: t('Reconcile_Title', 'banking') }),
     ).toHaveAttribute('href', '/banking/reconcile')
-    expect(
-      within(nav).getByRole('link', { name: i18n.t('Charges_Index_Title', { ns: 'fees' }) }),
-    ).toHaveAttribute('href', '/fees/charges')
-    expect(
-      within(nav).queryByRole('link', { name: i18n.t('Nav_Settings', { ns: 'settings' }) }),
-    ).not.toBeInTheDocument()
+
+    expect(screen.queryByText(t('Nav_Members', 'members'))).not.toBeInTheDocument()
+    expect(screen.queryByText(t('Home_Secretary_Joined'))).not.toBeInTheDocument()
+    expect(screen.queryByText(t('Outbox_Title', 'email'))).not.toBeInTheDocument()
   })
 
-  it('enseña al administrador los accesos de configuración', async () => {
-    mockHome(['Admin'])
+  it('el secretario ve socios y el resumen de tesorería, sin operar', async () => {
+    mockHome(['Secretary'], { ...SECRETARY, accounts: ACCOUNTS.accounts })
 
     await renderWithProviders(<HomePage />)
 
-    const nav = await screen.findByRole('navigation', {
-      name: i18n.t('Home_QuickLinks', { ns: 'common' }),
-    })
-    expect(
-      within(nav).getByRole('link', { name: i18n.t('Nav_Roles', { ns: 'settings' }) }),
-    ).toHaveAttribute('href', '/settings/roles')
+    expect(await screen.findByText(t('Nav_Members', 'members'))).toBeInTheDocument()
+    expect(screen.getByText(t('Home_Secretary_Joined'))).toBeInTheDocument()
+    expect(screen.getByText(t('Home_Secretary_PendingAnonymizations'))).toBeInTheDocument()
+    expect(screen.getByText(t('Home_Accounts_Title'))).toBeInTheDocument()
+
+    expect(screen.queryByText(t('Nav_Group_Treasury'))).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: t('Import_Title', 'banking') })).not.toBeInTheDocument()
   })
 
-  it('muestra el estado vacío cuando no hay cuotas', async () => {
-    mockHome([], 'empty')
+  it('el presidente ve las cifras y el Estado de cuentas, sin el bloque de socios', async () => {
+    mockHome(['President'], ACCOUNTS)
 
     await renderWithProviders(<HomePage />)
 
+    expect(await screen.findByText(t('Home_Accounts_Title'))).toBeInTheDocument()
+    expect(screen.getByText(/1000,00/)).toBeInTheDocument()
+    expect(screen.getByText(/75,50/)).toBeInTheDocument()
     expect(
-      await screen.findByText(i18n.t('Home_MyFees_None', { ns: 'common' })),
-    ).toBeInTheDocument()
+      screen.getByRole('link', { name: t('Home_Card_Statement') }),
+    ).toHaveAttribute('href', '/ledger/statement')
+
+    expect(screen.queryByText(t('Nav_Members', 'members'))).not.toBeInTheDocument()
+    expect(screen.queryByText(t('Nav_Group_Treasury'))).not.toBeInTheDocument()
+  })
+
+  it('el administrador ve todos los bloques una sola vez', async () => {
+    mockHome(['Admin'], ADMIN)
+
+    await renderWithProviders(<HomePage />)
+
+    await screen.findByText(t('Home_MyFees_Title'))
+    expect(screen.getAllByText(t('Nav_Group_Treasury'))).toHaveLength(1)
+    expect(screen.getAllByText(t('Home_Accounts_Title'))).toHaveLength(1)
+    expect(screen.getAllByText(t('Outbox_Title', 'email'))).toHaveLength(1)
+    expect(screen.getByText(t('Home_Secretary_Joined'))).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: t('Menu_Emails', 'email') }),
+    ).toHaveAttribute('href', '/settings/email')
+  })
+
+  it('si la cuenta técnica no trae bloque de socio, no pinta las cuotas', async () => {
+    mockHome(['Admin'], { ...ACCOUNTS, member: null })
+
+    await renderWithProviders(<HomePage />)
+
+    await screen.findByText(t('Home_Accounts_Title'))
+    expect(screen.queryByText(t('Home_MyFees_Title'))).not.toBeInTheDocument()
   })
 
   it('traduce el error de la API y deja reintentar', async () => {
-    const fetchMock = mockHome([], 'error')
+    const fetchMock = mockHome([], MEMBER, 'error')
     const user = userEvent.setup()
 
     await renderWithProviders(<HomePage />)
 
     expect(
-      await screen.findByText(i18n.t('errors.internal.error', { ns: 'common' })),
+      await screen.findByText(t('errors.internal.error', 'common')),
     ).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: i18n.t('Common_Retry', { ns: 'common' }) }))
+    await user.click(screen.getByRole('button', { name: t('Common_Retry') }))
 
     expect(
-      await screen.findByText(i18n.t('Home_MyFees_Count', { ns: 'common', count: 2 })),
+      await screen.findByText(t('Home_MyFees_Count', 'common', { count: 2 })),
     ).toBeInTheDocument()
-    expect(requestsTo(fetchMock, '/api/v1/me/fees')).toHaveLength(2)
+    expect(requestsTo(fetchMock, '/api/v1/home/summary')).toHaveLength(2)
   })
 })

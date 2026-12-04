@@ -7,7 +7,7 @@ import type { Me } from '@/api/me'
 import { i18n } from '@/i18n'
 import { VerifyPage } from '@/features/auth/VerifyPage'
 import { formatMoney } from '@/features/fees/format'
-import type { MyFees } from '@/features/fees/useMyFees'
+import type { HomeSummary } from '@/features/home/api'
 import { HomePage } from '@/features/home/HomePage'
 import { renderWithProviders } from '@/test/render'
 import {
@@ -33,23 +33,13 @@ const memberB: Me = {
   isSystemAccount: false,
 }
 
-function feesFor(member: Me, totalPending: number): MyFees {
+function summaryFor(_member: Me, totalPending: number): HomeSummary {
   return {
-    totalPending,
-    rows: [
-      {
-        id: member.memberId,
-        concept: `Cuota de ${member.displayName}`,
-        periodStart: '2026-03-01',
-        periodEnd: '2026-03-31',
-        amount: totalPending,
-        dueDate: '2026-03-31',
-        paid: 0,
-        pending: totalPending,
-        status: 'Pending',
-        overdue: false,
-      },
-    ],
+    member: { pendingCount: 1, pendingAmount: totalPending },
+    treasury: null,
+    secretary: null,
+    accounts: null,
+    admin: null,
   }
 }
 
@@ -93,13 +83,13 @@ describe('Cambio de identidad en la misma pestaña', () => {
       if (path === '/api/v1/me') {
         return jsonResponse(current)
       }
-      if (path === '/api/v1/me/fees') {
+      if (path === '/api/v1/home/summary') {
         if (current.memberId === memberA.memberId) {
-          return jsonResponse(feesFor(memberA, 11))
+          return jsonResponse(summaryFor(memberA, 11))
         }
         // La respuesta de B se retiene para poder mirar la pantalla mientras carga.
         await bFeesGate
-        return jsonResponse(feesFor(memberB, 22))
+        return jsonResponse(summaryFor(memberB, 22))
       }
       if (path === '/api/v1/auth/csrf') {
         return jsonResponse({ token: 'invented-csrf' })
@@ -123,7 +113,7 @@ describe('Cambio de identidad en la misma pestaña', () => {
     )
 
     await waitFor(() =>
-      expect(requestsTo(fetchMock, '/api/v1/me/fees')).toHaveLength(2),
+      expect(requestsTo(fetchMock, '/api/v1/home/summary')).toHaveLength(2),
     )
     // B aún no ha contestado: no puede verse nada de A.
     expect(screen.queryByText(money(11))).not.toBeInTheDocument()

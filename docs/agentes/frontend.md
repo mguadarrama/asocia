@@ -147,11 +147,13 @@ Los roles del contrato son `Treasurer`, `Secretary`, `President` y `Admin`. Un s
 
 Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, permisos). No guardes tokens en el almacenamiento: el de CSRF vive en memoria y el de verificación también. La **ruta de vuelta** va en `sessionStorage` y se borra al leerla; lo único persistente permitido es el idioma.
 
-## Inicio y «mis cuotas» (tarea 230)
+## Inicio por rol (tareas 230 y 245)
 
-- `/` (Inicio) enseña el saludo y, a cualquier socio con sesión, el resumen de sus cuotas; comparte `myFeesQueryKey(memberId)` (`['fees', 'my', <id>]`) con `/my-fees`, así que las dos pantallas hacen una sola petición.
+- `/` (Inicio) enseña el saludo y un bloque por cada parte del resumen que devuelve `GET /api/v1/home/summary`, cada uno con sus enlaces. **Desde la 245 no llama a `/me/fees`**: el bloque del socio llega dentro del resumen, con `pendingCount` y `pendingAmount`. `/my-fees` sigue usando `useMyFees` y `myFeesQueryKey(memberId)` (`['fees', 'my', <id>]`).
+- `src/features/home/api.ts` tiene `useHomeSummary` y `homeSummaryQueryKey(memberId)` (`['home', 'summary', <id>]`, también con la identidad para no compartir caché). El servidor decide qué bloques llegan (`member`, `treasury`, `secretary`, `accounts`, `admin`); los que no llegan son `null` y la página no los pinta. No calcules permisos de bloques en React: el contrato ya los filtra.
+- Los botones de operar viven dentro del bloque que los permite: `treasury` (Treasurer/Admin) trae Importar y Revisar; el bloque de cuentas (Secretary/President/Admin) solo tiene el enlace al Estado de cuentas. Un Presidente o un Secretario nunca reciben el bloque de tesorería, así que no ven «Importar» ni «Revisar».
+- Las etiquetas están en `common.json` (`Home_*`, incluidos `Home_Secretary_*`, `Home_Tile_Unclassified`, `Home_Tile_Overdue`, `Home_Tile_PendingCollect` y `Home_Accounts_Title`) y reutilizan las de otros módulos (`banking:Import_Title`, `banking:Reconcile_Title`, `email:Outbox_*`, `members:Nav_Members`).
 - `/my-fees` es de cualquier socio (`RequireAuth`), sin rol: `GET /api/v1/me/fees`. La API devuelve las cuotas por vencimiento; la pantalla las reordena dejando primero las pendientes o parciales, la más antigua antes, y después las pagadas y anuladas.
-- Los accesos directos de Inicio solo aparecen con los roles de `docs/roles.md`: tesorería (Treasurer, President, Admin), socios y estado de cuentas (Board) y configuración (Admin). Todas las pantallas ya son de React y se enlazan con `<Link>` a rutas internas (`/members`, `/fees/charges`, `/ledger/cash`, `/settings/email`…).
 - El dinero y las fechas se formatean en `src/features/fees/format.ts` con `Intl` y `es-ES`/`ca-ES`. Las fechas `YYYY-MM-DD` se construyen como fecha local para no perder un día por la zona horaria. Los importes de `Intl` llevan espacio duro: en los tests, normalízalo antes de buscar el texto.
 - La tabla de `/my-fees` se oculta en el móvil (`hidden md:block`) y en su lugar salen tarjetas (`md:hidden`); por eso un mismo dato aparece dos veces en el DOM de los tests: limita las búsquedas con `within(screen.getByRole('table'))`.
 - Los errores del módulo se traducen con `translateApiError` desde `common` (`errors.fees.not_found` incluido). El reintento vuelve a lanzar la consulta, no recarga la página.
