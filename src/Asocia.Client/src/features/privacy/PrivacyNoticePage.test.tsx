@@ -63,6 +63,42 @@ describe('PrivacyNoticePage', () => {
     expect(new URL(request.url).searchParams.get('culture')).toBe('ca')
   })
 
+  it('pinta el texto guardado como texto, no como HTML', async () => {
+    installFetch(async (request) => {
+      const path = new URL(request.url).pathname
+      if (path === '/api/v1/privacy-notice') {
+        return jsonResponse({
+          associationName: 'Asociación Inventada',
+          contactEmail: null,
+          paragraphs: [
+            "<script>alert('inventado')</script>",
+            'Texto con <b>negrita</b>.',
+          ],
+        })
+      }
+      if (path === '/api/v1/settings/public') {
+        return jsonResponse({
+          associationName: 'Asociación Inventada',
+          shortName: null,
+          defaultCulture: 'es',
+          hasLogo: false,
+        })
+      }
+      return problemResponse(404, 'not_found')
+    })
+
+    const { container } = await renderWithProviders(<PrivacyNoticePage />, {
+      route: '/privacy',
+    })
+
+    expect(
+      await screen.findByText("<script>alert('inventado')</script>"),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Texto con <b>negrita</b>.')).toBeInTheDocument()
+    expect(container.querySelector('script')).toBeNull()
+    expect(container.querySelector('b')).toBeNull()
+  })
+
   it('enseña un aviso de error con reintento si la API falla', async () => {
     let failing = true
     const user = userEvent.setup()

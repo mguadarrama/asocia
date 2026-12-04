@@ -1,6 +1,9 @@
 using System.Net;
 using System.Text.Json;
 using Asocia.Core.Members;
+using Asocia.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Asocia.Tests.Api;
 
@@ -121,6 +124,88 @@ public sealed class ApiAuthEndpointsTests
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         using var problem = await ApiFixture.ReadProblemAsync(response);
         Assert.Equal("auth.link_invalid", problem.RootElement.GetProperty("code").GetString());
+    }
+
+    // El ultimo acceso se guarda al consumir un enlace valido, con la hora
+    // del TimeProvider, y no cambia con un enlace caducado, usado o falso.
+    [Fact]
+    public async Task Verify_ValidLink_SetsLastLoginAtUtcFromTimeProvider()
+    {
+        using var fixture = new ApiFixture(realAuthentication: true);
+        var member = await fixture.AddMemberAsync(email: "ultimo-acceso@example.org");
+        var magicToken = await fixture.AddMagicLinkTokenAsync(member.Id, "token-valido");
+        var csrf = await fixture.GetCsrfTokenAsync();
+
+        var verify = await fixture.PostJsonAsync(
+            "/api/v1/auth/verify", new { token = magicToken }, csrf);
+
+        Assert.Equal(HttpStatusCode.OK, verify.StatusCode);
+        Assert.Equal(
+            fixture.Time.GetUtcNow().UtcDateTime,
+            await LastLoginAsync(fixture, member.Id));
+    }
+
+    [Fact]
+    public async Task Verify_ExpiredLink_DoesNotSetLastLoginAtUtc()
+    {
+        using var fixture = new ApiFixture(realAuthentication: true);
+        var member = await fixture.AddMemberAsync(email: "caducado@example.org");
+        var magicToken = await fixture.AddMagicLinkTokenAsync(member.Id, "token-caducado");
+        var csrf = await fixture.GetCsrfTokenAsync();
+        fixture.Time.Advance(TimeSpan.FromMinutes(16));
+
+        var verify = await fixture.PostJsonAsync(
+            "/api/v1/auth/verify", new { token = magicToken }, csrf);
+
+        Assert.Equal(HttpStatusCode.BadRequest, verify.StatusCode);
+        Assert.Null(await LastLoginAsync(fixture, member.Id));
+    }
+
+    [Fact]
+    public async Task Verify_UsedLink_DoesNotChangeLastLoginAtUtc()
+    {
+        using var fixture = new ApiFixture(realAuthentication: true);
+        var member = await fixture.AddMemberAsync(email: "usado@example.org");
+        var magicToken = await fixture.AddMagicLinkTokenAsync(member.Id, "token-usado");
+        var csrf = await fixture.GetCsrfTokenAsync();
+        await fixture.PostJsonAsync(
+            "/api/v1/auth/verify", new { token = magicToken }, csrf);
+        var firstLogin = await LastLoginAsync(fixture, member.Id);
+        Assert.NotNull(firstLogin);
+
+        fixture.Time.Advance(TimeSpan.FromHours(1));
+        var secondCsrf = await fixture.GetCsrfTokenAsync();
+
+        var retry = await fixture.PostJsonAsync(
+            "/api/v1/auth/verify", new { token = magicToken }, secondCsrf);
+
+        Assert.Equal(HttpStatusCode.BadRequest, retry.StatusCode);
+        Assert.Equal(firstLogin, await LastLoginAsync(fixture, member.Id));
+    }
+
+    [Fact]
+    public async Task Verify_UnknownToken_DoesNotSetLastLoginAtUtc()
+    {
+        using var fixture = new ApiFixture(realAuthentication: true);
+        var member = await fixture.AddMemberAsync(email: "falso@example.org");
+        var csrf = await fixture.GetCsrfTokenAsync();
+
+        var verify = await fixture.PostJsonAsync(
+            "/api/v1/auth/verify", new { token = "token-que-no-existe" }, csrf);
+
+        Assert.Equal(HttpStatusCode.BadRequest, verify.StatusCode);
+        Assert.Null(await LastLoginAsync(fixture, member.Id));
+    }
+
+    private static async Task<DateTime?> LastLoginAsync(ApiFixture fixture, int memberId)
+    {
+        using var scope = fixture.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+        return await db.Members
+            .AsNoTracking()
+            .Where(m => m.Id == memberId)
+            .Select(m => m.LastLoginAtUtc)
+            .SingleAsync();
     }
 
     [Fact]
