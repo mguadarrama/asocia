@@ -8,7 +8,9 @@ Guía del proyecto para **agentes de IA** (Claude Code, OpenCode, Codex/ChatGPT,
 
 ## 1. Qué es este proyecto
 
-**Asocia** es una **aplicación web open source y gratuita para asociaciones sin ánimo de lucro**, pensada primero para asociaciones de España (en particular de Cataluña, reguladas por la Llei 7/1997 d'associacions y el Codi civil de Catalunya).
+**Asocia** es una **aplicación web open source y gratuita para asociaciones sin ánimo de lucro y cooperativas**, pensada primero para entidades de España (en particular de Cataluña, reguladas por la Llei 7/1997 d'associacions, el Codi civil de Catalunya y, las cooperativas, la Llei 12/2015 de cooperatives).
+
+- **Un solo producto para los dos tipos de entidad** (decidido el 2026-12-04). Lo propio de las cooperativas (capital social, IVA, facturas, revisor de cuentas) son **módulos que se activan en la configuración** de cada instalación, no un producto aparte. Una asociación que no los use no los ve.
 
 - **Cada asociación instala su propia copia**: su servidor, su base de datos y sus datos. No hay una plataforma central ni es multi-tenant.
 - **Primera asociación piloto:** Badia d'Àger, Club Multiesportiu de Natura (un antiguo camping gestionado como asociación). Sirve de caso real para validar el diseño, pero el código tiene que valer para cualquier asociación: nada de nombres, importes ni reglas de Badia d'Àger escritos a mano en el código. Todo eso va en configuración o en la base de datos.
@@ -29,7 +31,7 @@ Los plazos, mayorías y cargos **cambian según los estatutos** de cada asociaci
 | Tema | Decisión |
 |---|---|
 | Nombre | **Asocia** (repositorio `asocia`, imagen `ghcr.io/<usuario>/asocia`) |
-| Modelo | Una instalación por asociación |
+| Modelo | Una instalación por entidad (asociación o cooperativa): su servidor o su contenedor, su base de datos, su dominio y sus copias. Nunca se mezclan datos de dos entidades en una misma base de datos |
 | Licencia | **AGPL-3.0**: cualquiera puede usarla gratis, y quien la modifique y la ofrezca como servicio tiene que publicar sus cambios |
 | Backend | ASP.NET Core sobre **.NET 10 (LTS)** |
 | Interfaz | **API + React** (decidido el 2026-12-02; Razor Pages y htmx se retiraron en la tarea 242b). Backend: **Minimal APIs** de ASP.NET Core bajo `/api/v1`, documentadas con **OpenAPI**; errores en formato `ProblemDetails` con un **código** (`code`), nunca con frases traducidas. Frontend: **React + TypeScript + Vite** en `src/Asocia.Client`, con React Router, TanStack Query, **Tailwind v4 + shadcn/ui** (sobre Radix) y `react-i18next`. El cliente de la API se **genera** a partir del documento OpenAPI (`openapi-typescript` + `openapi-fetch`). Se publica como **PWA** instalable, sin datos guardados para uso sin conexión. El aspecto visual se definirá más adelante: los colores van siempre en las variables del tema, nunca escritos a mano en las pantallas |
@@ -40,6 +42,9 @@ Los plazos, mayorías y cargos **cambian según los estatutos** de cada asociaci
 | Acceso de socios | Sí: los socios entran con su cuenta, no solo la Junta |
 | Login | **Solo enlace mágico por email**: el socio escribe su email y recibe un enlace de un solo uso que caduca en unos 15 minutos. Solo pueden entrar los emails que estén en el registro de socios. La sesión dura semanas en cada dispositivo. **Sin contraseñas y sin Google** (se podría añadir más adelante) |
 | Bancos | Solo **CaixaBank** al principio (importar su extracto `.xls`). El importador va detrás de una interfaz para poder añadir otros bancos |
+| Exportación para la gestoría | Un fichero **CSV** (separado por `;`, UTF-8 con BOM, que Excel abre bien) con los movimientos y sus categorías, socio o proveedor, NIF y justificante, como un libro diario sencillo. **No** se genera el formato propio de A3 (`SUENLACE.DAT`, de posiciones fijas y muy frágil) salvo que una gestoría lo pida (decidido el 2026-12-04) |
+| Justificantes por email | Cada instalación puede tener un **buzón dedicado** (por ejemplo `facturas@dominio`) que la app lee por **IMAP** con MailKit. Los adjuntos quedan como justificantes pendientes y la app propone con qué movimiento del banco o de caja van; una persona lo confirma. Leer el importe con IA se valorará más adelante (decidido el 2026-12-04) |
+| Web pública e intranet | En `/` una **portada pública** que cualquiera puede ver, con sus textos editables desde Ajustes y un botón de acceso para socios. La aplicación es la **intranet**, en `/app` (decidido el 2026-12-04) |
 | Asambleas | La web **prepara y documenta**: convocatoria, orden del día, envío a socios, asistencia, delegaciones y acta. **No hay votación online** en la primera versión (su validez legal depende de que los estatutos la prevean) |
 | Despliegue | **Docker**: imagen publicada en `ghcr.io` + `compose.yml` que cada asociación configura con un `.env` |
 | Email | **SMTP genérico** (con MailKit): la app no depende de ningún proveedor y cada asociación pone el suyo en el `.env`. **Proveedor de referencia: Brevo** (francés, plan gratuito de 300 emails/día). Alternativa de pago muy barata y 100 % UE: Scaleway TEM. Los envíos pasan por una **cola en la base de datos (outbox)** con un **límite de envíos por día configurable**, para que una convocatoria a muchos socios se reparta en varios días si hace falta y no se pierda ningún email. Los enlaces mágicos tienen prioridad en la cola. El dominio tiene que tener SPF, DKIM y DMARC. **Remitente y `Reply-To` configurables por separado**: muchas asociaciones ya tienen un Gmail como correo de contacto, y las respuestas de los socios tienen que llegar ahí aunque el envío salga de otro proveedor. También se puede usar el SMTP de Gmail con una contraseña de aplicación como opción sencilla para asociaciones pequeñas, pero no es la recomendada |
@@ -51,6 +56,7 @@ Los plazos, mayorías y cargos **cambian según los estatutos** de cada asociaci
 
 ## 3. Por decidir
 - **Módulos adicionales** todavía sin valorar.
+- **Facturas con IVA y Verifactu.** El usuario quiere poder emitir facturas con IVA sin implementar todavía Verifactu. Pendiente de cerrar porque, con el calendario vigente (RDL 15/2025), Verifactu es obligatorio desde el **1 de enero de 2027** para quien tributa por el Impuesto sobre Sociedades (las cooperativas) y desde el 1 de julio de 2027 para el resto, y las obligaciones de los fabricantes de software ya están en vigor. Mientras no se decida, Asocia emite **recibos** y registra el IVA de los **gastos**.
 
 ## 3a. Módulos de la primera versión (decididos)
 
