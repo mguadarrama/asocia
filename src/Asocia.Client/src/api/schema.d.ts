@@ -1492,6 +1492,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/home/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HomeSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2097,6 +2113,57 @@ export interface components {
             /** Format: double */
             defaultAmount: number;
             isActive: boolean;
+        };
+        HomeAccountsSummaryResponse: {
+            /** Format: double */
+            bankBalance: number;
+            /** Format: double */
+            cashBalance: number;
+            /** Format: double */
+            pendingToCollect: number;
+        };
+        HomeAdminSummaryResponse: {
+            /** Format: int32 */
+            failedEmails: number;
+            /** Format: int32 */
+            pendingEmails: number;
+        };
+        HomeMemberSummaryResponse: {
+            /** Format: int32 */
+            pendingCount: number;
+            /** Format: double */
+            pendingAmount: number;
+        };
+        HomeSecretarySummaryResponse: {
+            /** Format: int32 */
+            joinedLast30Days: number;
+            /** Format: int32 */
+            leftLast30Days: number;
+            /** Format: int32 */
+            activeWithoutEmail: number;
+            /** Format: int32 */
+            failedInvitations: number;
+            /** Format: int32 */
+            pendingAnonymizations: number;
+        };
+        HomeSummaryResponse: {
+            member: null | components["schemas"]["HomeMemberSummaryResponse"];
+            treasury: null | components["schemas"]["HomeTreasurySummaryResponse"];
+            secretary: null | components["schemas"]["HomeSecretarySummaryResponse"];
+            accounts: null | components["schemas"]["HomeAccountsSummaryResponse"];
+            admin: null | components["schemas"]["HomeAdminSummaryResponse"];
+        };
+        HomeTreasurySummaryResponse: {
+            /** Format: int32 */
+            incomesToReview: number;
+            /** Format: int32 */
+            unclassifiedMovements: number;
+            /** Format: int32 */
+            overdueCharges: number;
+            /** Format: double */
+            overdueAmount: number;
+            /** Format: date-time */
+            lastImportAtUtc: null | string;
         };
         /** Format: binary */
         IFormFile: string;
@@ -8423,6 +8490,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicPrivacyNoticeResponse"];
+                };
+            };
+        };
+    };
+    HomeSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeSummaryResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

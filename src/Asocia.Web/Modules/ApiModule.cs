@@ -1,6 +1,9 @@
 using System.Text.Json.Serialization;
+using Asocia.Core.Home;
+using Asocia.Infrastructure.Home;
 using Asocia.Web.Api;
 using Asocia.Web.Api.Auth;
+using Asocia.Web.Api.Home;
 using Asocia.Web.Api.Settings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
@@ -88,6 +91,10 @@ public static class ApiModule
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, ApiAuthorizationResultHandler>();
         services.AddSingleton<ApiExceptionTranslatorRegistry>();
 
+        // El resumen de Inicio lo usa /api/v1/home/summary. Se registra aquí
+        // para que Program.cs solo tenga que llamar a AddApi.
+        services.AddScoped<IHomeSummaryService, HomeSummaryService>();
+
         // Los estaticos de /app necesitan cabeceras de cache distintas del
         // resto: el index.html no se cachea y los assets con hash si.
         services.Configure<StaticFileOptions>(options =>
@@ -128,6 +135,7 @@ public static class ApiModule
         // (metadatos del grupo) no se mezclen entre modulos.
         endpoints.ApiV1().MapAuthApi();
         endpoints.ApiV1().MapSettingsApi();
+        endpoints.ApiV1().MapHomeApi();
 
         endpoints.MapWebApp();
 
