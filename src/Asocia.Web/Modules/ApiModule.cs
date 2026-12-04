@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Asocia.Web.Api;
 using Asocia.Web.Api.Auth;
+using Asocia.Web.Audit;
 using Asocia.Web.Api.Settings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
@@ -117,6 +118,9 @@ public static class ApiModule
             // autorizacion) para que las excepciones de los endpoints no
             // se conviertan en detalles internos.
             app.UseMiddleware<ApiExceptionMiddleware>();
+            // Justo despues de las excepciones y de autorizacion: registra
+            // las escrituras del Admin ya aceptadas, con su codigo de estado.
+            app.UseMiddleware<AdminAuditMiddleware>();
         }
 
         // La app es open source: el contrato se puede leer sin sesion.

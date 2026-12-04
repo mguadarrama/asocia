@@ -1,3 +1,4 @@
+using Asocia.Core.Audit;
 using Asocia.Core.Auth;
 using Asocia.Core.Banking;
 using Asocia.Core.Email;
@@ -45,6 +46,8 @@ public class AsociaDbContext(DbContextOptions<AsociaDbContext> options) : DbCont
     public DbSet<CashAccount> CashAccounts => Set<CashAccount>();
 
     public DbSet<CashEntry> CashEntries => Set<CashEntry>();
+
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
