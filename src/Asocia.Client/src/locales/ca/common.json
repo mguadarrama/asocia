@@ -323,7 +323,14 @@
       "period_must_be_none": "Només les quotes periòdiques tenen periodicitat.",
       "period_required": "Una quota periòdica necessita una periodicitat.",
       "positive": "L'import ha de ser superior a zero.",
-      "too_many_decimals": "L'import pot tenir com a màxim 2 decimals."
+      "too_many_decimals": "L'import pot tenir com a màxim 2 decimals.",
+      "not_zero": "L'import no pot ser zero."
+    },
+    "capital": {
+      "disabled": "El capital social només existeix a les cooperatives.",
+      "not_found": "Aquest moviment de capital no existeix.",
+      "negative_balance": "El saldo de capital del soci no pot quedar negatiu.",
+      "invalid": "Revisa les dades del moviment."
     }
   }
 }

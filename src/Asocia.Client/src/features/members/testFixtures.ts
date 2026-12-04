@@ -62,6 +62,7 @@ export const inventedList: MemberList = {
   pageSize: 50,
   totalPages: 1,
   status: 'active',
+  capitalEnabled: false,
 }
 
 export const inventedDetails: MemberDetails = {
@@ -75,6 +76,7 @@ export const inventedDetails: MemberDetails = {
   hasBoardRole: true,
   invitationStatus: 'none',
   invitationStatusAtUtc: null,
+  capitalEnabled: false,
 }
 
 export const inventedHistory: MemberHistory = {

@@ -127,5 +127,9 @@
   "Validation_Email": "El campo «{{p0}}» no es un email válido.",
   "Validation_MaxLength": "El campo «{{p0}}» supera los {{p1}} caracteres.",
   "Validation_Required": "El campo «{{p0}}» es obligatorio.",
-  "Validation_TimeZone": "Zona horaria no válida."
+  "Validation_TimeZone": "Zona horaria no válida.",
+  "Association_EntityKind": "Tipo de entidad",
+  "Association_EntityKind_Help": "Una cooperativa activa los módulos que solo tiene ella, como el capital social. Si vuelves a asociación, esos datos dejan de verse pero no se borran.",
+  "Association_EntityKind_Association": "Asociación",
+  "Association_EntityKind_Cooperative": "Cooperativa"
 }

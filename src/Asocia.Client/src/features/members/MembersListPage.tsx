@@ -30,11 +30,12 @@ import { MembersError, MembersSkeleton } from '@/features/members/MembersUi'
 import {
   downloadImportSample,
   downloadMembersCsv,
+  useCapitalOverview,
   useInviteNeverLoggedIn,
   useMembersList,
 } from '@/features/members/api'
 import { useMemberErrorMessage } from '@/features/members/errors'
-import { formatDate } from '@/features/members/format'
+import { formatAmount, formatDate } from '@/features/members/format'
 import {
   MEMBER_LIST_STATUSES,
   type MemberListStatus,
@@ -60,7 +61,7 @@ function parsePage(value: string | null): number {
 }
 
 export function MembersListPage() {
-  const { t } = useTranslation('members')
+  const { t, i18n } = useTranslation('members')
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const can = useCan()
@@ -80,6 +81,11 @@ export function MembersListPage() {
 
   const notice = (location.state as { notice?: string } | null)?.notice
   const list = useMembersList({ search, status, page })
+  // El capital social solo se pide cuando la entidad es una cooperativa.
+  const capital = useCapitalOverview(list.data?.capitalEnabled === true)
+  const capitalBalances = new Map(
+    (capital.data?.items ?? []).map((item) => [item.memberId, item.balance]),
+  )
 
   useEffect(() => {
     setSearchText(search)
@@ -273,6 +279,9 @@ export function MembersListPage() {
                     <TableHead>{t('Column_Name')}</TableHead>
                     <TableHead>{t('Column_Email')}</TableHead>
                     <TableHead>{t('Column_Phone')}</TableHead>
+                    {list.data.capitalEnabled ? (
+                      <TableHead>{t('Column_Capital')}</TableHead>
+                    ) : null}
                     {showLeaveColumn ? <TableHead>{t('Column_LeftOn')}</TableHead> : null}
                     <TableHead>{t('Column_Actions')}</TableHead>
                   </TableRow>
@@ -296,6 +305,13 @@ export function MembersListPage() {
                       </TableCell>
                       <TableCell>{member.email ?? ''}</TableCell>
                       <TableCell>{member.phone ?? ''}</TableCell>
+                      {list.data.capitalEnabled ? (
+                        <TableCell>
+                          {capital.data
+                            ? formatAmount(capitalBalances.get(member.id) ?? 0, i18n.language)
+                            : ''}
+                        </TableCell>
+                      ) : null}
                       {showLeaveColumn ? (
                         <TableCell>
                           {member.leftOn ? formatDate(member.leftOn) : ''}

@@ -21,5 +21,8 @@
   "MyData_PrivacyLink": "Llegeix l'avís de privacitat",
   "MyData_Subtitle": "Les dades que l'associació guarda de tu.",
   "MyData_SystemAccount": "Compte tècnic",
-  "MyData_Title": "Les meves dades"
+  "MyData_Title": "Les meves dades",
+  "MyData_CapitalTitle": "Capital social",
+  "MyData_CapitalBalance": "Saldo: {{p0}}",
+  "MyData_CapitalEmpty": "Sense moviments de capital."
 }

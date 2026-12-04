@@ -169,6 +169,42 @@ export function MyDataPage() {
         </CardContent>
       </Card>
 
+      {member.capital ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('MyData_CapitalTitle')}</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <p className="text-sm font-medium">
+              {t('MyData_CapitalBalance', {
+                p0: formatMoney(member.capital.balance, language),
+              })}
+            </p>
+
+            {member.capital.entries.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t('MyData_CapitalEmpty')}</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {member.capital.entries.map((entry, index) => (
+                  <li
+                    key={`${entry.entryDate}-${index}`}
+                    className="flex flex-col gap-0.5 rounded-md border border-border px-3 py-2 text-sm sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <span>
+                      {formatDate(entry.entryDate, language)}
+                      {entry.concept ? ` · ${entry.concept}` : ''}
+                    </span>
+                    <span className="font-medium">
+                      {formatMoney(entry.amount, language)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+
       <Card>
         <CardHeader>
           <CardTitle>{t('MyData_HelpTitle')}</CardTitle>

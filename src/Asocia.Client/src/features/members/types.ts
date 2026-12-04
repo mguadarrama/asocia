@@ -20,6 +20,13 @@ export type MemberImportPreview = components['schemas']['MemberImportPreviewResp
 export type MemberImportCommit = components['schemas']['MemberImportCommitResponse']
 export type MemberFeeTypeOption = components['schemas']['MemberFeeTypeOptionResponse']
 
+// Capital social (cooperativas).
+export type CapitalOverview = components['schemas']['CapitalOverviewResponse']
+export type CapitalMemberBalance = components['schemas']['CapitalMemberBalanceResponse']
+export type MemberCapital = components['schemas']['MemberCapitalResponse']
+export type CapitalEntry = components['schemas']['CapitalEntryResponse']
+export type CapitalEntryInput = components['schemas']['CapitalEntryRequest']
+
 export type LeaveReason = NonNullable<components['schemas']['LeaveReason']>
 
 export const LEAVE_REASONS: LeaveReason[] = [

@@ -323,7 +323,14 @@
       "period_must_be_none": "Solo las cuotas periódicas tienen periodicidad.",
       "period_required": "Una cuota periódica necesita una periodicidad.",
       "positive": "El importe tiene que ser mayor que cero.",
-      "too_many_decimals": "El importe puede tener como máximo 2 decimales."
+      "too_many_decimals": "El importe puede tener como máximo 2 decimales.",
+      "not_zero": "El importe no puede ser cero."
+    },
+    "capital": {
+      "disabled": "El capital social solo existe en las cooperativas.",
+      "not_found": "Ese movimiento de capital no existe.",
+      "negative_balance": "El saldo de capital del socio no puede quedar negativo.",
+      "invalid": "Revisa los datos del movimiento."
     }
   }
 }
