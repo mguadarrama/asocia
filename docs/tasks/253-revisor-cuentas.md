@@ -2,6 +2,8 @@
 
 Rama `task/253-revisor-cuentas`, que sale de `react`. Zonas: `docs/agentes/socios-plataforma.md` y `docs/agentes/frontend.md`. **Sin migración** (los roles se guardan como texto).
 
+> **Cambio de alcance (2026-12-04):** el usuario decide **no** crear el rol de revisor de cuentas: el revisor tendrá el rol de **Tesorero**. De esta tarea queda solo el **punto 6** (Revisar ingresos en modo consulta). Los puntos 1 a 5 no se hacen.
+
 ## Contexto
 Muchas cooperativas (y algunas asociaciones) tienen un **revisor de cuentas**: alguien de fuera de la Junta que tiene que poder **ver** toda la tesorería para revisarla, pero **no tocar nada**. Matriz de permisos en `docs/roles.md`.
 

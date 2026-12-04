@@ -10,7 +10,7 @@ Guía del proyecto para **agentes de IA** (Claude Code, OpenCode, Codex/ChatGPT,
 
 **Asocia** es una **aplicación web open source y gratuita para asociaciones sin ánimo de lucro y cooperativas**, pensada primero para entidades de España (en particular de Cataluña, reguladas por la Llei 7/1997 d'associacions, el Codi civil de Catalunya y, las cooperativas, la Llei 12/2015 de cooperatives).
 
-- **Un solo producto para los dos tipos de entidad** (decidido el 2026-12-04). Lo propio de las cooperativas (capital social, IVA, facturas, revisor de cuentas) son **módulos que se activan en la configuración** de cada instalación, no un producto aparte. Una asociación que no los use no los ve.
+- **Un solo producto para los dos tipos de entidad** (decidido el 2026-12-04). Lo propio de las cooperativas (capital social, IVA, facturas) son **módulos que se activan en la configuración** de cada instalación, no un producto aparte. Una asociación que no los use no los ve. El revisor de cuentas no es un rol aparte: se le da el rol de Tesorero (decidido el 2026-12-04).
 
 - **Cada asociación instala su propia copia**: su servidor, su base de datos y sus datos. No hay una plataforma central ni es multi-tenant.
 - **Primera asociación piloto:** Badia d'Àger, Club Multiesportiu de Natura (un antiguo camping gestionado como asociación). Sirve de caso real para validar el diseño, pero el código tiene que valer para cualquier asociación: nada de nombres, importes ni reglas de Badia d'Àger escritos a mano en el código. Todo eso va en configuración o en la base de datos.
