@@ -315,17 +315,23 @@ public static class SystemAccountService
     }
 
     private static async Task<bool> HasMemberDataAsync(
-        AsociaDbContext db, int memberId, CancellationToken ct) =>
+        AsociaDbContext db, int memberId, CancellationToken ct = default) =>
         await db.FeeCharges.AnyAsync(c => c.MemberId == memberId, ct)
         || await db.FeePayments.AnyAsync(
             p => p.RecordedByMemberId == memberId || p.FeeCharge!.MemberId == memberId, ct)
-        || await db.CashEntries.AnyAsync(e => e.CreatedByMemberId == memberId, ct);
+        || await db.CashEntries.AnyAsync(e => e.CreatedByMemberId == memberId, ct)
+        // El capital social tambien es dinero de la ficha: un socio con
+        // aportaciones no se convierte en cuenta tecnica.
+        || await db.CapitalContributions.AnyAsync(c => c.MemberId == memberId, ct);
 
     private static async Task<bool> HasLinkedDataAsync(
-        AsociaDbContext db, int memberId, CancellationToken ct) =>
+        AsociaDbContext db, int memberId, CancellationToken ct = default) =>
         await HasMemberDataAsync(db, memberId, ct)
         || await db.BankStatementImports.AnyAsync(i => i.ImportedByMemberId == memberId, ct)
         || await db.BankTransactions.AnyAsync(t => t.ReviewedByMemberId == memberId, ct)
         || await db.CategoryRules.AnyAsync(r => r.CreatedByMemberId == memberId, ct)
+        // Quien apunto movimientos de capital de otros socios no se borra:
+        // la clave foranea es Restrict.
+        || await db.CapitalContributions.AnyAsync(c => c.RecordedByMemberId == memberId, ct)
         || await db.MemberHistoryEntries.AnyAsync(h => h.ByMemberId == memberId, ct);
 }

@@ -37,7 +37,10 @@ public sealed record MemberListResponse(
     int Page,
     int PageSize,
     int TotalPages,
-    string Status);
+    string Status,
+    // El capital social solo existe en las cooperativas: la lista lo pide
+    // solo cuando esta activo.
+    bool CapitalEnabled);
 
 public sealed record MemberFeeTypeOptionResponse(int Id, string Name);
 
@@ -73,7 +76,9 @@ public sealed record MemberDetailsResponse(
     bool CanConvertToSystemAccount,
     bool HasBoardRole,
     string InvitationStatus,
-    DateTime? InvitationStatusAtUtc);
+    DateTime? InvitationStatusAtUtc,
+    // Solo las cooperativas tienen capital social.
+    bool CapitalEnabled);
 
 public sealed record MemberHistoryEntryResponse(
     MemberHistoryKind Kind,

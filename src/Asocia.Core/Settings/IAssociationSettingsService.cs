@@ -12,6 +12,7 @@ public enum AssociationSettingsErrorCode
     ContactEmailTooLong,
     ContactEmailInvalid,
     CultureInvalid,
+    EntityKindInvalid,
     TimeZoneInvalid,
     AnonymizeAfterYearsInvalid,
     LogoTooBig,
@@ -35,6 +36,7 @@ public sealed record AssociationSettingsDetails(
     string? ShortName,
     string? TaxId,
     string? ContactEmail,
+    EntityKind EntityKind,
     string DefaultCulture,
     string TimeZoneId,
     int? AnonymizeAfterYears,
@@ -46,7 +48,8 @@ public sealed record AssociationSettingsDetails(
 public sealed record AssociationLogoUpload(byte[] Content, string FileName);
 
 // Datos del formulario de ajustes. El servicio recorta los textos, valida y
-// guarda. Logo null = conservar el que hubiera.
+// guarda. Logo null = conservar el que hubiera. EntityKind null = conservar
+// el tipo de entidad que ya tuviera la instalación.
 public sealed record AssociationSettingsUpdateCommand(
     string? Name,
     string? ShortName,
@@ -55,7 +58,8 @@ public sealed record AssociationSettingsUpdateCommand(
     string? DefaultCulture,
     string? TimeZoneId,
     int? AnonymizeAfterYears,
-    AssociationLogoUpload? Logo);
+    AssociationLogoUpload? Logo,
+    EntityKind? EntityKind = null);
 
 // Lecturas y acciones de Ajustes → Asociación. La API usará lo mismo que la
 // página Razor.

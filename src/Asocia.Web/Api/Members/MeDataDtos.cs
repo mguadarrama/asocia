@@ -28,7 +28,19 @@ public sealed record MyDataMemberResponse(
     DateTime? LastLoginAtUtc,
     bool IsSystemAccount,
     string? RecurringFeeTypeName,
-    decimal? RecurringFeeAmount);
+    decimal? RecurringFeeAmount,
+    MyDataCapitalResponse? Capital);
+
+// Capital social propio (cooperativas). Null en una asociacion o en una
+// cuenta tecnica.
+public sealed record MyDataCapitalEntryResponse(
+    DateOnly EntryDate,
+    decimal Amount,
+    string? Concept);
+
+public sealed record MyDataCapitalResponse(
+    decimal Balance,
+    IReadOnlyList<MyDataCapitalEntryResponse> Entries);
 
 // Lo que pinta la pantalla: la ficha y el email de contacto de la
 // asociacion, que la nota de correccion necesita. El email de contacto no

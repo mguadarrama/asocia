@@ -12,13 +12,14 @@ namespace Asocia.Infrastructure.Members;
 // tiene derecho a ver sus propios datos.
 public sealed class MemberDataExportService(
     AsociaDbContext db,
+    ICapitalContributionService capital,
     TimeProvider time) : IMemberDataExportService
 {
     public async Task<MemberDataProfile?> GetProfileAsync(
         int memberId, CancellationToken ct = default)
     {
         var member = await MembersQuery().FirstOrDefaultAsync(m => m.Id == memberId, ct);
-        return member is null ? null : ToProfile(member);
+        return member is null ? null : ToProfile(member, await CapitalAsync(member, ct));
     }
 
     public async Task<MemberDataExport?> ExportAsync(
@@ -37,7 +38,7 @@ public sealed class MemberDataExportService(
 
         return new MemberDataExport(
             time.GetUtcNow().UtcDateTime,
-            ToProfile(member),
+            ToProfile(member, await CapitalAsync(member, ct)),
             charges,
             history,
             emails);
@@ -49,7 +50,7 @@ public sealed class MemberDataExportService(
             .Include(m => m.Roles)
             .Include(m => m.RecurringFeeType);
 
-    private static MemberDataProfile ToProfile(Member member) => new(
+    private static MemberDataProfile ToProfile(Member member, MemberDataCapital? capital) => new(
         member.Id,
         member.MemberNumber,
         member.FirstName,
@@ -72,7 +73,28 @@ public sealed class MemberDataExportService(
         // EffectiveRecurringFeeAmount del directorio.
         member.RecurringFeeTypeId is null
             ? null
-            : member.RecurringFeeAmount ?? member.RecurringFeeType?.DefaultAmount);
+            : member.RecurringFeeAmount ?? member.RecurringFeeType?.DefaultAmount,
+        capital);
+
+    // El capital social solo existe en cooperativas, y una cuenta tecnica
+    // (el administrador que no es socio) no tiene ninguno. No se pide a la
+    // API de capital: "Mis datos" debe funcionar tambien sin el modulo.
+    private async Task<MemberDataCapital?> CapitalAsync(
+        Member member, CancellationToken ct)
+    {
+        if (member.IsSystemAccount || !await capital.IsEnabledAsync(ct))
+        {
+            return null;
+        }
+
+        var data = await capital.GetMemberCapitalAsync(member.Id, ct);
+        return data is null
+            ? null
+            : new MemberDataCapital(
+                data.Balance,
+                [.. data.Entries.Select(e => new MemberDataCapitalEntry(
+                    e.EntryDate, e.Amount, e.Concept))]);
+    }
 
     private async Task<IReadOnlyList<MemberDataCharge>> ChargesAsync(
         int memberId, DateOnly today, CancellationToken ct)

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Asocia.Core.Audit;
 using Asocia.Core.Members;
+using Asocia.Core.Settings;
 using Asocia.Web.Audit;
 using Asocia.Web.Auth;
 using Microsoft.AspNetCore.Mvc;
@@ -244,6 +245,9 @@ public static class MembersEndpoints
         // Mis datos (RGPD) comparte grupo y politicas con el resto de socios.
         api.MapMeDataApi();
 
+        // Capital social (cooperativas): /capital y /members/{id}/capital.
+        api.MapCapitalApi();
+
         return api;
     }
 
@@ -253,6 +257,7 @@ public static class MembersEndpoints
         [FromQuery] int? page,
         [FromQuery] int? pageSize,
         IMemberDirectoryService directory,
+        IAssociationSettingsProvider settings,
         CancellationToken ct)
     {
         var pageNumber = page ?? 1;
@@ -282,7 +287,8 @@ public static class MembersEndpoints
             result.PageNumber,
             size,
             result.TotalPages,
-            MemberDtoMapper.ToFilter(result.Status)));
+            MemberDtoMapper.ToFilter(result.Status),
+            (await settings.GetAsync(ct)).EntityKind == EntityKind.Cooperative));
     }
 
     private static async Task<IResult> ExportAsync(
@@ -290,6 +296,7 @@ public static class MembersEndpoints
         [FromQuery] string? status,
         HttpContext http,
         IMemberDirectoryService directory,
+        IAssociationSettingsProvider settings,
         IAuditLog audit,
         CancellationToken ct)
     {
@@ -304,8 +311,11 @@ public static class MembersEndpoints
                 AuditActor.Roles(http)),
             ct);
 
-        // El CSV lleva solo los campos necesarios para gestionar socios.
-        var bytes = MemberCsvExporter.ExportRegister(rows);
+        // El CSV lleva solo los campos necesarios para gestionar socios; la
+        // columna de capital solo existe en las cooperativas.
+        var cooperative =
+            (await settings.GetAsync(ct)).EntityKind == EntityKind.Cooperative;
+        var bytes = MemberCsvExporter.ExportRegister(rows, cooperative);
         return Results.File(bytes, "text/csv; charset=utf-8", "socios.csv");
     }
 
@@ -381,6 +391,7 @@ public static class MembersEndpoints
         int id,
         IMemberDirectoryService directory,
         ICurrentMember current,
+        IAssociationSettingsProvider settings,
         CancellationToken ct)
     {
         var details = await directory.GetDetailsAsync(id, ct);
@@ -407,7 +418,8 @@ public static class MembersEndpoints
             details.CanConvertToSystemAccount && isAdmin,
             details.HasBoardRole,
             details.InvitationStatus,
-            details.InvitationStatusAtUtc));
+            details.InvitationStatusAtUtc,
+            (await settings.GetAsync(ct)).EntityKind == EntityKind.Cooperative));
     }
 
     private static async Task<IResult> GetHistoryAsync(

@@ -71,10 +71,11 @@ public sealed class MemberDirectoryService(
         ArgumentNullException.ThrowIfNull(query);
 
         var status = NormalizeStatus(query.Status);
-        return await ApplyFilters(query.Search, status)
+        var rows = await ApplyFilters(query.Search, status)
             .OrderBy(m => m.MemberNumber)
             .Select(m => new MemberExportRow
             {
+                MemberId = m.Id,
                 MemberNumber = m.MemberNumber,
                 FirstName = m.FirstName,
                 LastName = m.LastName,
@@ -88,6 +89,26 @@ public sealed class MemberDirectoryService(
                 Notes = m.Notes,
             })
             .ToListAsync(ct);
+
+        // Solo las cooperativas llevan el saldo de capital en el CSV.
+        if ((await settings.GetAsync(ct)).EntityKind != EntityKind.Cooperative)
+        {
+            return rows;
+        }
+
+        var balances = await db.CapitalContributions
+            .AsNoTracking()
+            .GroupBy(c => c.MemberId)
+            .Select(group => new { MemberId = group.Key, Balance = group.Sum(c => c.Amount) })
+            .ToDictionaryAsync(row => row.MemberId, row => row.Balance, ct);
+
+        return
+        [
+            .. rows.Select(row => row with
+            {
+                CapitalBalance = balances.TryGetValue(row.MemberId, out var balance) ? balance : 0m,
+            }),
+        ];
     }
 
     public async Task<MemberDetails?> GetDetailsAsync(

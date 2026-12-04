@@ -2460,6 +2460,387 @@
         }
       }
     },
+    "/api/v1/capital": {
+      "get": {
+        "tags": [
+          "Capital"
+        ],
+        "operationId": "CapitalOverview",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapitalOverviewResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/{id}/capital": {
+      "get": {
+        "tags": [
+          "Capital"
+        ],
+        "operationId": "MemberCapitalGet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberCapitalResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Capital"
+        ],
+        "operationId": "MemberCapitalAdd",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapitalEntryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapitalEntryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/{id}/capital/{entryId}": {
+      "put": {
+        "tags": [
+          "Capital"
+        ],
+        "operationId": "MemberCapitalUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapitalEntryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapitalEntryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Capital"
+        ],
+        "operationId": "MemberCapitalDelete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/fee-types": {
       "get": {
         "tags": [
@@ -7634,6 +8015,133 @@
           null
         ]
       },
+      "CapitalEntryRequest": {
+        "required": [
+          "entryDate",
+          "amount",
+          "concept"
+        ],
+        "type": "object",
+        "properties": {
+          "entryDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "amount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "concept": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CapitalEntryResponse": {
+        "required": [
+          "id",
+          "entryDate",
+          "amount",
+          "concept",
+          "recordedByMemberId",
+          "recordedByName",
+          "createdAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "entryDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "concept": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recordedByMemberId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "recordedByName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CapitalMemberBalanceResponse": {
+        "required": [
+          "memberId",
+          "memberNumber",
+          "fullName",
+          "balance"
+        ],
+        "type": "object",
+        "properties": {
+          "memberId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "memberNumber": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "balance": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "CapitalOverviewResponse": {
+        "required": [
+          "items",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CapitalMemberBalanceResponse"
+            }
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "CashAccountListResponse": {
         "required": [
           "items"
@@ -8468,6 +8976,12 @@
             "type": "string"
           }
         }
+      },
+      "EntityKind": {
+        "enum": [
+          "Association",
+          "Cooperative"
+        ]
       },
       "FeeChargeCancelRequest": {
         "required": [
@@ -9708,6 +10222,30 @@
           }
         }
       },
+      "MemberCapitalResponse": {
+        "required": [
+          "memberId",
+          "balance",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "memberId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "balance": {
+            "type": "number",
+            "format": "double"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CapitalEntryResponse"
+            }
+          }
+        }
+      },
       "MemberCreateFormResponse": {
         "required": [
           "nextMemberNumber",
@@ -9743,7 +10281,8 @@
           "canConvertToSystemAccount",
           "hasBoardRole",
           "invitationStatus",
-          "invitationStatusAtUtc"
+          "invitationStatusAtUtc",
+          "capitalEnabled"
         ],
         "type": "object",
         "properties": {
@@ -9780,6 +10319,9 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "capitalEnabled": {
+            "type": "boolean"
           }
         }
       },
@@ -9923,7 +10465,10 @@
           "RolesChanged",
           "LeaveUpdated",
           "Anonymized",
-          "AnonymizedAtRequest"
+          "AnonymizedAtRequest",
+          "CapitalAdded",
+          "CapitalUpdated",
+          "CapitalRemoved"
         ]
       },
       "MemberHistoryResponse": {
@@ -10240,7 +10785,8 @@
           "page",
           "pageSize",
           "totalPages",
-          "status"
+          "status",
+          "capitalEnabled"
         ],
         "type": "object",
         "properties": {
@@ -10268,6 +10814,9 @@
           },
           "status": {
             "type": "string"
+          },
+          "capitalEnabled": {
+            "type": "boolean"
           }
         }
       },
@@ -10614,6 +11163,49 @@
           }
         }
       },
+      "MyDataCapitalEntryResponse": {
+        "required": [
+          "entryDate",
+          "amount",
+          "concept"
+        ],
+        "type": "object",
+        "properties": {
+          "entryDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "concept": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "MyDataCapitalResponse": {
+        "required": [
+          "balance",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "balance": {
+            "type": "number",
+            "format": "double"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDataCapitalEntryResponse"
+            }
+          }
+        }
+      },
       "MyDataChargeResponse": {
         "required": [
           "id",
@@ -10806,7 +11398,8 @@
           "lastLoginAtUtc",
           "isSystemAccount",
           "recurringFeeTypeName",
-          "recurringFeeAmount"
+          "recurringFeeAmount",
+          "capital"
         ],
         "type": "object",
         "properties": {
@@ -10918,6 +11511,16 @@
               "number"
             ],
             "format": "double"
+          },
+          "capital": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MyDataCapitalResponse"
+              }
+            ]
           }
         }
       },
@@ -11886,6 +12489,7 @@
           "shortName",
           "taxId",
           "contactEmail",
+          "entityKind",
           "defaultCulture",
           "timeZoneId",
           "anonymizeAfterYears",
@@ -11914,6 +12518,9 @@
               "null",
               "string"
             ]
+          },
+          "entityKind": {
+            "$ref": "#/components/schemas/EntityKind"
           },
           "defaultCulture": {
             "$ref": "#/components/schemas/AssociationCulture"
@@ -11993,6 +12600,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "entityKind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EntityKind"
+              }
+            ]
           }
         }
       },
@@ -12270,6 +12887,9 @@
     },
     {
       "name": "Me"
+    },
+    {
+      "name": "Capital"
     },
     {
       "name": "Fees"

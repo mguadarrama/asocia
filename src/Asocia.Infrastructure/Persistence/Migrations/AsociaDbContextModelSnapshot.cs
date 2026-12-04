@@ -606,6 +606,43 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                     b.ToTable("LedgerCategories");
                 });
 
+            modelBuilder.Entity("Asocia.Core.Members.CapitalContribution", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Concept")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("EntryDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("MemberId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("RecordedByMemberId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId");
+
+                    b.HasIndex("RecordedByMemberId");
+
+                    b.ToTable("CapitalContributions", t =>
+                        {
+                            t.HasCheckConstraint("CK_CapitalContributions_NotZero", "Amount <> 0");
+                        });
+                });
+
             modelBuilder.Entity("Asocia.Core.Members.Member", b =>
                 {
                     b.Property<int>("Id")
@@ -789,6 +826,13 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(5)
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("EntityKind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Association");
 
                     b.Property<string>("LogoFileName")
                         .HasMaxLength(200)
@@ -980,6 +1024,22 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("Asocia.Core.Members.CapitalContribution", b =>
+                {
+                    b.HasOne("Asocia.Core.Members.Member", "Member")
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Asocia.Core.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("RecordedByMemberId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Member");
                 });
 
             modelBuilder.Entity("Asocia.Core.Members.Member", b =>

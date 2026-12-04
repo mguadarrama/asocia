@@ -38,6 +38,8 @@ public sealed class SettingsExceptionTranslator : IApiExceptionTranslator
                 new ApiProblem(StatusCodes.Status400BadRequest, SettingsErrorCodes.ContactEmailInvalid),
             AssociationSettingsErrorCode.CultureInvalid =>
                 new ApiProblem(StatusCodes.Status400BadRequest, SettingsErrorCodes.CultureInvalid),
+            AssociationSettingsErrorCode.EntityKindInvalid =>
+                new ApiProblem(StatusCodes.Status400BadRequest, SettingsErrorCodes.EntityKindInvalid),
             AssociationSettingsErrorCode.TimeZoneInvalid =>
                 new ApiProblem(StatusCodes.Status400BadRequest, SettingsErrorCodes.TimeZoneInvalid),
             AssociationSettingsErrorCode.AnonymizeAfterYearsInvalid =>

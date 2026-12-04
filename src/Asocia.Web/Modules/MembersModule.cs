@@ -20,6 +20,7 @@ public static class MembersModule
         services.AddScoped<IMemberInvitationService, MemberInvitationService>();
         services.AddScoped<IMemberEmailChangeNotifier, MemberEmailChangeNotifier>();
         services.AddScoped<IMemberAnonymizer, MemberAnonymizer>();
+        services.AddScoped<ICapitalContributionService, CapitalContributionService>();
         services.AddApiExceptionTranslator<MembersExceptionTranslator>();
         return services;
     }

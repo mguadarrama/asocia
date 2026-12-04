@@ -85,6 +85,8 @@ public sealed record MemberSummary
 // Columnas que exporta el CSV del registro de socios.
 public sealed record MemberExportRow
 {
+    public int MemberId { get; init; }
+
     public int? MemberNumber { get; init; }
 
     public string FirstName { get; init; } = "";
@@ -106,6 +108,10 @@ public sealed record MemberExportRow
     public string? CoHolderName { get; init; }
 
     public string? Notes { get; init; }
+
+    // Saldo de capital social del socio. Null cuando la entidad no es
+    // cooperativa: el CSV de socios solo anade la columna cuando tiene valor.
+    public decimal? CapitalBalance { get; init; }
 }
 
 // Una entrada del historial de la ficha, ya proyectada.

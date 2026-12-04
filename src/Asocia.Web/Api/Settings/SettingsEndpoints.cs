@@ -152,7 +152,8 @@ public static class SettingsEndpoints
                 request.DefaultCulture,
                 request.TimeZoneId,
                 request.AnonymizeAfterYears,
-                Logo: null),
+                Logo: null,
+                EntityKind: request.EntityKind),
             ct);
 
         return Results.NoContent();
@@ -291,6 +292,11 @@ public static class SettingsEndpoints
         if (request.DefaultCulture is not ("es" or "ca"))
         {
             errors["defaultCulture"] = ["culture"];
+        }
+
+        if (request.EntityKind is { } entityKind && !Enum.IsDefined(entityKind))
+        {
+            errors["entityKind"] = ["invalid"];
         }
 
         if (!AssociationTimeZones.Contains(request.TimeZoneId))

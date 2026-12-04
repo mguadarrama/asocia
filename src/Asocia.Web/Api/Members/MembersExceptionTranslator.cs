@@ -14,12 +14,28 @@ public sealed class MembersExceptionTranslator : IApiExceptionTranslator
         BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } => new(
             StatusCodes.Status413PayloadTooLarge, MemberErrorCodes.RequestTooLarge),
         MemberAnonymizationException anonymization => TranslateAnonymization(anonymization.Error),
+        CapitalContributionException capital => TranslateCapital(capital.Code),
         KeyNotFoundException => new ApiProblem(
             StatusCodes.Status404NotFound, MemberErrorCodes.NotFound),
         MemberValidationException => new ApiProblem(
             StatusCodes.Status400BadRequest, ApiErrorCodes.ValidationFailed),
         _ => null,
     };
+
+    private static ApiProblem TranslateCapital(CapitalErrorCode code) =>
+        code switch
+        {
+            CapitalErrorCode.Disabled => new(
+                StatusCodes.Status409Conflict, CapitalErrorCodes.Disabled),
+            CapitalErrorCode.MemberNotFound => new(
+                StatusCodes.Status404NotFound, MemberErrorCodes.NotFound),
+            CapitalErrorCode.ContributionNotFound => new(
+                StatusCodes.Status404NotFound, CapitalErrorCodes.NotFound),
+            CapitalErrorCode.NegativeBalance => new(
+                StatusCodes.Status409Conflict, CapitalErrorCodes.NegativeBalance),
+            _ => new(
+                StatusCodes.Status400BadRequest, CapitalErrorCodes.Invalid),
+        };
 
     private static ApiProblem TranslateAnonymization(MemberAnonymizationError error) =>
         error switch

@@ -23,6 +23,7 @@ public sealed class AssociationSettingsService(
             settings.ShortName,
             settings.TaxId,
             settings.ContactEmail,
+            settings.EntityKind,
             settings.DefaultCulture,
             settings.TimeZoneId,
             settings.AnonymizeAfterYears,
@@ -84,6 +85,13 @@ public sealed class AssociationSettingsService(
             throw Error(AssociationSettingsErrorCode.TimeZoneInvalid);
         }
 
+        // Null conserva el tipo actual; un valor fuera del enum se rechaza.
+        if (command.EntityKind is { } entityKind
+            && !Enum.IsDefined(entityKind))
+        {
+            throw Error(AssociationSettingsErrorCode.EntityKindInvalid);
+        }
+
         if (command.AnonymizeAfterYears is { } years && (years < 1 || years > 100))
         {
             throw Error(AssociationSettingsErrorCode.AnonymizeAfterYearsInvalid);
@@ -102,6 +110,7 @@ public sealed class AssociationSettingsService(
         settings.ShortName = shortName;
         settings.TaxId = taxId;
         settings.ContactEmail = contactEmail;
+        settings.EntityKind = command.EntityKind ?? settings.EntityKind;
         settings.DefaultCulture = culture!;
         settings.TimeZoneId = command.TimeZoneId!;
         settings.AnonymizeAfterYears = command.AnonymizeAfterYears;
@@ -153,7 +162,8 @@ public sealed class AssociationSettingsService(
                 current.DefaultCulture,
                 current.TimeZoneId,
                 current.AnonymizeAfterYears,
-                logo),
+                logo,
+                current.EntityKind),
             ct);
     }
 

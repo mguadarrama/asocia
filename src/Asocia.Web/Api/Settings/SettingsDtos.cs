@@ -27,6 +27,7 @@ public sealed record SettingsResponse(
     string? ShortName,
     string? TaxId,
     string? ContactEmail,
+    EntityKind EntityKind,
     AssociationCulture DefaultCulture,
     string TimeZoneId,
     int? AnonymizeAfterYears,
@@ -44,7 +45,8 @@ public sealed record SettingsUpdateRequest(
     string? ContactEmail,
     string? DefaultCulture,
     string? TimeZoneId,
-    int? AnonymizeAfterYears);
+    int? AnonymizeAfterYears,
+    EntityKind? EntityKind = null);
 
 // Subida del logo: multipart/form-data con el campo "logo". Se acepta el
 // mismo PNG, JPEG o SVG de 1 MB como maximo que en la pagina. Es una clase
@@ -63,6 +65,7 @@ internal static class SettingsMapper
             details.ShortName,
             details.TaxId,
             details.ContactEmail,
+            details.EntityKind,
             string.Equals(details.DefaultCulture, "ca", StringComparison.Ordinal)
                 ? AssociationCulture.ca
                 : AssociationCulture.es,
