@@ -39,6 +39,8 @@ public sealed class LedgerApiAuthorizationTests
         { "PUT", "/api/v1/ledger-movements/1/category" },
         { "DELETE", "/api/v1/ledger-movements/1/category" },
         { "GET", "/api/v1/account-statement" },
+        { "GET", "/api/v1/ledger/export?from=2027-01-01&to=2027-03-31" },
+        { "GET", "/api/v1/ledger/export/summary?from=2027-01-01&to=2027-03-31" },
     };
 
     [Theory]
@@ -159,6 +161,8 @@ public sealed class LedgerApiAuthorizationTests
         { "/api/v1/ledger-movements" },
         { "/api/v1/ledger-movements/pending" },
         { "/api/v1/account-statement?range=year" },
+        { "/api/v1/ledger/export?from=2027-01-01&to=2027-03-31" },
+        { "/api/v1/ledger/export/summary?from=2027-01-01&to=2027-03-31" },
     };
 
     [Theory]

@@ -45,6 +45,10 @@ public static class LedgerErrorCodes
     public const string NotFound = Prefix + "not_found";
     public const string OperationNotAllowed = Prefix + "operation_not_allowed";
 
+    // Exportación para la gestoría
+    public const string ExportRangeInvalid = Prefix + "export_range_invalid";
+    public const string ExportRangeTooLong = Prefix + "export_range_too_long";
+
     public static string For(CashAccountErrorCode code) => code switch
     {
         CashAccountErrorCode.NotFound => CashAccountNotFound,
@@ -76,6 +80,13 @@ public static class LedgerErrorCodes
         LedgerCategoryErrorCode.NotFound => StatusCodes.Status404NotFound,
         LedgerCategoryErrorCode.NameDuplicate => StatusCodes.Status409Conflict,
         _ => StatusCodes.Status400BadRequest,
+    };
+
+    public static string For(LedgerExportErrorCode code) => code switch
+    {
+        LedgerExportErrorCode.InvalidRange => ExportRangeInvalid,
+        LedgerExportErrorCode.RangeTooLong => ExportRangeTooLong,
+        _ => InvalidData,
     };
 
     // El código del enum ya está en PascalCase y se pasa a snake_case.
