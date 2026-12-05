@@ -35,6 +35,12 @@ public sealed class LedgerExceptionTranslator : IApiExceptionTranslator
                     LedgerErrorCodes.StatusFor(categorization.Code),
                     LedgerErrorCodes.For(categorization.Code));
 
+            // La exportación para la gestoría: un rango al revés o de más de
+            // dos años es un 400 con su código propio.
+            case LedgerExportException export:
+                return new ApiProblem(
+                    StatusCodes.Status400BadRequest, LedgerErrorCodes.For(export.Code));
+
             // Cobrar una cuota en efectivo puede dar los errores del módulo de
             // cuotas: en una ruta de caja el código tiene que ser ledger.*.
             case FeeOverpaymentException:

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Export_Header_Date" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Export_Header_AccountKind" xml:space="preserve">
+    <value>Tipus de compte</value>
+  </data>
+  <data name="Export_Header_Account" xml:space="preserve">
+    <value>Compte</value>
+  </data>
+  <data name="Export_Header_Concept" xml:space="preserve">
+    <value>Concepte</value>
+  </data>
+  <data name="Export_Header_Amount" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Export_Header_Direction" xml:space="preserve">
+    <value>Tipus</value>
+  </data>
+  <data name="Export_Header_Category" xml:space="preserve">
+    <value>Categoria</value>
+  </data>
+  <data name="Export_Header_MemberNumber" xml:space="preserve">
+    <value>Núm. de soci</value>
+  </data>
+  <data name="Export_Header_MemberName" xml:space="preserve">
+    <value>Soci</value>
+  </data>
+  <data name="Export_Header_NationalId" xml:space="preserve">
+    <value>NIF</value>
+  </data>
+  <data name="Export_Header_Status" xml:space="preserve">
+    <value>Estat</value>
+  </data>
+  <data name="Export_Header_FeeReference" xml:space="preserve">
+    <value>Referència del cobrament</value>
+  </data>
+  <data name="Export_Summary_Header_Category" xml:space="preserve">
+    <value>Categoria</value>
+  </data>
+  <data name="Export_Summary_Header_Kind" xml:space="preserve">
+    <value>Tipus</value>
+  </data>
+  <data name="Export_Summary_Header_Amount" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Export_Value_Bank" xml:space="preserve">
+    <value>Banc</value>
+  </data>
+  <data name="Export_Value_Cash" xml:space="preserve">
+    <value>Caixa</value>
+  </data>
+  <data name="Export_Value_Income" xml:space="preserve">
+    <value>Ingrés</value>
+  </data>
+  <data name="Export_Value_Expense" xml:space="preserve">
+    <value>Despesa</value>
+  </data>
+  <data name="Export_Value_Classified" xml:space="preserve">
+    <value>Classificat</value>
+  </data>
+  <data name="Export_Value_Unclassified" xml:space="preserve">
+    <value>Sense classificar</value>
+  </data>
+  <data name="Export_Value_MemberFees" xml:space="preserve">
+    <value>Quotes de socis</value>
+  </data>
+  <data name="Export_Value_Transfer" xml:space="preserve">
+    <value>Traspàs</value>
+  </data>
+</root>

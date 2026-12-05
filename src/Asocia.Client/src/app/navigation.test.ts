@@ -59,6 +59,7 @@ describe('columna lateral por rol', () => {
       'ledger:Link_Categories',
       'common:Nav_Sub_LedgerAccounts',
       'ledger:Link_Statement',
+      'ledger:Link_Export',
     ])
   })
 

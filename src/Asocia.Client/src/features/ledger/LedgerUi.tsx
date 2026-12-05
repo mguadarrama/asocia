@@ -33,6 +33,7 @@ const NAV_ITEMS: LedgerNavItem[] = [
   { to: '/ledger/movements', labelKey: 'Link_Movements', permission: 'treasuryRead' },
   { to: '/ledger/rules', labelKey: 'Link_Rules', permission: 'treasuryRead' },
   { to: '/ledger/statement', labelKey: 'Link_Statement', permission: 'treasuryRead' },
+  { to: '/ledger/export', labelKey: 'Link_Export', permission: 'treasuryRead' },
 ]
 
 function navLinkClass({ isActive }: { isActive: boolean }) {

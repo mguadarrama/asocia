@@ -17,6 +17,7 @@ public static class LedgerModule
         services.AddScoped<ILedgerCategoryService, LedgerCategoryService>();
         services.AddScoped<ILedgerMovementQueryService, LedgerMovementQueryService>();
         services.AddScoped<IAccountStatementReport, AccountStatementReportService>();
+        services.AddScoped<ILedgerExportService, LedgerExportService>();
 
         services.AddApiExceptionTranslator<LedgerExceptionTranslator>();
 

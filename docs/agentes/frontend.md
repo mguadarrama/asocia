@@ -17,7 +17,7 @@ Lo que hay que saber antes de tocar una pantalla:
 ## Retirada de Razor (tarea 242b)
 
 - Ya no hay `src/Asocia.Web/Pages/`, `Navigation/`, TagHelpers, htmx ni `wwwroot/{css,js,lib,fonts}`. No añadas `AddRazorPages`/`MapRazorPages` ni `.cshtml`: la única interfaz es React en `/app`.
-- Los `.resx` que quedan son solo los que usan emails o el servidor (`Auth`, `Members`, `Fees` para el CSV y `Privacy` para el aviso por defecto). `Banking`, `Email`, `Ledger`, `Settings`, `Shared` y `Validation` se borraron con sus páginas; no los resucites para una pantalla nueva: el texto va en los JSON de i18next.
+- Los `.resx` que quedan son solo los que usan emails o el servidor (`Auth`, `Members`, `Fees` y `Ledger` para los CSV y `Privacy` para el aviso por defecto). `Banking`, `Email`, `Settings`, `Shared` y `Validation` se borraron con sus páginas; no los resucites para una pantalla nueva: el texto va en los JSON de i18next. En `Ledger` solo están las cabeceras y los valores sintéticos de la exportación para la gestoría, que genera el servidor.
 - El menú, los badges y `SetCulture` eran de Razor: el menú es `src/app/navigation.ts` y el idioma lo lleva `src/i18n/`.
 
 ## Dónde va cada cosa
@@ -276,4 +276,12 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 - Los formularios usan **selects nativos** y los diálogos, `Dialog` de Radix. Las tablas se ocultan en el móvil (`hidden md:block`) y dejan paso a tarjetas (`md:hidden`); en el Estado de cuentas las tablas se desplazan dentro de su caja.
 - El **Estado de cuentas** está pensado para imprimir: la barra de filtros es `print:hidden`, las secciones `print:break-inside-avoid` y el botón de imprimir abre antes los `<details>` de detalle (`data-print`). Usa el nombre de `usePublicSettings()` y la fecha de hoy del navegador.
 - Errores: `LedgerApiError` conserva el `ProblemDetails`; `translateApiError` traduce `errors.ledger.*` y `translateFieldError` los códigos por campo (`errors.validation.*`, con `money_decimals` añadido). No se traduce el `detail`.
+
+## Exportación para la gestoría (tarea 255)
+
+- Ruta `/ledger/export` dentro del bloque `/ledger` (`treasuryRead`) y entrada en el menú como subpágina de Contabilidad/Caja (`ledger:Link_Export`). Todo vive en `features/ledger/ExportPage.tsx` y su caso `ExportPage.cases.tsx`, registrado en `LedgerPages.test.tsx`.
+- Las dos descargas son **enlaces directos** (`<Button asChild><a download>`) a `/api/v1/ledger/export` y `/summary`, con `from`, `to` y `culture` (el idioma de i18next, `ca` o `es`). No pasan por `api.GET`: el navegador baja el CSV, igual que el de cuotas.
+- Por defecto propone **este año** (1 de enero a hoy). Los atajos son último **trimestre natural cerrado** (el anterior al que corre), año pasado completo y este año. Las fechas se manejan como texto `yyyy-MM-dd`; no se convierten a `Date` locales para no perder un día.
+- La pantalla bloquea el rango invertido o de más de dos años y esconde los enlaces (deja los botones desactivados); la API vuelve a validarlo con `ledger.export_range_invalid` / `ledger.export_range_too_long`.
+
 
