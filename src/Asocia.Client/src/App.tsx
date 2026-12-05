@@ -38,6 +38,7 @@ import { CashAccountsPage } from '@/features/ledger/CashAccountsPage'
 import { CashPage } from '@/features/ledger/CashPage'
 import { CategoriesPage } from '@/features/ledger/CategoriesPage'
 import { ClassifyPage } from '@/features/ledger/ClassifyPage'
+import { ExportPage } from '@/features/ledger/ExportPage'
 import { LedgerHomePage } from '@/features/ledger/LedgerHomePage'
 import { LedgerMovementsPage } from '@/features/ledger/LedgerMovementsPage'
 import { RulesPage } from '@/features/ledger/RulesPage'
@@ -201,6 +202,7 @@ export function App() {
           <Route path="movements" element={<LedgerMovementsPage />} />
           <Route path="rules" element={<RulesPage />} />
           <Route path="statement" element={<StatementPage />} />
+          <Route path="export" element={<ExportPage />} />
         </Route>
         <Route
           path="members"

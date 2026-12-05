@@ -183,6 +183,10 @@ export const navigationGroups: NavigationGroup[] = [
             to: '/ledger/statement',
             labelKey: 'ledger:Link_Statement',
           },
+          {
+            to: '/ledger/export',
+            labelKey: 'ledger:Link_Export',
+          },
         ],
       },
     ],
