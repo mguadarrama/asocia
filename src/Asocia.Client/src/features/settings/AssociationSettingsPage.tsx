@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import { useCan } from '@/app/permissions'
 
 import {
+  useInboxStatus,
   useSaveSettings,
   useSettings,
   useUploadLogo,
@@ -25,6 +27,7 @@ import {
   SettingsSubNav,
 } from './components'
 import { firstFieldError, settingsFieldErrors, useSettingsErrorMessage } from './errors'
+import { formatDateTime } from './format'
 
 type FormState = {
   name: string
@@ -58,6 +61,77 @@ function formFrom(settings: {
     anonymizeAfterYears:
       settings.anonymizeAfterYears === null ? '' : String(settings.anonymizeAfterYears),
   }
+}
+
+function inboxStateKey(state: string): string {
+  if (state === 'Disabled') {
+    return 'Inbox_State_Disabled'
+  }
+
+  return state === 'Error' ? 'Inbox_State_Error' : 'Inbox_State_Working'
+}
+
+function inboxErrorKey(code: string): string {
+  if (code === 'authentication_failed') {
+    return 'Inbox_Error_Authentication'
+  }
+
+  return code === 'connection_failed'
+    ? 'Inbox_Error_Connection'
+    : code === 'read_failed'
+      ? 'Inbox_Error_Read'
+      : 'Inbox_Error_Unknown'
+}
+
+// Linea de estado del buzon de justificantes (tarea 257). Solo Admin. Si no
+// hay Inbox__Imap__Host en la instalacion, la API lo devuelve como apagado.
+function InboxStatusCard() {
+  const { t } = useTranslation('settings')
+  const message = useSettingsErrorMessage()
+  const inbox = useInboxStatus()
+
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="settings-inbox-title">
+      <h2 id="settings-inbox-title" className="text-lg font-semibold">
+        {t('Inbox_Title')}
+      </h2>
+      <p className="text-sm text-muted-foreground">{t('Inbox_Intro')}</p>
+
+      {inbox.isPending ? (
+        <p className="text-sm text-muted-foreground">{t('Inbox_Loading')}</p>
+      ) : null}
+
+      {inbox.isError ? <ActionError message={message(inbox.error)} /> : null}
+
+      {inbox.data ? (
+        <Card>
+          <CardContent className="flex flex-col gap-2 pt-6 text-sm">
+            <p>
+              <span className="font-medium">{t('Inbox_State')}: </span>
+              {t(inboxStateKey(inbox.data.state))}
+            </p>
+            {inbox.data.lastReadAtUtc ? (
+              <p className="text-muted-foreground">
+                {t('Inbox_LastRead', {
+                  p0: formatDateTime(inbox.data.lastReadAtUtc),
+                })}
+              </p>
+            ) : null}
+            {inbox.data.lastErrorCode ? (
+              <p className="text-destructive">
+                {t('Inbox_LastError', {
+                  p0: t(inboxErrorKey(inbox.data.lastErrorCode)),
+                  p1: inbox.data.lastErrorAtUtc
+                    ? formatDateTime(inbox.data.lastErrorAtUtc)
+                    : '',
+                })}
+              </p>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+    </section>
+  )
 }
 
 function parseYears(value: string): number | null {
@@ -336,6 +410,13 @@ export function AssociationSettingsPage() {
 
         <ActionError message={logoError} />
       </section>
+
+      {canWrite ? (
+        <>
+          <Separator />
+          <InboxStatusCard />
+        </>
+      ) : null}
     </div>
   )
 }

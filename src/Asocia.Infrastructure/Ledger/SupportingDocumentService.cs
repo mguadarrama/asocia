@@ -111,6 +111,7 @@ public sealed class SupportingDocumentService(
             UploadedAtUtc = time.GetUtcNow().UtcDateTime,
             UploadedByMemberId = upload.UploadedByMemberId,
             Source = upload.Source,
+            SenderEmail = CleanSenderEmail(upload.SenderEmail),
             Notes = CleanNotes(upload.Notes),
             Amount = upload.Amount,
             Date = upload.Date,
@@ -411,6 +412,7 @@ public sealed class SupportingDocumentService(
                 document.UploadedAtUtc,
                 uploadedBy,
                 document.Source,
+                document.SenderEmail,
                 document.Notes,
                 document.Amount,
                 document.Date,
@@ -451,6 +453,17 @@ public sealed class SupportingDocumentService(
         }
 
         return name.Length <= 255 ? name : name[..255];
+    }
+
+    private static string? CleanSenderEmail(string? senderEmail)
+    {
+        var clean = (senderEmail ?? "").Trim().ToLowerInvariant();
+        if (clean.Length == 0)
+        {
+            return null;
+        }
+
+        return clean.Length <= 320 ? clean : clean[..320];
     }
 
     private static string? CleanNotes(string? notes)

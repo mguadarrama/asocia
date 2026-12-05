@@ -2,6 +2,7 @@ import type { Role } from '@/api/me'
 import { inventedMe, type FetchHandler } from '@/test/fetch'
 
 import type {
+  InboxStatus,
   Outbox,
   Privacy,
   Roles,
@@ -94,6 +95,14 @@ export const inventedPrivacy: Privacy = {
       hasPendingCharges: false,
     },
   ],
+}
+
+export const inventedInboxStatus: InboxStatus = {
+  enabled: true,
+  state: 'Working',
+  lastReadAtUtc: '2027-03-10T09:00:00Z',
+  lastErrorCode: null,
+  lastErrorAtUtc: null,
 }
 
 export const inventedOutbox: Outbox = {

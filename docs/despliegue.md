@@ -494,6 +494,47 @@ Los envíos pasan por una **cola** (`/Email/Outbox`, solo para administradores).
 Si se supera `Email__DailyLimit`, los mensajes esperan al día siguiente y no se
 pierden. Los enlaces de acceso tienen prioridad.
 
+### 7.1. Buzón de justificantes por IMAP (opcional)
+
+La asociación puede tener un correo dedicado (por ejemplo `facturas@dominio`)
+del que Asocia recoge los adjuntos como **justificantes pendientes** de
+vincular a un movimiento del banco o de caja. Es opcional: si no se configura,
+el buzón está apagado y la app no se conecta a ningún servidor.
+
+Se configura solo con variables del `.env` (nunca en la base de datos):
+
+| Variable | Por defecto | Qué es |
+|---|---|---|
+| `Inbox__Imap__Host` | vacío | Servidor IMAP. **Vacío = buzón apagado.** |
+| `Inbox__Imap__Port` | `993` | Puerto IMAP. |
+| `Inbox__Imap__Security` | `SslOnConnect` | `SslOnConnect` (993), `StartTls` (143) o `None` (solo local). |
+| `Inbox__Imap__User` | vacío | Usuario del buzón. |
+| `Inbox__Imap__Password` | vacío | Contraseña o contraseña de aplicación. |
+| `Inbox__Imap__Folder` | `INBOX` | Carpeta que se lee. |
+| `Inbox__Imap__PollSeconds` | `300` | Cada cuántos segundos se mira (mínimo 5). |
+| `Inbox__AllowedSenders` | vacío | Emails extra autorizados, separados por comas. |
+
+**Quién puede enviar.** Solo se aceptan mensajes cuyo remitente sea el email de
+un socio con rol de **Tesorero o Admin**, o una dirección de
+`Inbox__AllowedSenders`. El resto se mueve a `Asocia/Rechazados` sin guardar
+nada. Los mensajes aceptados se archivan en `Asocia/Procesados`; si el servidor
+no deja crear carpetas o mover, se marcan como leídos. Los adjuntos se
+comprueban igual que los subidos a mano: PDF, JPEG, PNG, HEIC o WebP por la
+**firma** del fichero y el mismo tamaño máximo.
+
+**Límite conocido:** la dirección del remitente se puede falsificar. Esta
+comprobación evita errores y envíos accidentales, pero no es una barrera de
+seguridad: no publiques el buzón más de lo necesario y revisa los justificantes
+antes de vincularlos.
+
+**Estado.** En **Ajustes → Asociación** (solo el Admin) aparece una línea con el
+estado del buzón: apagado, funcionando, último error y hora de la última
+lectura. El estado vive en memoria: al reiniciar la app se reinicia.
+
+Los justificantes que llegan por email se distinguen en **Caja →
+Justificantes** con la etiqueta «Por email» y el nombre o la dirección de quien
+lo envió.
+
 ---
 
 ## 8. Importar los socios iniciales

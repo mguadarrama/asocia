@@ -1,9 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 using Asocia.Core.Settings;
+using Asocia.Infrastructure.Ledger;
 using Asocia.Web.Auth;
 using Asocia.Web.Resources.Privacy;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 
 namespace Asocia.Web.Api.Settings;
 
@@ -84,6 +86,16 @@ public static class SettingsEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
 
+        // Estado del buzon de justificantes (tarea 257): una linea en Ajustes
+        // para el Admin. No hay datos del correo, solo estado y horas.
+        api.MapGet("/settings/inbox", GetInboxStatusAsync)
+            .RequireAuthorization(Policies.Admin)
+            .WithName("SettingsInboxStatus")
+            .WithTags("Settings")
+            .Produces<InboxStatusResponse>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
         api.MapRolesApi();
         api.MapPrivacyApi();
 
@@ -123,6 +135,19 @@ public static class SettingsEndpoints
             association.Name,
             association.ContactEmail,
             PrivacyNoticeText.SplitParagraphs(notice)));
+    }
+
+    private static IResult GetInboxStatusAsync(
+        IOptions<InboxOptions> options,
+        InboxStatusStore status)
+    {
+        var snapshot = status.Snapshot(options.Value.IsEnabled);
+        return Results.Ok(new InboxStatusResponse(
+            snapshot.Enabled,
+            snapshot.State,
+            snapshot.LastReadAtUtc,
+            snapshot.LastErrorCode,
+            snapshot.LastErrorAtUtc));
     }
 
     private static async Task<IResult> GetSettingsAsync(

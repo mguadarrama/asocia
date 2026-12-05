@@ -41,6 +41,16 @@ public sealed record SettingsResponse(
 
 public sealed record TimeZoneResponse(string Id, string DisplayName);
 
+// Estado del buzon de justificantes para Ajustes (solo Admin). State es
+// Disabled, Working o Error; LastErrorCode es un codigo estable, no una
+// frase. La hora de la ultima lectura es la de la ultima vuelta correcta.
+public sealed record InboxStatusResponse(
+    bool Enabled,
+    string State,
+    DateTime? LastReadAtUtc,
+    string? LastErrorCode,
+    DateTime? LastErrorAtUtc);
+
 // Cuerpo del guardado. Los textos son opcionales para poder devolver
 // validation.failed por campo (el servicio los revalida igualmente).
 public sealed record SettingsUpdateRequest(
