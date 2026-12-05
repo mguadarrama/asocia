@@ -20,14 +20,15 @@ public sealed class LedgerExportCsvExporterTests
         "Socio",
         "NIF",
         "Estado",
-        "Referencia del cobro");
+        "Referencia del cobro",
+        "Justificante");
 
     private static readonly LedgerExportSummaryHeaders SummaryHeaders =
         new("Categoría", "Tipo", "Importe");
 
     private static readonly LedgerExportLabels Labels = new(
         "Banco", "Caja", "Ingreso", "Gasto", "Clasificado", "Sin clasificar",
-        "Cuotas de socios", "Traspaso");
+        "Cuotas de socios", "Traspaso", "Sí", "No");
 
     [Fact]
     public void ExportMovements_StartsWithBomAndUsesFormatForExcelSpain()
@@ -52,10 +53,10 @@ public sealed class LedgerExportCsvExporterTests
         Assert.Equal([0xEF, 0xBB, 0xBF], bytes[..3]);
         var lines = Lines(bytes);
         Assert.Equal(
-            "Fecha;Tipo de cuenta;Cuenta;Concepto;Importe;Tipo;Categoría;Nº de socio;Socio;NIF;Estado;Referencia del cobro",
+            "Fecha;Tipo de cuenta;Cuenta;Concepto;Importe;Tipo;Categoría;Nº de socio;Socio;NIF;Estado;Referencia del cobro;Justificante",
             lines[0]);
         Assert.Equal(
-            "05/03/2027;Banco;Cuenta principal;\"Luz; agua\";1234,56;Ingreso;Suministros;;;;Clasificado;",
+            "05/03/2027;Banco;Cuenta principal;\"Luz; agua\";1234,56;Ingreso;Suministros;;;;Clasificado;;No",
             lines[1]);
     }
 
@@ -83,6 +84,30 @@ public sealed class LedgerExportCsvExporterTests
         Assert.Contains(";-1234,50;", line);
         Assert.DoesNotContain("'-1234", line);
         Assert.Contains(";Sin clasificar;", line);
+    }
+
+    [Fact]
+    public void ExportMovements_ShowsSupportingFileName()
+    {
+        var row = new LedgerExportMovement(
+            new DateOnly(2027, 3, 5),
+            LedgerExportAccountKind.Bank,
+            "Cuenta principal",
+            "Ferreteria",
+            -42.50m,
+            LedgerExportDirection.Expense,
+            null,
+            false,
+            null,
+            null,
+            null,
+            true,
+            null,
+            "factura-123.pdf");
+
+        var line = Lines(LedgerExportCsvExporter.ExportMovements([row], Headers, Labels))[1];
+
+        Assert.EndsWith(";factura-123.pdf", line);
     }
 
     [Fact]
