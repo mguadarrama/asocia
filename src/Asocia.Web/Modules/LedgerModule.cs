@@ -13,6 +13,15 @@ public static class LedgerModule
     {
         services.Configure<SupportingDocumentOptions>(
             configuration.GetSection("Asocia:SupportingDocuments"));
+
+        // Buzon de justificantes: cliente IMAP, procesador y servicio en
+        // segundo plano. Sin Inbox:Imap:Host el servicio no se conecta.
+        services.Configure<InboxOptions>(configuration.GetSection(InboxOptions.SectionName));
+        services.AddSingleton<InboxStatusStore>();
+        services.AddSingleton<IInboxClient, MailKitInboxClient>();
+        services.AddScoped<InboxProcessor>();
+        services.AddHostedService<SupportingDocumentInboxService>();
+
         services.AddScoped<ICategorizationService, CategorizationService>();
         services.AddScoped<ICashBookService, CashBookService>();
         services.AddScoped<ICashBookQueryService, CashBookQueryService>();

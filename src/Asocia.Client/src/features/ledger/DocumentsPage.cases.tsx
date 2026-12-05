@@ -23,6 +23,7 @@ const inventedDocument: SupportingDocument = {
   uploadedAtUtc: '2027-03-10T09:00:00Z',
   uploadedBy: 'Marta Puig',
   source: 'Manual',
+  senderEmail: null,
   notes: null,
   amount: 42.5,
   date: '2027-03-10',
@@ -111,6 +112,27 @@ describe('DocumentsPage', () => {
     expect(
       screen.getByRole('link', { name: t('Documents_Action_Download') }),
     ).toHaveAttribute('href', '/api/v1/documents/7/file')
+  })
+
+  it('distingue los justificantes que llegaron por email y su remitente', async () => {
+    mockDocumentsApi({
+      pending: [
+        {
+          ...inventedDocument,
+          id: 9,
+          source: 'Email',
+          uploadedBy: null,
+          senderEmail: 'facturas@example.org',
+          notes: 'Factura de marzo',
+        },
+      ],
+    })
+
+    await renderWithProviders(<DocumentsPage />, { route: '/ledger/documents' })
+
+    expect(await screen.findByText(t('Documents_Source_Email'))).toBeInTheDocument()
+    expect(screen.getByText(/facturas@example\.org/)).toBeInTheDocument()
+    expect(screen.getByText('Factura de marzo')).toBeInTheDocument()
   })
 
   it('al confirmar la propuesta vincula el justificante', async () => {

@@ -26,6 +26,7 @@ export type OutboxFailed = Schemas['OutboxFailedResponse']
 export type OutboxRetry = Schemas['OutboxRetryResponse']
 export type AuditList = Schemas['AuditListResponse']
 export type AuditEntry = Schemas['AuditEntryResponse']
+export type InboxStatus = Schemas['InboxStatusResponse']
 
 // Error de la API con el ProblemDetails completo: las pantallas necesitan el
 // código (para traducirlo), el detalle de confirmation_mismatch y los errores
@@ -87,6 +88,7 @@ export const settingsKeys = {
   privacy: ['settings', 'admin', 'privacy'] as const,
   outbox: ['settings', 'admin', 'outbox'] as const,
   audit: (page: number) => ['settings', 'admin', 'audit', page] as const,
+  inbox: ['settings', 'admin', 'inbox'] as const,
 }
 
 function useInvalidateSettings() {
@@ -288,6 +290,18 @@ export function useAnonymizeAll() {
       return readData<PrivacyAnonymized>(response, data, error)
     },
     onSuccess: invalidate,
+  })
+}
+
+/** Estado del buzon de justificantes (solo Admin). */
+export function useInboxStatus(enabled = true) {
+  return useQuery({
+    queryKey: settingsKeys.inbox,
+    queryFn: async () => {
+      const { data, error, response } = await api.GET('/api/v1/settings/inbox')
+      return readData<InboxStatus>(response, data, error)
+    },
+    enabled,
   })
 }
 

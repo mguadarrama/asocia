@@ -50,6 +50,11 @@ public sealed class SupportingDocument
 
     public SupportingDocumentSource Source { get; set; } = SupportingDocumentSource.Manual;
 
+    // Direccion del remitente cuando el justificante llego por email. En los
+    // subidos a mano es null. El nombre del socio (si el remitente es uno)
+    // va en UploadedByMemberId.
+    public string? SenderEmail { get; set; }
+
     public string? Notes { get; set; }
 
     // Importe y fecha que escribe quien lo sube. Son opcionales y sirven para

@@ -16,6 +16,7 @@ import {
   LedgerSkeleton,
 } from '@/features/ledger/LedgerUi'
 import {
+  DocumentOrigin,
   documentDownloadUrl,
   documentSize,
 } from '@/features/ledger/SupportingDocumentsPanel'
@@ -229,6 +230,7 @@ function PendingDocumentCard({ document }: { document: SupportingDocument }) {
     <li className="flex flex-col gap-3 rounded-lg border border-border p-4">
       <div className="flex flex-col gap-1">
         <span className="font-medium break-words">{document.originalFileName}</span>
+        <DocumentOrigin document={document} />
         <span className="text-xs text-muted-foreground">
           {formatDate(document.uploadedAtUtc.slice(0, 10), i18n.language)}
           {' · '}

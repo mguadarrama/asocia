@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { i18n } from '@/i18n'
 import { AssociationSettingsPage } from '@/features/settings/AssociationSettingsPage'
 import {
+  inventedInboxStatus,
   inventedSettings,
   validationResponse,
   withCsrf,
@@ -51,6 +52,10 @@ function mockSettingsApi(options?: {
         return emptyResponse(204)
       }
 
+      if (path === '/api/v1/settings/inbox' && request.method === 'GET') {
+        return jsonResponse(inventedInboxStatus)
+      }
+
       return problemResponse(404, 'not_found')
     }),
   )
@@ -74,6 +79,18 @@ describe('AssociationSettingsPage', () => {
     expect(screen.getByLabelText(t('Association_TimeZone'))).toHaveValue('Europe/Madrid')
     expect(screen.getByLabelText(t('Association_AnonymizeAfterYears'))).toHaveValue(5)
     expect(screen.getByAltText(t('Association_CurrentLogo'))).toBeInTheDocument()
+  })
+
+  it('muestra el estado del buzón de justificantes al administrador', async () => {
+    mockSettingsApi()
+
+    await renderWithProviders(<AssociationSettingsPage />, { route: '/settings' })
+
+    expect(
+      await screen.findByRole('heading', { name: t('Inbox_Title') }),
+    ).toBeInTheDocument()
+    expect(await screen.findByText(t('Inbox_State_Working'))).toBeInTheDocument()
+    expect(screen.getByText(/Última lectura/)).toBeInTheDocument()
   })
 
   it('muestra que todavía no hay logo', async () => {

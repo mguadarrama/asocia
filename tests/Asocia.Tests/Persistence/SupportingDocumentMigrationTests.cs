@@ -42,6 +42,7 @@ public sealed class SupportingDocumentMigrationTests : IDisposable
         Assert.Contains("UploadedAtUtc", columns);
         Assert.Contains("UploadedByMemberId", columns);
         Assert.Contains("Source", columns);
+        Assert.Contains("SenderEmail", columns);
         Assert.Contains("Notes", columns);
         Assert.Contains("Amount", columns);
         Assert.Contains("Date", columns);

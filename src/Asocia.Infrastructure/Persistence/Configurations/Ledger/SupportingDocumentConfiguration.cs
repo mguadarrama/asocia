@@ -14,6 +14,7 @@ public sealed class SupportingDocumentConfiguration
         builder.Property(d => d.ContentType).HasMaxLength(100).IsRequired();
         builder.Property(d => d.StoredFileName).HasMaxLength(100).IsRequired();
         builder.Property(d => d.Notes).HasMaxLength(1000);
+        builder.Property(d => d.SenderEmail).HasMaxLength(320);
 
         // El estado se deduce del vinculo: no hay columna.
         builder.Ignore(d => d.Status);

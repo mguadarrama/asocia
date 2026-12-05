@@ -244,6 +244,46 @@
         }
       }
     },
+    "/api/v1/settings/inbox": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "operationId": "SettingsInboxStatus",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxStatusResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/roles": {
       "get": {
         "tags": [
@@ -10772,6 +10812,44 @@
         "type": "string",
         "format": "binary"
       },
+      "InboxStatusResponse": {
+        "required": [
+          "enabled",
+          "state",
+          "lastReadAtUtc",
+          "lastErrorCode",
+          "lastErrorAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string"
+          },
+          "lastReadAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastErrorCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastErrorAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "LeaveReason": {
         "enum": [
           "Voluntary",
@@ -13787,6 +13865,7 @@
           "uploadedAtUtc",
           "uploadedBy",
           "source",
+          "senderEmail",
           "notes",
           "amount",
           "date",
@@ -13825,6 +13904,12 @@
           },
           "source": {
             "type": "string"
+          },
+          "senderEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "notes": {
             "type": [

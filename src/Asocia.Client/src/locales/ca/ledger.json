@@ -194,6 +194,7 @@
   "Documents_DialogBank": "Justificants vinculats a aquest moviment del banc.",
   "Documents_DialogCash": "Justificants vinculats a aquest apunt de caixa.",
   "Documents_Open": "Veure justificants ({{p0}})",
+  "Documents_Source_Email": "Per correu",
   "Documents_LinkedHelp": "Els justificants ja vinculats es veuen amb el clip de la llista de moviments del banc o de caixa.",
   "Documents_Target_Bank": "Banc",
   "Documents_Target_Cash": "Caixa",

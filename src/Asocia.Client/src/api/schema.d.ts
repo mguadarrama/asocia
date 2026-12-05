@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SettingsInboxStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/roles": {
         parameters: {
             query?: never;
@@ -2473,6 +2489,15 @@ export interface components {
         };
         /** Format: binary */
         IFormFile: string;
+        InboxStatusResponse: {
+            enabled: boolean;
+            state: string;
+            /** Format: date-time */
+            lastReadAtUtc: null | string;
+            lastErrorCode: null | string;
+            /** Format: date-time */
+            lastErrorAtUtc: null | string;
+        };
         /** @enum {unknown} */
         LeaveReason: "Voluntary" | "UnpaidFees" | "StatuteBreach" | "Deceased" | "Other" | null;
         LedgerAccountOptionResponse: {
@@ -3234,6 +3259,7 @@ export interface components {
             uploadedAtUtc: string;
             uploadedBy: null | string;
             source: string;
+            senderEmail: null | string;
             notes: null | string;
             /** Format: double */
             amount: null | number;
@@ -3514,6 +3540,44 @@ export interface operations {
             };
             /** @description Payload Too Large */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SettingsInboxStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxStatusResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

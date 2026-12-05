@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { PaperclipIcon } from 'lucide-react'
+import { MailIcon, PaperclipIcon } from 'lucide-react'
 
 import { useCan } from '@/app/permissions'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -34,6 +34,29 @@ export function documentSize(bytes: number): string {
 
 export function documentDownloadUrl(id: number): string {
   return `/api/v1/documents/${id}/file`
+}
+
+/**
+ * Origen del justificante. Los que llegan por el buzon de la tarea 257 se
+ * distinguen de los subidos a mano y muestran quien los envio (el socio, si
+ * el remitente es uno; si no, su direccion).
+ */
+export function DocumentOrigin({ document }: { document: SupportingDocument }) {
+  const { t } = useTranslation('ledger')
+
+  if (document.source !== 'Email') {
+    return null
+  }
+
+  const sender = document.uploadedBy ?? document.senderEmail
+
+  return (
+    <span className="inline-flex w-fit items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+      <MailIcon aria-hidden="true" className="size-3" />
+      <span>{t('Documents_Source_Email')}</span>
+      {sender ? <span className="min-w-0 truncate">· {sender}</span> : null}
+    </span>
+  )
 }
 
 /** Botón 📎 con el número de justificantes; solo consulta al abrirlo. */
@@ -138,6 +161,7 @@ export function SupportingDocumentsPanel({ target }: { target: DocumentTarget })
             >
               <div className="flex min-w-0 flex-col gap-1">
                 <span className="font-medium break-words">{document.originalFileName}</span>
+                <DocumentOrigin document={document} />
                 <span className="text-xs text-muted-foreground">
                   {formatDate(document.uploadedAtUtc.slice(0, 10), i18n.language)}
                   {' · '}

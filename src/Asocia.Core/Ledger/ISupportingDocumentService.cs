@@ -14,7 +14,8 @@ public sealed record SupportingDocumentUpload(
     int? UploadedByMemberId = null,
     SupportingDocumentSource Source = SupportingDocumentSource.Manual,
     int? BankTransactionId = null,
-    int? CashEntryId = null);
+    int? CashEntryId = null,
+    string? SenderEmail = null);
 
 // Un justificante ya guardado, sin entidad de EF. TargetLabel es un texto
 // neutro para la pantalla (concepto del movimiento y cuenta); la fecha y el
@@ -27,6 +28,7 @@ public sealed record SupportingDocumentItem(
     DateTime UploadedAtUtc,
     string? UploadedBy,
     SupportingDocumentSource Source,
+    string? SenderEmail,
     string? Notes,
     decimal? Amount,
     DateOnly? Date,

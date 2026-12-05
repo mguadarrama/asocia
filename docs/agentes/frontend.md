@@ -234,6 +234,12 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 - El servidor devuelve el texto en el idioma pedido (`?culture=`) y, si falta, el otro. La portada pide el idioma con `usePublicHome` y `staleTime` de 10 minutos; el texto se pinta con `whitespace-pre-line`, nunca como HTML.
 - **Trampa de jsdom:** el `Checkbox` de Radix dentro de un `<form>` monta su input oculto y mide con `ResizeObserver`, que jsdom no tiene; el test revienta con un `Uncaught Exception`. En Ajustes → Portada el checkbox va fuera del formulario (con `disabled` propio) y el estado se envía al guardar.
 
+## Buzón de justificantes (tarea 257)
+
+- En **Caja → Justificantes** (`features/ledger/DocumentsPage.tsx` y `SupportingDocumentsPanel.tsx`) los justificantes con `source: 'Email'` llevan la etiqueta «Por email» (`Documents_Source_Email`) y, al lado, quién lo envió: `uploadedBy` (nombre del socio) o `senderEmail`. El componente compartido es `DocumentOrigin`.
+- En **Ajustes → Asociación**, solo con `can('admin')`, va la tarjeta del buzón: lee `GET /api/v1/settings/inbox` con `useInboxStatus()` y traduce `state` (`Disabled`/`Working`/`Error`) y `lastErrorCode` con claves `Inbox_*` de `settings.json`. El estado puede ser `Error` y mostrar `lastErrorAtUtc`; si el buzón está apagado no hay hora de última lectura.
+- Tests: casos nuevos en `DocumentsPage.cases.tsx` (etiqueta y remitente) y `AssociationSettingsPage.cases.tsx` (estado funcionando). El mock de Ajustes tiene que responder también a `/api/v1/settings/inbox` porque el usuario de test es Admin.
+
 ## Tests
 
 - Vitest + Testing Library con `jsdom`. Los tests están junto al código (`*.test.ts(x)`).
