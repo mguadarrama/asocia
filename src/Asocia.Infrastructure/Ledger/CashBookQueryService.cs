@@ -53,6 +53,17 @@ public sealed class CashBookQueryService(
             .ToList();
         var memberNames = await LoadMemberNamesAsync(paymentIds, ct);
 
+        // Justificantes de los apuntes: una sola consulta.
+        var entryIds = entries.Select(e => e.Id).ToList();
+        var documentCounts = entryIds.Count == 0
+            ? new Dictionary<int, int>()
+            : await db.SupportingDocuments
+                .AsNoTracking()
+                .Where(d => d.CashEntryId != null && entryIds.Contains(d.CashEntryId.Value))
+                .GroupBy(d => d.CashEntryId!.Value)
+                .Select(group => new { Id = group.Key, Count = group.Count() })
+                .ToDictionaryAsync(row => row.Id, row => row.Count, ct);
+
         var byId = categories.ToDictionary(c => c.Id);
         var running = account.OpeningBalance;
         var all = new List<CashEntryRow>(entries.Count);
@@ -71,7 +82,12 @@ public sealed class CashBookQueryService(
                 memberNames.TryGetValue(paymentId, out memberName);
             }
 
-            all.Add(new CashEntryRow(CashEntryItem.From(entry), running, category, memberName));
+            all.Add(new CashEntryRow(
+                CashEntryItem.From(entry),
+                running,
+                category,
+                memberName,
+                documentCounts.GetValueOrDefault(entry.Id)));
         }
 
         // Meses que ofrece el filtro: los que tienen apuntes y el actual.

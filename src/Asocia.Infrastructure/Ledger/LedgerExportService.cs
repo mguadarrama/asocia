@@ -63,6 +63,11 @@ public sealed class LedgerExportService(AsociaDbContext db) : ILedgerExportServi
                 .Select(r => r.FeePaymentId!.Value)
                 .Distinct()], ct);
 
+        var bankDocumentNames = await LoadDocumentNamesAsync(
+            [.. bankRows.Select(r => r.Id)], cashEntries: false, ct);
+        var cashDocumentNames = await LoadDocumentNamesAsync(
+            [.. cashRows.Select(r => r.Id)], cashEntries: true, ct);
+
         var movements = new List<LedgerExportMovement>(bankRows.Count + cashRows.Count);
 
         foreach (var row in bankRows)
@@ -85,7 +90,8 @@ public sealed class LedgerExportService(AsociaDbContext db) : ILedgerExportServi
                 first?.FullName,
                 first?.NationalId,
                 row.CategoryId is not null || payments.Count > 0,
-                FeeReference(payments)));
+                FeeReference(payments),
+                bankDocumentNames.GetValueOrDefault(row.Id)));
         }
 
         foreach (var row in cashRows)
@@ -110,7 +116,8 @@ public sealed class LedgerExportService(AsociaDbContext db) : ILedgerExportServi
                 payment?.FullName,
                 payment?.NationalId,
                 row.CategoryId is not null || payment is not null,
-                payment is null ? null : FeeReference([payment])));
+                payment is null ? null : FeeReference([payment]),
+                cashDocumentNames.GetValueOrDefault(row.Id)));
         }
 
         var ordered = movements
@@ -159,6 +166,39 @@ public sealed class LedgerExportService(AsociaDbContext db) : ILedgerExportServi
                     .Select(r => new PaymentRow(
                         r.Id, r.Concept, r.MemberNumber, r.FirstName, r.LastName, r.NationalId))
                     .ToList());
+    }
+
+    // Nombres de los justificantes de cada movimiento. Una sola consulta para
+    // todo el rango; varios justificantes van separados por coma.
+    private async Task<Dictionary<int, string>> LoadDocumentNamesAsync(
+        List<int> targetIds, bool cashEntries, CancellationToken ct)
+    {
+        if (targetIds.Count == 0)
+        {
+            return [];
+        }
+
+        var rows = cashEntries
+            ? await db.SupportingDocuments
+                .AsNoTracking()
+                .Where(d => d.CashEntryId != null && targetIds.Contains(d.CashEntryId.Value))
+                .OrderBy(d => d.Id)
+                .Select(d => new DocumentNameRow(d.CashEntryId!.Value, d.OriginalFileName))
+                .ToListAsync(ct)
+            : await db.SupportingDocuments
+                .AsNoTracking()
+                .Where(d => d.BankTransactionId != null
+                    && targetIds.Contains(d.BankTransactionId.Value))
+                .OrderBy(d => d.Id)
+                .Select(d => new DocumentNameRow(
+                    d.BankTransactionId!.Value, d.OriginalFileName))
+                .ToListAsync(ct);
+
+        return rows
+            .GroupBy(row => row.TargetId)
+            .ToDictionary(
+                group => group.Key,
+                group => string.Join(", ", group.Select(row => row.FileName)));
     }
 
     private async Task<Dictionary<int, PaymentRow>> LoadCashPaymentsAsync(
@@ -304,4 +344,6 @@ public sealed class LedgerExportService(AsociaDbContext db) : ILedgerExportServi
         LedgerExportCategoryKind CategoryKind,
         string? Name,
         LedgerExportSummaryKind Kind);
+
+    private sealed record DocumentNameRow(int TargetId, string FileName);
 }

@@ -49,6 +49,8 @@ public class AsociaDbContext(DbContextOptions<AsociaDbContext> options) : DbCont
 
     public DbSet<CashEntry> CashEntries => Set<CashEntry>();
 
+    public DbSet<SupportingDocument> SupportingDocuments => Set<SupportingDocument>();
+
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

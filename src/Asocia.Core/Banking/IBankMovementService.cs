@@ -31,7 +31,8 @@ public sealed record BankMovementListItem(
     string? MemberName,
     IReadOnlyList<string> Concepts,
     int? CategoryId,
-    string? CategoryName);
+    string? CategoryName,
+    int SupportingDocumentCount);
 
 // Página del listado: cuentas para el desplegable, filtros ya normalizados,
 // las filas de la página y los totales de todo lo filtrado (no solo de la
