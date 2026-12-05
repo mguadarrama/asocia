@@ -141,7 +141,8 @@ internal static class LedgerExportEndpoints
             text["Export_Header_MemberName"],
             text["Export_Header_NationalId"],
             text["Export_Header_Status"],
-            text["Export_Header_FeeReference"]);
+            text["Export_Header_FeeReference"],
+            text["Export_Header_SupportingDocument"]);
 
     private static LedgerExportSummaryHeaders SummaryHeaders(
         IStringLocalizer<LedgerText> text) =>
@@ -159,5 +160,7 @@ internal static class LedgerExportEndpoints
             text["Export_Value_Classified"],
             text["Export_Value_Unclassified"],
             text["Export_Value_MemberFees"],
-            text["Export_Value_Transfer"]);
+            text["Export_Value_Transfer"],
+            text["Export_Value_SupportingDocumentYes"],
+            text["Export_Value_SupportingDocumentNo"]);
 }

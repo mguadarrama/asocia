@@ -50,7 +50,8 @@ internal static class LedgerMapping
             row.Entry.ToResponse(),
             row.BalanceAfter,
             row.Category.ToResponseOrNull(),
-            row.MemberName);
+            row.MemberName,
+            row.SupportingDocumentCount);
 
     public static CashBookPageResponse ToResponse(this CashBookPage page) =>
         new(

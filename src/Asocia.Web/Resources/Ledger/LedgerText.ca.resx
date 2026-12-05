@@ -48,6 +48,9 @@
   <data name="Export_Header_FeeReference" xml:space="preserve">
     <value>Referència del cobrament</value>
   </data>
+  <data name="Export_Header_SupportingDocument" xml:space="preserve">
+    <value>Justificant</value>
+  </data>
   <data name="Export_Summary_Header_Category" xml:space="preserve">
     <value>Categoria</value>
   </data>
@@ -80,5 +83,11 @@
   </data>
   <data name="Export_Value_Transfer" xml:space="preserve">
     <value>Traspàs</value>
+  </data>
+  <data name="Export_Value_SupportingDocumentYes" xml:space="preserve">
+    <value>Sí</value>
+  </data>
+  <data name="Export_Value_SupportingDocumentNo" xml:space="preserve">
+    <value>No</value>
   </data>
 </root>
