@@ -84,7 +84,8 @@ public sealed record CashEntryRowResponse(
     CashEntryResponse Entry,
     decimal BalanceAfter,
     LedgerCategoryResponse? Category,
-    string? MemberName);
+    string? MemberName,
+    int SupportingDocumentCount);
 
 // Todo lo que necesita la pantalla de Caja: cuentas, filtros efectivos,
 // categorías, meses del desplegable, filas con saldo acumulado y totales del

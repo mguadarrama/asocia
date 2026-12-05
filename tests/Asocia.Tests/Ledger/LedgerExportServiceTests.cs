@@ -193,6 +193,57 @@ public sealed class LedgerExportServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Build_IncludesSupportingDocumentNames()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        var transactionId = await LedgerTestHelper.SeedTransactionAsync(
+            factory.Services,
+            amount: -12.30m,
+            movement: "REBUT",
+            details: "FERRETERIA",
+            bookingDate: new DateOnly(2027, 2, 11));
+        var cash = await CashTestHelper.SeedCashAccountAsync(
+            factory.Services, name: "Caja", openingBalance: 0);
+        var cashEntryId = await AccountStatementTestHelper.SeedCashEntryAsync(
+            factory.Services, cash, new DateOnly(2027, 2, 12), "Compra de material", -5m);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            db.SupportingDocuments.AddRange(
+                new SupportingDocument
+                {
+                    OriginalFileName = "factura-ferreteria.pdf",
+                    ContentType = SupportingDocumentFile.Pdf,
+                    SizeBytes = 100,
+                    StoredFileName = "aaa.pdf",
+                    UploadedAtUtc = factory.Time.GetUtcNow().UtcDateTime,
+                    BankTransactionId = transactionId,
+                },
+                new SupportingDocument
+                {
+                    OriginalFileName = "ticket-material.png",
+                    ContentType = SupportingDocumentFile.Png,
+                    SizeBytes = 100,
+                    StoredFileName = "bbb.png",
+                    UploadedAtUtc = factory.Time.GetUtcNow().UtcDateTime,
+                    CashEntryId = cashEntryId,
+                });
+            await db.SaveChangesAsync();
+        }
+
+        var result = await BuildAsync(factory, new DateOnly(2027, 2, 1), new DateOnly(2027, 2, 28));
+
+        var bank = Assert.Single(
+            result.Movements, movement => movement.AccountKind == LedgerExportAccountKind.Bank);
+        Assert.Equal("factura-ferreteria.pdf", bank.SupportingDocumentName);
+
+        var cashRow = Assert.Single(
+            result.Movements, movement => movement.AccountKind == LedgerExportAccountKind.Cash);
+        Assert.Equal("ticket-material.png", cashRow.SupportingDocumentName);
+    }
+
+    [Fact]
     public async Task Build_InvalidRange_ThrowsCodedException()
     {
         using var factory = new AsociaWebFactory(_data.Path);

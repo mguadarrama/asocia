@@ -120,6 +120,7 @@ describe('columna lateral', () => {
       'Movimientos clasificados',
       'Clasificar movimientos',
       'Caja',
+      'Justificantes',
       'Reglas',
       'Categorías',
       'Cuentas',

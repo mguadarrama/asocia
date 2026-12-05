@@ -89,7 +89,8 @@ public sealed record BankMovementResponse(
     string? MemberName,
     IReadOnlyList<string> Concepts,
     int? CategoryId,
-    string? CategoryName);
+    string? CategoryName,
+    int SupportingDocumentCount);
 
 public sealed record BankMovementListResponse(
     IReadOnlyList<BankAccountSummaryResponse> Accounts,

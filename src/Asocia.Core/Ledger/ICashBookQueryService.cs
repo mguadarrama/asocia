@@ -43,7 +43,8 @@ public sealed record CashEntryRow(
     CashEntryItem Entry,
     decimal BalanceAfter,
     LedgerCategoryItem? Category,
-    string? MemberName);
+    string? MemberName,
+    int SupportingDocumentCount);
 
 // Todo lo que necesita la pagina de caja: cuentas, filtros efectivos,
 // categorias, meses del desplegable, filas y totales del filtro.

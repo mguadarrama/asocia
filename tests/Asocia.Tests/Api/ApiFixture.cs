@@ -22,6 +22,8 @@ internal sealed class ApiFixture : IDisposable
 
     internal FakeTimeProvider Time => _inner.Time;
 
+    internal string DataPath => _data.Path;
+
     internal HttpClient Client { get; }
 
     internal IServiceProvider Services => _factory.Services;

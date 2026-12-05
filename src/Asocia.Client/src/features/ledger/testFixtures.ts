@@ -102,6 +102,7 @@ export const inventedCashPage: CashBookPage = {
       balanceAfter: 112.5,
       category: null,
       memberName: 'Júlia Ferrer Casals',
+      supportingDocumentCount: 1,
     },
     {
       entry: {
@@ -116,6 +117,7 @@ export const inventedCashPage: CashBookPage = {
       balanceAfter: 87.5,
       category: inventedCategories[1],
       memberName: null,
+      supportingDocumentCount: 0,
     },
   ],
   currentBalance: 87.5,

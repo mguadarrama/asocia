@@ -28,7 +28,8 @@ internal static class BankingMapping
             movement.MemberName,
             [.. movement.Concepts],
             movement.CategoryId,
-            movement.CategoryName);
+            movement.CategoryName,
+            movement.SupportingDocumentCount);
 
     public static BankMovementKind ToKind(string value) => value switch
     {

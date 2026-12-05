@@ -53,13 +53,13 @@ public sealed class LedgerExportApiTests
         var lines = Lines(bytes);
 
         Assert.Equal(
-            "Fecha;Tipo de cuenta;Cuenta;Concepto;Importe;Tipo;Categoría;Nº de socio;Socio;NIF;Estado;Referencia del cobro",
+            "Fecha;Tipo de cuenta;Cuenta;Concepto;Importe;Tipo;Categoría;Nº de socio;Socio;NIF;Estado;Referencia del cobro;Justificante",
             lines[0]);
         Assert.Contains(
-            "10/02/2027;Banco;Cuenta principal;REBUT - ASSEGURANCA LOCAL;-50,00;Gasto;Seguros;;;;Clasificado;",
+            "10/02/2027;Banco;Cuenta principal;REBUT - ASSEGURANCA LOCAL;-50,00;Gasto;Seguros;;;;Clasificado;;No",
             lines);
         Assert.Contains(
-            "15/02/2027;Caja;Caja;Venta de camisetas;20,00;Ingreso;;;;;Sin clasificar;",
+            "15/02/2027;Caja;Caja;Venta de camisetas;20,00;Ingreso;;;;;Sin clasificar;;No",
             string.Join('\n', lines));
     }
 

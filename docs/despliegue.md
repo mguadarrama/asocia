@@ -180,7 +180,7 @@ Volumen Docker `asocia_asocia-data` → /data dentro de los contenedores
   app.db-shm
   keys/              claves de Data Protection (cookies y formularios)
   backups/           copias de antes de aplicar migraciones
-  uploads/           logo de la asociación
+  uploads/           logo de la asociación y justificantes (documents/)
 ```
 
 La imagen incluye la app de React ya compilada (en `/app/wwwroot/app`): no hay
@@ -283,10 +283,13 @@ clave SSE-C rellena como vacía. Los tests de la aplicación no ejecutan
 Litestream: la prueba real es revisar sus logs y restaurar una copia
 (sección 6.3).
 
-**Qué NO copia Litestream:** solo la base de datos. El logo (`uploads/`) y las
-claves (`keys/`) no están en el bucket. Las claves se pueden regenerar (los
-socios tendrán que volver a entrar) y el logo se puede volver a subir. Si
-quieres conservarlos, copia esas dos carpetas aparte:
+**Qué NO copia Litestream:** solo la base de datos. El logo y los
+**justificantes de gastos e ingresos** (`uploads/`) y las claves (`keys/`) no
+están en el bucket. Las claves se pueden regenerar (los socios tendrán que
+volver a entrar); el logo se puede volver a subir, pero **los justificantes no
+se pueden recuperar de la base de datos**: el fichero solo vive en
+`/data/uploads/documents/`. Copia esas dos carpetas aparte (incluye `uploads`
+completa, que ya lleva el logo y los justificantes):
 
 ```sh
 docker run --rm -v asocia_asocia-data:/data -v "$PWD:/backup" alpine \

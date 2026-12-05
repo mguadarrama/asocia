@@ -16,7 +16,8 @@ public sealed record LedgerExportMovementHeaders(
     string MemberName,
     string NationalId,
     string Status,
-    string FeeReference);
+    string FeeReference,
+    string SupportingDocument);
 
 // Cabeceras del resumen por categoria.
 public sealed record LedgerExportSummaryHeaders(
@@ -33,7 +34,9 @@ public sealed record LedgerExportLabels(
     string Classified,
     string Unclassified,
     string MemberFees,
-    string Transfer);
+    string Transfer,
+    string SupportingDocumentYes,
+    string SupportingDocumentNo);
 
 // Exporta el libro diario y el resumen a CSV con el formato de siempre: UTF-8
 // con BOM y separador `;`, para que Excel en espanol lo abra bien. Las fechas
@@ -77,6 +80,7 @@ public static class LedgerExportCsvExporter
             headers.NationalId,
             headers.Status,
             headers.FeeReference,
+            headers.SupportingDocument,
         }));
 
         foreach (var row in rows)
@@ -100,6 +104,7 @@ public static class LedgerExportCsvExporter
                 Escape(row.NationalId ?? ""),
                 Escape(row.IsClassified ? labels.Classified : labels.Unclassified),
                 Escape(row.FeePaymentReference ?? ""),
+                Escape(row.SupportingDocumentName ?? labels.SupportingDocumentNo),
             }));
         }
 

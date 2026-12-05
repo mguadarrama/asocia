@@ -30,7 +30,8 @@ public sealed record LedgerExportMovement(
     string? MemberName,
     string? NationalId,
     bool IsClassified,
-    string? FeePaymentReference)
+    string? FeePaymentReference,
+    string? SupportingDocumentName = null)
 {
     // Una cuota cobrada no lleva categoria: el socio y el cobro la explican.
     public bool IsMemberFee => FeePaymentReference is not null;

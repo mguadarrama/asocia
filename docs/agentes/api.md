@@ -15,6 +15,7 @@ Base de la API para el cliente React. Primero lee [README.md](README.md) y, si t
 ## Módulos
 
 - Ajustes, roles, privacidad y cola de emails: `/api/v1/settings`, `/api/v1/roles`, `/api/v1/privacy` y `/api/v1/email/outbox` (ficheros `Api/Settings/` y `Api/Email/`).
+- Justificantes (tarea 256): `/api/v1/documents` y `/api/v1/documents/{id}...` (fichero `Api/Documents/`; lectura `TreasuryRead`, escrituras `Treasury`).
 - Políticas de la tarea 243 (`Policies.*`): `Member` (cualquier sesión), `Treasury` (Treasurer, Admin), `TreasuryRead` (Treasurer, Secretary, President, Admin), `Secretary` (Secretary, Admin), `Board` (los cuatro), `SettingsRead` (President, Admin) y `Admin`. En tesorería **los GET son `TreasuryRead` y las escrituras `Treasury`**; en Ajustes los GET son `SettingsRead` y los cambios y la cola, `Admin`.
 
 ## Añadir un módulo

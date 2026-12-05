@@ -606,6 +606,71 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                     b.ToTable("LedgerCategories");
                 });
 
+            modelBuilder.Entity("Asocia.Core.Ledger.SupportingDocument", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("Amount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("BankTransactionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CashEntryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("StoredFileName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UploadedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("UploadedByMemberId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BankTransactionId");
+
+                    b.HasIndex("CashEntryId");
+
+                    b.HasIndex("UploadedAtUtc");
+
+                    b.HasIndex("UploadedByMemberId");
+
+                    b.ToTable("SupportingDocuments", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupportingDocuments_OneTarget", "BankTransactionId IS NULL OR CashEntryId IS NULL");
+                        });
+                });
+
             modelBuilder.Entity("Asocia.Core.Members.CapitalContribution", b =>
                 {
                     b.Property<int>("Id")
@@ -1045,6 +1110,28 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("Asocia.Core.Ledger.SupportingDocument", b =>
+                {
+                    b.HasOne("Asocia.Core.Banking.BankTransaction", "BankTransaction")
+                        .WithMany()
+                        .HasForeignKey("BankTransactionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Asocia.Core.Ledger.CashEntry", "CashEntry")
+                        .WithMany()
+                        .HasForeignKey("CashEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Asocia.Core.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("UploadedByMemberId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("BankTransaction");
+
+                    b.Navigation("CashEntry");
                 });
 
             modelBuilder.Entity("Asocia.Core.Members.CapitalContribution", b =>

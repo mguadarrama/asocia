@@ -147,6 +147,15 @@
     "csrf": {
       "invalid": "La sesión ha caducado. Recarga la página e inténtalo de nuevo."
     },
+    "documents": {
+      "empty_file": "El fichero está vacío.",
+      "file_missing": "El fichero ya no está en el servidor.",
+      "not_found": "No se ha encontrado el justificante.",
+      "target_conflict": "Un justificante solo puede ir a un movimiento.",
+      "target_not_found": "No se ha encontrado el movimiento.",
+      "too_large": "El fichero es demasiado grande.",
+      "unsupported_type": "Solo se admiten PDF e imágenes (JPEG, PNG, HEIC o WebP)."
+    },
     "email": {
       "body_unreadable": "El contenido guardado no se puede leer con las claves actuales."
     },

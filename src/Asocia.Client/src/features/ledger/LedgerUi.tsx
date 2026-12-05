@@ -27,6 +27,7 @@ type LedgerNavItem = {
 
 const NAV_ITEMS: LedgerNavItem[] = [
   { to: '/ledger/cash', labelKey: 'Nav_Cash', permission: 'treasuryRead' },
+  { to: '/ledger/documents', labelKey: 'Link_Documents', permission: 'treasuryRead' },
   { to: '/ledger/accounts', labelKey: 'Nav_CashAccounts', permission: 'treasuryRead' },
   { to: '/ledger/categories', labelKey: 'Link_Categories', permission: 'treasuryRead' },
   { to: '/ledger/classify', labelKey: 'Link_Classify', permission: 'treasuryRead' },

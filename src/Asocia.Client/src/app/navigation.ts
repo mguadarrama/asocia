@@ -168,6 +168,10 @@ export const navigationGroups: NavigationGroup[] = [
             labelKey: 'ledger:Nav_Cash',
           },
           {
+            to: '/ledger/documents',
+            labelKey: 'ledger:Link_Documents',
+          },
+          {
             to: '/ledger/rules',
             labelKey: 'ledger:Link_Rules',
           },

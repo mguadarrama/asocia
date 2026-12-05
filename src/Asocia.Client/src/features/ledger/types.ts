@@ -48,6 +48,14 @@ export type StatementBankMovement = components['schemas']['StatementBankMovement
 export type StatementCashMovement = components['schemas']['StatementCashMovementResponse']
 export type StatementWarning = components['schemas']['StatementWarningResponse']
 
+// Justificantes (tarea 256).
+export type SupportingDocument = components['schemas']['SupportingDocumentResponse']
+export type SupportingDocumentList = components['schemas']['SupportingDocumentListResponse']
+export type SupportingDocumentProposal =
+  components['schemas']['SupportingDocumentProposalResponse']
+export type SupportingDocumentProposalList =
+  components['schemas']['SupportingDocumentProposalListResponse']
+
 // La misma política que la API (Policies.Treasury) y las páginas Razor.
 export { TREASURY_ROLES } from '@/features/banking/types'
 

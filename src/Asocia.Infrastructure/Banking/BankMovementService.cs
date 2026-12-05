@@ -143,6 +143,8 @@ public sealed class BankMovementService(AsociaDbContext db) : IBankMovementServi
             .Select(c => new { c.Id, c.Name })
             .ToDictionaryAsync(c => c.Id, c => c.Name, ct);
 
+        var documentCounts = await LoadDocumentCountsAsync(ids, ct);
+
         return transactions
             .Select(transaction =>
             {
@@ -180,9 +182,28 @@ public sealed class BankMovementService(AsociaDbContext db) : IBankMovementServi
                     memberName,
                     concepts,
                     transaction.CategoryId,
-                    categoryName);
+                    categoryName,
+                    documentCounts.GetValueOrDefault(transaction.Id));
             })
             .ToList();
+    }
+
+    // Justificantes de la pagina: una sola consulta, no una por movimiento.
+    private async Task<Dictionary<int, int>> LoadDocumentCountsAsync(
+        IReadOnlyCollection<int> transactionIds, CancellationToken ct)
+    {
+        if (transactionIds.Count == 0)
+        {
+            return [];
+        }
+
+        return await db.SupportingDocuments
+            .AsNoTracking()
+            .Where(d => d.BankTransactionId != null
+                && transactionIds.Contains(d.BankTransactionId.Value))
+            .GroupBy(d => d.BankTransactionId!.Value)
+            .Select(group => new { Id = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(row => row.Id, row => row.Count, ct);
     }
 
     // Pagos de cuota de un conjunto de movimientos, con el socio y el
