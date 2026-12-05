@@ -25,6 +25,7 @@ import {
   LedgerSelect,
   LedgerSkeleton,
 } from '@/features/ledger/LedgerUi'
+import { SupportingDocumentsButton } from '@/features/ledger/SupportingDocumentsPanel'
 import {
   useCashBook,
   useCashEntry,
@@ -918,6 +919,7 @@ export function CashPage() {
                           <th className="px-2 py-2 text-right font-medium">{t('Cash_Column_In')}</th>
                           <th className="px-2 py-2 text-right font-medium">{t('Cash_Column_Out')}</th>
                           <th className="px-2 py-2 text-right font-medium">{t('Cash_Column_Balance')}</th>
+                          <th className="px-2 py-2 font-medium">{t('Cash_Column_Documents')}</th>
                           {canOperate ? (
                             <th className="px-2 py-2 font-medium">{t('Cash_Column_Actions')}</th>
                           ) : null}
@@ -950,6 +952,12 @@ export function CashPage() {
                             </td>
                             <td className="px-2 py-2 text-right">
                               <Amount value={row.balanceAfter} />
+                            </td>
+                            <td className="px-2 py-2">
+                              <SupportingDocumentsButton
+                                target={{ kind: 'cash', id: row.entry.id }}
+                                count={row.supportingDocumentCount}
+                              />
                             </td>
                             {canOperate ? (
                               <td className="px-2 py-2">
@@ -1005,6 +1013,12 @@ export function CashPage() {
                           />
                         </div>
                       ) : null}
+                      <div className="mt-2">
+                        <SupportingDocumentsButton
+                          target={{ kind: 'cash', id: row.entry.id }}
+                          count={row.supportingDocumentCount}
+                        />
+                      </div>
                     </li>
                   ))}
                 </ul>

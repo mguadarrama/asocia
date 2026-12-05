@@ -62,6 +62,7 @@ export const incomeMovement: BankMovement = {
   concepts: ['2026-10'],
   categoryId: null,
   categoryName: null,
+  supportingDocumentCount: 0,
 }
 
 export const expenseMovement: BankMovement = {
@@ -79,6 +80,7 @@ export const expenseMovement: BankMovement = {
   concepts: [],
   categoryId: 3,
   categoryName: 'Mantenimiento',
+  supportingDocumentCount: 2,
 }
 
 export const inventedMovementList: BankMovementList = {

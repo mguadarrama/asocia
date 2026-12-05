@@ -32,6 +32,7 @@ import {
   type BankMovementKind,
   type BankTransactionStatus,
 } from '@/features/banking/types'
+import { SupportingDocumentsButton } from '@/features/ledger/SupportingDocumentsPanel'
 
 const STATUS_LABEL_KEYS: Record<BankTransactionStatus, string> = {
   Unreviewed: 'Status_Unreviewed',
@@ -383,6 +384,7 @@ export function MovementsPage() {
                       <TableHead className="text-right">{t('Column_Amount')}</TableHead>
                       <TableHead className="text-right">{t('Column_Balance')}</TableHead>
                       <TableHead>{t('Column_AssignedTo')}</TableHead>
+                      <TableHead>{t('Column_Documents')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -418,6 +420,12 @@ export function MovementsPage() {
                             language={language}
                             accountId={selectedAccount ?? undefined}
                             canOperate={canOperate}
+                          />
+                        </TableCell>
+                        <TableCell className="align-top">
+                          <SupportingDocumentsButton
+                            target={{ kind: 'bank', id: movement.id }}
+                            count={movement.supportingDocumentCount}
                           />
                         </TableCell>
                       </TableRow>
@@ -457,6 +465,10 @@ export function MovementsPage() {
                             language={language}
                             accountId={selectedAccount ?? undefined}
                             canOperate={canOperate}
+                          />
+                          <SupportingDocumentsButton
+                            target={{ kind: 'bank', id: movement.id }}
+                            count={movement.supportingDocumentCount}
                           />
                         </div>
                       </CardContent>

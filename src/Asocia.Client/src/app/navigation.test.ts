@@ -55,6 +55,7 @@ describe('columna lateral por rol', () => {
       'ledger:Link_Movements',
       'ledger:Link_Classify',
       'ledger:Nav_Cash',
+      'ledger:Link_Documents',
       'ledger:Link_Rules',
       'ledger:Link_Categories',
       'common:Nav_Sub_LedgerAccounts',
