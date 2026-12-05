@@ -45,16 +45,25 @@ import { RulesPage } from '@/features/ledger/RulesPage'
 import { StatementPage } from '@/features/ledger/StatementPage'
 import { AssociationSettingsPage } from '@/features/settings/AssociationSettingsPage'
 import { AuditPage } from '@/features/settings/AuditPage'
+import { PublicHomeSettingsPage } from '@/features/settings/PublicHomeSettingsPage'
 import { EmailOutboxPage } from '@/features/settings/EmailOutboxPage'
 import { PrivacySettingsPage } from '@/features/settings/PrivacySettingsPage'
 import { RolesPage } from '@/features/settings/RolesPage'
 import { PrivacyNoticePage } from '@/features/privacy/PrivacyNoticePage'
+import { PublicHomePage } from '@/features/public/PublicHomePage'
 
-export function App() {
+export function App({ publicHome = false }: { publicHome?: boolean }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   useEffect(() => {
+    // En la portada pública no hay sesión que renovar: un 401 de /me solo
+    // significa «no ha entrado», no que haya que mandarlo al login.
+    if (publicHome) {
+      setUnauthorizedHandler(null)
+      return
+    }
+
     setUnauthorizedHandler((returnTo) => {
       // Un 401 significa que la sesión ya no vale: no puede quedar nada de
       // la identidad anterior en la caché.
@@ -64,7 +73,16 @@ export function App() {
     })
 
     return () => setUnauthorizedHandler(null)
-  }, [navigate, queryClient])
+  }, [navigate, publicHome, queryClient])
+
+  if (publicHome) {
+    return (
+      <Routes>
+        <Route path="/" element={<PublicHomePage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    )
+  }
 
   return (
     <Routes>
@@ -253,6 +271,7 @@ export function App() {
           }
         >
           <Route index element={<AssociationSettingsPage />} />
+          <Route path="home" element={<PublicHomeSettingsPage />} />
           <Route path="roles" element={<RolesPage />} />
           <Route path="privacy" element={<PrivacySettingsPage />} />
           <Route path="audit" element={<AuditPage />} />

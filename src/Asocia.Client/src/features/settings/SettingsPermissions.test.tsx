@@ -4,6 +4,7 @@ import { screen } from '@testing-library/react'
 import { i18n } from '@/i18n'
 import { AssociationSettingsPage } from '@/features/settings/AssociationSettingsPage'
 import { PrivacySettingsPage } from '@/features/settings/PrivacySettingsPage'
+import { PublicHomeSettingsPage } from '@/features/settings/PublicHomeSettingsPage'
 import { RolesPage } from '@/features/settings/RolesPage'
 import {
   inventedPrivacy,
@@ -51,6 +52,20 @@ describe('Configuración en modo consulta (Presidente)', () => {
     ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('link', { name: i18n.t('Menu_Emails', { ns: 'email' }) }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('la portada se ve en solo lectura y sin Guardar', async () => {
+    mockSettings()
+
+    await renderWithProviders(<PublicHomeSettingsPage />, { route: '/settings/home' })
+
+    expect(
+      await screen.findByRole('checkbox', { name: t('PublicHome_Enabled') }),
+    ).toBeDisabled()
+    expect(screen.getByLabelText(t('PublicHome_PresentationEs'))).toBeDisabled()
+    expect(
+      screen.queryByRole('button', { name: t('PublicHome_Save') }),
     ).not.toBeInTheDocument()
   })
 

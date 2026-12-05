@@ -28,6 +28,11 @@ public sealed class AssociationSettingsService(
             settings.TimeZoneId,
             settings.AnonymizeAfterYears,
             settings.LogoFileName is not null,
+            settings.PublicHomeEnabled,
+            settings.PublicPresentationEs,
+            settings.PublicPresentationCa,
+            settings.PublicPhone,
+            settings.PublicAddress,
             AssociationTimeZones.List());
     }
 
@@ -97,6 +102,28 @@ public sealed class AssociationSettingsService(
             throw Error(AssociationSettingsErrorCode.AnonymizeAfterYearsInvalid);
         }
 
+        // Null conserva el valor actual: el formulario de Asociación no
+        // edita la portada. Una cadena vacía la borra.
+        var presentationEs = Optional(command.PublicPresentationEs);
+        var presentationCa = Optional(command.PublicPresentationCa);
+        if (presentationEs is { Length: > PublicHomeRules.PresentationMaxLength }
+            || presentationCa is { Length: > PublicHomeRules.PresentationMaxLength })
+        {
+            throw Error(AssociationSettingsErrorCode.PublicPresentationTooLong);
+        }
+
+        var publicPhone = Optional(command.PublicPhone);
+        if (publicPhone is { Length: > PublicHomeRules.PhoneMaxLength })
+        {
+            throw Error(AssociationSettingsErrorCode.PublicPhoneTooLong);
+        }
+
+        var publicAddress = Optional(command.PublicAddress);
+        if (publicAddress is { Length: > PublicHomeRules.AddressMaxLength })
+        {
+            throw Error(AssociationSettingsErrorCode.PublicAddressTooLong);
+        }
+
         var logoContentType = ValidateLogo(command.Logo);
 
         var settings = await db.AssociationSettings.FindAsync([1], ct);
@@ -114,6 +141,27 @@ public sealed class AssociationSettingsService(
         settings.DefaultCulture = culture!;
         settings.TimeZoneId = command.TimeZoneId!;
         settings.AnonymizeAfterYears = command.AnonymizeAfterYears;
+        settings.PublicHomeEnabled = command.PublicHomeEnabled ?? settings.PublicHomeEnabled;
+        if (command.PublicPresentationEs is not null)
+        {
+            settings.PublicPresentationEs = presentationEs;
+        }
+
+        if (command.PublicPresentationCa is not null)
+        {
+            settings.PublicPresentationCa = presentationCa;
+        }
+
+        if (command.PublicPhone is not null)
+        {
+            settings.PublicPhone = publicPhone;
+        }
+
+        if (command.PublicAddress is not null)
+        {
+            settings.PublicAddress = publicAddress;
+        }
+
         settings.UpdatedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
 
         if (command.Logo is null)

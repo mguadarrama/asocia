@@ -34,5 +34,20 @@ public sealed class AssociationSettings
     // texto por defecto de los recursos. Nunca se interpreta como HTML.
     public string? PrivacyNotice { get; set; }
 
+    // Portada pública en "/". Apagada, "/" lleva directamente a la
+    // intranet, como antes de la tarea 254. El texto va en texto plano por
+    // idioma y, si falta uno, la API pública devuelve el otro.
+    public bool PublicHomeEnabled { get; set; } = true;
+
+    public string? PublicPresentationEs { get; set; }
+
+    public string? PublicPresentationCa { get; set; }
+
+    // Datos de contacto opcionales de la portada. El email es el
+    // ContactEmail de la asociación; no se duplica.
+    public string? PublicPhone { get; set; }
+
+    public string? PublicAddress { get; set; }
+
     public DateTime UpdatedAtUtc { get; set; }
 }

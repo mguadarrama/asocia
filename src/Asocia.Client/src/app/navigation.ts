@@ -209,6 +209,10 @@ export const navigationGroups: NavigationGroup[] = [
             end: true,
           },
           {
+            to: '/settings/home',
+            labelKey: 'settings:Nav_PublicHome',
+          },
+          {
             to: '/settings/roles',
             labelKey: 'settings:Nav_Roles',
           },

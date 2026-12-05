@@ -131,5 +131,19 @@
   "Association_EntityKind": "Tipo de entidad",
   "Association_EntityKind_Help": "Una cooperativa activa los módulos que solo tiene ella, como el capital social. Si vuelves a asociación, esos datos dejan de verse pero no se borran.",
   "Association_EntityKind_Association": "Asociación",
-  "Association_EntityKind_Cooperative": "Cooperativa"
+  "Association_EntityKind_Cooperative": "Cooperativa",
+  "Nav_PublicHome": "Portada",
+  "PublicHome_Title": "Portada pública",
+  "PublicHome_Intro": "Lo que ve cualquiera en la dirección de la asociación antes de entrar.",
+  "PublicHome_Enabled": "Portada pública activa",
+  "PublicHome_Enabled_Help": "Apagada, la dirección principal lleva directamente a la intranet.",
+  "PublicHome_PresentationEs": "Texto de presentación (castellano)",
+  "PublicHome_PresentationCa": "Texto de presentación (catalán)",
+  "PublicHome_Presentation_Help": "Texto plano con saltos de línea. Si falta un idioma, la portada muestra el otro.",
+  "PublicHome_ContactEmail": "Email de contacto",
+  "PublicHome_ContactEmail_Help": "Es el mismo email de contacto que en Ajustes → Asociación.",
+  "PublicHome_Phone": "Teléfono",
+  "PublicHome_Address": "Dirección",
+  "PublicHome_Save": "Guardar portada",
+  "PublicHome_Saved": "Portada guardada."
 }

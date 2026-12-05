@@ -8,6 +8,13 @@ import { queryClient } from '@/api/queryClient'
 import { initI18n } from '@/i18n'
 import '@/index.css'
 
+// La app de Vite vive bajo /app. El servidor sirve el mismo index.html en
+// "/" para la portada pública: el basename se elige según la ruta para que
+// React Router pinte la portada fuera de la intranet.
+function isIntranetPath(pathname: string): boolean {
+  return pathname === '/app' || pathname.startsWith('/app/')
+}
+
 async function bootstrap() {
   await initI18n()
 
@@ -16,11 +23,13 @@ async function bootstrap() {
     throw new Error('root_not_found')
   }
 
+  const publicHome = !isIntranetPath(window.location.pathname)
+
   createRoot(container).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
-        <BrowserRouter basename="/app">
-          <App />
+        <BrowserRouter basename={publicHome ? '/' : '/app'}>
+          <App publicHome={publicHome} />
         </BrowserRouter>
       </QueryClientProvider>
     </StrictMode>,

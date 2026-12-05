@@ -23,5 +23,15 @@ public sealed class AssociationSettingsConfiguration : IEntityTypeConfiguration<
             .IsRequired();
         builder.Property(e => e.TimeZoneId).HasMaxLength(64).IsRequired();
         builder.Property(e => e.PrivacyNotice).HasMaxLength(20000);
+
+        // La portada pública nace encendida: las instalaciones que ya
+        // existían también la ven al migrar. Se apaga desde Ajustes.
+        builder.Property(e => e.PublicHomeEnabled).HasDefaultValue(true).IsRequired();
+        builder.Property(e => e.PublicPresentationEs)
+            .HasMaxLength(PublicHomeRules.PresentationMaxLength);
+        builder.Property(e => e.PublicPresentationCa)
+            .HasMaxLength(PublicHomeRules.PresentationMaxLength);
+        builder.Property(e => e.PublicPhone).HasMaxLength(PublicHomeRules.PhoneMaxLength);
+        builder.Property(e => e.PublicAddress).HasMaxLength(PublicHomeRules.AddressMaxLength);
     }
 }

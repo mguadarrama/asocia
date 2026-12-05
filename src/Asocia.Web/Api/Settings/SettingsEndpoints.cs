@@ -153,7 +153,12 @@ public static class SettingsEndpoints
                 request.TimeZoneId,
                 request.AnonymizeAfterYears,
                 Logo: null,
-                EntityKind: request.EntityKind),
+                EntityKind: request.EntityKind,
+                PublicHomeEnabled: request.PublicHomeEnabled,
+                PublicPresentationEs: request.PublicPresentationEs,
+                PublicPresentationCa: request.PublicPresentationCa,
+                PublicPhone: request.PublicPhone,
+                PublicAddress: request.PublicAddress),
             ct);
 
         return Results.NoContent();
@@ -307,6 +312,28 @@ public static class SettingsEndpoints
         if (request.AnonymizeAfterYears is { } years && years is < 1 or > 100)
         {
             errors["anonymizeAfterYears"] = ["range"];
+        }
+
+        if ((request.PublicPresentationEs?.Trim().Length ?? 0)
+            > PublicHomeRules.PresentationMaxLength)
+        {
+            errors["publicPresentationEs"] = ["max_length"];
+        }
+
+        if ((request.PublicPresentationCa?.Trim().Length ?? 0)
+            > PublicHomeRules.PresentationMaxLength)
+        {
+            errors["publicPresentationCa"] = ["max_length"];
+        }
+
+        if ((request.PublicPhone?.Trim().Length ?? 0) > PublicHomeRules.PhoneMaxLength)
+        {
+            errors["publicPhone"] = ["max_length"];
+        }
+
+        if ((request.PublicAddress?.Trim().Length ?? 0) > PublicHomeRules.AddressMaxLength)
+        {
+            errors["publicAddress"] = ["max_length"];
         }
 
         return errors.Count == 0 ? null : ApiResults.Validation(errors);

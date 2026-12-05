@@ -87,6 +87,7 @@ describe('columna lateral por rol', () => {
     const settings = groups.find((group) => group.key === 'settings')
     expect(settings?.items[0].subItems?.map((subItem) => subItem.labelKey)).toEqual([
       'common:Nav_Section_Association',
+      'settings:Nav_PublicHome',
       'settings:Nav_Roles',
       'settings:Nav_Privacy',
       'settings:Nav_Audit',

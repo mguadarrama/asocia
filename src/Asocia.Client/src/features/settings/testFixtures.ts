@@ -20,6 +20,11 @@ export const inventedSettings: Settings = {
   timeZoneId: 'Europe/Madrid',
   anonymizeAfterYears: 5,
   hasLogo: true,
+  publicHomeEnabled: true,
+  publicPresentationEs: 'Texto de presentación inventado en castellano.',
+  publicPresentationCa: 'Text de presentació inventat en català.',
+  publicPhone: '600000000',
+  publicAddress: 'Carrer Inventat 1',
   timeZones: [
     { id: 'Europe/Madrid', displayName: 'Europe/Madrid' },
     { id: 'Atlantic/Canary', displayName: 'Atlantic/Canary' },

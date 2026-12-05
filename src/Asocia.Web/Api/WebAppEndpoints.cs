@@ -1,3 +1,5 @@
+using Asocia.Core.Settings;
+
 namespace Asocia.Web.Api;
 
 // Aloja la app de React compilada en wwwroot/app. Los ficheros existentes
@@ -11,13 +13,30 @@ public static class WebAppEndpoints
 
     public static IEndpointRouteBuilder MapWebApp(this IEndpointRouteBuilder endpoints)
     {
-        // React es la unica interfaz: GET / redirige a /app/. Las rutas
-        // antiguas de Razor (/Members, /Fees...) ya no existen y dan 404.
-        endpoints.MapGet("/", () => Results.Redirect("/app/")).AllowAnonymous();
+        // La portada publica vive en "/". Apagada desde Ajustes, "/" vuelve
+        // a llevar a la intranet como antes de la tarea 254.
+        endpoints.MapGet("/", ServeHome).AllowAnonymous();
 
         endpoints.MapGet("/app", ServeIndex).AllowAnonymous();
         endpoints.MapGet("/app/{**path}", ServeIndex).AllowAnonymous();
         return endpoints;
+    }
+
+    private static async Task<IResult> ServeHome(
+        IAssociationSettingsProvider settings,
+        HttpContext http,
+        IWebHostEnvironment environment,
+        CancellationToken ct)
+    {
+        var association = await settings.GetAsync(ct);
+        if (!association.PublicHomeEnabled)
+        {
+            return Results.Redirect("/app/");
+        }
+
+        // Mismo index.html (no-cache) que /app: la app de React distingue la
+        // portada por la ruta del navegador.
+        return ServeIndex(http, environment);
     }
 
     internal static IResult ServeIndex(HttpContext http, IWebHostEnvironment environment)

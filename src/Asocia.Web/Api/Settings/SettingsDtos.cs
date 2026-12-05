@@ -32,6 +32,11 @@ public sealed record SettingsResponse(
     string TimeZoneId,
     int? AnonymizeAfterYears,
     bool HasLogo,
+    bool PublicHomeEnabled,
+    string? PublicPresentationEs,
+    string? PublicPresentationCa,
+    string? PublicPhone,
+    string? PublicAddress,
     IReadOnlyList<TimeZoneResponse> TimeZones);
 
 public sealed record TimeZoneResponse(string Id, string DisplayName);
@@ -46,7 +51,14 @@ public sealed record SettingsUpdateRequest(
     string? DefaultCulture,
     string? TimeZoneId,
     int? AnonymizeAfterYears,
-    EntityKind? EntityKind = null);
+    EntityKind? EntityKind = null,
+    // Null conserva lo que hubiera: el formulario de Asociación no edita la
+    // portada. El formulario de Portada los envía siempre.
+    bool? PublicHomeEnabled = null,
+    string? PublicPresentationEs = null,
+    string? PublicPresentationCa = null,
+    string? PublicPhone = null,
+    string? PublicAddress = null);
 
 // Subida del logo: multipart/form-data con el campo "logo". Se acepta el
 // mismo PNG, JPEG o SVG de 1 MB como maximo que en la pagina. Es una clase
@@ -72,6 +84,11 @@ internal static class SettingsMapper
             details.TimeZoneId,
             details.AnonymizeAfterYears,
             details.HasLogo,
+            details.PublicHomeEnabled,
+            details.PublicPresentationEs,
+            details.PublicPresentationCa,
+            details.PublicPhone,
+            details.PublicAddress,
             details.TimeZones
                 .Select(zone => new TimeZoneResponse(zone.Id, zone.DisplayName))
                 .ToList());

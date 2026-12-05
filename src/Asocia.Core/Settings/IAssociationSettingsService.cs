@@ -17,6 +17,9 @@ public enum AssociationSettingsErrorCode
     AnonymizeAfterYearsInvalid,
     LogoTooBig,
     LogoInvalidType,
+    PublicPresentationTooLong,
+    PublicPhoneTooLong,
+    PublicAddressTooLong,
 }
 
 public sealed class AssociationSettingsException(AssociationSettingsErrorCode code)
@@ -41,6 +44,11 @@ public sealed record AssociationSettingsDetails(
     string TimeZoneId,
     int? AnonymizeAfterYears,
     bool HasLogo,
+    bool PublicHomeEnabled,
+    string? PublicPresentationEs,
+    string? PublicPresentationCa,
+    string? PublicPhone,
+    string? PublicAddress,
     IReadOnlyList<TimeZoneOption> TimeZones);
 
 // Logo subido desde el formulario: los bytes ya leídos y el nombre original,
@@ -49,7 +57,9 @@ public sealed record AssociationLogoUpload(byte[] Content, string FileName);
 
 // Datos del formulario de ajustes. El servicio recorta los textos, valida y
 // guarda. Logo null = conservar el que hubiera. EntityKind null = conservar
-// el tipo de entidad que ya tuviera la instalación.
+// el tipo de entidad que ya tuviera la instalación. En la portada pública,
+// null conserva el valor actual (el formulario de Asociación no la envía) y
+// una cadena vacía borra el texto (el formulario de Portada sí la envía).
 public sealed record AssociationSettingsUpdateCommand(
     string? Name,
     string? ShortName,
@@ -59,7 +69,12 @@ public sealed record AssociationSettingsUpdateCommand(
     string? TimeZoneId,
     int? AnonymizeAfterYears,
     AssociationLogoUpload? Logo,
-    EntityKind? EntityKind = null);
+    EntityKind? EntityKind = null,
+    bool? PublicHomeEnabled = null,
+    string? PublicPresentationEs = null,
+    string? PublicPresentationCa = null,
+    string? PublicPhone = null,
+    string? PublicAddress = null);
 
 // Lecturas y acciones de Ajustes → Asociación. La API usará lo mismo que la
 // página Razor.
