@@ -124,6 +124,18 @@ Las páginas de `Pages/Ledger` ya no usan `AsociaDbContext`. La única excepció
 - **Trampa:** `CashAccountException` y `LedgerCategoryException` heredan de `InvalidOperationException`; el traductor las comprueba antes que la genérica o perderían su código. `LedgerExceptionTranslator` solo se asocia al grupo de Caja, así que `ArgumentException`/`KeyNotFoundException`/`InvalidOperationException` de una caja responden 400/404/409 sin afectar a Cuotas ni Banco.
 - **Tests:** `tests/Asocia.Tests/Api/Ledger/` (incluye 401 y 403 de cada endpoint). El CSRF se pide con el cliente autenticado (`LedgerApiHelper`).
 
+## Exportación para la gestoría (tarea 255)
+- `ILedgerExportService` (`Core/Ledger/ILedgerExportService.cs`) y `LedgerExportService` (`Infrastructure/Ledger/`): una sola foto del rango con banco y caja, categoría, socio (número, nombre y NIF), estado y referencia del cobro de cuota. Hace un número fijo de consultas.
+- El concepto del banco junta `Movement` y `Details` con « - »; el de caja es la descripción. Los apuntes de cajas desactivadas se exportan igual: son historia contable.
+- `IsClassified` = tiene categoría o es una cuota cobrada. `NotAFee`, `Ignored` y `Unreviewed` sin categoría salen como «sin clasificar».
+- La referencia del cobro es `#<PaymentId> <concepto>` (varios pagos de un mismo movimiento, separados por coma). El concepto de la cuota es neutro (`2026-03`).
+- El resumen agrupa por categoría; las cuotas van en `MemberFees`, lo que no tiene categoría en `Unclassified`, y los traspasos en `Transfer` con el importe con signo (no cuentan como ingreso ni gasto).
+- `LedgerExportCsvExporter` es puro y recibe las cabeceras y los valores sintéticos ya traducidos: Core no localiza. No escapa la columna de importe (un gasto empieza por `-` y Excel lo tiene que sumar); el resto pasa por la protección de fórmulas de siempre.
+- API: `GET /api/v1/ledger/export` y `/summary`, `TreasuryRead`, fechas obligatorias `yyyy-MM-dd` y `?culture=ca|es`. Rango al revés → `ledger.export_range_invalid`; más de dos años → `ledger.export_range_too_long` (ambos 400). El límite es inclusivo: vale hasta `from.AddYears(2).AddDays(-1)`.
+- Nombres de fichero: `contabilidad-<yyyy-MM-dd>-<yyyy-MM-dd>.csv` y `contabilidad-resumen-...csv`.
+- Textos del CSV en `Resources/Ledger/LedgerText.resx` y `.ca.resx`; es el único `.resx` de Ledger.
+- React: `/ledger/export`, entrada «Exportar para la gestoría» en el menú (subpágina de Caja) y en `LedgerNav`, con atajos último trimestre natural cerrado, año pasado y este año. Las descargas son enlaces directos con `culture`; la pantalla bloquea rango invertido o de más de dos años. Tests en `LedgerPages.test.tsx` (caso `ExportPage.cases.tsx`).
+
 ## Presentación
 - El dinero se muestra con `ChargePresentation.Money` y las fechas con `DateText.Format` (dd/MM/yyyy), con independencia de la cultura.
 - Los campos de fecha usan `<date-input asp-for=...>`. Ninguna página usa `type="date"`, y hay un test que lo comprueba.

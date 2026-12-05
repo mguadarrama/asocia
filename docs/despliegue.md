@@ -540,6 +540,32 @@ docker compose down && docker compose up -d   # reiniciar todo
 El arranque aplica las migraciones pendientes automáticamente y crea la copia
 previa en `/data/backups`. No hay que ejecutar nada a mano.
 
+### Exportar la contabilidad para la gestoría
+
+En **Caja → Exportar para la gestoría** se descargan los movimientos del banco
+y de la caja de un periodo, en dos ficheros pensados para que los abra la
+gestoría con Excel:
+
+- **`contabilidad-<desde>-<hasta>.csv`**: una fila por movimiento, con la fecha,
+  el tipo de cuenta (banco o caja), el nombre de la cuenta, el concepto, el
+  importe con signo (positivo ingreso, negativo gasto), si es ingreso o gasto,
+  la categoría, el número y el nombre del socio y su NIF cuando es una cuota,
+  si está clasificado o sin clasificar, y la referencia del cobro de cuota
+  cuando la hay. Los movimientos sin clasificar salen igual, marcados, para que
+  se vea qué falta.
+- **`contabilidad-resumen-<desde>-<hasta>.csv`**: los totales por categoría del
+  mismo periodo, separando ingresos y gastos. Las cuotas de socios y lo que
+  falta por clasificar van en su propio grupo; los traspasos, aparte.
+
+Los dos llevan **UTF-8 con BOM**, separador `;`, fechas en `dd/mm/aaaa` e
+importes con coma decimal y sin separador de miles: Excel en España los abre
+directamente. El periodo máximo es de **dos años**; para más, se hacen varios
+ficheros. Las cabeceras salen en el idioma de la interfaz (catalán o
+castellano).
+
+El fichero lleva el NIF de los socios: mándalo a la gestoría por un canal
+seguro y no lo dejes en sitios públicos.
+
 ---
 
 ## 10. Si algo falla
