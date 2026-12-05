@@ -27,6 +27,7 @@ export function SettingsSubNav() {
 
   const items = [
     { to: '/settings', label: t('settings:Nav_Settings'), end: true },
+    { to: '/settings/home', label: t('settings:Nav_PublicHome'), end: false },
     { to: '/settings/roles', label: t('settings:Nav_Roles'), end: false },
     { to: '/settings/privacy', label: t('settings:Nav_Privacy'), end: false },
     { to: '/settings/audit', label: t('settings:Nav_Audit'), end: false },

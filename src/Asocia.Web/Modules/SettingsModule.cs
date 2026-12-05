@@ -1,6 +1,7 @@
 using Asocia.Core.Settings;
 using Asocia.Infrastructure.Settings;
 using Asocia.Web.Api;
+using Asocia.Web.Api.Public;
 using Asocia.Web.Api.Settings;
 using Asocia.Web.Auth;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -35,6 +36,9 @@ public static class SettingsModule
         // ApiModule conserva /settings/public (tarea 200) para no tocar la
         // base común; el resto de la API del módulo se registra aquí.
         endpoints.ApiV1().MapSettingsAdminApi();
+
+        // Portada publica: anonima, solo lectura y sin datos internos.
+        endpoints.ApiV1().MapPublicHomeApi();
 
         return endpoints;
     }

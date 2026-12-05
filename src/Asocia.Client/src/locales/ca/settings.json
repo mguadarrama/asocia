@@ -131,5 +131,19 @@
   "Association_EntityKind": "Tipus d'entitat",
   "Association_EntityKind_Help": "Una cooperativa activa els mòduls que només té ella, com el capital social. Si tornes a associació, aquestes dades deixen de veure's però no s'esborren.",
   "Association_EntityKind_Association": "Associació",
-  "Association_EntityKind_Cooperative": "Cooperativa"
+  "Association_EntityKind_Cooperative": "Cooperativa",
+  "Nav_PublicHome": "Portada",
+  "PublicHome_Title": "Portada pública",
+  "PublicHome_Intro": "El que veu tothom a l'adreça de l'associació abans d'entrar.",
+  "PublicHome_Enabled": "Portada pública activa",
+  "PublicHome_Enabled_Help": "Apagada, l'adreça principal porta directament a la intranet.",
+  "PublicHome_PresentationEs": "Text de presentació (castellà)",
+  "PublicHome_PresentationCa": "Text de presentació (català)",
+  "PublicHome_Presentation_Help": "Text pla amb salts de línia. Si falta un idioma, la portada mostra l'altre.",
+  "PublicHome_ContactEmail": "Correu de contacte",
+  "PublicHome_ContactEmail_Help": "És el mateix correu de contacte que a Configuració → Associació.",
+  "PublicHome_Phone": "Telèfon",
+  "PublicHome_Address": "Adreça",
+  "PublicHome_Save": "Desa la portada",
+  "PublicHome_Saved": "Portada desada."
 }

@@ -83,6 +83,11 @@ public sealed class DbAssociationSettingsProvider(IServiceScopeFactory scopes, I
             TimeZoneId = source.TimeZoneId,
             AnonymizeAfterYears = source.AnonymizeAfterYears,
             PrivacyNotice = source.PrivacyNotice,
+            PublicHomeEnabled = source.PublicHomeEnabled,
+            PublicPresentationEs = source.PublicPresentationEs,
+            PublicPresentationCa = source.PublicPresentationCa,
+            PublicPhone = source.PublicPhone,
+            PublicAddress = source.PublicAddress,
             UpdatedAtUtc = source.UpdatedAtUtc,
         };
 }

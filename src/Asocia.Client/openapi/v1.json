@@ -933,6 +933,35 @@
         }
       }
     },
+    "/api/v1/public/home": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "operationId": "PublicHomeGet",
+        "parameters": [
+          {
+            "name": "culture",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicHomeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/email/outbox": {
       "get": {
         "tags": [
@@ -11915,6 +11944,56 @@
           }
         }
       },
+      "PublicHomeResponse": {
+        "required": [
+          "associationName",
+          "shortName",
+          "hasLogo",
+          "presentation",
+          "contactEmail",
+          "phone",
+          "address"
+        ],
+        "type": "object",
+        "properties": {
+          "associationName": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasLogo": {
+            "type": "boolean"
+          },
+          "presentation": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contactEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "PublicPrivacyNoticeResponse": {
         "required": [
           "associationName",
@@ -12494,6 +12573,11 @@
           "timeZoneId",
           "anonymizeAfterYears",
           "hasLogo",
+          "publicHomeEnabled",
+          "publicPresentationEs",
+          "publicPresentationCa",
+          "publicPhone",
+          "publicAddress",
           "timeZones"
         ],
         "type": "object",
@@ -12537,6 +12621,33 @@
           },
           "hasLogo": {
             "type": "boolean"
+          },
+          "publicHomeEnabled": {
+            "type": "boolean"
+          },
+          "publicPresentationEs": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publicPresentationCa": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publicPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publicAddress": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "timeZones": {
             "type": "array",
@@ -12609,6 +12720,36 @@
               {
                 "$ref": "#/components/schemas/EntityKind"
               }
+            ]
+          },
+          "publicHomeEnabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "publicPresentationEs": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publicPresentationCa": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publicPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publicAddress": {
+            "type": [
+              "null",
+              "string"
             ]
           }
         }
@@ -12878,6 +13019,9 @@
     },
     {
       "name": "Settings"
+    },
+    {
+      "name": "Public"
     },
     {
       "name": "Email"

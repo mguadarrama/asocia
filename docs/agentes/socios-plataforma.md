@@ -131,6 +131,16 @@ Registro de socios, roles, login con enlace mágico, ajustes, RGPD y emails. Pri
 - Un socio con aportaciones no se convierte en cuenta técnica (`SystemAccountService.HasMemberDataAsync`).
 - Tests: `Api/Members/CapitalApiTests` (permisos por rol, `capital.disabled`, saldo negativo en alta/corrección/borrado, historial, listado, Mis datos y CSV) y `Persistence/CapitalMigrationTests` (la instalación existente queda como asociación y la tabla nueva aparece).
 
+## Portada pública (tarea 254)
+
+- La config vive en `AssociationSettings`: `PublicHomeEnabled` (por defecto **true**, también en la migración `AddPublicHome`), `PublicPresentationEs`, `PublicPresentationCa`, `PublicPhone` y `PublicAddress`. El email de contacto es el `ContactEmail` de siempre: no se duplica.
+- La portada se edita en **Ajustes → Portada** (`/settings/home`) con el `GET/PUT /api/v1/settings` de siempre: lectura `SettingsRead` (Presidente y Admin), escritura solo Admin. La página envía todos los ajustes porque el PUT es completo y reenvía los demás tal como llegaron.
+- **Semántica de la actualización:** en el comando, `null` conserva el valor (el formulario de Asociación no manda la portada) y una cadena vacía o en blanco la borra. `PublicHomeEnabled` null conserva. Los límites están en `PublicHomeRules` (4000 para cada texto, 50 teléfono, 300 dirección) y los comparten EF, el servicio y la validación de la API.
+- `GET /api/v1/public/home?culture=es|ca` es anónimo y devuelve nombre, nombre corto, si hay logo, el texto en el idioma pedido (con el otro como respaldo), email, teléfono y dirección. No expone el resto de ajustes ni socios.
+- Si el interruptor está apagado, `GET /` redirige a `/app/` como antes de la tarea 254. **No** lo decide React: lo consulta `WebAppEndpoints` con `IAssociationSettingsProvider`.
+- El `DbAssociationSettingsProvider` clona la fila a mano: **si añades un campo a `AssociationSettings`, añádelo también al `Clone`** o la caché lo perderá aunque la base de datos lo guarde.
+- Tests: `Api/Public/PublicHomeApiTests` (anónimo, respaldo de idioma, permisos y conservación) y `ApiWebAppTests` (interruptor encendido/apagado, `/api` y `/app` intactos). E2E: `React/ReactPublicHomeTests`.
+
 ## Trampas conocidas
 - Un campo demasiado largo del socio se traduce como `too_long`, no `max_length` (Ajustes sí usa `max_length`). `Notes` solo llega por el CSV: `MemberInput` no lo lleva, así que alta y edición no pueden probarlo.
 - El idioma inicial de React es: preferencia guardada → `defaultCulture` de `/settings/public` → `es`. El navegador no se consulta nunca; no añadas detección por `navigator.language` sin cambiar antes la decisión.

@@ -225,6 +225,15 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 - El tipo de entidad se elige en **Ajustes → Asociación** (`entityKind` en `SettingsResponse`/`SettingsUpdateRequest`). Cambiar de cooperativa a asociación no borra los movimientos: dejan de verse y vuelven si se reactiva.
 - **Tests:** `Intl` mete un espacio duro antes del euro; normalízalo (`value.replace(/\u00a0/g, ' ')`) antes de `getByText`.
 
+## Portada pública y acceso a la intranet (tarea 254)
+
+- **Una sola app, dos entradas.** El servidor sirve el mismo `index.html` de `wwwroot/app` en `/` y en `/app` (no hay otra página). `main.tsx` elige el `basename` de React Router por la ruta: `/app…` → `/app`, cualquier otra → `/`. En `/` solo existe la ruta de la portada; el resto de rutas de la intranet no se montan.
+- **Con el interruptor apagado, `/` vuelve a redirigir a `/app/`** en `WebAppEndpoints`. El `index.html` de `/` lleva `no-cache` igual que el de `/app`. El service worker tiene scope `/app`, así que no controla `/` y no puede servir una portada vieja; los assets siguen bajo `/app/assets`.
+- Los enlaces de la portada a la intranet (`/app/login`, `/app`, `/app/privacy`) son `<a>` normales, no `Link`: son otra entrada de la app y necesitan recargar para cambiar el `basename`.
+- **El 401 de `/api/v1/me` en la portada no es una sesión caducada.** `App` no registra el manejador de 401 cuando `publicHome` está activo; si no, el `fetchMe` anónimo mandaría la portada al login. El botón «Acceso socios» usa `useMe` para ir a `/app` con sesión o a `/app/login` sin ella.
+- El servidor devuelve el texto en el idioma pedido (`?culture=`) y, si falta, el otro. La portada pide el idioma con `usePublicHome` y `staleTime` de 10 minutos; el texto se pinta con `whitespace-pre-line`, nunca como HTML.
+- **Trampa de jsdom:** el `Checkbox` de Radix dentro de un `<form>` monta su input oculto y mide con `ResizeObserver`, que jsdom no tiene; el test revienta con un `Uncaught Exception`. En Ajustes → Portada el checkbox va fuera del formulario (con `disabled` propio) y el estado se envía al guardar.
+
 ## Tests
 
 - Vitest + Testing Library con `jsdom`. Los tests están junto al código (`*.test.ts(x)`).

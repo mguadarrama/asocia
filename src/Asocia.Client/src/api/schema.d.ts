@@ -228,6 +228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicHomeGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/email/outbox": {
         parameters: {
             query?: never;
@@ -2796,6 +2812,15 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        PublicHomeResponse: {
+            associationName: string;
+            shortName: null | string;
+            hasLogo: boolean;
+            presentation: null | string;
+            contactEmail: null | string;
+            phone: null | string;
+            address: null | string;
+        };
         PublicPrivacyNoticeResponse: {
             associationName: string;
             contactEmail: null | string;
@@ -2946,6 +2971,11 @@ export interface components {
             /** Format: int32 */
             anonymizeAfterYears: null | number;
             hasLogo: boolean;
+            publicHomeEnabled: boolean;
+            publicPresentationEs: null | string;
+            publicPresentationCa: null | string;
+            publicPhone: null | string;
+            publicAddress: null | string;
             timeZones: components["schemas"]["TimeZoneResponse"][];
         };
         SettingsUpdateRequest: {
@@ -2958,6 +2988,11 @@ export interface components {
             /** Format: int32 */
             anonymizeAfterYears: null | number;
             entityKind?: null | components["schemas"]["EntityKind"];
+            publicHomeEnabled?: null | boolean;
+            publicPresentationEs?: null | string;
+            publicPresentationCa?: null | string;
+            publicPhone?: null | string;
+            publicAddress?: null | string;
         };
         StatementBankMovementResponse: {
             /** Format: date */
@@ -3848,6 +3883,28 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicHomeGet: {
+        parameters: {
+            query?: {
+                culture?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicHomeResponse"];
                 };
             };
         };
