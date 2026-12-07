@@ -72,7 +72,7 @@
   "Import_Account_Auto": "Detectar del fitxer",
   "Import_Account_Hint": "Només cal si el fitxer no indica el compte.",
   "Import_File": "Fitxer",
-  "Import_File_Hint": "Extracte .xls de CaixaBank (màx. 5 MB). El fitxer no es desa: només es llegeix en memòria.",
+  "Import_File_Hint": "Extracte .xls de CaixaBank o Caixa d'Enginyers (màx. 5 MB). El fitxer no es desa: només es llegeix en memòria.",
   "Import_FromDate": "Importar només moviments des de",
   "Import_FromDate_Hint": "Opcional: els moviments anteriors a aquesta data no s'importen.",
   "Import_Title": "Importar extracte",

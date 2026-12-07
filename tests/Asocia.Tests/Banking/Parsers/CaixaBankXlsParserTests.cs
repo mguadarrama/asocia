@@ -132,8 +132,9 @@ public sealed class CaixaBankXlsParserTests : IDisposable
     {
         using var factory = new AsociaWebFactory(_data.Path);
 
-        var parser = factory.Services.GetRequiredService<IBankStatementParser>();
+        var parsers = factory.Services.GetServices<IBankStatementParser>().ToList();
 
-        Assert.Equal("caixabank", parser.Key);
+        Assert.Contains(parsers, p => p.Key == "caixabank");
+        Assert.Contains(parsers, p => p.Key == "caixa-enginyers");
     }
 }
