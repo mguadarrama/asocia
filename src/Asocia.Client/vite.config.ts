@@ -6,6 +6,43 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 const apiTarget = 'http://localhost:5000'
 
+// Trozos estables de las librerías: el navegador los guarda entre versiones y
+// solo baja el código de las pantallas que se visitan.
+const VENDOR_CHUNKS: { chunk: string; packages?: string[]; scopes?: string[] }[] = [
+  { chunk: 'vendor-react', packages: ['react', 'react-dom', 'react-router', 'scheduler'] },
+  { chunk: 'vendor-query', scopes: ['@tanstack'] },
+  { chunk: 'vendor-radix', packages: ['radix-ui'], scopes: ['@radix-ui'] },
+  { chunk: 'vendor-i18n', packages: ['i18next', 'react-i18next'] },
+  { chunk: 'vendor-icons', packages: ['lucide-react'] },
+]
+
+function manualChunks(id: string): string | undefined {
+  // En Windows el id puede venir con "\"; los paquetes siempre con "/".
+  const path = id.replace(/\\/g, '/')
+
+  // Las traducciones son datos estáticos (y grandes): en su propio trozo,
+  // que también se guarda entre versiones.
+  if (path.includes('/src/locales/')) {
+    return 'locales'
+  }
+
+  const match = path.match(/\/node_modules\/(?:(@[^/]+)\/)?([^/]+)\//)
+  if (!match) {
+    return undefined
+  }
+
+  const scope = match[1]
+  const name = match[2]
+
+  for (const { chunk, packages = [], scopes = [] } of VENDOR_CHUNKS) {
+    if (packages.includes(name) || (scope !== undefined && scopes.includes(scope))) {
+      return chunk
+    }
+  }
+
+  return undefined
+}
+
 export default defineConfig(({ mode }) => ({
   base: '/app/',
   plugins: [
@@ -65,6 +102,9 @@ export default defineConfig(({ mode }) => ({
   build: {
     outDir: '../Asocia.Web/wwwroot/app',
     emptyOutDir: true,
+    rollupOptions: {
+      output: { manualChunks },
+    },
   },
   server: {
     port: 5173,
