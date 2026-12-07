@@ -255,9 +255,17 @@ Todo acceso a `localStorage`/`sessionStorage` va con `try/catch` (modo privado, 
 - Los tests marcados con `ReactFact` se saltan si falta `wwwroot/app`. Antes, ejecuta `npm run build`.
 - **No uses `WaitForURLAsync` para esperar las rutas de React.** React Router cambia la URL con `history.replaceState`, y Playwright puede perderlo. Usa `ReactLogin.WaitForPathAsync(page, "/app/...")`, que sondea `window.location.pathname`.
 
+## Carga por partes (tarea 242)
+
+- **Cada pantalla va en su propio trozo.** `App.tsx` declara cada una con `lazyPage(() => import('@/features/…'), 'NombreExportado')` y las rutas van dentro de `Suspense` con `LoadingScreen` de indicador. La portada pública y el login no descargan ninguna pantalla de la intranet. Una pantalla nueva **tiene que** registrarse con `lazyPage`: si se importa arriba se cuela en el trozo inicial, que tiene que seguir por debajo de 300 KB.
+- `AppLayout` envuelve el `Outlet` en otro `Suspense`: al cambiar de pantalla la columna se queda y el esqueleto sustituye solo el contenido.
+- Si un trozo falla porque acaba de desplegarse una versión nueva, `loadPageChunk` (`src/app/lazyPage.ts`) recarga la página **una vez** y no entra en bucle: deja la marca `asocia.chunkReload` en `sessionStorage` y la borra cuando un trozo vuelve a cargar. Sin almacenamiento no recarga y deja subir el error.
+- `vite.config.ts` reparte las librerías en trozos con hash de contenido: `vendor-react`, `vendor-query`, `vendor-radix`, `vendor-i18n`, `vendor-icons` y `locales` (los JSON de `src/locales`, que son datos estáticos). Los trozos que no cambian se reutilizan entre versiones.
+- Tests: `src/app/lazyPage.test.tsx` cubre la marca de recarga y el montaje del trozo. Los E2E no cambiaron: ya esperan con `GetByRole`/`WaitForPathAsync`.
+
 ## PWA
 
-`vite-plugin-pwa` con `registerType: 'autoUpdate'`. El service worker solo precachea los estáticos: **no cachea `/api`** y no hay datos para usar sin conexión. Los iconos de `public/icons/` son genéricos.
+`vite-plugin-pwa` con `registerType: 'autoUpdate'`. El service worker precachea todos los estáticos, **incluidos todos los trozos** de las pantallas; **no cachea `/api`** y no hay datos para usar sin conexión. Con una versión nueva los trozos viejos desaparecen de la caché, y de ahí la recarga única de `lazyPage`. Los iconos de `public/icons/` son genéricos.
 
 ## Socios
 
