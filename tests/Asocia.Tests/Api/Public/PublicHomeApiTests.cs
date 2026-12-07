@@ -27,8 +27,12 @@ public sealed class PublicHomeApiTests
         using var body = await ReadJsonAsync(response);
         Assert.Equal("Associació Inventada", body.RootElement.GetProperty("associationName").GetString());
         Assert.Equal("Text de presentació inventat.", body.RootElement.GetProperty("presentation").GetString());
-        Assert.Equal("contacte@example.org", body.RootElement.GetProperty("contactEmail").GetString());
-        Assert.Equal("600000000", body.RootElement.GetProperty("phone").GetString());
+        // El email y el telefono ya no viajan con la portada: solo se dice
+        // si existen. Los datos se piden a mano con el boton (tarea 259).
+        Assert.False(body.RootElement.TryGetProperty("contactEmail", out _));
+        Assert.False(body.RootElement.TryGetProperty("phone", out _));
+        Assert.True(body.RootElement.GetProperty("hasContactEmail").GetBoolean());
+        Assert.True(body.RootElement.GetProperty("hasPhone").GetBoolean());
         Assert.Equal("Carrer Inventat 1", body.RootElement.GetProperty("address").GetString());
         Assert.False(body.RootElement.GetProperty("hasLogo").GetBoolean());
     }

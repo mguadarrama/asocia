@@ -1,6 +1,8 @@
 {
   "Public_Access": "Acceso socios",
   "Public_Contact_Title": "Contacto",
+  "Public_Contact_Show": "Mostrar email y teléfono",
+  "Public_Contact_RateLimited": "Demasiadas peticiones, prueba más tarde.",
   "Public_Footer": "Hecho con Asocia",
   "Public_Repository": "Código fuente"
 }

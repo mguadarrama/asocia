@@ -6,7 +6,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
-import { usePublicHome } from './api'
+import { usePublicHome, useRevealPublicContact } from './api'
 
 // Enlace público al código fuente: no es un dato de ninguna asociación.
 const REPOSITORY_URL = 'https://github.com/mguadarrama/asocia'
@@ -20,9 +20,18 @@ export function PublicHomePage() {
   const { t } = useTranslation(['public', 'common'])
   const home = usePublicHome()
   const me = useMe()
+  const revealContact = useRevealPublicContact()
 
   const data = home.data
-  const hasContact = Boolean(data?.contactEmail || data?.phone || data?.address)
+  const contact = revealContact.data
+  const email = contact?.email ?? null
+  const phone = contact?.phone ?? null
+  // El email y el teléfono no llegan hasta que se pulsan: la portada solo
+  // dice si existen (hasContactEmail, hasPhone). La dirección sí viene.
+  const hasContact = Boolean(data?.hasContactEmail || data?.hasPhone || data?.address)
+  const canRevealContact = Boolean((data?.hasContactEmail || data?.hasPhone) && !contact)
+  const revealFailed = revealContact.isError
+  const rateLimited = revealContact.error?.message === 'public_contact_429'
   const accessHref = me.data ? '/app' : '/app/login'
 
   return (
@@ -76,20 +85,17 @@ export function PublicHomePage() {
               {t('Public_Contact_Title')}
             </h2>
             <ul className="flex flex-col gap-1 text-sm">
-              {data?.contactEmail ? (
+              {email ? (
                 <li>
-                  <a
-                    className="underline underline-offset-4"
-                    href={`mailto:${data.contactEmail}`}
-                  >
-                    {data.contactEmail}
+                  <a className="underline underline-offset-4" href={`mailto:${email}`}>
+                    {email}
                   </a>
                 </li>
               ) : null}
-              {data?.phone ? (
+              {phone ? (
                 <li>
-                  <a className="underline underline-offset-4" href={`tel:${data.phone}`}>
-                    {data.phone}
+                  <a className="underline underline-offset-4" href={`tel:${phone}`}>
+                    {phone}
                   </a>
                 </li>
               ) : null}
@@ -97,6 +103,25 @@ export function PublicHomePage() {
                 <li className="whitespace-pre-line">{data.address}</li>
               ) : null}
             </ul>
+            {canRevealContact ? (
+              <div className="flex flex-col items-start gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => revealContact.mutate()}
+                  disabled={revealContact.isPending}
+                >
+                  {t('Public_Contact_Show')}
+                </Button>
+                {revealFailed ? (
+                  <p role="alert" className="text-sm text-destructive">
+                    {rateLimited
+                      ? t('Public_Contact_RateLimited')
+                      : t('common:errors.generic')}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
           </section>
         ) : null}
 

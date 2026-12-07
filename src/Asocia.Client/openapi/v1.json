@@ -1002,6 +1002,46 @@
         }
       }
     },
+    "/api/v1/public/contact/reveal": {
+      "post": {
+        "tags": [
+          "Public"
+        ],
+        "operationId": "PublicContactReveal",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicContactResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/email/outbox": {
       "get": {
         "tags": [
@@ -12821,14 +12861,35 @@
           }
         }
       },
+      "PublicContactResponse": {
+        "required": [
+          "email",
+          "phone"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "PublicHomeResponse": {
         "required": [
           "associationName",
           "shortName",
           "hasLogo",
           "presentation",
-          "contactEmail",
-          "phone",
+          "hasContactEmail",
+          "hasPhone",
           "address"
         ],
         "type": "object",
@@ -12851,17 +12912,11 @@
               "string"
             ]
           },
-          "contactEmail": {
-            "type": [
-              "null",
-              "string"
-            ]
+          "hasContactEmail": {
+            "type": "boolean"
           },
-          "phone": {
-            "type": [
-              "null",
-              "string"
-            ]
+          "hasPhone": {
+            "type": "boolean"
           },
           "address": {
             "type": [
