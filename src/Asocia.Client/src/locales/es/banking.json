@@ -72,7 +72,7 @@
   "Import_Account_Auto": "Detectar del fichero",
   "Import_Account_Hint": "Solo hace falta si el fichero no indica la cuenta.",
   "Import_File": "Fichero",
-  "Import_File_Hint": "Extracto .xls de CaixaBank (máx. 5 MB). El fichero no se guarda: solo se lee en memoria.",
+  "Import_File_Hint": "Extracto .xls de CaixaBank o Caixa d'Enginyers (máx. 5 MB). El fichero no se guarda: solo se lee en memoria.",
   "Import_FromDate": "Importar solo movimientos desde",
   "Import_FromDate_Hint": "Opcional: los movimientos anteriores a esta fecha no se importan.",
   "Import_Title": "Importar extracto",

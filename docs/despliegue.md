@@ -584,6 +584,13 @@ docker compose down && docker compose up -d   # reiniciar todo
 El arranque aplica las migraciones pendientes automáticamente y crea la copia
 previa en `/data/backups`. No hay que ejecutar nada a mano.
 
+### Importar el extracto del banco
+
+En **Banco → Importar extracto** se sube el `.xls` de movimientos que exporta
+la web de **CaixaBank** o la de **Caixa d'Enginyers** (el de esta última es en
+realidad HTML). El banco se reconoce por el contenido del fichero: no hay que
+elegirlo.
+
 ### Exportar la contabilidad para la gestoría
 
 En **Caja → Exportar para la gestoría** se descargan los movimientos del banco

@@ -15,6 +15,7 @@ public static class BankingModule
     public static IServiceCollection AddBanking(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<IBankStatementParser, CaixaBankXlsParser>();
+        services.AddSingleton<IBankStatementParser, CaixaEnginyersHtmlParser>();
         services.AddScoped<IBankStatementImporter, BankStatementImporter>();
         services.AddScoped<IBankAccountService, BankAccountService>();
         services.AddScoped<IBankMovementService, BankMovementService>();
