@@ -136,10 +136,17 @@ Registro de socios, roles, login con enlace mágico, ajustes, RGPD y emails. Pri
 - La config vive en `AssociationSettings`: `PublicHomeEnabled` (por defecto **true**, también en la migración `AddPublicHome`), `PublicPresentationEs`, `PublicPresentationCa`, `PublicPhone` y `PublicAddress`. El email de contacto es el `ContactEmail` de siempre: no se duplica.
 - La portada se edita en **Ajustes → Portada** (`/settings/home`) con el `GET/PUT /api/v1/settings` de siempre: lectura `SettingsRead` (Presidente y Admin), escritura solo Admin. La página envía todos los ajustes porque el PUT es completo y reenvía los demás tal como llegaron.
 - **Semántica de la actualización:** en el comando, `null` conserva el valor (el formulario de Asociación no manda la portada) y una cadena vacía o en blanco la borra. `PublicHomeEnabled` null conserva. Los límites están en `PublicHomeRules` (4000 para cada texto, 50 teléfono, 300 dirección) y los comparten EF, el servicio y la validación de la API.
-- `GET /api/v1/public/home?culture=es|ca` es anónimo y devuelve nombre, nombre corto, si hay logo, el texto en el idioma pedido (con el otro como respaldo), email, teléfono y dirección. No expone el resto de ajustes ni socios.
+- `GET /api/v1/public/home?culture=es|ca` es anónimo y devuelve nombre, nombre corto, si hay logo, el texto en el idioma pedido (con el otro como respaldo), si hay email y teléfono de contacto (`hasContactEmail`, `hasPhone`) y la dirección. El email y el teléfono se piden aparte (ver «Contacto oculto en la portada»). No expone el resto de ajustes ni socios.
 - Si el interruptor está apagado, `GET /` redirige a `/app/` como antes de la tarea 254. **No** lo decide React: lo consulta `WebAppEndpoints` con `IAssociationSettingsProvider`.
 - El `DbAssociationSettingsProvider` clona la fila a mano: **si añades un campo a `AssociationSettings`, añádelo también al `Clone`** o la caché lo perderá aunque la base de datos lo guarde.
-- Tests: `Api/Public/PublicHomeApiTests` (anónimo, respaldo de idioma, permisos y conservación) y `ApiWebAppTests` (interruptor encendido/apagado, `/api` y `/app` intactos). E2E: `React/ReactPublicHomeTests`.
+- Tests: `Api/Public/PublicHomeApiTests` (anónimo, respaldo de idioma, permisos y conservación), `Api/Public/PublicContactRevealApiTests` (revelar sin CSRF, `no-store`, 404 con la portada apagada y 429) y `ApiWebAppTests` (interruptor encendido/apagado, `/api` y `/app` intactos). E2E: `React/ReactPublicHomeTests`.
+
+## Contacto oculto en la portada (tarea 259)
+
+- `GET /api/v1/public/home` **ya no devuelve** `contactEmail` ni `phone`: solo `hasContactEmail`, `hasPhone` y la dirección. Los datos se piden con `POST /api/v1/public/contact/reveal`, que responde `{ email, phone }` con `Cache-Control: no-store`.
+- El reveal es `POST` para que no lo sigan los rastreadores ni se quede en cachés. Es anónimo y **sin antiforgery**: por eso `MapPublicHomeApi` monta su propio grupo (`/api/v1/public`) fuera de `ApiV1()`, que es el que lleva `ApiAntiforgeryFilter`. Si añades un endpoint público de solo lectura, va en ese grupo; no lo devuelvas al común.
+- Límite por IP propio (`PublicContactRateLimitPolicy`: 10 cada 10 minutos), registrado en `SettingsModule.AddSettings`. No comparte contador ni código con el enlace mágico: el 429 sale como `public.rate_limited`. Con la portada apagada, `404 public.home_disabled`.
+- React (`features/public`) llama con `fetch` directo y **URL absoluta** (`new URL(..., window.location.origin)`): jsdom no resuelve una `Request` relativa. El email y el teléfono no existen en el estado hasta que se pulsa el botón, y el 429 se traduce con `Public_Contact_RateLimited`.
 
 ## Trampas conocidas
 - Un campo demasiado largo del socio se traduce como `too_long`, no `max_length` (Ajustes sí usa `max_length`). `Notes` solo llega por el CSV: `MemberInput` no lo lleva, así que alta y edición no pueden probarlo.

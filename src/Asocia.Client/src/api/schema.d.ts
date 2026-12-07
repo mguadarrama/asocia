@@ -260,6 +260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/contact/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicContactReveal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/email/outbox": {
         parameters: {
             query?: never;
@@ -3009,13 +3025,17 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        PublicContactResponse: {
+            email: null | string;
+            phone: null | string;
+        };
         PublicHomeResponse: {
             associationName: string;
             shortName: null | string;
             hasLogo: boolean;
             presentation: null | string;
-            contactEmail: null | string;
-            phone: null | string;
+            hasContactEmail: boolean;
+            hasPhone: boolean;
             address: null | string;
         };
         PublicPrivacyNoticeResponse: {
@@ -4198,6 +4218,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicHomeResponse"];
+                };
+            };
+        };
+    };
+    PublicContactReveal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicContactResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

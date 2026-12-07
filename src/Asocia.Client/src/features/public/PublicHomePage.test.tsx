@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 
 import { i18n } from '@/i18n'
 import { PublicHomePage } from '@/features/public/PublicHomePage'
@@ -17,8 +18,13 @@ function t(key: string, options?: Record<string, unknown>) {
 }
 
 // Datos inventados de la portada. El servidor devuelve el texto del idioma
-// pedido y, si falta, el otro; aquí se simula esa respuesta.
-function mockPublicHome(options?: { loggedIn?: boolean; fail?: boolean }) {
+// pedido y, si falta, el otro; aquí se simula esa respuesta. El email y el
+// teléfono ya no viajan con la portada: solo salen del POST de revelar.
+function mockPublicHome(options?: {
+  loggedIn?: boolean
+  fail?: boolean
+  revealRateLimited?: boolean
+}) {
   return installFetch((request) => {
     const url = new URL(request.url)
 
@@ -35,10 +41,16 @@ function mockPublicHome(options?: { loggedIn?: boolean; fail?: boolean }) {
         presentation: catalan
           ? 'Primera línia inventada.\nSegona línia inventada.'
           : 'Primera línea inventada.\nSegunda línea inventada.',
-        contactEmail: 'contacte@example.org',
-        phone: '600000000',
+        hasContactEmail: true,
+        hasPhone: true,
         address: 'Carrer Inventat 1',
       })
+    }
+
+    if (url.pathname === '/api/v1/public/contact/reveal' && request.method === 'POST') {
+      return options?.revealRateLimited
+        ? problemResponse(429, 'public.rate_limited')
+        : jsonResponse({ email: 'contacte@example.org', phone: '600000000' })
     }
 
     if (url.pathname === '/api/v1/me') {
@@ -52,8 +64,9 @@ function mockPublicHome(options?: { loggedIn?: boolean; fail?: boolean }) {
 }
 
 describe('PublicHomePage', () => {
-  it('pinta nombre, texto, contacto y los enlaces públicos sin sesión', async () => {
+  it('no enseña el contacto hasta pulsar el botón', async () => {
     const fetchMock = mockPublicHome()
+    const user = userEvent.setup()
 
     await renderWithProviders(<PublicHomePage />, { route: '/' })
 
@@ -61,33 +74,41 @@ describe('PublicHomePage', () => {
       await screen.findByRole('heading', { name: 'Associació Inventada' }),
     ).toBeInTheDocument()
     expect(screen.getByText(/Primera línea inventada/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'contacte@example.org' })).toHaveAttribute(
-      'href',
-      'mailto:contacte@example.org',
-    )
+    expect(screen.getByText('Carrer Inventat 1')).toBeInTheDocument()
+
+    // Ni el email ni el teléfono están en la página antes de pulsar.
+    expect(screen.queryByText('contacte@example.org')).not.toBeInTheDocument()
+    expect(screen.queryByText('600000000')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: t('Public_Contact_Show') }))
+
+    const emailLink = await screen.findByRole('link', { name: 'contacte@example.org' })
+    expect(emailLink).toHaveAttribute('href', 'mailto:contacte@example.org')
     expect(screen.getByRole('link', { name: '600000000' })).toHaveAttribute(
       'href',
       'tel:600000000',
     )
-    expect(screen.getByText('Carrer Inventat 1')).toBeInTheDocument()
 
-    // Sin sesión, «Acceso socios» lleva al login de la intranet; el aviso de
-    // privacidad y el repositorio son enlaces públicos.
-    expect(screen.getByRole('link', { name: t('Public_Access') })).toHaveAttribute(
-      'href',
-      '/app/login',
-    )
+    // El botón desaparece cuando ya se ven los datos.
     expect(
-      screen.getByRole('link', { name: i18n.t('Footer_Privacy', { ns: 'common' }) }),
-    ).toHaveAttribute('href', '/app/privacy')
-    expect(screen.getByRole('link', { name: t('Public_Repository') })).toHaveAttribute(
-      'href',
-      'https://github.com/mguadarrama/asocia',
-    )
+      screen.queryByRole('button', { name: t('Public_Contact_Show') }),
+    ).not.toBeInTheDocument()
 
-    expect(
-      new URL(requestsTo(fetchMock, '/api/v1/public/home')[0].url).searchParams.get('culture'),
-    ).toBe('es')
+    const reveals = requestsTo(fetchMock, '/api/v1/public/contact/reveal')
+    expect(reveals).toHaveLength(1)
+    expect(reveals[0].method).toBe('POST')
+  })
+
+  it('avisa cuando el servidor limita las peticiones', async () => {
+    mockPublicHome({ revealRateLimited: true })
+    const user = userEvent.setup()
+
+    await renderWithProviders(<PublicHomePage />, { route: '/' })
+
+    await user.click(await screen.findByRole('button', { name: t('Public_Contact_Show') }))
+
+    expect(await screen.findByText(t('Public_Contact_RateLimited'))).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'contacte@example.org' })).not.toBeInTheDocument()
   })
 
   it('con sesión lleva a la intranet', async () => {

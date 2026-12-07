@@ -22,6 +22,13 @@ public static class SettingsModule
 
         services.AddApiExceptionTranslator<SettingsExceptionTranslator>();
 
+        // Limite por IP del boton que muestra el contacto de la portada.
+        // Es una politica aparte: no toca la del enlace magico (AuthModule)
+        // y su 429 lleva un codigo propio, no "auth.rate_limited".
+        services.AddRateLimiter(options =>
+            options.AddPolicy<string, PublicContactRateLimitPolicy>(
+                PublicContactRateLimitPolicy.Name));
+
         return services;
     }
 
@@ -37,8 +44,9 @@ public static class SettingsModule
         // base común; el resto de la API del módulo se registra aquí.
         endpoints.ApiV1().MapSettingsAdminApi();
 
-        // Portada publica: anonima, solo lectura y sin datos internos.
-        endpoints.ApiV1().MapPublicHomeApi();
+        // Portada publica: anonima, sin datos internos y con su propio grupo
+        // (el POST que revela el contacto no lleva antiforgery).
+        endpoints.MapPublicHomeApi();
 
         return endpoints;
     }

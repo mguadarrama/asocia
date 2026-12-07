@@ -116,6 +116,12 @@ obtener el certificado de Let's Encrypt. Si el `curl` falla, mira la sección 10
 5. En **Ajustes → Roles**, reparte los cargos (tesorero, secretario, presidente)
    entre los socios que ya existan.
 
+En la **portada pública**, el email y el teléfono de contacto no se ven hasta
+que la persona pulsa «Mostrar email y teléfono»: así no los recogen los robots
+que buscan direcciones para mandar spam. La petición va limitada por IP. El
+formulario de contacto llegará en una fase posterior; mientras tanto, el botón
+es la única forma de escribir a la asociación desde la portada.
+
 Si no llega el email de acceso, el problema casi siempre está en el SMTP o en
 los registros SPF/DKIM (secciones 8 y 10). Sin correo no se puede entrar, así
 que conviene resolverlo antes de dar la instalación por terminada.
