@@ -193,6 +193,9 @@ internal static class EmbeddedFonts
     {
         lock (Gate)
         {
+            // PDFsharp 6.5 va bajo AGPL-3.0 (la misma licencia que Asocia)
+            // y exige declararlo en código la primera vez.
+            PdfSharp.PdfSharpLicense.SetAgplLicense();
             GlobalFontSettings.FontResolver ??= new Resolver();
         }
     }
