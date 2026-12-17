@@ -8,6 +8,16 @@ namespace Asocia.Tests.Members;
 // tienen que nombrar las columnas para crearlas y quitarlas.
 public sealed partial class RemovedMemberFieldsTests
 {
+    // Ficheros donde `Address` no es la dirección de un socio. La excepción
+    // vale solo para `Address`: BirthDate se sigue buscando en todos.
+    private static readonly HashSet<string> AddressAllowedIn = new(StringComparer.Ordinal)
+    {
+        // Dirección de la entidad, que se enseña en la portada pública.
+        Path.Combine("Asocia.Web", "Api", "Public", "PublicHomeDtos.cs"),
+        // Email del remitente de un justificante (MailboxAddress de MimeKit).
+        Path.Combine("Asocia.Infrastructure", "Ledger", "MailKitInboxClient.cs"),
+    };
+
     [Fact]
     public void SourceAndResources_DoNotMentionRemovedMemberFields()
     {
@@ -22,6 +32,11 @@ public sealed partial class RemovedMemberFieldsTests
             if (text.Contains("BirthDate", StringComparison.Ordinal))
             {
                 offenders.Add($"{relative}: aparece BirthDate");
+            }
+
+            if (AddressAllowedIn.Contains(relative))
+            {
+                continue;
             }
 
             foreach (Match match in StandaloneAddress().Matches(text))

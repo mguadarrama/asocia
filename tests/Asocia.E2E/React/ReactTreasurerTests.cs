@@ -103,7 +103,7 @@ public sealed class ReactTreasurerTests : ReactTestHost
         // Y la cuota queda pagada en su ficha.
         await page.GotoAsync($"{BaseUrl}app/fees/charges/{_chargeId}");
         await page
-            .GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Cuota" })
+            .GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Cuota", Exact = true })
             .WaitForAsync();
         await Expect(page.GetByText("Pagada", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
 
