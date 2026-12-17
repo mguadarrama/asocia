@@ -1,12 +1,14 @@
 using System.Net;
 using Asocia.Core.Members;
+using Asocia.Tests.Support;
 
 namespace Asocia.Tests.Api.Fees;
 
 // Todos los endpoints de cuotas de gestion exigen la politica Treasury, la
 // misma que las paginas Razor. /me/fees es la excepcion: lo puede usar
 // cualquier socio (politica Member), asi que no tiene caso de 403.
-public sealed class FeesApiAuthorizationTests
+public sealed class FeesApiAuthorizationTests(SharedApiFixture shared)
+    : IClassFixture<SharedApiFixture>
 {
     public static TheoryData<string, string> TreasuryEndpoints => new()
     {
@@ -42,7 +44,7 @@ public sealed class FeesApiAuthorizationTests
     [InlineData("GET", "/api/v1/receipts/1/pdf")]
     public async Task WithoutSession_Returns401WithCode(string method, string url)
     {
-        using var fixture = new ApiFixture();
+        var fixture = shared;
 
         var response = await FeesApiHelper.SendAsync(
             fixture.Client, new HttpMethod(method), url, body: null, csrf: null);
@@ -56,7 +58,7 @@ public sealed class FeesApiAuthorizationTests
     [MemberData(nameof(TreasuryEndpoints))]
     public async Task MemberWithoutTreasuryRole_Returns403WithCode(string method, string url)
     {
-        using var fixture = new ApiFixture();
+        var fixture = shared;
         var member = await fixture.AddMemberAsync();
         using var client = fixture.AuthenticatedClient(member.Id);
         var csrf = await FeesApiHelper.GetCsrfAsync(client);
@@ -72,7 +74,7 @@ public sealed class FeesApiAuthorizationTests
     [Fact]
     public async Task MeFees_WithAnyMember_IsAllowed()
     {
-        using var fixture = new ApiFixture();
+        var fixture = shared;
         var member = await fixture.AddMemberAsync(role: AppRole.Treasurer);
         using var client = fixture.AuthenticatedClient(member.Id);
 
@@ -107,7 +109,7 @@ public sealed class FeesApiAuthorizationTests
     {
         foreach (var role in new[] { AppRole.President, AppRole.Secretary })
         {
-            using var fixture = new ApiFixture();
+            var fixture = shared;
             var member = await fixture.AddMemberAsync(role: role);
             using var client = fixture.AuthenticatedClient(member.Id);
             var csrf = await FeesApiHelper.GetCsrfAsync(client);
@@ -142,7 +144,7 @@ public sealed class FeesApiAuthorizationTests
     {
         foreach (var role in new[] { AppRole.Secretary, AppRole.President })
         {
-            using var fixture = new ApiFixture();
+            var fixture = shared;
             var member = await fixture.AddMemberAsync(role: role);
             using var client = fixture.AuthenticatedClient(member.Id);
 
