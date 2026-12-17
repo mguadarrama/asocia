@@ -30,6 +30,16 @@ function isAnonymousAuthPath(path: string): boolean {
   )
 }
 
+/**
+ * Pantallas de la app que se ven sin sesión. Un 401 que llega tarde (el `/me`
+ * que pidió el login antes de pulsar «Privacidad») no puede sacar de ellas.
+ */
+function isPublicAppPath(pathname: string): boolean {
+  return ['/app/login', '/app/privacy', '/app/auth/verify'].some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`),
+  )
+}
+
 const bodyCache = new WeakMap<Request, string>()
 
 /**
@@ -102,7 +112,7 @@ export const sessionMiddleware: Middleware = {
       return response
     }
 
-    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/app/login')) {
+    if (typeof window !== 'undefined' && isPublicAppPath(window.location.pathname)) {
       return response
     }
 
