@@ -12,7 +12,6 @@ namespace Asocia.Tests.Ledger;
 // acumulado, meses, totales, apunte para editar y buscador de socios.
 // SQLite real y datos inventados. El FakeTimeProvider fija «hoy» en
 // 2027-04-01.
-[Collection("LedgerTests")]
 public sealed class CashBookQueryServiceTests : IDisposable
 {
     private readonly TempDataPath _data = new();

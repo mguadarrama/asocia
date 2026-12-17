@@ -11,7 +11,6 @@ namespace Asocia.Tests.Ledger;
 
 // Servicio de clasificacion: reglas, cambios de estado y clasificacion en
 // masa. Datos inventados.
-[Collection("LedgerTests")]
 public sealed class CategorizationServiceTests : IDisposable
 {
     private readonly TempDataPath _data = new();

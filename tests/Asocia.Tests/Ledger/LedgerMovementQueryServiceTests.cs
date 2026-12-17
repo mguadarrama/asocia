@@ -10,7 +10,6 @@ namespace Asocia.Tests.Ledger;
 // Lecturas de Clasificar y de Movimientos (tarea 213): cola paginada,
 // sugerencias, filtros por tipo y ano y totales por categoria. SQLite real
 // y datos inventados.
-[Collection("LedgerTests")]
 public sealed class LedgerMovementQueryServiceTests : IDisposable
 {
     private readonly TempDataPath _data = new();

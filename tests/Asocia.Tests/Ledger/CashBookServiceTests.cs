@@ -11,7 +11,6 @@ namespace Asocia.Tests.Ledger;
 
 // Caja de efectivo: saldo, validaciones, cobro de cuota en efectivo y
 // categorias de traspaso. Datos inventados.
-[Collection("LedgerTests")]
 public sealed class CashBookServiceTests : IDisposable
 {
     private readonly TempDataPath _data = new();

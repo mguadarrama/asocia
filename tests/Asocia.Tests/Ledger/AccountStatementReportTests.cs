@@ -14,7 +14,6 @@ namespace Asocia.Tests.Ledger;
 // importados, saldo de la caja, resumen mensual que cuadra, traspasos fuera
 // de ingresos y gastos, cuotas de socios, sin clasificar y permisos.
 // Datos inventados.
-[Collection("LedgerTests")]
 public sealed class AccountStatementReportTests : IDisposable
 {
     private readonly TempDataPath _data = new();

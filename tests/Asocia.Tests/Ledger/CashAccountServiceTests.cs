@@ -7,7 +7,6 @@ namespace Asocia.Tests.Ledger;
 // Cajas de efectivo (tarea 213): lista con saldo, alta, edicion y
 // activar/desactivar, con sus codigos de error. SQLite real y datos
 // inventados.
-[Collection("LedgerTests")]
 public sealed class CashAccountServiceTests : IDisposable
 {
     private readonly TempDataPath _data = new();

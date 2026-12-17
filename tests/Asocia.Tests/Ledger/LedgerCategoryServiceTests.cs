@@ -6,7 +6,6 @@ namespace Asocia.Tests.Ledger;
 
 // Categorias del libro (tarea 213): lecturas y comandos con sus codigos de
 // error. SQLite real y datos inventados.
-[Collection("LedgerTests")]
 public sealed class LedgerCategoryServiceTests : IDisposable
 {
     private readonly TempDataPath _data = new();

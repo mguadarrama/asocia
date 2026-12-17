@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Asocia.Tests</RootNamespace>
+    <!-- Sin perfilado en ejecución: no compensa en un proceso tan corto. -->
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
   <ItemGroup>
     <Using Include="Xunit" />

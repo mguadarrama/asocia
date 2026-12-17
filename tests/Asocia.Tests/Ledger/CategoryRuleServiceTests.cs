@@ -8,7 +8,6 @@ namespace Asocia.Tests.Ledger;
 
 // Reglas aprendidas (tarea 213): lectura con las categorias compatibles y
 // cambio o borrado con sus codigos de error. SQLite real y datos inventados.
-[Collection("LedgerTests")]
 public sealed class CategoryRuleServiceTests : IDisposable
 {
     private readonly TempDataPath _data = new();

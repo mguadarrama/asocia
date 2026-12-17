@@ -62,7 +62,6 @@ public sealed class SupportingDocumentFileTests
 
 // Servicio de justificantes contra SQLite real: subir, vincular, proponer,
 // desvincular y borrar (con el fichero). Datos inventados.
-[Collection("LedgerTests")]
 public sealed class SupportingDocumentServiceTests : IDisposable
 {
     private static readonly byte[] PdfBytes =

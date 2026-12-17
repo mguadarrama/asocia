@@ -15,7 +15,6 @@ namespace Asocia.Tests.Ledger;
 // Buzon de justificantes (tarea 257) con un cliente IMAP falso: el procesador
 // y el servicio de justificantes son los reales, contra SQLite y una carpeta
 // temporal. Todos los remitentes, asuntos y ficheros son inventados.
-[Collection("LedgerTests")]
 public sealed class InboxProcessorTests
 {
     private static readonly byte[] PdfBytes =

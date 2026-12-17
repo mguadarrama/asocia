@@ -12,7 +12,6 @@ namespace Asocia.Tests.Ledger;
 // Exportacion contable para la gestoria (tarea 255): movimientos del banco y
 // de la caja con su socio, su NIF y su cuota, sin clasificar marcados y el
 // resumen por categoria. SQLite real y datos inventados.
-[Collection("LedgerTests")]
 public sealed class LedgerExportServiceTests : IDisposable
 {
     private readonly TempDataPath _data = new();
