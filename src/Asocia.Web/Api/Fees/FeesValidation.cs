@@ -170,6 +170,22 @@ internal static class FeesValidation
         return errors;
     }
 
+    public static Dictionary<string, string[]> Validate(ReceiptCancelRequest request)
+    {
+        var errors = new Dictionary<string, string[]>();
+
+        if (string.IsNullOrWhiteSpace(request.Reason))
+        {
+            Add(errors, "reason", "required");
+        }
+        else if (request.Reason.Trim().Length > ReasonMaxLength)
+        {
+            Add(errors, "reason", "max_length");
+        }
+
+        return errors;
+    }
+
     private static void ValidateAmount(
         Dictionary<string, string[]> errors, string field, decimal? amount)
     {

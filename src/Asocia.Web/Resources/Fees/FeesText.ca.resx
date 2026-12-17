@@ -511,4 +511,73 @@
   <data name="Types_Assign_Done" xml:space="preserve">
     <value>S'ha assignat la quota a {0} socis: {1}.</value>
   </data>
+  <data name="Receipt_Title_Pdf" xml:space="preserve">
+    <value>Rebut núm. {0}</value>
+  </data>
+  <data name="Receipt_Cancelled_Banner" xml:space="preserve">
+    <value>ANUL·LAT</value>
+  </data>
+  <data name="Receipt_Cancelled_Detail" xml:space="preserve">
+    <value>Anul·lat el {0}: {1}</value>
+  </data>
+  <data name="Receipt_Cancelled_PaymentRemoved" xml:space="preserve">
+    <value>pagament desfet</value>
+  </data>
+  <data name="Receipt_Pdf_Entity" xml:space="preserve">
+    <value>Entitat</value>
+  </data>
+  <data name="Receipt_Pdf_Member" xml:space="preserve">
+    <value>Soci</value>
+  </data>
+  <data name="Receipt_Pdf_Concept" xml:space="preserve">
+    <value>Concepte</value>
+  </data>
+  <data name="Receipt_Pdf_Period" xml:space="preserve">
+    <value>Període</value>
+  </data>
+  <data name="Receipt_Pdf_Amount" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Receipt_Pdf_Payments" xml:space="preserve">
+    <value>Pagaments</value>
+  </data>
+  <data name="Receipt_Pdf_Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Receipt_Pdf_IssuedOn" xml:space="preserve">
+    <value>Data d'emissió</value>
+  </data>
+  <data name="Receipt_Pdf_Footer" xml:space="preserve">
+    <value>Aquest rebut és un justificant del pagament realitzat; no és una factura.</value>
+  </data>
+  <data name="Receipt_Title" xml:space="preserve">
+    <value>Rebut</value>
+  </data>
+  <data name="Receipt_Download" xml:space="preserve">
+    <value>Descarregar rebut</value>
+  </data>
+  <data name="Receipt_Status_Issued" xml:space="preserve">
+    <value>Emès</value>
+  </data>
+  <data name="Receipt_Status_Cancelled" xml:space="preserve">
+    <value>Anul·lat</value>
+  </data>
+  <data name="Receipt_Annul" xml:space="preserve">
+    <value>Anul·lar rebut</value>
+  </data>
+  <data name="Receipt_Annul_Confirm" xml:space="preserve">
+    <value>Segur que vols anul·lar aquest rebut? El número no es reaprofita.</value>
+  </data>
+  <data name="Receipt_Issued_Label" xml:space="preserve">
+    <value>Emès el {0}</value>
+  </data>
+  <data name="Receipt_EmitPending" xml:space="preserve">
+    <value>Emetre rebuts pendents</value>
+  </data>
+  <data name="Receipt_EmitPending_Done" xml:space="preserve">
+    <value>Rebuts emesos: {0}</value>
+  </data>
+  <data name="Receipt_None" xml:space="preserve">
+    <value>Sense rebut</value>
+  </data>
 </root>

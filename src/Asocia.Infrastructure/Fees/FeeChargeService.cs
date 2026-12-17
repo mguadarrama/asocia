@@ -118,8 +118,13 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
                 throw new CashPaymentRemovalException(payment.Id);
             }
 
+            var chargeId = payment.FeeChargeId;
             db.FeePayments.Remove(payment);
             await db.SaveChangesAsync(token);
+
+            // Si la cuota dejó de estar pagada del todo, su recibo se
+            // anula en esta misma transacción.
+            await ReceiptSynchronizer.SyncAfterPaymentRemovedAsync(db, time, chargeId, token);
             return true;
         }, ct);
 
@@ -139,6 +144,9 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
                 charge.CancelledAtUtc = time.GetUtcNow().UtcDateTime;
                 charge.CancelReason = cleanReason;
                 await db.SaveChangesAsync(token);
+
+                // Una cuota anulada no está pagada: su recibo se anula.
+                await ReceiptSynchronizer.SyncAfterPaymentRemovedAsync(db, time, chargeId, token);
                 return true;
             },
             ct);
@@ -327,6 +335,10 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
             };
             db.FeePayments.Add(payment);
             await db.SaveChangesAsync(token);
+
+            // Si este pago completa la cuota, se emite su recibo en la
+            // misma operación (banco, caja o a mano pasan por aquí).
+            await ReceiptSynchronizer.SyncAfterPaymentRecordedAsync(db, time, charge.Id, token);
             return payment;
         }, ct);
 

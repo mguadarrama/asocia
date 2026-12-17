@@ -35,6 +35,8 @@ public class AsociaDbContext(DbContextOptions<AsociaDbContext> options) : DbCont
 
     public DbSet<FeePayment> FeePayments => Set<FeePayment>();
 
+    public DbSet<Receipt> Receipts => Set<Receipt>();
+
     public DbSet<BankAccount> BankAccounts => Set<BankAccount>();
 
     public DbSet<BankStatementImport> BankStatementImports => Set<BankStatementImport>();

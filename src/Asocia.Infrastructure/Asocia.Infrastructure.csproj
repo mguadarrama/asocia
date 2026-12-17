@@ -10,6 +10,16 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <PackageReference Include="ExcelDataReader" />
+    <PackageReference Include="PDFsharp" />
+    <PackageReference Include="PDFsharp-MigraDoc" />
     <ProjectReference Include="..\Asocia.Core\Asocia.Core.csproj" />
+  </ItemGroup>
+  <!-- Fuentes del PDF de recibos: Liberation Sans (SIL OFL 1.1), embebidas
+       en el ensamblado porque la imagen Docker no trae fuentes del sistema. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Fees\Fonts\LiberationSans-Regular.ttf" LogicalName="Asocia.Fonts.LiberationSans-Regular.ttf" />
+    <EmbeddedResource Include="Fees\Fonts\LiberationSans-Bold.ttf" LogicalName="Asocia.Fonts.LiberationSans-Bold.ttf" />
+    <EmbeddedResource Include="Fees\Fonts\LiberationSans-Italic.ttf" LogicalName="Asocia.Fonts.LiberationSans-Italic.ttf" />
+    <EmbeddedResource Include="Fees\Fonts\LiberationSans-BoldItalic.ttf" LogicalName="Asocia.Fonts.LiberationSans-BoldItalic.ttf" />
   </ItemGroup>
 </Project>

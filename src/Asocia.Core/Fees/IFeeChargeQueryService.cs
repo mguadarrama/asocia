@@ -108,6 +108,10 @@ public sealed record FeeChargeItem
     public bool Overdue { get; init; }
 
     public IReadOnlyList<FeePaymentItem> Payments { get; init; } = [];
+
+    // El recibo de la cuota (el emitido o, si no hay, el último anulado).
+    // Null si todavía no se ha emitido ninguno.
+    public ReceiptInfo? Receipt { get; init; }
 }
 
 // Totales de la lista, sin las cuotas anuladas.

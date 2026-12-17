@@ -19,7 +19,8 @@ public sealed class PaymentReconciliationService(
     IPaymentMatcher matcher,
     MatchingWeights weights,
     IRecurringFeeService recurring,
-    TimeProvider time) : IPaymentReconciliationService
+    TimeProvider time,
+    IReceiptService receipts) : IPaymentReconciliationService
 {
     public Task ConfirmAsync(
         int transactionId,
@@ -206,6 +207,13 @@ public sealed class PaymentReconciliationService(
             transaction.ReviewedByMemberId = null;
             transaction.ReviewedAtUtc = null;
             await db.SaveChangesAsync(token);
+
+            // Los recibos de las cuotas afectadas se anulan (si dejaron
+            // de estar pagadas del todo) en esta misma transacción.
+            foreach (var chargeId in removed.Select(p => p.FeeChargeId).Distinct())
+            {
+                await receipts.SyncAfterPaymentRemovedAsync(chargeId, token);
+            }
 
             await ForgetUnusedAliasAsync(transaction, memberIds, token);
             return true;

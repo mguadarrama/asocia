@@ -14,7 +14,8 @@ public sealed class CashBookService(
     AsociaDbContext db,
     IFeeChargeService charges,
     IRecurringFeeService recurring,
-    TimeProvider time) : ICashBookService
+    TimeProvider time,
+    IReceiptService receipts) : ICashBookService
 {
     public const int MaxDescriptionLength = 300;
 
@@ -137,9 +138,12 @@ public sealed class CashBookService(
             if (payment is not null)
             {
                 // El pago solo lo usa este apunte: al borrarlo, el mes vuelve
-                // a estar pendiente.
+                // a estar pendiente, y su recibo se anula en la misma
+                // transacción si la cuota dejó de estar pagada del todo.
+                var chargeId = payment.FeeChargeId;
                 db.FeePayments.Remove(payment);
                 await db.SaveChangesAsync(token);
+                await receipts.SyncAfterPaymentRemovedAsync(chargeId, token);
             }
 
             return true;

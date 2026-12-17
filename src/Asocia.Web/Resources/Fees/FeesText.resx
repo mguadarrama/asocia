@@ -511,4 +511,73 @@
   <data name="Types_Assign_Done" xml:space="preserve">
     <value>Se ha asignado la cuota a {0} socios: {1}.</value>
   </data>
+  <data name="Receipt_Title_Pdf" xml:space="preserve">
+    <value>Recibo nº {0}</value>
+  </data>
+  <data name="Receipt_Cancelled_Banner" xml:space="preserve">
+    <value>ANULADO</value>
+  </data>
+  <data name="Receipt_Cancelled_Detail" xml:space="preserve">
+    <value>Anulado el {0}: {1}</value>
+  </data>
+  <data name="Receipt_Cancelled_PaymentRemoved" xml:space="preserve">
+    <value>pago deshecho</value>
+  </data>
+  <data name="Receipt_Pdf_Entity" xml:space="preserve">
+    <value>Entidad</value>
+  </data>
+  <data name="Receipt_Pdf_Member" xml:space="preserve">
+    <value>Socio</value>
+  </data>
+  <data name="Receipt_Pdf_Concept" xml:space="preserve">
+    <value>Concepto</value>
+  </data>
+  <data name="Receipt_Pdf_Period" xml:space="preserve">
+    <value>Periodo</value>
+  </data>
+  <data name="Receipt_Pdf_Amount" xml:space="preserve">
+    <value>Importe</value>
+  </data>
+  <data name="Receipt_Pdf_Payments" xml:space="preserve">
+    <value>Pagos</value>
+  </data>
+  <data name="Receipt_Pdf_Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Receipt_Pdf_IssuedOn" xml:space="preserve">
+    <value>Fecha de emisión</value>
+  </data>
+  <data name="Receipt_Pdf_Footer" xml:space="preserve">
+    <value>Este recibo es un justificante del pago realizado; no es una factura.</value>
+  </data>
+  <data name="Receipt_Title" xml:space="preserve">
+    <value>Recibo</value>
+  </data>
+  <data name="Receipt_Download" xml:space="preserve">
+    <value>Descargar recibo</value>
+  </data>
+  <data name="Receipt_Status_Issued" xml:space="preserve">
+    <value>Emitido</value>
+  </data>
+  <data name="Receipt_Status_Cancelled" xml:space="preserve">
+    <value>Anulado</value>
+  </data>
+  <data name="Receipt_Annul" xml:space="preserve">
+    <value>Anular recibo</value>
+  </data>
+  <data name="Receipt_Annul_Confirm" xml:space="preserve">
+    <value>¿Seguro que quieres anular este recibo? El número no se reutiliza.</value>
+  </data>
+  <data name="Receipt_Issued_Label" xml:space="preserve">
+    <value>Emitido el {0}</value>
+  </data>
+  <data name="Receipt_EmitPending" xml:space="preserve">
+    <value>Emitir recibos pendientes</value>
+  </data>
+  <data name="Receipt_EmitPending_Done" xml:space="preserve">
+    <value>Recibos emitidos: {0}</value>
+  </data>
+  <data name="Receipt_None" xml:space="preserve">
+    <value>Sin recibo</value>
+  </data>
 </root>
