@@ -14,6 +14,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import {
+  DownloadReceiptButton,
+  ReceiptStatusBadge,
+} from '@/features/fees/admin/Receipt'
 import { formatDate, formatMoney, formatPeriod } from '@/features/fees/format'
 import { errorCode, useMyFees, type FeeCharge } from '@/features/fees/useMyFees'
 
@@ -168,6 +172,7 @@ export function MyFeesPage() {
               <TableHead className="text-right">{t('Charges_Column_Pending')}</TableHead>
               <TableHead>{t('Charges_Column_DueDate')}</TableHead>
               <TableHead>{t('Charges_Column_Status')}</TableHead>
+              <TableHead>{t('Receipt_Title')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -191,6 +196,14 @@ export function MyFeesPage() {
                 <TableCell>{formatDate(charge.dueDate, language)}</TableCell>
                 <TableCell>
                   <StatusBadge charge={charge} />
+                </TableCell>
+                <TableCell>
+                  {charge.receipt ? (
+                    <span className="flex flex-col items-start gap-1">
+                      <ReceiptStatusBadge receipt={charge.receipt} />
+                      <DownloadReceiptButton receipt={charge.receipt} />
+                    </span>
+                  ) : null}
                 </TableCell>
               </TableRow>
             ))}
@@ -231,6 +244,12 @@ export function MyFeesPage() {
                     <dd>{formatDate(charge.dueDate, language)}</dd>
                   </div>
                 </dl>
+                {charge.receipt ? (
+                  <div className="flex flex-col items-start gap-2">
+                    <ReceiptStatusBadge receipt={charge.receipt} />
+                    <DownloadReceiptButton receipt={charge.receipt} />
+                  </div>
+                ) : null}
               </CardContent>
             </Card>
           </li>

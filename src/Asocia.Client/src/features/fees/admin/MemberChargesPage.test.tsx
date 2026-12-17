@@ -34,7 +34,25 @@ function mockMember(answer: 'ok' | 'empty' | 'error' = 'ok', next: 'ok' | 'empty
         memberId: 3,
         memberNumber: 11,
         memberName: 'Marta Puig',
-        rows: current === 'empty' ? [] : [inventedCharge()],
+        rows:
+          current === 'empty'
+            ? []
+            : [
+                inventedCharge({
+                  status: 'Paid',
+                  paid: 15,
+                  pending: 0,
+                  receipt: {
+                    id: 31,
+                    number: '2026-0009',
+                    status: 'Issued',
+                    issuedAtUtc: '2026-03-12T10:00:00Z',
+                    cancelledAtUtc: null,
+                    cancelReason: null,
+                    isManualCancellation: false,
+                  },
+                }),
+              ],
         totalPending: current === 'empty' ? 0 : 10.5,
       })
     }
@@ -59,7 +77,16 @@ describe('MemberChargesPage', () => {
     const rows = within(table).getAllByRole('row')
     expect(rows).toHaveLength(2)
     expect(within(rows[1]).getByText('Marzo 2026')).toBeInTheDocument()
-    expect(within(rows[1]).getByText(money(10.5, 'es'))).toBeInTheDocument()
+    // La cuota de este socio está pagada y tiene recibo (2026-0009) con
+    // descarga; el total pendiente sigue siendo el de la suma (10.5 en el
+    // mock, aunque esta fila no debe nada: manda el total del servidor).
+    expect(within(rows[1]).getByText(/2026-0009/)).toBeInTheDocument()
+    expect(
+      within(rows[1]).getByRole('link', { name: i18n.t('Receipt_Download', { ns: 'fees' }) }),
+    ).toHaveAttribute('href', '/api/v1/receipts/31/pdf')
+    expect(
+      within(rows[1]).getByRole('button', { name: i18n.t('Receipt_Annul', { ns: 'fees' }) }),
+    ).toBeInTheDocument()
     expect(
       within(rows[1]).getByRole('link', { name: i18n.t('Action_Details', { ns: 'fees' }) }),
     ).toHaveAttribute('href', '/fees/charges/1')

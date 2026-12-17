@@ -55,6 +55,9 @@ function mockDetails(charge = inventedCharge({ payments }), options: { error?: b
     if (url.pathname === '/api/v1/fee-charges/1/cancel') {
       return emptyResponse()
     }
+    if (url.pathname === '/api/v1/receipts/21/cancel') {
+      return emptyResponse()
+    }
 
     return problemResponse(404, 'not_found')
   })
@@ -199,5 +202,56 @@ describe('ChargeDetailsPage', () => {
     expect(
       await screen.findByText(i18n.t('errors.internal.error', { ns: 'common' })),
     ).toBeInTheDocument()
+  })
+
+  it('pinta el recibo con su descarga y lo anula con motivo', async () => {
+    const { requests } = mockDetails(
+      inventedCharge({
+        status: 'Paid',
+        paid: 15,
+        pending: 0,
+        payments,
+        receipt: {
+          id: 21,
+          number: '2026-0003',
+          status: 'Issued',
+          issuedAtUtc: '2026-03-12T10:00:00Z',
+          cancelledAtUtc: null,
+          cancelReason: null,
+          isManualCancellation: false,
+        },
+      }),
+    )
+    const user = userEvent.setup()
+
+    await renderDetails()
+
+    expect(await screen.findByText(/2026-0003/)).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: i18n.t('Receipt_Download', { ns: 'fees' }) }),
+    ).toHaveAttribute('href', '/api/v1/receipts/21/pdf')
+
+    await user.click(
+      screen.getByRole('button', { name: i18n.t('Receipt_Annul', { ns: 'fees' }) }),
+    )
+    const dialog = await screen.findByRole('dialog')
+    await user.type(
+      within(dialog).getByLabelText(i18n.t('Field_CancelReason', { ns: 'fees' })),
+      'Duplicado en caja',
+    )
+    await user.click(
+      within(dialog).getByRole('button', { name: i18n.t('Receipt_Annul', { ns: 'fees' }) }),
+    )
+
+    await waitFor(() =>
+      expect(
+        requests.some(
+          (request) =>
+            request.path === '/api/v1/receipts/21/cancel' &&
+            request.method === 'POST' &&
+            (request.body as { reason?: string })?.reason === 'Duplicado en caja',
+        ),
+      ).toBe(true),
+    )
   })
 })

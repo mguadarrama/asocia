@@ -160,7 +160,6 @@
       "body_unreadable": "El contenido guardado no se puede leer con las claves actuales."
     },
     "fees": {
-      "not_found": "No se ha encontrado la cuota.",
       "amount_invalid": "El importe no es válido.",
       "bank_payment": "Este pago viene del banco: no se puede eliminar suelto. Deshaz la conciliación entera para quitarlo.",
       "cash_payment": "Este pago es un apunte de caja: bórralo desde Contabilidad → Caja.",
@@ -174,6 +173,7 @@
       "fee_type_not_found": "No se ha encontrado el tipo de cuota.",
       "member_not_found": "No se ha encontrado el socio.",
       "member_system_account": "Una cuenta técnica no puede tener cuotas.",
+      "not_found": "No se ha encontrado la cuota.",
       "notes_too_long": "Las notas no pueden tener más de 500 caracteres.",
       "operation_not_allowed": "Esta operación no se puede hacer ahora.",
       "overpayment": "El pago supera lo pendiente. Si es correcto, marca la casilla y vuelve a guardar.",
@@ -181,6 +181,10 @@
       "period_end_before_start": "El periodo termina antes de empezar.",
       "reason_required": "El motivo es obligatorio.",
       "reason_too_long": "El motivo no puede tener más de 500 caracteres.",
+      "receipt_already_cancelled": "Este recibo ya está anulado.",
+      "receipt_not_found": "Este recibo no existe.",
+      "receipt_reason_required": "El motivo de la anulación es obligatorio.",
+      "receipt_reason_too_long": "El motivo no puede tener más de 500 caracteres.",
       "reconciliation_not_available": "No se puede deshacer esta conciliación.",
       "type_amount_positive": "El importe tiene que ser mayor que cero.",
       "type_amount_too_many_decimals": "El importe puede tener como máximo 2 decimales.",

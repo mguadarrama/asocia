@@ -31,6 +31,11 @@ import {
   useRemovePayment,
   useUndoReconciliation,
 } from '@/features/fees/admin/api'
+import {
+  AnnulReceiptButton,
+  DownloadReceiptButton,
+  ReceiptSummaryLine,
+} from '@/features/fees/admin/Receipt'
 import { formatConcept, formatInstant } from '@/features/fees/admin/format'
 import { formatDate } from '@/features/fees/format'
 import { errorCode } from '@/features/fees/useMyFees'
@@ -288,6 +293,25 @@ export function ChargeDetailsPage() {
           </Table>
         )}
       </section>
+
+      {charge.receipt || charge.status === 'Paid' ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold">{t('Receipt_Title')}</h2>
+          {charge.receipt ? (
+            <Card>
+              <CardContent className="flex flex-col gap-3">
+                <ReceiptSummaryLine receipt={charge.receipt} />
+                <div className="flex flex-wrap gap-2">
+                  <DownloadReceiptButton receipt={charge.receipt} />
+                  {canOperate ? <AnnulReceiptButton receipt={charge.receipt} /> : null}
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t('Receipt_None')}</p>
+          )}
+        </section>
+      ) : null}
 
       {cancelled || !canOperate ? null : (
         <section className="flex flex-col gap-3">

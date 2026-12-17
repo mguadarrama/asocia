@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useCan } from '@/app/permissions'
 import {
   Amount,
   ChargeStatusBadge,
@@ -19,6 +20,11 @@ import {
   PageHeader,
   PageSkeleton,
 } from '@/features/fees/admin/components'
+import {
+  AnnulReceiptButton,
+  DownloadReceiptButton,
+  ReceiptStatusBadge,
+} from '@/features/fees/admin/Receipt'
 import { useMemberCharges } from '@/features/fees/admin/api'
 import { formatConcept } from '@/features/fees/admin/format'
 import { formatDate, formatMoney } from '@/features/fees/format'
@@ -27,6 +33,8 @@ export function MemberChargesPage() {
   const { t, i18n } = useTranslation(['fees', 'common'])
   const params = useParams()
   const memberId = params.memberId && /^\d+$/.test(params.memberId) ? Number(params.memberId) : null
+  const can = useCan()
+  const canOperate = can('treasury')
   const charges = useMemberCharges(memberId)
 
   const header = <PageHeader title={t('ByMember_Title')} />
@@ -91,6 +99,7 @@ export function MemberChargesPage() {
                   <TableHead className="text-right">{t('Charges_Column_Pending')}</TableHead>
                   <TableHead>{t('Charges_Column_DueDate')}</TableHead>
                   <TableHead>{t('Charges_Column_Status')}</TableHead>
+                  <TableHead>{t('Receipt_Title')}</TableHead>
                   <TableHead>{t('Charges_Column_Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -110,6 +119,23 @@ export function MemberChargesPage() {
                     <TableCell>{formatDate(charge.dueDate, i18n.language)}</TableCell>
                     <TableCell>
                       <ChargeStatusBadge status={charge.status} overdue={charge.overdue} />
+                    </TableCell>
+                    <TableCell>
+                      {charge.receipt ? (
+                        <span className="flex flex-col items-start gap-1">
+                          <ReceiptStatusBadge receipt={charge.receipt} />
+                          <span className="flex flex-wrap gap-1">
+                            <DownloadReceiptButton receipt={charge.receipt} />
+                            {canOperate ? (
+                              <AnnulReceiptButton receipt={charge.receipt} />
+                            ) : null}
+                          </span>
+                        </span>
+                      ) : charge.status === 'Paid' ? (
+                        <span className="text-sm text-muted-foreground">
+                          {t('Receipt_None')}
+                        </span>
+                      ) : null}
                     </TableCell>
                     <TableCell>
                       <Button asChild variant="outline" size="sm">
@@ -151,6 +177,19 @@ export function MemberChargesPage() {
                         <dd>{formatDate(charge.dueDate, i18n.language)}</dd>
                       </div>
                     </dl>
+                    {charge.receipt ? (
+                      <div className="flex flex-col items-start gap-2">
+                        <ReceiptStatusBadge receipt={charge.receipt} />
+                        <span className="flex flex-wrap gap-1">
+                          <DownloadReceiptButton receipt={charge.receipt} />
+                          {canOperate ? (
+                            <AnnulReceiptButton receipt={charge.receipt} />
+                          ) : null}
+                        </span>
+                      </div>
+                    ) : charge.status === 'Paid' ? (
+                      <p className="text-sm text-muted-foreground">{t('Receipt_None')}</p>
+                    ) : null}
                     <Button asChild variant="outline" size="sm" className="self-start">
                       <Link to={`/fees/charges/${charge.id}`}>{t('Action_Details')}</Link>
                     </Button>

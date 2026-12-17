@@ -160,7 +160,6 @@
       "body_unreadable": "El contingut desat no es pot llegir amb les claus actuals."
     },
     "fees": {
-      "not_found": "No s'ha trobat la quota.",
       "amount_invalid": "L'import no és vàlid.",
       "bank_payment": "Aquest pagament ve del banc: no es pot eliminar tot sol. Desfés la conciliació sencera per treure'l.",
       "cash_payment": "Aquest pagament és un apunt de caixa: esborra'l des de Comptabilitat → Caixa.",
@@ -174,6 +173,7 @@
       "fee_type_not_found": "No s'ha trobat el tipus de quota.",
       "member_not_found": "No s'ha trobat el soci.",
       "member_system_account": "Un compte tècnic no pot tenir quotes.",
+      "not_found": "No s'ha trobat la quota.",
       "notes_too_long": "Les notes no poden tenir més de 500 caràcters.",
       "operation_not_allowed": "Aquesta operació no es pot fer ara.",
       "overpayment": "El pagament supera el pendent. Si és correcte, marca la casella i torna a desar.",
@@ -181,6 +181,10 @@
       "period_end_before_start": "El període acaba abans de començar.",
       "reason_required": "El motiu és obligatori.",
       "reason_too_long": "El motiu no pot tenir més de 500 caràcters.",
+      "receipt_already_cancelled": "Aquest rebut ja està anul·lat.",
+      "receipt_not_found": "Aquest rebut no existeix.",
+      "receipt_reason_required": "El motiu de l'anul·lació és obligatori.",
+      "receipt_reason_too_long": "El motiu no pot tenir més de 500 caràcters.",
       "reconciliation_not_available": "No es pot desfer aquesta conciliació.",
       "type_amount_positive": "L'import ha de ser superior a zero.",
       "type_amount_too_many_decimals": "L'import pot tenir com a màxim 2 decimals.",
