@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Asocia.E2E.Support;
@@ -89,6 +91,18 @@ public sealed class KestrelFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("Asocia:DataPath", DataPath);
+
+        // Sin recarga al cambiar los JSON: cada watcher consume una
+        // instancia de inotify (limite tipico de 128 por usuario) y en los
+        // tests nadie edita la configuracion con la app arrancada.
+        builder.ConfigureAppConfiguration((_, config) =>
+        {
+            foreach (var source in config.Sources.OfType<JsonConfigurationSource>())
+            {
+                source.ReloadOnChange = false;
+            }
+        });
+
         foreach (var (key, value) in Settings)
         {
             builder.UseSetting(key, value);

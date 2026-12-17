@@ -28,3 +28,4 @@ Se aprendieron en la migración a React. Valen para cualquier tarea.
 - **Antes de crear una constante, un tipo o un helper, busca si ya existe** (`grep -rn`). Sobre todo los conjuntos de roles, los formatos de dinero y fecha y las ayudas de tests. Dos tareas en paralelo que crean lo mismo chocan al integrarlas.
 - **Si no se puede cumplir una condición de la tarea** (falta una pantalla, una API o un permiso), pregunta con `orca orchestration ask`. No lo resuelvas por tu cuenta tocando ficheros que la tarea no permite.
 - **Si encuentras un fallo fuera de tu tarea,** no lo arregles: descríbelo en el informe con los pasos para reproducirlo.
+- **Arrancar la app en los tests es caro.** `AsociaWebFactory` ya copia una base de datos migrada y evita watchers de ficheros; en las clases que solo comprueban permisos, comparte la app con `IClassFixture<SharedApiFixture>` (un arranque por clase). Los tests que escriben datos siguen con su `ApiFixture` por caso.

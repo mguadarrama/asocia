@@ -77,6 +77,14 @@ internal static class LedgerApiHelper
         fixture.AddMemberAsync(
             email: $"secretaria-{Guid.NewGuid():N}@example.org", role: AppRole.Secretary);
 
+    internal static Task<Member> AddTreasurerAsync(SharedApiFixture fixture) =>
+        fixture.AddMemberAsync(
+            email: $"tesorera-{Guid.NewGuid():N}@example.org", role: AppRole.Treasurer);
+
+    internal static Task<Member> AddSecretaryAsync(SharedApiFixture fixture) =>
+        fixture.AddMemberAsync(
+            email: $"secretaria-{Guid.NewGuid():N}@example.org", role: AppRole.Secretary);
+
     internal static async Task<CashAccount> SeedCashAccountAsync(
         ApiFixture fixture,
         string name = "Caja",
