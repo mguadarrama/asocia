@@ -1,6 +1,6 @@
 # 260 — Recibos en PDF generados en el servidor
 
-> **No lanzar hasta que el usuario apruebe la dependencia** `PDFsharp` + `MigraDoc` (licencia MIT). Cuando la apruebe, se añaden a la tabla de dependencias de `AGENTS.md`.
+> Dependencias `PDFsharp` + `MigraDoc` (licencia MIT) **aprobadas por el usuario el 2026-12-17** y anotadas en la tabla de `AGENTS.md`.
 
 Rama `task/260-recibos-pdf`, que sale de `react`. Zona: `docs/agentes/tesoreria.md`. **Esta tarea crea una migración**: no puede ir en paralelo con otra que también la cree.
 
