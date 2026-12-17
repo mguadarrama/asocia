@@ -95,6 +95,13 @@ internal static class MembersApi
         bool systemAccount = false) =>
         await fixture.AddMemberAsync(email ?? Email(), role, systemAccount);
 
+    internal static async Task<Member> AddMemberAsync(
+        SharedApiFixture fixture,
+        AppRole? role = null,
+        string? email = null,
+        bool systemAccount = false) =>
+        await fixture.AddMemberAsync(email ?? Email(), role, systemAccount);
+
     // Miembro de baja con datos inventados. Se escribe directamente porque
     // ApiFixture no expone la baja.
     internal static async Task<Member> AddLeftMemberAsync(

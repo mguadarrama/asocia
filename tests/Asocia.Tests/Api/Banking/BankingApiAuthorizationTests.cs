@@ -1,12 +1,14 @@
 using System.Net;
 using Asocia.Core.Members;
+using Asocia.Tests.Support;
 
 namespace Asocia.Tests.Api.Banking;
 
 // Todos los endpoints de banco exigen la política Treasury, la misma que las
 // páginas Razor de Pages/Banking. Ni el rol de socio ni la falta de sesión
 // pueden usarlos.
-public sealed class BankingApiAuthorizationTests
+public sealed class BankingApiAuthorizationTests(SharedApiFixture shared)
+    : IClassFixture<SharedApiFixture>
 {
     public static TheoryData<string, string> TreasuryEndpoints => new()
     {
@@ -30,7 +32,7 @@ public sealed class BankingApiAuthorizationTests
     [MemberData(nameof(TreasuryEndpoints))]
     public async Task WithoutSession_Returns401WithCode(string method, string url)
     {
-        using var fixture = new ApiFixture();
+        var fixture = shared;
         using var client = fixture.NewClient();
 
         var response = await BankingApiHelper.SendAsync(
@@ -45,7 +47,7 @@ public sealed class BankingApiAuthorizationTests
     [MemberData(nameof(TreasuryEndpoints))]
     public async Task MemberWithoutTreasuryRole_Returns403WithCode(string method, string url)
     {
-        using var fixture = new ApiFixture();
+        var fixture = shared;
         var member = await fixture.AddMemberAsync();
         using var client = fixture.AuthenticatedClient(member.Id);
         var csrf = await BankingApiHelper.GetCsrfAsync(client);
@@ -61,7 +63,7 @@ public sealed class BankingApiAuthorizationTests
     [Fact]
     public async Task Treasurer_IsAllowed()
     {
-        using var fixture = new ApiFixture();
+        var fixture = shared;
         var treasurer = await BankingApiHelper.AddTreasurerAsync(fixture);
         using var client = fixture.AuthenticatedClient(treasurer.Id);
 
@@ -86,7 +88,7 @@ public sealed class BankingApiAuthorizationTests
     {
         foreach (var role in new[] { AppRole.President, AppRole.Secretary })
         {
-            using var fixture = new ApiFixture();
+            var fixture = shared;
             var member = await fixture.AddMemberAsync(role: role);
             using var client = fixture.AuthenticatedClient(member.Id);
             var csrf = await BankingApiHelper.GetCsrfAsync(client);
@@ -105,7 +107,7 @@ public sealed class BankingApiAuthorizationTests
     [InlineData(AppRole.Secretary)]
     public async Task PresidentAndSecretary_CannotImportStatements(AppRole role)
     {
-        using var fixture = new ApiFixture();
+        var fixture = shared;
         var member = await fixture.AddMemberAsync(role: role);
         using var client = fixture.AuthenticatedClient(member.Id);
         var csrf = await BankingApiHelper.GetCsrfAsync(client);
@@ -141,7 +143,7 @@ public sealed class BankingApiAuthorizationTests
     {
         foreach (var role in new[] { AppRole.Secretary, AppRole.President })
         {
-            using var fixture = new ApiFixture();
+            var fixture = shared;
             var member = await fixture.AddMemberAsync(role: role);
             using var client = fixture.AuthenticatedClient(member.Id);
 

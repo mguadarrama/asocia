@@ -95,6 +95,10 @@ internal static class BankingApiHelper
         fixture.AddMemberAsync(
             email: $"tesorera-{Guid.NewGuid():N}@example.org", role: AppRole.Treasurer);
 
+    internal static Task<Member> AddTreasurerAsync(SharedApiFixture fixture) =>
+        fixture.AddMemberAsync(
+            email: $"tesorera-{Guid.NewGuid():N}@example.org", role: AppRole.Treasurer);
+
     internal static async Task<BankAccount> SeedAccountAsync(
         ApiFixture fixture,
         string displayName = "Cuenta principal",

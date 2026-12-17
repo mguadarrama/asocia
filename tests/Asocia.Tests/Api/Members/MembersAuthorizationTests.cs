@@ -1,11 +1,13 @@
 using System.Net;
 using Asocia.Core.Members;
+using Asocia.Tests.Support;
 
 namespace Asocia.Tests.Api.Members;
 
 // /api nunca redirige: cada endpoint de socios responde 401 sin sesion y 403
 // con una sesion que no tiene el permiso que pide la pagina equivalente.
-public sealed class MembersAuthorizationTests
+public sealed class MembersAuthorizationTests(SharedApiFixture shared)
+    : IClassFixture<SharedApiFixture>
 {
     public static TheoryData<string, string> Endpoints => new()
     {
@@ -103,7 +105,7 @@ public sealed class MembersAuthorizationTests
     [MemberData(nameof(Endpoints))]
     public async Task Endpoint_WithoutSession_Returns401(string method, string url)
     {
-        using var fixture = new ApiFixture();
+        var fixture = shared;
 
         var response = await MembersApi.SendJsonAsync(
             fixture.Client, new HttpMethod(method), url, null, null);
@@ -117,7 +119,7 @@ public sealed class MembersAuthorizationTests
     public async Task Endpoint_WithoutPermission_Returns403(
         string method, string url, AppRole? role)
     {
-        using var fixture = new ApiFixture();
+        var fixture = shared;
         var member = await MembersApi.AddMemberAsync(fixture, role);
         using var client = fixture.AuthenticatedClient(member.Id);
 
@@ -131,7 +133,7 @@ public sealed class MembersAuthorizationTests
     [Fact]
     public async Task BoardEndpoints_AreOpenToTreasurer()
     {
-        using var fixture = new ApiFixture();
+        var fixture = shared;
         var treasurer = await MembersApi.AddMemberAsync(fixture, AppRole.Treasurer);
         using var client = fixture.AuthenticatedClient(treasurer.Id);
 
@@ -148,7 +150,7 @@ public sealed class MembersAuthorizationTests
     [InlineData(AppRole.Admin)]
     public async Task BoardEndpoints_AreOpenToEveryBoardRole(AppRole role)
     {
-        using var fixture = new ApiFixture();
+        var fixture = shared;
         var member = await MembersApi.AddMemberAsync(fixture, role);
         using var client = fixture.AuthenticatedClient(member.Id);
 

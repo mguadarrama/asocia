@@ -1,5 +1,6 @@
 using System.Net;
 using Asocia.Core.Members;
+using Asocia.Tests.Support;
 using static Asocia.Tests.Api.Settings.SettingsApiTestClient;
 
 namespace Asocia.Tests.Api.Settings;
@@ -7,7 +8,8 @@ namespace Asocia.Tests.Api.Settings;
 // Matriz de la tarea 243 en Ajustes: el Presidente consulta los ajustes, los
 // roles y la privacidad (SettingsRead), pero no cambia nada ni ve la cola de
 // emails. El Secretario y el Tesorero no entran en Configuración.
-public sealed class SettingsPermissionsTests
+public sealed class SettingsPermissionsTests(SharedApiFixture shared)
+    : IClassFixture<SharedApiFixture>
 {
     public static TheoryData<string> SettingsReadEndpoints => new()
     {
@@ -21,7 +23,7 @@ public sealed class SettingsPermissionsTests
     [MemberData(nameof(SettingsReadEndpoints))]
     public async Task President_CanReadSettings(string url)
     {
-        using var fixture = new ApiFixture();
+        var fixture = shared;
         var president = await fixture.AddMemberAsync(role: AppRole.President);
         using var client = fixture.AuthenticatedClient(president.Id);
 
@@ -36,7 +38,7 @@ public sealed class SettingsPermissionsTests
     {
         foreach (var role in new[] { AppRole.Secretary, AppRole.Treasurer })
         {
-            using var fixture = new ApiFixture();
+            var fixture = shared;
             var member = await fixture.AddMemberAsync(role: role);
             using var client = fixture.AuthenticatedClient(member.Id);
 
@@ -56,7 +58,7 @@ public sealed class SettingsPermissionsTests
                      AppRole.President, AppRole.Secretary, AppRole.Treasurer,
                  })
         {
-            using var fixture = new ApiFixture();
+            var fixture = shared;
             var member = await fixture.AddMemberAsync(role: role);
             using var client = fixture.AuthenticatedClient(member.Id);
 
@@ -90,7 +92,7 @@ public sealed class SettingsPermissionsTests
                      AppRole.President, AppRole.Secretary, AppRole.Treasurer,
                  })
         {
-            using var fixture = new ApiFixture();
+            var fixture = shared;
             var member = await fixture.AddMemberAsync(role: role);
             using var client = fixture.AuthenticatedClient(member.Id);
             var csrf = await GetCsrfAsync(client);
@@ -110,7 +112,7 @@ public sealed class SettingsPermissionsTests
     [InlineData(AppRole.Treasurer)]
     public async Task BoardRolesWithoutAdmin_CannotUploadLogo(AppRole role)
     {
-        using var fixture = new ApiFixture();
+        var fixture = shared;
         var member = await fixture.AddMemberAsync(role: role);
         using var client = fixture.AuthenticatedClient(member.Id);
         var csrf = await GetCsrfAsync(client);

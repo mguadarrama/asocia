@@ -1,12 +1,14 @@
 using System.Net;
 using Asocia.Core.Members;
+using Asocia.Tests.Support;
 
 namespace Asocia.Tests.Api.Ledger;
 
 // Todos los endpoints de Caja exigen la política Treasury, la misma que las
 // páginas Razor de Pages/Ledger; el Estado de cuentas exige Board, como su
 // página. Ni el rol de socio ni la falta de sesión pueden usarlos.
-public sealed class LedgerApiAuthorizationTests
+public sealed class LedgerApiAuthorizationTests(SharedApiFixture shared)
+    : IClassFixture<SharedApiFixture>
 {
     public static TheoryData<string, string> TreasuryEndpoints => new()
     {
@@ -47,7 +49,7 @@ public sealed class LedgerApiAuthorizationTests
     [MemberData(nameof(TreasuryEndpoints))]
     public async Task WithoutSession_Returns401WithCode(string method, string url)
     {
-        using var fixture = new ApiFixture();
+        var fixture = shared;
         using var client = fixture.NewClient();
 
         var response = await LedgerApiHelper.SendAsync(
@@ -62,7 +64,7 @@ public sealed class LedgerApiAuthorizationTests
     [MemberData(nameof(TreasuryEndpoints))]
     public async Task MemberWithoutTreasuryRole_Returns403WithCode(string method, string url)
     {
-        using var fixture = new ApiFixture();
+        var fixture = shared;
         var member = await fixture.AddMemberAsync();
         using var client = fixture.AuthenticatedClient(member.Id);
         var csrf = await LedgerApiHelper.GetCsrfAsync(client);
@@ -80,7 +82,7 @@ public sealed class LedgerApiAuthorizationTests
     [Fact]
     public async Task Secretary_CanReadAccountStatement()
     {
-        using var fixture = new ApiFixture();
+        var fixture = shared;
         var secretary = await LedgerApiHelper.AddSecretaryAsync(fixture);
         using var client = fixture.AuthenticatedClient(secretary.Id);
 
@@ -93,7 +95,7 @@ public sealed class LedgerApiAuthorizationTests
     [Fact]
     public async Task Secretary_CanReadCashButNotWriteIt()
     {
-        using var fixture = new ApiFixture();
+        var fixture = shared;
         var secretary = await LedgerApiHelper.AddSecretaryAsync(fixture);
         using var client = fixture.AuthenticatedClient(secretary.Id);
         var csrf = await LedgerApiHelper.GetCsrfAsync(client);
@@ -133,7 +135,7 @@ public sealed class LedgerApiAuthorizationTests
     {
         foreach (var role in new[] { AppRole.President, AppRole.Secretary })
         {
-            using var fixture = new ApiFixture();
+            var fixture = shared;
             var member = await fixture.AddMemberAsync(role: role);
             using var client = fixture.AuthenticatedClient(member.Id);
             var csrf = await LedgerApiHelper.GetCsrfAsync(client);
@@ -171,7 +173,7 @@ public sealed class LedgerApiAuthorizationTests
     {
         foreach (var role in new[] { AppRole.Secretary, AppRole.President })
         {
-            using var fixture = new ApiFixture();
+            var fixture = shared;
             var member = await fixture.AddMemberAsync(role: role);
             using var client = fixture.AuthenticatedClient(member.Id);
 
