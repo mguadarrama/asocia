@@ -4,6 +4,7 @@ using Asocia.Core.Fees;
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
 using Asocia.Infrastructure.Persistence;
+using Asocia.Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 
 namespace Asocia.Infrastructure.Members;
@@ -14,6 +15,7 @@ namespace Asocia.Infrastructure.Members;
 public sealed class MemberRegistryService(
     AsociaDbContext db,
     TimeProvider time,
+    IAssociationSettingsProvider settings,
     IRoleAssignmentService roles,
     IFeeChargeService fees,
     IMemberEmailChangeNotifier emailChangeNotifier) : IMemberRegistryService
@@ -27,7 +29,7 @@ public sealed class MemberRegistryService(
         ArgumentNullException.ThrowIfNull(member);
 
         Normalize(member);
-        var violations = MemberRules.ValidateMember(member, Today()).ToList();
+        var violations = MemberRules.ValidateMember(member, await TodayAsync(ct)).ToList();
         if (member.Email is not null
             && await db.Members.AnyAsync(m => m.Email == member.Email, ct))
         {
@@ -90,7 +92,7 @@ public sealed class MemberRegistryService(
         Normalize(values);
         var oldEmail = member.Email;
         var emailChanged = !string.Equals(member.Email, values.Email, StringComparison.Ordinal);
-        var violations = MemberRules.ValidateMember(values, Today()).ToList();
+        var violations = MemberRules.ValidateMember(values, await TodayAsync(ct)).ToList();
 
         // El email es la llave del login. En una ficha con cargo solo lo
         // puede cambiar un miembro de la Junta: si no, un secretario podria
@@ -219,6 +221,9 @@ public sealed class MemberRegistryService(
         // BEGIN IMMEDIATE (el inicio de transaccion de SQLite por defecto en
         // EF Core), dos bajas simultaneas se serializan: la segunda ya ve el
         // resultado de la primera y no puede quitar al otro administrador.
+        // La fecha de hoy se lee antes: el proveedor de ajustes usa su propio
+        // DbContext y no debe esperar al bloqueo de escritura de SQLite.
+        var today = await TodayAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
         var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
@@ -237,7 +242,7 @@ public sealed class MemberRegistryService(
             throw new MemberValidationException([new(nameof(Member.LeftOn), MemberRuleCode.AlreadyLeft)]);
         }
 
-        var violations = MemberRules.ValidateLeave(member, leftOn, Today());
+        var violations = MemberRules.ValidateLeave(member, leftOn, today);
         if (violations.Count > 0)
         {
             throw new MemberValidationException(violations);
@@ -276,6 +281,10 @@ public sealed class MemberRegistryService(
             Kind = MemberHistoryKind.Left,
             Details = reason.ToString(),
         });
+
+        // Un exsocio no ocupa cargos: la baja le quita los roles. Si vuelve,
+        // entra como socio y el administrador le asigna lo que toque.
+        await RemoveRolesAsync(member, now, ct);
 
         // Los meses posteriores a la baja que no tienen pagos se anulan en
         // la misma transaccion. Los que tienen dinero encima se quedan: el
@@ -359,7 +368,7 @@ public sealed class MemberRegistryService(
             throw new MemberValidationException([new(nameof(Member.Email), MemberRuleCode.EmailRequired)]);
         }
 
-        var violations = MemberRules.ValidateRejoin(joinedOn, Today());
+        var violations = MemberRules.ValidateRejoin(joinedOn, await TodayAsync(ct));
         if (violations.Count > 0)
         {
             throw new MemberValidationException(violations);
@@ -375,6 +384,10 @@ public sealed class MemberRegistryService(
         // Los meses que anulo la baja y ahora vuelven a estar dentro del
         // periodo de alta se rehabilitan. Una cuota anulada a mano no.
         await ReactivateMonthlyChargesWithinMembershipAsync(member, ct);
+
+        // Las bajas anteriores a esta regla conservaban los roles: el
+        // reingreso nunca devuelve un cargo.
+        await RemoveRolesAsync(member, now, ct);
 
         db.MemberHistoryEntries.Add(new MemberHistoryEntry
         {
@@ -451,7 +464,7 @@ public sealed class MemberRegistryService(
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        var today = Today();
+        var today = await TodayAsync(ct);
         var existingNumbers = (await db.Members.Select(m => m.MemberNumber).ToListAsync(ct)).ToHashSet();
         var existingEmails = (await db.Members
             .Where(m => m.Email != null)
@@ -594,6 +607,29 @@ public sealed class MemberRegistryService(
         return preview.ValidRows.Count;
     }
 
+    // Quita todos los roles del socio con la misma entrada de historial que
+    // un cambio desde Ajustes -> Roles. El SecurityStamp lo renueva quien
+    // llama (la baja) o no hace falta (el reingreso parte sin sesion).
+    private async Task RemoveRolesAsync(Member member, DateTime now, CancellationToken ct)
+    {
+        var current = await db.MemberRoles
+            .Where(r => r.MemberId == member.Id)
+            .ToListAsync(ct);
+        if (current.Count == 0)
+        {
+            return;
+        }
+
+        db.MemberRoles.RemoveRange(current);
+        db.MemberHistoryEntries.Add(new MemberHistoryEntry
+        {
+            MemberId = member.Id,
+            OccurredAtUtc = now,
+            Kind = MemberHistoryKind.RolesChanged,
+            Details = "Roles: -",
+        });
+    }
+
     private async Task CancelMonthlyChargesAfterLeaveAsync(Member member, DateOnly leftOn, CancellationToken ct)
     {
         var firstOfLeaveMonth = new DateOnly(leftOn.Year, leftOn.Month, 1);
@@ -667,7 +703,8 @@ public sealed class MemberRegistryService(
     private static string FormatDate(DateOnly date) =>
         date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    private DateOnly Today() => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+    private Task<DateOnly> TodayAsync(CancellationToken ct) =>
+        AssociationClock.TodayAsync(time, settings, ct);
 
     private static void Normalize(Member member)
     {

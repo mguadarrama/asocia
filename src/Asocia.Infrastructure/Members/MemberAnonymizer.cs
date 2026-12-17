@@ -4,6 +4,7 @@ using Asocia.Core.Fees;
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
 using Asocia.Infrastructure.Persistence;
+using Asocia.Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 
 namespace Asocia.Infrastructure.Members;
@@ -53,9 +54,10 @@ public sealed class MemberAnonymizer(
         // ajustes usa otro DbContext y no debe quedarse esperando el bloqueo
         // de escritura de SQLite.
         var retentionYears = (await settings.GetAsync(ct)).AnonymizeAfterYears;
+        var today = await AssociationClock.TodayAsync(time, settings, ct);
 
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        await AnonymizeCoreAsync(memberId, adminMemberId, retentionYears, atMemberRequest, ct);
+        await AnonymizeCoreAsync(memberId, adminMemberId, retentionYears, today, atMemberRequest, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
     }
@@ -66,6 +68,7 @@ public sealed class MemberAnonymizer(
         ArgumentNullException.ThrowIfNull(command);
 
         var retentionYears = (await settings.GetAsync(ct)).AnonymizeAfterYears;
+        var today = await AssociationClock.TodayAsync(time, settings, ct);
 
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
@@ -84,6 +87,7 @@ public sealed class MemberAnonymizer(
             command.MemberId,
             command.AdminMemberId,
             retentionYears,
+            today,
             command.AtMemberRequest,
             ct);
         await db.SaveChangesAsync(ct);
@@ -104,13 +108,14 @@ public sealed class MemberAnonymizer(
         }
 
         var retentionYears = (await settings.GetAsync(ct)).AnonymizeAfterYears;
+        var today = await AssociationClock.TodayAsync(time, settings, ct);
 
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         foreach (var id in ids)
         {
             // El botón «Anonimizar todos» solo lista candidatos que ya han
             // superado el plazo: nunca adelanta la anonimización.
-            await AnonymizeCoreAsync(id, adminMemberId, retentionYears, atMemberRequest: false, ct);
+            await AnonymizeCoreAsync(id, adminMemberId, retentionYears, today, atMemberRequest: false, ct);
         }
 
         await db.SaveChangesAsync(ct);
@@ -122,6 +127,7 @@ public sealed class MemberAnonymizer(
         int memberId,
         int adminMemberId,
         int? retentionYears,
+        DateOnly today,
         bool atMemberRequest,
         CancellationToken ct)
     {
@@ -150,7 +156,6 @@ public sealed class MemberAnonymizer(
             throw new MemberAnonymizationException(MemberAnonymizationError.AlreadyAnonymized);
         }
 
-        var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
         if (member.LeftOn is not { } leftOn || leftOn > today)
         {
             throw new MemberAnonymizationException(MemberAnonymizationError.NotLeft);

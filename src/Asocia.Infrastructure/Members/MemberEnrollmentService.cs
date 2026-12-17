@@ -1,6 +1,8 @@
 using Asocia.Core.Fees;
 using Asocia.Core.Members;
+using Asocia.Core.Settings;
 using Asocia.Infrastructure.Persistence;
+using Asocia.Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 
 namespace Asocia.Infrastructure.Members;
@@ -11,6 +13,7 @@ namespace Asocia.Infrastructure.Members;
 public sealed class MemberEnrollmentService(
     AsociaDbContext db,
     TimeProvider time,
+    IAssociationSettingsProvider settings,
     IMemberRegistryService registry,
     IRecurringFeeService recurring,
     IMemberInvitationService invitations) : IMemberEnrollmentService
@@ -27,7 +30,7 @@ public sealed class MemberEnrollmentService(
         // entidad entera) y se generan sus meses.
         if (member.RecurringFeeTypeId.HasValue)
         {
-            await recurring.EnsureChargesAsync(Today(), ct);
+            await recurring.EnsureChargesAsync(await TodayAsync(ct), ct);
         }
 
         // Alta con invitación marcada: el socio recibe el aviso para entrar.
@@ -77,7 +80,7 @@ public sealed class MemberEnrollmentService(
                 || command.Values.RecurringFeeAmount != oldAmount
                 || command.Values.JoinedOn != oldJoinedOn))
         {
-            await recurring.EnsureChargesAsync(Today(), ct);
+            await recurring.EnsureChargesAsync(await TodayAsync(ct), ct);
         }
 
         // Si el email ha cambiado y la casilla está marcada, se invita al
@@ -129,5 +132,6 @@ public sealed class MemberEnrollmentService(
         }
     }
 
-    private DateOnly Today() => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+    private Task<DateOnly> TodayAsync(CancellationToken ct) =>
+        AssociationClock.TodayAsync(time, settings, ct);
 }

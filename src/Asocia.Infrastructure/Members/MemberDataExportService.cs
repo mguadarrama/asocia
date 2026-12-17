@@ -1,7 +1,9 @@
 using Asocia.Core.Email;
 using Asocia.Core.Fees;
 using Asocia.Core.Members;
+using Asocia.Core.Settings;
 using Asocia.Infrastructure.Persistence;
+using Asocia.Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 
 namespace Asocia.Infrastructure.Members;
@@ -13,7 +15,8 @@ namespace Asocia.Infrastructure.Members;
 public sealed class MemberDataExportService(
     AsociaDbContext db,
     ICapitalContributionService capital,
-    TimeProvider time) : IMemberDataExportService
+    TimeProvider time,
+    IAssociationSettingsProvider settings) : IMemberDataExportService
 {
     public async Task<MemberDataProfile?> GetProfileAsync(
         int memberId, CancellationToken ct = default)
@@ -31,7 +34,7 @@ public sealed class MemberDataExportService(
             return null;
         }
 
-        var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+        var today = await AssociationClock.TodayAsync(time, settings, ct);
         var charges = await ChargesAsync(memberId, today, ct);
         var history = await HistoryAsync(memberId, ct);
         var emails = await EmailsAsync(memberId, member.Email, ct);

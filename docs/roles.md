@@ -135,9 +135,9 @@ No hay contraseñas. Un exsocio, una ficha anonimizada o una cuenta técnica des
 - **Cambios de datos:** desde la ficha, con **Editar**. Cada cambio queda en el historial del socio. El historial guarda qué campo cambió, no el valor que tenía. Si cambia el email de alguien con cargo, se avisa al email antiguo.
 - **Baja:**
   1. Desde la ficha, **Dar de baja**, con la fecha de baja.
-  2. Desde ese momento, el socio ya no puede entrar y no se le generan más cuotas.
+  2. Desde ese momento, el socio ya no puede entrar y no se le generan más cuotas. También pierde sus roles (tesorero, secretario…), y queda anotado en el historial.
   3. Si la fecha estaba mal, se corrige con **Cambiar baja**.
-- **Reingreso:** desde la ficha de un exsocio, **Reingresar**.
+- **Reingreso:** desde la ficha de un exsocio, **Reingresar**. Vuelve como socio sin roles: si recupera un cargo, el administrador se lo asigna de nuevo en Configuración → Roles.
 - **Exportar:** desde la lista de socios. El fichero tiene datos personales: se guarda solo donde haga falta y se borra después. Queda registrado quién exportó y cuándo.
 - **Anonimizar:** revisar de vez en cuando los exsocios que ya han pasado el plazo de conservación y anonimizarlos desde su ficha, escribiendo su número de socio para confirmarlo. Si el exsocio pide que se borren sus datos antes, se marca **«El exsocio ha pedido que se borren sus datos»**. El tesorero y el presidente también pueden hacerlo.
 

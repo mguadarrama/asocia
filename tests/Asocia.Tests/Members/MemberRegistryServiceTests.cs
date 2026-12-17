@@ -316,6 +316,46 @@ public sealed class MemberRegistryServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task LeaveAsync_RemovesRoles_AndRejoinDoesNotRestoreThem()
+    {
+        using var factory = Boot(out var scope, out var registry);
+        using (scope)
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
+            var created = await registry.CreateAsync(NewMember(number: 33));
+            db.MemberRoles.Add(new MemberRole { MemberId = created.Id, Role = AppRole.Treasurer });
+            await db.SaveChangesAsync();
+            var today = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
+
+            Assert.Null(await registry.LeaveAsync(created.Id, today.AddDays(-10), LeaveReason.Voluntary));
+            db.ChangeTracker.Clear();
+            Assert.False(await db.MemberRoles.AnyAsync(r => r.MemberId == created.Id));
+            Assert.True(await db.MemberHistoryEntries.AnyAsync(
+                h => h.MemberId == created.Id && h.Kind == MemberHistoryKind.RolesChanged));
+
+            await registry.RejoinAsync(created.Id, today);
+            db.ChangeTracker.Clear();
+            Assert.False(await db.MemberRoles.AnyAsync(r => r.MemberId == created.Id));
+        }
+    }
+
+    // "Hoy" es el día de la asociación (Europe/Madrid por defecto), no el de
+    // UTC: a las 22:30 UTC del 30 de junio en Madrid ya es 1 de julio.
+    [Fact]
+    public async Task CreateAsync_JoinedOnLocalToday_IsAccepted_WhenUtcIsStillYesterday()
+    {
+        using var factory = Boot(out var scope, out var registry);
+        using (scope)
+        {
+            factory.Time.SetUtcNow(new DateTimeOffset(2027, 6, 30, 22, 30, 0, TimeSpan.Zero));
+
+            var member = await registry.CreateAsync(NewMember(joinedOn: new DateOnly(2027, 7, 1)));
+
+            Assert.True(member.Id > 0);
+        }
+    }
+
+    [Fact]
     public async Task RejoinAsync_WhenActive_ThrowsAlreadyActive()
     {
         using var factory = Boot(out var scope, out var registry);

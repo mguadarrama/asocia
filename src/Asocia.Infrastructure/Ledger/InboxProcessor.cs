@@ -118,8 +118,8 @@ public sealed class InboxProcessor(
         }
     }
 
-    // El remitente tiene que ser el email de un socio con rol Tesorero o
-    // Admin, o estar en la lista Inbox:AllowedSenders. El correo se puede
+    // El remitente tiene que ser el email de un socio activo con rol
+    // Tesorero o Admin, o estar en la lista Inbox:AllowedSenders. El correo se puede
     // falsificar: es un limite conocido, documentado en el despliegue.
     private async Task<Dictionary<string, int?>> LoadAuthorizedSendersAsync(
         CancellationToken ct)
@@ -129,6 +129,7 @@ public sealed class InboxProcessor(
         var members = await db.Members
             .AsNoTracking()
             .Where(m => m.Email != null
+                && m.LeftOn == null
                 && m.Roles.Any(role => role.Role == AppRole.Treasurer
                     || role.Role == AppRole.Admin))
             .Select(m => new { m.Id, m.Email })

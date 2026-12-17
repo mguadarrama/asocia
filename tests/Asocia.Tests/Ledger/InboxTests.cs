@@ -110,6 +110,26 @@ public sealed class InboxProcessorTests
     }
 
     [Fact]
+    public async Task TreasurerWhoHasLeft_IsRejected()
+    {
+        using var harness = await Harness.CreateAsync();
+        var former = await harness.AddMemberAsync("tesorera@example.org", AppRole.Treasurer);
+        former.LeftOn = new DateOnly(2027, 1, 31);
+        await harness.Db.SaveChangesAsync();
+        harness.Client.Messages.Add(Message(
+            4,
+            "tesorera@example.org",
+            "Factura",
+            new InboxAttachment("factura.pdf", PdfBytes)));
+
+        var result = await harness.Processor.ProcessOnceAsync();
+
+        Assert.Equal(0, result.Saved);
+        Assert.Equal(1, result.Rejected);
+        Assert.Empty(harness.Db.SupportingDocuments);
+    }
+
+    [Fact]
     public async Task MessageWithoutAttachments_IsIgnoredAndArchived()
     {
         using var harness = await Harness.CreateAsync();

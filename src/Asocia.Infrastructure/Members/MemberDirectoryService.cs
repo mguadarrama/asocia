@@ -3,6 +3,7 @@ using Asocia.Core.Fees;
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
 using Asocia.Infrastructure.Persistence;
+using Asocia.Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 
 namespace Asocia.Infrastructure.Members;
@@ -146,7 +147,7 @@ public sealed class MemberDirectoryService(
                 .ToDictionaryAsync(m => m.Id, m => $"{m.FirstName} {m.LastName}".Trim(), ct);
 
         var retentionYears = (await settings.GetAsync(ct)).AnonymizeAfterYears;
-        var today = Today();
+        var today = await TodayAsync(ct);
 
         var hasPendingCharges = !member.IsActive
             && member.AnonymizedAtUtc is null
@@ -196,7 +197,7 @@ public sealed class MemberDirectoryService(
         var max = await db.Members.MaxAsync(m => (int?)m.MemberNumber, ct);
         return new MemberCreateForm(
             (max ?? 0) + 1,
-            Today(),
+            await TodayAsync(ct),
             await MonthlyFeeTypesAsync(ct));
     }
 
@@ -217,7 +218,7 @@ public sealed class MemberDirectoryService(
         return new MemberEditForm(
             member,
             canEditEmail,
-            Today(),
+            await TodayAsync(ct),
             await MonthlyFeeTypesAsync(ct));
     }
 
@@ -230,7 +231,7 @@ public sealed class MemberDirectoryService(
             return null;
         }
 
-        var effectiveLeftOn = leftOn ?? Today();
+        var effectiveLeftOn = leftOn ?? await TodayAsync(ct);
         var leaveMonth = new DateOnly(effectiveLeftOn.Year, effectiveLeftOn.Month, 1);
         var chargesToCancel = await db.FeeCharges.CountAsync(
             c => c.MemberId == memberId
@@ -248,7 +249,7 @@ public sealed class MemberDirectoryService(
         int memberId, CancellationToken ct = default)
     {
         var member = await FindRealMemberAsync(memberId, ct);
-        return member is null ? null : new MemberRejoinForm(member, Today());
+        return member is null ? null : new MemberRejoinForm(member, await TodayAsync(ct));
     }
 
     public async Task<MemberSummary?> GetMemberAsync(
@@ -344,7 +345,8 @@ public sealed class MemberDirectoryService(
         _ => MemberListStatus.Active,
     };
 
-    private DateOnly Today() => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+    private Task<DateOnly> TodayAsync(CancellationToken ct) =>
+        AssociationClock.TodayAsync(time, settings, ct);
 
     private sealed record MemberKey(
         int Id, string? Alias, string FirstName, string LastName, DateOnly? LeftOn);

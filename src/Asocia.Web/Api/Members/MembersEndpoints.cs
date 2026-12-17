@@ -3,6 +3,7 @@ using System.Text;
 using Asocia.Core.Audit;
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
+using Asocia.Infrastructure.Settings;
 using Asocia.Web.Audit;
 using Asocia.Web.Auth;
 using Microsoft.AspNetCore.Mvc;
@@ -319,9 +320,10 @@ public static class MembersEndpoints
         return Results.File(bytes, "text/csv; charset=utf-8", "socios.csv");
     }
 
-    private static IResult GetImportSampleAsync(TimeProvider time)
+    private static async Task<IResult> GetImportSampleAsync(
+        TimeProvider time, IAssociationSettingsProvider settings, CancellationToken ct)
     {
-        var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+        var today = await AssociationClock.TodayAsync(time, settings, ct);
         var bytes = MemberCsvExporter.Export(
         [
             new MemberExportRow

@@ -8,6 +8,7 @@ using Asocia.Infrastructure.Settings;
 using Asocia.Tests.Support;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Asocia.Tests.Settings;
@@ -194,6 +195,7 @@ public sealed class LastAdminConcurrencyTests : IDisposable
         new(
             db,
             time,
+            new DefaultAssociationSettingsProvider(new ConfigurationBuilder().Build()),
             new RoleAssignmentService(db, time),
             new FeeChargeService(db, time),
             new NoEmailChangeNotifier());

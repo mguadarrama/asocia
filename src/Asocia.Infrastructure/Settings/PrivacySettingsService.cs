@@ -24,7 +24,7 @@ public sealed class PrivacySettingsService(
     {
         var association = await provider.GetAsync(ct);
         var candidates = await LoadCandidatesAsync(
-            association.AnonymizeAfterYears, Today(), ct);
+            association.AnonymizeAfterYears, await TodayAsync(ct), ct);
         return new PrivacySettingsPage(
             association.AnonymizeAfterYears, association.PrivacyNotice, candidates);
     }
@@ -37,7 +37,7 @@ public sealed class PrivacySettingsService(
             return null;
         }
 
-        var cutoff = MemberRetention.Cutoff(Today(), years);
+        var cutoff = MemberRetention.Cutoff(await TodayAsync(ct), years);
         return await db.Members
             .AsNoTracking()
             .OnlyRealMembers()
@@ -108,7 +108,7 @@ public sealed class PrivacySettingsService(
 
         var association = await provider.GetAsync(ct);
         var candidates = await LoadCandidatesAsync(
-            association.AnonymizeAfterYears, Today(), ct);
+            association.AnonymizeAfterYears, await TodayAsync(ct), ct);
         if (candidates.Count == 0)
         {
             return 0;
@@ -126,8 +126,8 @@ public sealed class PrivacySettingsService(
             candidates.Select(c => c.MemberId).ToList(), command.AdminMemberId, ct);
     }
 
-    private DateOnly Today() =>
-        DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+    private Task<DateOnly> TodayAsync(CancellationToken ct) =>
+        AssociationClock.TodayAsync(timeProvider, provider, ct);
 
     private async Task<IReadOnlyList<PrivacyCandidate>> LoadCandidatesAsync(
         int? years, DateOnly today, CancellationToken ct)
