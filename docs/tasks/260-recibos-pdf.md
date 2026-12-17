@@ -15,6 +15,8 @@ La cooperativa (y cualquier entidad) quiere dar a cada socio un **recibo** de lo
    - estado **emitido** o **anulado** (con fecha y motivo). **Nunca se borra**: si un pago se deshace, el recibo se anula y, si se vuelve a pagar, se emite otro con número nuevo.
 2. **Emisión automática:** cuando una cuota queda **pagada del todo** (por banco, caja o a mano), se emite su recibo en la misma operación o justo después, sin intervención. Si el pago se quita y la cuota deja de estar pagada, el recibo se anula. Que sea idempotente: una cuota pagada tiene como mucho un recibo emitido.
    - Para las cuotas ya pagadas antes de esta tarea: una acción de Tesorería «Emitir recibos pendientes» (no se emiten solos al migrar).
+   - **Año del número:** el de la **fecha de emisión**, no el del periodo de la cuota. Una cuota de 2026 pagada en enero de 2027 lleva un número de 2027.
+   - **Anulación a mano con la cuota aún pagada:** no se reemite solo. El recibo nuevo, con otro número, sale al usar «Emitir recibos pendientes».
 3. **PDF** con `PDFsharp` + `MigraDoc`, generado en el servidor al descargar (a partir de la copia de datos; no hace falta guardar el fichero):
    - A4, logo de la entidad si hay, «Recibo nº», datos de la entidad y del socio, concepto, periodo, importe en número, fecha y forma de pago, y la marca **ANULADO** si lo está.
    - En el idioma del socio (ca o es), con los textos en los `.resx` del módulo.
