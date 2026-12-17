@@ -14,7 +14,7 @@ Reglas que no se discuten:
 - Solo toca los ficheros que permite la tarea. Si te falta uno, pregunta con `orca orchestration ask`.
 - Si te bloqueas, pregunta; no te inventes la decisión.
 - Ejecuta los tests en primer plano. Nunca termines tu turno esperando un proceso en segundo plano: no te despierta.
-- No ejecutes la suite completa: solo las comprobaciones de la tarea.
+- No ejecutes la suite completa en local (solo se hace si el usuario lo pide): pasa solo los tests de tu tarea (`scripts/test-cambios.sh react` o el filtro que diga la tarea). La completa la pasa la CI de GitHub.
 - Antes de crear una constante, un tipo o un helper, busca con grep si ya existe.
 - Al terminar, actualiza las notas de tu zona en docs/agentes/ con lo aprendido.
 

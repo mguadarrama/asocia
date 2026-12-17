@@ -190,7 +190,7 @@ Como la app guarda datos personales, aplica el **RGPD**: guardar solo los datos 
 
 Antes de dar un cambio por terminado:
 1. `dotnet build` sin errores ni avisos nuevos.
-2. `dotnet test` en verde, incluidos los tests de Playwright del módulo que has tocado.
+2. En local, **solo los tests de tu tarea** en verde (`scripts/test-cambios.sh` los elige según lo que has cambiado). **La batería completa la ejecuta GitHub**, con la CI de cada push; en local solo se ejecuta si la persona responsable lo pide (`scripts/test-cambios.sh --todo`). Nada llega a `main` sin la CI en verde (decidido el 2026-12-17).
 3. Si cambias el modelo de datos, crea una migración nueva.
 4. Si cambias textos de la interfaz, actualiza **los dos idiomas** (ca y es).
 
@@ -212,13 +212,13 @@ El proyecto se desarrolla con un **agente orquestador** (Claude Code), que divid
 - Antes de lanzar trabajo en paralelo, define y deja en `main` los **contratos compartidos**: entidades del dominio, interfaces (`IBankStatementParser`…), estructura de carpetas y `DbContext`. Los subagentes no los cambian por su cuenta.
 - Cada tarea se escribe en `docs/tasks/NNN-nombre.md` con: objetivo, ficheros que puede tocar, ficheros que no puede tocar, criterios de aceptación y tests que tienen que pasar.
 - Tareas pequeñas y **verticales**: un caso de uso completo (modelo → lógica → página → test), no "todas las entidades" de golpe.
-- Integra el trabajo de los subagentes y comprueba la sección 6 antes de proponer el merge. **El merge a `main` lo aprueba una persona.**
+- Integra el trabajo de los subagentes: revisa el código y el informe de tests, compila y no repite en local los tests que el subagente ya ha pasado. La batería completa la pasa la CI. **El merge a `main` lo aprueba una persona.**
 
 **Subagentes:**
 - Una tarea = una rama (`task/NNN-nombre`), y si es posible un *git worktree* propio.
 - Solo tocan los ficheros que dice su tarea. Si necesitan cambiar un contrato compartido, **paran y lo comunican**: no lo cambian.
 - No hacen push, no hacen merge y no añaden dependencias.
-- Terminan con `dotnet build` y `dotnet test` en verde y un resumen de lo que han hecho.
+- Terminan con `dotnet build` y los tests de su tarea en verde, y un resumen de lo que han hecho. No pasan la batería completa.
 
 **Puntos de conflicto (en serie, nunca en paralelo):**
 - **Migraciones de EF Core:** solo una tarea a la vez puede crear una migración. Si dos ramas generan migraciones en paralelo, el snapshot del modelo entra en conflicto.

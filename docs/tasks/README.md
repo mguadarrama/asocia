@@ -79,7 +79,7 @@ Ola 3
 ## Al terminar cualquier tarea
 
 1. `dotnet build` sin errores ni avisos nuevos.
-2. `dotnet test` en verde (unitarios, integración y Playwright).
+2. Los tests de la tarea en verde (`scripts/test-cambios.sh`). La batería completa la pasa la CI de GitHub; en local, solo si el usuario lo pide.
 3. Textos de interfaz en los dos idiomas: `<Modulo>Text.resx` (castellano) y `<Modulo>Text.ca.resx` (catalán).
 4. Ningún dato real en el diff.
 5. Commit en la rama de la tarea (sin push) y un resumen: qué se ha hecho, qué no y qué dudas han quedado.

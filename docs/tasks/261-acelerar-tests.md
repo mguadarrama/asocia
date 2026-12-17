@@ -26,6 +26,6 @@ Indicios, **sin confirmar**: casi cada caso crea su `ApiFixture` o su `AsociaWeb
 
 ## Terminada cuando
 - `dotnet build` sin avisos.
-- La suite completa de `tests/Asocia.Tests` en verde **dos veces seguidas**, sin variables de entorno especiales y con el límite de inotify en 128. Esta tarea sí ejecuta la suite completa.
+- Las clases que cambies, y una muestra representativa (`Api.Ledger`, `Api.Members` y `Banking`), en verde **dos veces seguidas**, sin variables de entorno especiales y con el límite de inotify en 128. La suite completa la pasa la CI de GitHub.
 - El informe da el tiempo antes y después, y el número de tests antes y después.
 - Todo en commits. Sin push ni merges.

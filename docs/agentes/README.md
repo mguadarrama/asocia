@@ -24,7 +24,7 @@ AGENTS.md dice **cómo se trabaja** en el proyecto. Estas notas recogen **lo que
 ## Lecciones para todos los workers
 Se aprendieron en la migración a React. Valen para cualquier tarea.
 - **No dejes procesos en segundo plano esperando un aviso.** No te despiertan: tu turno termina y la tarea se queda parada. Ejecuta `dotnet test` y `npm test` en primer plano, con un timeout amplio, y si hace falta guarda la salida en un fichero (`> ../salida.log 2>&1; tail -5 ../salida.log`).
-- **No ejecutes la suite completa** salvo que la tarea lo pida. Basta con el filtro de tu módulo. La suite completa la pasa el orquestador al integrar: tarda unos 50 minutos.
+- **No ejecutes la suite completa en local salvo que el usuario lo pida.** Pasa solo los tests de tu tarea: `scripts/test-cambios.sh react` los elige según los ficheros cambiados (`--ver` enseña cuáles son sin ejecutarlos), o usa el filtro que diga la tarea. La completa la pasa la CI de GitHub en cada push.
 - **Antes de crear una constante, un tipo o un helper, busca si ya existe** (`grep -rn`). Sobre todo los conjuntos de roles, los formatos de dinero y fecha y las ayudas de tests. Dos tareas en paralelo que crean lo mismo chocan al integrarlas.
 - **Si no se puede cumplir una condición de la tarea** (falta una pantalla, una API o un permiso), pregunta con `orca orchestration ask`. No lo resuelvas por tu cuenta tocando ficheros que la tarea no permite.
 - **Si encuentras un fallo fuera de tu tarea,** no lo arregles: descríbelo en el informe con los pasos para reproducirlo.
