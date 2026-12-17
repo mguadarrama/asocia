@@ -87,6 +87,10 @@ public sealed class MemberAnonymizationReceiptTests : IDisposable
             Assert.Equal(45, receipts[1].Amount);
             Assert.Equal(ReceiptStatus.Issued, receipts[0].Status);
             Assert.Equal(ReceiptStatus.Cancelled, receipts[1].Status);
+            // La anulación manual se conserva aunque se haya borrado su
+            // motivo libre.
+            Assert.False(receipts[0].IsManualCancellation);
+            Assert.True(receipts[1].IsManualCancellation);
             Assert.Equal("2027-0001", receipts[0].Number);
             Assert.Equal("2027-0002", receipts[1].Number);
             Assert.NotEqual("", receipts[0].EntityName);

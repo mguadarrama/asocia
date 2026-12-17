@@ -45,7 +45,12 @@ public sealed class ReceiptMigrationTests : IDisposable
         Assert.Contains("IssuedAtUtc", columns);
         Assert.Contains("CancelledAtUtc", columns);
         Assert.Contains("CancelReason", columns);
+        Assert.Contains("IsManualCancellation", columns);
         Assert.Contains("BlocksAutoReissue", columns);
+        // Sin columnas duplicadas por las navegaciones sin configurar.
+        Assert.DoesNotContain(columns, c => c.EndsWith("1", StringComparison.Ordinal));
+        Assert.DoesNotContain("FeeChargeId1", columns);
+        Assert.DoesNotContain("MemberId1", columns);
         Assert.Contains("EntityName", columns);
         Assert.Contains("MemberName", columns);
         Assert.Contains("PaymentsDetail", columns);
@@ -61,6 +66,10 @@ public sealed class ReceiptMigrationTests : IDisposable
         Assert.Contains(indexes, i => i.Contains("Year", StringComparison.Ordinal)
             && i.Contains("Sequence", StringComparison.Ordinal)
             && i.Contains("UNIQUE", StringComparison.Ordinal));
+        // Un solo recibo emitido por cuota, garantizado por la base de datos.
+        Assert.Contains(indexes, i => i.StartsWith("IX_Receipts_FeeChargeId|", StringComparison.Ordinal)
+            && i.Contains("UNIQUE", StringComparison.Ordinal)
+            && i.Contains("Status = 'Issued'", StringComparison.Ordinal));
     }
 
     private static async Task<List<string>> ReadNamesAsync(

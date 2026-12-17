@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Asocia.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(AsociaDbContext))]
-    [Migration("20261217185952_AddReceipts")]
+    [Migration("20261217192218_AddReceipts")]
     partial class AddReceipts
     {
         /// <inheritdoc />
@@ -502,16 +502,13 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                     b.Property<int>("FeeChargeId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int?>("FeeChargeId1")
+                    b.Property<bool>("IsManualCancellation")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("IssuedAtUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("MemberId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int?>("MemberId1")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("MemberName")
@@ -561,13 +558,11 @@ namespace Asocia.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("FeeChargeId");
-
-                    b.HasIndex("FeeChargeId1");
+                    b.HasIndex("FeeChargeId")
+                        .IsUnique()
+                        .HasFilter("Status = 'Issued'");
 
                     b.HasIndex("MemberId");
-
-                    b.HasIndex("MemberId1");
 
                     b.HasIndex("Number")
                         .IsUnique();
@@ -1192,27 +1187,17 @@ namespace Asocia.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Asocia.Core.Fees.Receipt", b =>
                 {
-                    b.HasOne("Asocia.Core.Fees.FeeCharge", null)
+                    b.HasOne("Asocia.Core.Fees.FeeCharge", "FeeCharge")
                         .WithMany()
                         .HasForeignKey("FeeChargeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Asocia.Core.Fees.FeeCharge", "FeeCharge")
-                        .WithMany()
-                        .HasForeignKey("FeeChargeId1")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Asocia.Core.Members.Member", null)
+                    b.HasOne("Asocia.Core.Members.Member", "Member")
                         .WithMany()
                         .HasForeignKey("MemberId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("Asocia.Core.Members.Member", "Member")
-                        .WithMany()
-                        .HasForeignKey("MemberId1")
-                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("FeeCharge");
 

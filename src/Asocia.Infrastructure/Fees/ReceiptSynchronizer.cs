@@ -2,6 +2,7 @@ using System.Globalization;
 using Asocia.Core.Fees;
 using Asocia.Core.Settings;
 using Asocia.Infrastructure.Persistence;
+using Asocia.Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 
 namespace Asocia.Infrastructure.Fees;
@@ -47,8 +48,14 @@ internal static class ReceiptSynchronizer
         }
 
         var settings = await LoadSettingsAsync(db, ct);
-        var sequence = await NextSequenceAsync(db, now.Year, ct);
-        db.Receipts.Add(BuildReceipt(charge, settings, now, sequence));
+        var issueDate = LocalDate(now, settings);
+        var sequence = await NextSequenceAsync(db, issueDate.Year, ct);
+
+        // Si había anulaciones pendientes de guardar (por ejemplo al
+        // reemitir tras una anulación), se guardan antes de insertar el
+        // recibo nuevo para no chocar con el índice único de emitido.
+        await db.SaveChangesAsync(ct);
+        db.Receipts.Add(BuildReceipt(charge, settings, now, issueDate, sequence));
         await db.SaveChangesAsync(ct);
     }
 
@@ -92,7 +99,6 @@ internal static class ReceiptSynchronizer
             .Include(c => c.Member)
             .Include(c => c.Payments)
             .ToListAsync(ct);
-        var byId = charges.ToDictionary(c => c.Id);
 
         foreach (var charge in charges)
         {
@@ -105,8 +111,13 @@ internal static class ReceiptSynchronizer
             ClearBlocks(receipts.Where(r => r.FeeChargeId == charge.Id));
         }
 
+        // Las anulaciones se guardan antes de emitir los recibos nuevos:
+        // así el índice único de emitido por cuota ve ya el estado final.
+        await db.SaveChangesAsync(ct);
+
         var settings = await LoadSettingsAsync(db, ct);
-        var nextSequence = await NextSequenceAsync(db, now.Year, ct);
+        var issueDate = LocalDate(now, settings);
+        var nextSequence = await NextSequenceAsync(db, issueDate.Year, ct);
         var emitted = 0;
         foreach (var charge in charges.OrderBy(c => c.Id))
         {
@@ -116,7 +127,7 @@ internal static class ReceiptSynchronizer
                 continue;
             }
 
-            var receipt = BuildReceipt(charge, settings, now, nextSequence++);
+            var receipt = BuildReceipt(charge, settings, now, issueDate, nextSequence++);
             db.Receipts.Add(receipt);
             receipts.Add(receipt);
             emitted++;
@@ -178,8 +189,24 @@ internal static class ReceiptSynchronizer
         return (max ?? 0) + 1;
     }
 
+    // El año del número es el de la fecha de emisión en la asociación
+    // (Ajustes → zona horaria), no el de la fecha UTC. IssuedAtUtc se
+    // sigue guardando en UTC.
+    private static DateOnly LocalDate(DateTime utc, AssociationSettings? settings)
+    {
+        // Si todavía no hay fila de ajustes, la zona por defecto de la
+        // asociación es la misma que ofrece Ajustes (Europe/Madrid).
+        var zone = AssociationTimeZone.Resolve(settings?.TimeZoneId ?? AssociationTimeZones.Pinned);
+        var utcKind = DateTime.SpecifyKind(utc, DateTimeKind.Utc);
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utcKind, zone));
+    }
+
     private static Receipt BuildReceipt(
-        FeeCharge charge, AssociationSettings? settings, DateTime now, int sequence)
+        FeeCharge charge,
+        AssociationSettings? settings,
+        DateTime now,
+        DateOnly issueDate,
+        int sequence)
     {
         var payments = charge.Payments
             .OrderBy(p => p.PaidOn)
@@ -189,8 +216,8 @@ internal static class ReceiptSynchronizer
 
         return new Receipt
         {
-            Number = $"{now.Year:D4}-{sequence:D4}",
-            Year = now.Year,
+            Number = $"{issueDate.Year:D4}-{sequence:D4}",
+            Year = issueDate.Year,
             Sequence = sequence,
             FeeChargeId = charge.Id,
             MemberId = charge.MemberId,

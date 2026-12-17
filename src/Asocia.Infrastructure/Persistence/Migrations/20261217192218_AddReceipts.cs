@@ -26,6 +26,7 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                     IssuedAtUtc = table.Column<DateTime>(type: "TEXT", nullable: false),
                     CancelledAtUtc = table.Column<DateTime>(type: "TEXT", nullable: true),
                     CancelReason = table.Column<string>(type: "TEXT", maxLength: 500, nullable: true),
+                    IsManualCancellation = table.Column<bool>(type: "INTEGER", nullable: false),
                     BlocksAutoReissue = table.Column<bool>(type: "INTEGER", nullable: false),
                     EntityName = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
                     EntityTaxId = table.Column<string>(type: "TEXT", maxLength: 64, nullable: true),
@@ -39,9 +40,7 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                     PaidOn = table.Column<DateOnly>(type: "TEXT", nullable: false),
                     PaymentMethod = table.Column<string>(type: "TEXT", nullable: false),
                     PaymentsDetail = table.Column<string>(type: "TEXT", maxLength: 4000, nullable: false),
-                    Culture = table.Column<string>(type: "TEXT", maxLength: 16, nullable: false),
-                    FeeChargeId1 = table.Column<int>(type: "INTEGER", nullable: true),
-                    MemberId1 = table.Column<int>(type: "INTEGER", nullable: true)
+                    Culture = table.Column<string>(type: "TEXT", maxLength: 16, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -53,20 +52,8 @@ namespace Asocia.Infrastructure.Persistence.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_Receipts_FeeCharges_FeeChargeId1",
-                        column: x => x.FeeChargeId1,
-                        principalTable: "FeeCharges",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
                         name: "FK_Receipts_Members_MemberId",
                         column: x => x.MemberId,
-                        principalTable: "Members",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_Receipts_Members_MemberId1",
-                        column: x => x.MemberId1,
                         principalTable: "Members",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
@@ -75,22 +62,14 @@ namespace Asocia.Infrastructure.Persistence.Migrations
             migrationBuilder.CreateIndex(
                 name: "IX_Receipts_FeeChargeId",
                 table: "Receipts",
-                column: "FeeChargeId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Receipts_FeeChargeId1",
-                table: "Receipts",
-                column: "FeeChargeId1");
+                column: "FeeChargeId",
+                unique: true,
+                filter: "Status = 'Issued'");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Receipts_MemberId",
                 table: "Receipts",
                 column: "MemberId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Receipts_MemberId1",
-                table: "Receipts",
-                column: "MemberId1");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Receipts_Number",

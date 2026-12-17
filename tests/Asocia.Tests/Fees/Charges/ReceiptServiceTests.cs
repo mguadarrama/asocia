@@ -112,6 +112,47 @@ public sealed class ReceiptServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task IssueYearAndPdfDates_UseAssociationLocalDate()
+    {
+        using var factory = new AsociaWebFactory(_data.Path);
+        // 31/12/2026 23:30 UTC = 01/01/2027 00:30 en Madrid: el recibo
+        // lleva número del año nuevo aunque en UTC siga siendo diciembre.
+        factory.Time.SetUtcNow(new DateTimeOffset(2026, 12, 31, 23, 30, 0, TimeSpan.Zero));
+        var memberId = await MembersTestHelper.SeedMemberAsync(
+            factory.Services, email: "soci@example.org", number: 3);
+        var feeTypeId = await ChargesTestHelper.SeedFeeTypeAsync(factory.Services);
+        var chargeId = await CreateChargeAsync(factory.Services, memberId, feeTypeId, 60);
+
+        await RecordPaymentAsync(factory.Services, chargeId, 60, PaymentMethod.Cash);
+
+        var receipt = Assert.Single(await LoadReceiptsAsync(factory.Services, chargeId));
+        Assert.Equal("2027-0001", receipt.Number);
+        Assert.Equal(2027, receipt.Year);
+        Assert.Equal(1, receipt.Sequence);
+        // El instante sigue guardado en UTC.
+        Assert.Equal(new DateTime(2026, 12, 31, 23, 30, 0), receipt.IssuedAtUtc);
+
+        // La fecha de anulación del PDF también va en la fecha local:
+        // 01/01/2027 23:30 UTC = 02/01/2027 00:30 en Madrid.
+        factory.Time.SetUtcNow(new DateTimeOffset(2027, 1, 1, 23, 30, 0, TimeSpan.Zero));
+        using (var scope = factory.Services.CreateScope())
+        {
+            var receipts = scope.ServiceProvider.GetRequiredService<IReceiptService>();
+            await receipts.CancelAsync(new ReceiptCancelCommand(receipt.Id, "Errata"));
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var receipts = scope.ServiceProvider.GetRequiredService<IReceiptService>();
+            var details = await receipts.GetDetailsAsync(receipt.Id);
+            Assert.NotNull(details);
+            Assert.Equal(new DateOnly(2027, 1, 1), details.IssuedOn);
+            Assert.Equal(new DateOnly(2027, 1, 2), details.CancelledOn);
+            Assert.Equal(new DateTime(2027, 1, 1, 23, 30, 0), details.CancelledAtUtc);
+        }
+    }
+
+    [Fact]
     public async Task RemovePayment_AnnulsReceipt_AndRepaymentEmitsNewNumber()
     {
         using var factory = new AsociaWebFactory(_data.Path);
@@ -133,6 +174,7 @@ public sealed class ReceiptServiceTests : IDisposable
         Assert.Equal(first.Number, annulled.Number);
         Assert.Equal(ReceiptStatus.Cancelled, annulled.Status);
         Assert.Equal(ReceiptCancelReasons.PaymentRemoved, annulled.CancelReason);
+        Assert.False(annulled.IsManualCancellation);
         Assert.NotNull(annulled.CancelledAtUtc);
 
         await RecordPaymentAsync(factory.Services, chargeId, 60, PaymentMethod.Cash);
@@ -141,6 +183,7 @@ public sealed class ReceiptServiceTests : IDisposable
         Assert.Equal(2, receipts.Count);
         var reissued = Assert.Single(receipts, r => r.Status == ReceiptStatus.Issued);
         Assert.Equal("2027-0002", reissued.Number);
+        Assert.False(reissued.IsManualCancellation);
     }
 
     [Fact]
@@ -190,6 +233,7 @@ public sealed class ReceiptServiceTests : IDisposable
         var cancelled = Assert.Single(await LoadReceiptsAsync(factory.Services, chargeId));
         Assert.Equal(ReceiptStatus.Cancelled, cancelled.Status);
         Assert.Equal("Importe duplicado", cancelled.CancelReason);
+        Assert.True(cancelled.IsManualCancellation);
         Assert.True(cancelled.BlocksAutoReissue);
 
         // Otro pago a mano (de más) no lo reemite solo.
@@ -207,11 +251,29 @@ public sealed class ReceiptServiceTests : IDisposable
             await charges.RemovePaymentAsync(payment.Id);
         }
 
+        // Al dejar de estar pagada la cuota se limita la marca de bloqueo,
+        // pero la anulación manual no pasa a figurar como automática.
+        var afterRemoval = Assert.Single(
+            await LoadReceiptsAsync(factory.Services, chargeId), r => r.Id == first.Id);
+        Assert.False(afterRemoval.BlocksAutoReissue);
+        Assert.True(afterRemoval.IsManualCancellation);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var receipts = scope.ServiceProvider.GetRequiredService<IReceiptService>();
+            var info = await receipts.GetByIdAsync(first.Id);
+            Assert.NotNull(info);
+            Assert.True(info.IsManualCancellation);
+        }
+
         await RecordPaymentAsync(factory.Services, chargeId, 60, PaymentMethod.Cash);
         var reissued = Assert.Single(
             await LoadReceiptsAsync(factory.Services, chargeId),
             r => r.Status == ReceiptStatus.Issued);
         Assert.Equal("2027-0002", reissued.Number);
+        var oldAfterReissue = Assert.Single(
+            await LoadReceiptsAsync(factory.Services, chargeId), r => r.Id == first.Id);
+        Assert.True(oldAfterReissue.IsManualCancellation);
     }
 
     [Fact]

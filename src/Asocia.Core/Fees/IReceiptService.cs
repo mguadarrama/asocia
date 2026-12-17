@@ -22,7 +22,11 @@ public sealed record ReceiptDetails(
     int FeeChargeId,
     ReceiptStatus Status,
     DateTime IssuedAtUtc,
+    // Fecha de emisión y de anulación en la zona horaria de la asociación:
+    // es la que se imprime en el PDF y la del año del número.
+    DateOnly IssuedOn,
     DateTime? CancelledAtUtc,
+    DateOnly? CancelledOn,
     string? CancelReason,
     bool IsManualCancellation,
     string Culture,

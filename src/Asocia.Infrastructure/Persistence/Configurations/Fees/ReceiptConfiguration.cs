@@ -24,12 +24,17 @@ public sealed class ReceiptConfiguration : IEntityTypeConfiguration<Receipt>
         // El número nunca se reutiliza, ni dentro de un año ni en total.
         builder.HasIndex(e => e.Number).IsUnique();
         builder.HasIndex(e => new { e.Year, e.Sequence }).IsUnique();
-        builder.HasIndex(e => e.FeeChargeId);
 
-        builder.HasOne<FeeCharge>()
+        // Una cuota tiene como mucho un recibo emitido. Los anulados
+        // conservan su número y pueden compartir cuota.
+        builder.HasIndex(e => e.FeeChargeId)
+            .IsUnique()
+            .HasFilter("Status = 'Issued'");
+
+        builder.HasOne(e => e.FeeCharge)
             .WithMany()
             .HasForeignKey(e => e.FeeChargeId);
-        builder.HasOne<Member>()
+        builder.HasOne(e => e.Member)
             .WithMany()
             .HasForeignKey(e => e.MemberId);
     }

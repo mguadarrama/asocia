@@ -54,6 +54,12 @@ public sealed class Receipt
     // anulación fue automática al deshacer un pago.
     public string? CancelReason { get; set; }
 
+    // True si lo anuló a mano el tesorero (con motivo), frente a una
+    // anulación automática al quitar un pago. Es un dato aparte de
+    // CancelReason y de BlocksAutoReissue: no se pierde al limpiar la
+    // marca de bloqueo ni cuando la anonimización borra el motivo libre.
+    public bool IsManualCancellation { get; set; }
+
     // True solo cuando el tesorero anuló el recibo con la cuota aún
     // pagada: la sincronización automática no debe emitir otro mientras
     // la cuota siga pagada del todo. Se limpia en cuanto la cuota deja

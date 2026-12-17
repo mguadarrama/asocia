@@ -47,8 +47,8 @@ internal static class ReceiptPresenter
             var reason = receipt.CancelReason == ReceiptCancelReasons.PaymentRemoved
                 ? Text("Receipt_Cancelled_PaymentRemoved")
                 : receipt.CancelReason ?? "";
-            var cancelledOn = receipt.CancelledAtUtc is { } at
-                ? Date(DateOnly.FromDateTime(at))
+            var cancelledOn = receipt.CancelledOn is { } on
+                ? Date(on)
                 : "";
             detail = string.Format(
                 CultureInfo.InvariantCulture,
@@ -73,7 +73,7 @@ internal static class ReceiptPresenter
             Text("Receipt_Pdf_Total"),
             Money(receipt.Amount),
             Text("Receipt_Pdf_IssuedOn"),
-            Date(DateOnly.FromDateTime(receipt.IssuedAtUtc)),
+            Date(receipt.IssuedOn),
             Text("Receipt_Pdf_Footer"),
             receipt.LogoImage);
     }

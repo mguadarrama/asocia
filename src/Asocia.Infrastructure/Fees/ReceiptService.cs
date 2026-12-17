@@ -2,6 +2,7 @@ using System.Globalization;
 using Asocia.Core.Fees;
 using Asocia.Core.Settings;
 using Asocia.Infrastructure.Persistence;
+using Asocia.Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -57,13 +58,20 @@ public sealed class ReceiptService(
             return null;
         }
 
+        var current = await settings.GetAsync(ct);
+        var zone = AssociationTimeZone.Resolve(current.TimeZoneId);
+
         return new ReceiptDetails(
             receipt.Id,
             receipt.Number,
             receipt.FeeChargeId,
             receipt.Status,
             receipt.IssuedAtUtc,
+            LocalDate(receipt.IssuedAtUtc, zone),
             receipt.CancelledAtUtc,
+            receipt.CancelledAtUtc is { } cancelledAt
+                ? LocalDate(cancelledAt, zone)
+                : null,
             receipt.CancelReason,
             IsManualCancellation(receipt),
             receipt.Culture,
@@ -78,7 +86,7 @@ public sealed class ReceiptService(
             receipt.PeriodEnd,
             receipt.Amount,
             ParsePayments(receipt),
-            await LoadLogoAsync(ct));
+            await LoadLogoAsync(current, ct));
     }
 
     public Task CancelAsync(ReceiptCancelCommand command, CancellationToken ct = default)
@@ -98,6 +106,7 @@ public sealed class ReceiptService(
             receipt.Status = ReceiptStatus.Cancelled;
             receipt.CancelledAtUtc = time.GetUtcNow().UtcDateTime;
             receipt.CancelReason = reason;
+            receipt.IsManualCancellation = true;
             receipt.BlocksAutoReissue = true;
             await db.SaveChangesAsync(token);
             return true;
@@ -123,7 +132,13 @@ public sealed class ReceiptService(
             IsManualCancellation(receipt));
 
     private static bool IsManualCancellation(Receipt receipt) =>
-        receipt.Status == ReceiptStatus.Cancelled && receipt.BlocksAutoReissue;
+        receipt.Status == ReceiptStatus.Cancelled && receipt.IsManualCancellation;
+
+    private static DateOnly LocalDate(DateTime utc, TimeZoneInfo zone)
+    {
+        var utcKind = DateTime.SpecifyKind(utc, DateTimeKind.Utc);
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utcKind, zone));
+    }
 
     private static string CleanReason(string? reason)
     {
@@ -166,9 +181,8 @@ public sealed class ReceiptService(
 
     // El logo actual de la entidad, solo PNG/JPEG: MigraDoc no incrusta
     // SVG. Si falta el fichero o es SVG, el PDF sale sin logo.
-    private async Task<byte[]?> LoadLogoAsync(CancellationToken ct)
+    private async Task<byte[]?> LoadLogoAsync(AssociationSettings current, CancellationToken ct)
     {
-        var current = await settings.GetAsync(ct);
         var fileName = current.LogoFileName;
         if (string.IsNullOrEmpty(fileName) || Path.GetFileName(fileName) != fileName)
         {
