@@ -164,6 +164,7 @@
       "bank_payment": "Este pago viene del banco: no se puede eliminar suelto. Deshaz la conciliación entera para quitarlo.",
       "cash_payment": "Este pago es un apunte de caja: bórralo desde Contabilidad → Caja.",
       "charge_already_cancelled": "La cuota ya está anulada.",
+      "charge_has_payments": "Esta cuota tiene pagos: no se puede anular. Quita antes los pagos (o deshaz la conciliación del banco).",
       "charge_not_found": "No se ha encontrado la cuota.",
       "charge_outside_membership": "Ese mes queda fuera del periodo de alta del socio.",
       "concept_required": "El concepto es obligatorio.",

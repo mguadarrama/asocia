@@ -139,7 +139,9 @@ describe('ChargeDetailsPage', () => {
   })
 
   it('anula la cuota con el motivo escrito', async () => {
-    const { requests } = mockDetails()
+    const { requests } = mockDetails(
+      inventedCharge({ paid: 0, pending: 15, status: 'Pending', payments: [] }),
+    )
     const user = userEvent.setup()
 
     await renderDetails()
@@ -166,6 +168,23 @@ describe('ChargeDetailsPage', () => {
       )
       expect(cancelled?.body).toEqual({ reason: 'Duplicada' })
     })
+  })
+
+  it('una cuota con pagos no se puede anular: explica que hay que quitarlos antes', async () => {
+    mockDetails()
+
+    await renderDetails()
+    await screen.findByText('Marta Puig (11)')
+
+    expect(
+      screen.getByText(i18n.t('Details_Cancel_HasPayments', { ns: 'fees' })),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: i18n.t('Action_CancelCharge', { ns: 'fees' }) }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText(i18n.t('Field_CancelReason', { ns: 'fees' })),
+    ).not.toBeInTheDocument()
   })
 
   it('una cuota anulada no ofrece pagar ni anular y enseña el motivo', async () => {

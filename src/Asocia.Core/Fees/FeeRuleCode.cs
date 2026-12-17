@@ -22,6 +22,10 @@ public enum FeeRuleCode
     ReasonTooLong,
     NotesTooLong,
 
+    // Una cuota con algun pago no se anula: primero se quita el pago (a mano,
+    // desde la caja o deshaciendo la conciliacion del banco).
+    ChargeHasPayments,
+
     // Tipos de cuota
     TypeNotFound,
     TypeNameRequired,

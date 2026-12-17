@@ -301,6 +301,33 @@ public sealed class FeeChargesApiTests
     }
 
     [Fact]
+    public async Task Cancel_WithPayments_Returns409AndKeepsTheCharge()
+    {
+        using var fixture = new ApiFixture();
+        var member = await fixture.AddMemberAsync();
+        var feeType = await FeesApiHelper.SeedFeeTypeAsync(fixture);
+        var charge = await FeesApiHelper.SeedChargeAsync(fixture, member.Id, feeType.Id);
+        await FeesApiHelper.SeedPaymentAsync(fixture, charge.Id, amount: 10);
+        var treasurer = await FeesApiHelper.AddTreasurerAsync(fixture);
+        using var client = fixture.AuthenticatedClient(treasurer.Id);
+        var csrf = await FeesApiHelper.GetCsrfAsync(client);
+
+        var response = await FeesApiHelper.PostAsync(
+            client,
+            $"/api/v1/fee-charges/{charge.Id}/cancel",
+            new { reason = "Anulacion inventada" },
+            csrf);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        using var problem = await ApiFixture.ReadProblemAsync(response);
+        Assert.Equal(
+            "fees.charge_has_payments",
+            problem.RootElement.GetProperty("code").GetString());
+        var saved = await FeesApiHelper.FindChargeAsync(fixture, charge.Id);
+        Assert.Null(saved!.CancelledAtUtc);
+    }
+
+    [Fact]
     public async Task Cancel_EmptyReason_ReturnsValidationFailed()
     {
         using var fixture = new ApiFixture();

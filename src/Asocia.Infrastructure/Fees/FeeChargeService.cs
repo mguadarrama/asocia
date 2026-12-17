@@ -141,12 +141,20 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
                     throw new InvalidOperationException($"La deuda {chargeId} ya está anulada.");
                 }
 
+                // Con dinero encima no se anula: el pago quedaría colgado de
+                // una cuota anulada y el movimiento del banco seguiría
+                // conciliado. Primero se quita el pago por su vía (a mano,
+                // desde la caja o deshaciendo la conciliación).
+                if (await db.FeePayments.AnyAsync(p => p.FeeChargeId == chargeId, token))
+                {
+                    throw new FeeValidationException(
+                        [new(nameof(FeeChargeCancelCommand.ChargeId), FeeRuleCode.ChargeHasPayments)]);
+                }
+
+                // Sin pagos no hay recibo emitido que anular.
                 charge.CancelledAtUtc = time.GetUtcNow().UtcDateTime;
                 charge.CancelReason = cleanReason;
                 await db.SaveChangesAsync(token);
-
-                // Una cuota anulada no está pagada: su recibo se anula.
-                await ReceiptSynchronizer.SyncAfterPaymentRemovedAsync(db, time, chargeId, token);
                 return true;
             },
             ct);

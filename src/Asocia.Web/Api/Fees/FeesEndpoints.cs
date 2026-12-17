@@ -559,9 +559,10 @@ public static class FeesEndpoints
         {
             return ApiResults.NotFound(FeesErrorCodes.ChargeNotFound);
         }
-        catch (InvalidOperationException)
+        catch (InvalidOperationException exception) when (exception is not FeeValidationException)
         {
-            // Como la pagina: la cuota ya estaba anulada.
+            // Como la pagina: la cuota ya estaba anulada. Las reglas
+            // (FeeValidationException) las traduce FeesExceptionTranslator.
             return ApiResults.Conflict(FeesErrorCodes.ChargeAlreadyCancelled);
         }
 

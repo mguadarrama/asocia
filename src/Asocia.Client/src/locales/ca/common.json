@@ -164,6 +164,7 @@
       "bank_payment": "Aquest pagament ve del banc: no es pot eliminar tot sol. Desfés la conciliació sencera per treure'l.",
       "cash_payment": "Aquest pagament és un apunt de caixa: esborra'l des de Comptabilitat → Caixa.",
       "charge_already_cancelled": "La quota ja està anul·lada.",
+      "charge_has_payments": "Aquesta quota té pagaments: no es pot anul·lar. Treu abans els pagaments (o desfés la conciliació del banc).",
       "charge_not_found": "No s'ha trobat la quota.",
       "charge_outside_membership": "Aquest mes queda fora del període d'alta del soci.",
       "concept_required": "El concepte és obligatori.",

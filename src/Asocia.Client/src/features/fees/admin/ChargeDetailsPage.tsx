@@ -313,7 +313,14 @@ export function ChargeDetailsPage() {
         </section>
       ) : null}
 
-      {cancelled || !canOperate ? null : (
+      {cancelled || !canOperate ? null : charge.payments.length > 0 ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold">{t('Details_Section_Cancel')}</h2>
+          <p role="note" className="text-sm text-muted-foreground sm:max-w-md">
+            {t('Details_Cancel_HasPayments')}
+          </p>
+        </section>
+      ) : (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">{t('Details_Section_Cancel')}</h2>
           <div className="flex flex-col gap-3 sm:max-w-md">

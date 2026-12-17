@@ -419,7 +419,9 @@ public sealed class ReceiptServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task CancellingCharge_AnnulsItsReceipt()
+    // Una cuota pagada no se anula (el pago quedaria colgado): la anulacion
+    // se rechaza y el recibo sigue emitido.
+    public async Task CancellingPaidCharge_IsRejected_AndKeepsItsReceipt()
     {
         using var factory = new AsociaWebFactory(_data.Path);
         var memberId = await MembersTestHelper.SeedMemberAsync(
@@ -431,11 +433,13 @@ public sealed class ReceiptServiceTests : IDisposable
         using (var scope = factory.Services.CreateScope())
         {
             var charges = scope.ServiceProvider.GetRequiredService<IFeeChargeService>();
-            await charges.CancelAsync(chargeId, "Cuota duplicada");
+            var ex = await Assert.ThrowsAsync<FeeValidationException>(
+                () => charges.CancelAsync(chargeId, "Cuota duplicada"));
+            Assert.Equal(FeeRuleCode.ChargeHasPayments, ex.Code);
         }
 
         var receipt = Assert.Single(await LoadReceiptsAsync(factory.Services, chargeId));
-        Assert.Equal(ReceiptStatus.Cancelled, receipt.Status);
+        Assert.Equal(ReceiptStatus.Issued, receipt.Status);
     }
 
     [Fact]

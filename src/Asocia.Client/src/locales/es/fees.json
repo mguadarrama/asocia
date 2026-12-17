@@ -186,5 +186,6 @@
   "Validation_NotesTooLong": "Las notas no pueden tener más de 500 caracteres.",
   "Validation_PeriodMustBeNone": "Solo las cuotas periódicas tienen periodicidad.",
   "Validation_PeriodRequired": "Una cuota periódica necesita una periodicidad.",
-  "Validation_ReasonTooLong": "El motivo no puede tener más de 500 caracteres."
+  "Validation_ReasonTooLong": "El motivo no puede tener más de 500 caracteres.",
+  "Details_Cancel_HasPayments": "Esta cuota tiene pagos. Para anularla, quita antes los pagos de la lista de arriba."
 }

@@ -39,7 +39,8 @@ public static class FeesErrorCodes
         FeeRuleCode.MemberNotFound
             or FeeRuleCode.FeeTypeNotFound
             or FeeRuleCode.TypeNotFound => StatusCodes.Status404NotFound,
-        FeeRuleCode.TypeHasCharges => StatusCodes.Status409Conflict,
+        FeeRuleCode.TypeHasCharges
+            or FeeRuleCode.ChargeHasPayments => StatusCodes.Status409Conflict,
         _ => StatusCodes.Status400BadRequest,
     };
 

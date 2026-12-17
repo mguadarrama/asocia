@@ -186,5 +186,6 @@
   "Validation_NotesTooLong": "Les notes no poden tenir més de 500 caràcters.",
   "Validation_PeriodMustBeNone": "Només les quotes periòdiques tenen periodicitat.",
   "Validation_PeriodRequired": "Una quota periòdica necessita una periodicitat.",
-  "Validation_ReasonTooLong": "El motiu no pot tenir més de 500 caràcters."
+  "Validation_ReasonTooLong": "El motiu no pot tenir més de 500 caràcters.",
+  "Details_Cancel_HasPayments": "Aquesta quota té pagaments. Per anul·lar-la, treu abans els pagaments de la llista de dalt."
 }
