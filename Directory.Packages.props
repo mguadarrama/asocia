@@ -14,7 +14,9 @@
     <PackageVersion Include="xunit.runner.visualstudio" Version="2.8.2" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="Microsoft.Playwright" Version="1.64.1" />
-    <PackageVersion Include="PDFsharp" Version="6.5.1" />
-    <PackageVersion Include="PDFsharp-MigraDoc" Version="6.5.1" />
+    <!-- PDFsharp/MigraDoc: la 6.2.4 es la última con licencia MIT (la aprobada).
+         A partir de la 6.5 pasa a AGPL-3.0-only: no actualizar sin consultar. -->
+    <PackageVersion Include="PDFsharp" Version="6.2.4" />
+    <PackageVersion Include="PDFsharp-MigraDoc" Version="6.2.4" />
   </ItemGroup>
 </Project>
