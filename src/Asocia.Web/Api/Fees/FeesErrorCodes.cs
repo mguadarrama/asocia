@@ -26,6 +26,10 @@ public static class FeesErrorCodes
     // Tipos de cuota
     public const string TypeNotFound = Prefix + "type_not_found";
 
+    // Recibos
+    public const string ReceiptNotFound = Prefix + "receipt_not_found";
+    public const string ReceiptAlreadyCancelled = Prefix + "receipt_already_cancelled";
+
     // Codigos que vienen de las reglas del dominio (FeeRuleCode). El nombre
     // del enum ya esta en PascalCase y se pasa a snake_case.
     public static string For(FeeRuleCode code) => Prefix + ToSnakeCase(code.ToString());

@@ -54,7 +54,8 @@ internal static class FeesMapping
             charge.Pending,
             charge.Status,
             charge.Overdue,
-            [.. charge.Payments.Select(ToResponse)]);
+            [.. charge.Payments.Select(ToResponse)],
+            charge.Receipt?.ToResponse());
 
     public static FeePeriodRangeResponse ToResponse(this FeePeriodRange range) =>
         new(range.Start, range.End);
@@ -71,5 +72,39 @@ internal static class FeesMapping
             charge.Paid,
             charge.Pending,
             charge.Status,
-            charge.Overdue);
+            charge.Overdue,
+            charge.Receipt?.ToResponse());
+
+    public static ReceiptSummaryResponse ToResponse(this ReceiptInfo receipt) =>
+        new(
+            receipt.Id,
+            receipt.Number,
+            receipt.Status,
+            receipt.IssuedAtUtc,
+            receipt.CancelledAtUtc,
+            receipt.CancelReason,
+            receipt.IsManualCancellation);
+
+    public static ReceiptResponse ToResponse(this ReceiptDetails receipt) =>
+        new(
+            receipt.Id,
+            receipt.Number,
+            receipt.FeeChargeId,
+            receipt.MemberId,
+            receipt.Status,
+            receipt.IssuedAtUtc,
+            receipt.CancelledAtUtc,
+            receipt.CancelReason,
+            receipt.IsManualCancellation,
+            receipt.Culture,
+            receipt.EntityName,
+            receipt.EntityTaxId,
+            receipt.MemberName,
+            receipt.MemberNumber,
+            receipt.MemberTaxId,
+            receipt.Concept,
+            receipt.PeriodStart,
+            receipt.PeriodEnd,
+            receipt.Amount,
+            [.. receipt.Payments.Select(p => new ReceiptPaymentResponse(p.PaidOn, p.Method, p.Amount))]);
 }

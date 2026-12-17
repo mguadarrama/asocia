@@ -19,6 +19,7 @@ public static class FeesEndpoints
 
         MapFeeTypes(api);
         MapFeeCharges(api);
+        MapReceipts(api);
 
         api.MapGet("/me/fees", GetMyFeesAsync)
             .RequireAuthorization(Policies.Member)
@@ -162,6 +163,15 @@ public static class FeesEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
+        // «Emitir recibos pendientes»: recibos para las cuotas ya pagadas
+        // que todavía no tienen el suyo. Idempotente.
+        charges.MapPost("/emit-pending-receipts", EmitPendingReceiptsAsync)
+            .RequireAuthorization(Policies.Treasury)
+            .WithName("FeesChargesEmitPendingReceipts")
+            .Produces<ReceiptEmitPendingResponse>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
         charges.MapPost("/{id:int}/cancel", CancelFeeChargeAsync)
             .RequireAuthorization(Policies.Treasury)
             .WithName("FeesChargeCancel")
@@ -206,6 +216,40 @@ public static class FeesEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
+    }
+
+    private static void MapReceipts(RouteGroupBuilder api)
+    {
+        var receipts = api.MapGroup("/receipts")
+            .WithTags("Fees");
+
+        receipts.MapGet("/{id:int}", GetReceiptAsync)
+            .RequireAuthorization(Policies.TreasuryRead)
+            .WithName("FeesReceiptGet")
+            .Produces<ReceiptResponse>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        // La descarga la pide cualquier sesión: el socio, solo los suyos;
+        // Tesorería (TreasuryRead), todos. Quien no es dueño ni tesorería
+        // recibe un 404, para no confirmar que el recibo existe.
+        receipts.MapGet("/{id:int}/pdf", DownloadReceiptPdfAsync)
+            .RequireAuthorization(Policies.Member)
+            .WithName("FeesReceiptPdf")
+            .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        receipts.MapPost("/{id:int}/cancel", CancelReceiptAsync)
+            .RequireAuthorization(Policies.Treasury)
+            .WithName("FeesReceiptCancel")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
     // --- Tipos de cuota ---------------------------------------------------
@@ -631,6 +675,83 @@ public static class FeesEndpoints
         }
 
         return Results.NoContent();
+    }
+
+    // --- Recibos --------------------------------------------------------
+
+    private static async Task<IResult> EmitPendingReceiptsAsync(
+        IReceiptService receipts, CancellationToken ct)
+    {
+        var emitted = await receipts.EmitPendingAsync(ct);
+        return Results.Ok(new ReceiptEmitPendingResponse(emitted));
+    }
+
+    private static async Task<IResult> GetReceiptAsync(
+        int id, IReceiptService receipts, CancellationToken ct)
+    {
+        var receipt = await receipts.GetDetailsAsync(id, ct);
+        return receipt is null
+            ? ApiResults.NotFound(FeesErrorCodes.ReceiptNotFound)
+            : Results.Ok(receipt.ToResponse());
+    }
+
+    private static async Task<IResult> CancelReceiptAsync(
+        int id,
+        ReceiptCancelRequest request,
+        IReceiptService receipts,
+        CancellationToken ct)
+    {
+        var errors = FeesValidation.Validate(request);
+        if (errors.Count > 0)
+        {
+            return ApiResults.Validation(errors);
+        }
+
+        try
+        {
+            await receipts.CancelAsync(new ReceiptCancelCommand(id, request.Reason!), ct);
+        }
+        catch (KeyNotFoundException)
+        {
+            return ApiResults.NotFound(FeesErrorCodes.ReceiptNotFound);
+        }
+        catch (InvalidOperationException)
+        {
+            return ApiResults.Conflict(FeesErrorCodes.ReceiptAlreadyCancelled);
+        }
+
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> DownloadReceiptPdfAsync(
+        int id,
+        ICurrentMember current,
+        IReceiptService receipts,
+        IReceiptPdfGenerator pdf,
+        IStringLocalizer<FeesText> localizer,
+        CancellationToken ct)
+    {
+        var details = await receipts.GetDetailsAsync(id, ct);
+        if (details is null)
+        {
+            return ApiResults.NotFound(FeesErrorCodes.ReceiptNotFound);
+        }
+
+        var isOwn = current.MemberId == details.MemberId;
+        var isTreasuryRead = current.IsInRole(AppRole.Treasurer)
+            || current.IsInRole(AppRole.Secretary)
+            || current.IsInRole(AppRole.President)
+            || current.IsInRole(AppRole.Admin);
+        if (!isOwn && !isTreasuryRead)
+        {
+            return ApiResults.NotFound(FeesErrorCodes.ReceiptNotFound);
+        }
+
+        var document = ReceiptPresenter.Build(details, localizer);
+        return Results.File(
+            pdf.Generate(document),
+            "application/pdf",
+            $"recibo-{details.Number}.pdf");
     }
 
     // --- Mis cuotas -------------------------------------------------------

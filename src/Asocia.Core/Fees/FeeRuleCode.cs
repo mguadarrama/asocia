@@ -39,4 +39,8 @@ public enum FeeRuleCode
 
     // La asignacion masiva solo vale para un tipo mensual, periodico y activo.
     TypeNotMonthly,
+
+    // Recibos: el motivo de anular un recibo a mano.
+    ReceiptReasonRequired,
+    ReceiptReasonTooLong,
 }

@@ -134,6 +134,7 @@ export function inventedCharge(overrides: Partial<FeeChargeResponse> = {}): FeeC
     status: 'PartiallyPaid',
     overdue: true,
     payments: [],
+    receipt: null,
     ...overrides,
   }
 }

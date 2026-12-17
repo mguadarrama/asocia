@@ -26,6 +26,9 @@ public sealed class FeesApiAuthorizationTests
         { "POST", "/api/v1/fee-charges" },
         { "POST", "/api/v1/fee-charges/generate" },
         { "POST", "/api/v1/fee-charges/ensure-due" },
+        { "POST", "/api/v1/fee-charges/emit-pending-receipts" },
+        { "GET", "/api/v1/receipts/1" },
+        { "POST", "/api/v1/receipts/1/cancel" },
         { "POST", "/api/v1/fee-charges/1/cancel" },
         { "GET", "/api/v1/fee-charges/1/payment-form" },
         { "POST", "/api/v1/fee-charges/1/payments" },
@@ -36,6 +39,7 @@ public sealed class FeesApiAuthorizationTests
     [Theory]
     [MemberData(nameof(TreasuryEndpoints))]
     [InlineData("GET", "/api/v1/me/fees")]
+    [InlineData("GET", "/api/v1/receipts/1/pdf")]
     public async Task WithoutSession_Returns401WithCode(string method, string url)
     {
         using var fixture = new ApiFixture();
@@ -89,6 +93,8 @@ public sealed class FeesApiAuthorizationTests
         { "POST", "/api/v1/fee-charges" },
         { "POST", "/api/v1/fee-charges/generate" },
         { "POST", "/api/v1/fee-charges/ensure-due" },
+        { "POST", "/api/v1/fee-charges/emit-pending-receipts" },
+        { "POST", "/api/v1/receipts/1/cancel" },
         { "POST", "/api/v1/fee-charges/1/cancel" },
         { "POST", "/api/v1/fee-charges/1/payments" },
         { "DELETE", "/api/v1/fee-charges/1/payments/1" },
@@ -127,6 +133,7 @@ public sealed class FeesApiAuthorizationTests
         { "/api/v1/fee-charges/by-member/1" },
         { "/api/v1/fee-charges/1" },
         { "/api/v1/fee-charges/1/payment-form" },
+        { "/api/v1/receipts/1" },
     };
 
     [Theory]

@@ -82,7 +82,8 @@ public sealed record FeeChargeResponse(
     decimal Pending,
     FeeChargeStatus Status,
     bool Overdue,
-    IReadOnlyList<FeePaymentResponse> Payments);
+    IReadOnlyList<FeePaymentResponse> Payments,
+    ReceiptSummaryResponse? Receipt);
 
 public sealed record FeeChargeTotalsResponse(
     int Count,
@@ -184,8 +185,56 @@ public sealed record MyFeeChargeResponse(
     decimal Paid,
     decimal Pending,
     FeeChargeStatus Status,
-    bool Overdue);
+    bool Overdue,
+    ReceiptSummaryResponse? Receipt);
 
 public sealed record MyFeesResponse(
     IReadOnlyList<MyFeeChargeResponse> Rows,
     decimal TotalPending);
+
+// --- Recibos --------------------------------------------------------------
+
+// Resumen que acompaña a cada cuota en las listas: el recibo emitido o,
+// si no lo hay, el último anulado. Null si la cuota no tiene recibo.
+public sealed record ReceiptSummaryResponse(
+    int Id,
+    string Number,
+    ReceiptStatus Status,
+    DateTime IssuedAtUtc,
+    DateTime? CancelledAtUtc,
+    string? CancelReason,
+    bool IsManualCancellation);
+
+public sealed record ReceiptPaymentResponse(
+    DateOnly PaidOn,
+    PaymentMethod Method,
+    decimal Amount);
+
+// La copia de datos del recibo, tal como se emitió.
+public sealed record ReceiptResponse(
+    int Id,
+    string Number,
+    int FeeChargeId,
+    int MemberId,
+    ReceiptStatus Status,
+    DateTime IssuedAtUtc,
+    DateTime? CancelledAtUtc,
+    string? CancelReason,
+    bool IsManualCancellation,
+    string Culture,
+    string EntityName,
+    string? EntityTaxId,
+    string MemberName,
+    int? MemberNumber,
+    string? MemberTaxId,
+    string Concept,
+    DateOnly? PeriodStart,
+    DateOnly? PeriodEnd,
+    decimal Amount,
+    IReadOnlyList<ReceiptPaymentResponse> Payments);
+
+public sealed record ReceiptCancelRequest(string? Reason);
+
+// POST /api/v1/fee-charges/emit-pending-receipts: recibos emitidos en
+// esta llamada (0 si todas las cuotas pagadas ya tenían el suyo).
+public sealed record ReceiptEmitPendingResponse(int Emitted);

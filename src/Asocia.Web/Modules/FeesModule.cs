@@ -15,6 +15,8 @@ public static class FeesModule
         services.AddScoped<IFeeChargeQueryService, FeeChargeQueryService>();
         services.AddScoped<IFeeTypeService, FeeTypeService>();
         services.AddScoped<IRecurringFeeService, RecurringFeeService>();
+        services.AddScoped<IReceiptService, ReceiptService>();
+        services.AddScoped<IReceiptPdfGenerator, ReceiptPdfGenerator>();
         services.AddHostedService<RecurringFeeHostedService>();
 
         services.AddApiExceptionTranslator<FeesExceptionTranslator>();

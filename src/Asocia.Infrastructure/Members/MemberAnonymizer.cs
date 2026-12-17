@@ -20,7 +20,12 @@ namespace Asocia.Infrastructure.Members;
 //
 // Sí limpia las copias que la propia aplicación hizo de esos datos: la
 // descripción de los apuntes de caja, la cola de emails, las reglas de
-// clasificación aprendidas y el historial de otros socios.
+// clasificación aprendidas, el historial de otros socios y la copia del
+// socio que guardan los recibos (nombre y NIF; el motivo de anulación
+// también, porque es texto libre escrito por una persona). Los recibos
+// son la única excepción a «la copia de datos del recibo no cambia»: se
+// conserva todo lo demás (número, importe, periodo, fechas, forma de
+// pago, estado y datos de la entidad).
 public sealed class MemberAnonymizer(
     AsociaDbContext db,
     IAssociationSettingsProvider settings,
@@ -222,6 +227,20 @@ public sealed class MemberAnonymizer(
         await db.FeePayments
             .Where(p => memberChargeIds.Contains(p.FeeChargeId))
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.Notes, (string?)null), ct);
+
+        // Recibos del socio (emitidos y anulados): la copia del nombre y
+        // el NIF es un dato personal guardado por la aplicación, así que
+        // se limpia igual que los demás. El nombre pasa a «Exsocio nº X»,
+        // como en la ficha; el resto de la copia se conserva. Esta es la
+        // única excepción a que la copia de un recibo no cambia nunca.
+        var anonymizedReceiptName =
+            $"{AnonymizedFirstName} {AnonymizedLastName(member.MemberNumber)}";
+        await db.Receipts
+            .Where(r => r.MemberId == memberId)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.MemberName, anonymizedReceiptName)
+                .SetProperty(r => r.MemberNationalId, (string?)null)
+                .SetProperty(r => r.CancelReason, (string?)null), ct);
 
         // Apuntes de caja: la descripción de los cobros de cuota ya no copia
         // el nombre (la vista lo saca de la ficha enlazada), pero los que se

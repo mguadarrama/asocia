@@ -64,7 +64,14 @@ public sealed class FeeChargeQueryService(
             .Include(c => c.Payments)
             .FirstOrDefaultAsync(c => c.Id == chargeId, ct);
 
-        return charge is null ? null : ToItem(charge, today);
+        if (charge is null)
+        {
+            return null;
+        }
+
+        var item = ToItem(charge, today);
+        var receipts = await ReceiptsByChargeAsync([item], ct);
+        return receipts.TryGetValue(item.Id, out var receipt) ? item with { Receipt = receipt } : item;
     }
 
     public async Task<FeeChargeCreateForm> GetCreateFormAsync(CancellationToken ct = default)
@@ -154,7 +161,8 @@ public sealed class FeeChargeQueryService(
             .ThenBy(c => c.Id)
             .ToListAsync(ct);
 
-        var rows = charges.Select(c => ToItem(c, today)).ToList();
+        var rows = await AttachReceiptsAsync(
+            charges.Select(c => ToItem(c, today)).ToList(), ct);
         return new MemberCharges(
             rows,
             rows.Where(r => r.Status != FeeChargeStatus.Cancelled).Sum(r => r.Pending));
@@ -179,10 +187,41 @@ public sealed class FeeChargeQueryService(
             .ThenBy(c => c.Member!.MemberNumber)
             .ToListAsync(ct);
 
-        return charges
+        var rows = charges
             .Select(c => ToItem(c, today))
             .Where(r => MatchesStatus(r, status, today))
             .ToList();
+        return await AttachReceiptsAsync(rows, ct);
+    }
+
+    // Una sola consulta más, sea cual sea el número de filas: el recibo
+    // emitido de cada cuota o, si no lo hay, el último anulado.
+    private async Task<List<FeeChargeItem>> AttachReceiptsAsync(
+        List<FeeChargeItem> rows, CancellationToken ct)
+    {
+        var byCharge = await ReceiptsByChargeAsync(rows, ct);
+        return rows
+            .Select(r => byCharge.TryGetValue(r.Id, out var receipt) ? r with { Receipt = receipt } : r)
+            .ToList();
+    }
+
+    private async Task<Dictionary<int, ReceiptInfo>> ReceiptsByChargeAsync(
+        IReadOnlyList<FeeChargeItem> rows, CancellationToken ct)
+    {
+        if (rows.Count == 0)
+        {
+            return [];
+        }
+
+        var chargeIds = rows.Select(r => r.Id).ToList();
+        var receipts = await db.Receipts
+            .AsNoTracking()
+            .Where(r => chargeIds.Contains(r.FeeChargeId))
+            .ToListAsync(ct);
+
+        return receipts
+            .GroupBy(r => r.FeeChargeId)
+            .ToDictionary(g => g.Key, g => ReceiptService.ToInfo(ReceiptService.PickCurrent(g)!));
     }
 
     private IQueryable<FeeCharge> Filtered(FeeChargeListQuery query)

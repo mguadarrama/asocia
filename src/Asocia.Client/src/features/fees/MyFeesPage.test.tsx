@@ -31,6 +31,15 @@ const fees: MyFees = {
       pending: 0,
       status: 'Paid',
       overdue: false,
+      receipt: {
+        id: 11,
+        number: '2026-0007',
+        status: 'Issued',
+        issuedAtUtc: '2026-02-01T10:00:00Z',
+        cancelledAtUtc: null,
+        cancelReason: null,
+        isManualCancellation: false,
+      },
     },
     {
       id: 2,
@@ -43,6 +52,7 @@ const fees: MyFees = {
       pending: 10.5,
       status: 'PartiallyPaid',
       overdue: true,
+      receipt: null,
     },
     {
       id: 3,
@@ -55,6 +65,7 @@ const fees: MyFees = {
       pending: 15,
       status: 'Cancelled',
       overdue: false,
+      receipt: null,
     },
   ],
 }
@@ -154,5 +165,19 @@ describe('MyFeesPage', () => {
 
     expect((await screen.findAllByText('Cuota de marzo de 2026')).length).toBeGreaterThan(0)
     expect(requestsTo(fetchMock, '/api/v1/me/fees')).toHaveLength(2)
+  })
+
+  it('enlaza el recibo de la cuota pagada junto a su fila', async () => {
+    mockFees()
+
+    await renderWithProviders(<MyFeesPage />)
+
+    const table = await screen.findByRole('table')
+    expect(within(table).getByText(/2026-0007/)).toBeInTheDocument()
+    const link = within(table).getByRole('link', {
+      name: i18n.t('Receipt_Download', { ns: 'fees' }),
+    })
+    expect(link).toHaveAttribute('href', '/api/v1/receipts/11/pdf')
+    expect(link).toHaveAttribute('download')
   })
 })

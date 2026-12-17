@@ -22,6 +22,9 @@ export type MemberFeeChargesResponse = Schemas['MemberFeeChargesResponse']
 export type FeeChargeCreateRequest = Schemas['FeeChargeCreateRequest']
 export type FeeChargeGenerateRequest = Schemas['FeeChargeGenerateRequest']
 export type FeePaymentRequest = Schemas['FeePaymentRequest']
+export type ReceiptSummaryResponse = Schemas['ReceiptSummaryResponse']
+export type ReceiptResponse = Schemas['ReceiptResponse']
+export type ReceiptEmitPendingResponse = Schemas['ReceiptEmitPendingResponse']
 export type PaymentMethod = Schemas['PaymentMethod']
 export type FeeKind = Schemas['FeeKind']
 export type FeePeriod = Schemas['FeePeriod']
@@ -413,6 +416,38 @@ export function useRemovePayment(id: number) {
       if (!response.ok) {
         throw toFeesError(error, response.status)
       }
+    },
+    onSuccess: () => invalidateFees(client),
+  })
+}
+
+export function useAnnulReceipt(receiptId: number) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (reason: string): Promise<void> => {
+      const { error, response } = await api.POST('/api/v1/receipts/{id}/cancel', {
+        params: { path: { id: receiptId } },
+        body: { reason },
+      })
+      if (!response.ok) {
+        throw toFeesError(error, response.status)
+      }
+    },
+    onSuccess: () => invalidateFees(client),
+  })
+}
+
+export function useEmitPendingReceipts() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (): Promise<ReceiptEmitPendingResponse> => {
+      const { data, error, response } = await api.POST(
+        '/api/v1/fee-charges/emit-pending-receipts',
+      )
+      if (!response.ok || !data) {
+        throw toFeesError(error, response.status)
+      }
+      return data
     },
     onSuccess: () => invalidateFees(client),
   })
