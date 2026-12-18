@@ -331,6 +331,9 @@ internal sealed class FeesWorld
     public ReceiptService ReceiptService() =>
         new(Synchronizer(), Receipts, ReceiptQueries, UnitOfWork, Time);
 
+    public RecurringFeeService RecurringFeeService() =>
+        new(Charges, FeeTypes, Members, UnitOfWork, Time);
+
     // Deuda ya guardada, con pagos opcionales (también guardados).
     public FeeCharge Charge(
         int memberId,

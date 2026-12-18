@@ -21,12 +21,12 @@ public static class FeesModule
         services.AddScoped<IReceiptQueryService, ReceiptQueryService>();
         services.AddScoped<IReceiptPdfGenerator, ReceiptPdfGenerator>();
         services.AddScoped<IFeeTypeService, FeeTypeService>();
-        services.AddScoped<IRecurringFeeService, RecurringFeeService>();
 
         // Casos de uso de Core.
         services.AddScoped<ReceiptSynchronizer>();
         services.AddScoped<IFeeChargeService, FeeChargeService>();
         services.AddScoped<IReceiptService, ReceiptService>();
+        services.AddScoped<IRecurringFeeService, RecurringFeeService>();
         services.AddHostedService<RecurringFeeHostedService>();
 
         services.AddApiExceptionTranslator<FeesExceptionTranslator>();
