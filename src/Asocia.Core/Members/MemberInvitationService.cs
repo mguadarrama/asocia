@@ -1,29 +1,24 @@
-using Asocia.Core.Auth;
-using Asocia.Core.Members;
-using Asocia.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
+using Asocia.Core.Common;
 
-namespace Asocia.Infrastructure.Members;
+namespace Asocia.Core.Members;
 
 // Invitaciones por email para entrar en la web. La invitación es solo un
 // aviso con un enlace a la página de login: no lleva ningún token y no da
 // acceso por sí sola. Aquí se decide a quién se invita y se marca
-// InvitedAtUtc; el email (textos, idioma y cola) lo pone IMemberInvitationEmail.
+// InvitedAtUtc; el email (textos, idioma y cola) lo pone
+// IMemberInvitationEmail y la dirección pública, IMemberInvitationLink.
 public sealed class MemberInvitationService(
-    AsociaDbContext db,
+    IMemberRepository members,
     IMemberInvitationEmail email,
-    IOptions<AuthOptions> options,
-    TimeProvider time,
-    ILogger<MemberInvitationService> logger) : IMemberInvitationService
+    IMemberInvitationLink link,
+    IUnitOfWork unitOfWork,
+    TimeProvider time) : IMemberInvitationService
 {
     public async Task<bool> InviteAsync(int memberId, CancellationToken ct = default)
     {
         // Las cuentas técnicas no son socios: no se invitan desde el
         // registro (solo desde Ajustes → Roles, como cualquier acceso).
-        var member = await db.Members.OnlyRealMembers()
-            .FirstOrDefaultAsync(m => m.Id == memberId, ct)
+        var member = await members.FindRealMemberAsync(memberId, ct)
             ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
         return await InviteMemberAsync(member, ct);
     }
@@ -32,14 +27,10 @@ public sealed class MemberInvitationService(
     {
         // El filtro «No han entrado nunca» es de socios, no de cuentas
         // técnicas: se invita exactamente a lo que enseña la lista.
-        var members = await db.Members
-            .OnlyRealMembers()
-            .Where(m => m.LeftOn == null && m.LastLoginAtUtc == null && m.Email != null)
-            .OrderBy(m => m.MemberNumber)
-            .ToListAsync(ct);
+        var pending = await members.ListActiveNeverLoggedInWithEmailAsync(ct);
 
         var sent = 0;
-        foreach (var member in members)
+        foreach (var member in pending)
         {
             if (await InviteMemberAsync(member, ct))
             {
@@ -58,17 +49,16 @@ public sealed class MemberInvitationService(
             return false;
         }
 
-        var baseUrl = (options.Value.PublicBaseUrl ?? "").Trim().TrimEnd('/');
-        if (baseUrl.Length == 0)
+        var baseUrl = link.GetBaseUrl();
+        if (baseUrl is null)
         {
-            logger.LogError("Auth:PublicBaseUrl no esta configurado; no se puede enviar la invitacion.");
             return false;
         }
 
         await email.EnqueueAsync(member, baseUrl, ct);
 
         member.InvitedAtUtc = time.GetUtcNow().UtcDateTime;
-        await db.SaveChangesAsync(ct);
+        await unitOfWork.SaveChangesAsync(ct);
         return true;
     }
 }
