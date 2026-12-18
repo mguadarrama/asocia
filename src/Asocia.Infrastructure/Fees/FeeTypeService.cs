@@ -67,7 +67,7 @@ public sealed class FeeTypeService(
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var values = Validate(command);
+        var values = FeeRules.NormalizeFeeType(command);
         var feeType = new FeeType { IsActive = true };
         Apply(feeType, values);
         db.FeeTypes.Add(feeType);
@@ -83,7 +83,7 @@ public sealed class FeeTypeService(
         var feeType = await db.FeeTypes.FirstOrDefaultAsync(t => t.Id == feeTypeId, ct)
             ?? throw new KeyNotFoundException($"No existe el tipo de cuota {feeTypeId}.");
 
-        var values = Validate(command);
+        var values = FeeRules.NormalizeFeeType(command);
         Apply(feeType, values);
         await db.SaveChangesAsync(ct);
         return ToSummary(feeType);
@@ -163,78 +163,6 @@ public sealed class FeeTypeService(
             IsActive = feeType.IsActive,
         };
 
-    // Normaliza y valida el comando. Devuelve los valores que se guardan
-    // (nombre y descripcion ya recortados, y 10/5 en los tipos no mensuales).
-    private static NormalizedFeeType Validate(FeeTypeCommand command)
-    {
-        var violations = new List<FeeRuleViolation>();
-        var name = command.Name?.Trim() ?? "";
-        if (name.Length == 0)
-        {
-            violations.Add(new(nameof(FeeTypeCommand.Name), FeeRuleCode.TypeNameRequired));
-        }
-        else if (name.Length > 200)
-        {
-            violations.Add(new(nameof(FeeTypeCommand.Name), FeeRuleCode.TypeNameTooLong));
-        }
-
-        if (command.Kind == FeeKind.Periodic && command.Period == FeePeriod.None)
-        {
-            violations.Add(new(nameof(FeeTypeCommand.Period), FeeRuleCode.TypePeriodRequired));
-        }
-        else if (command.Kind != FeeKind.Periodic && command.Period != FeePeriod.None)
-        {
-            violations.Add(new(nameof(FeeTypeCommand.Period), FeeRuleCode.TypePeriodMustBeNone));
-        }
-
-        if (command.DefaultAmount <= 0)
-        {
-            violations.Add(new(
-                nameof(FeeTypeCommand.DefaultAmount), FeeRuleCode.TypeAmountPositive));
-        }
-        else if (MoneyRules.HasMoreThanTwoDecimals(command.DefaultAmount))
-        {
-            violations.Add(new(
-                nameof(FeeTypeCommand.DefaultAmount), FeeRuleCode.TypeAmountTooManyDecimals));
-        }
-
-        var description = command.Description?.Trim();
-        if ((description?.Length ?? 0) > 1000)
-        {
-            violations.Add(new(
-                nameof(FeeTypeCommand.Description), FeeRuleCode.TypeDescriptionTooLong));
-        }
-
-        var monthly = command.Kind == FeeKind.Periodic && command.Period == FeePeriod.Monthly;
-        if (monthly)
-        {
-            if (command.DueDay is < 1 or > 28)
-            {
-                violations.Add(new(nameof(FeeTypeCommand.DueDay), FeeRuleCode.TypeDueDayRange));
-            }
-
-            if (command.EarlyPaymentDays is < 0 or > 15)
-            {
-                violations.Add(new(
-                    nameof(FeeTypeCommand.EarlyPaymentDays), FeeRuleCode.TypeEarlyPaymentDaysRange));
-            }
-        }
-
-        if (violations.Count > 0)
-        {
-            throw new FeeValidationException(violations);
-        }
-
-        return new NormalizedFeeType(
-            name,
-            command.Kind,
-            command.Period,
-            command.DefaultAmount,
-            string.IsNullOrEmpty(description) ? null : description,
-            monthly ? command.DueDay : 10,
-            monthly ? command.EarlyPaymentDays : 5);
-    }
-
     private static void Apply(FeeType feeType, NormalizedFeeType values)
     {
         feeType.Name = values.Name;
@@ -245,13 +173,4 @@ public sealed class FeeTypeService(
         feeType.DueDay = values.DueDay;
         feeType.EarlyPaymentDays = values.EarlyPaymentDays;
     }
-
-    private sealed record NormalizedFeeType(
-        string Name,
-        FeeKind Kind,
-        FeePeriod Period,
-        decimal DefaultAmount,
-        string? Description,
-        int DueDay,
-        int EarlyPaymentDays);
 }

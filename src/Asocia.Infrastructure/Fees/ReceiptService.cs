@@ -94,7 +94,7 @@ public sealed class ReceiptService(
         ArgumentNullException.ThrowIfNull(command);
         return TransactAsync<bool>(async token =>
         {
-            var reason = CleanReason(command.Reason);
+            var reason = FeeRules.CleanReceiptCancelReason(command.Reason);
             var receipt = await db.Receipts.FirstOrDefaultAsync(r => r.Id == command.ReceiptId, token)
                 ?? throw new KeyNotFoundException($"No existe el recibo {command.ReceiptId}.");
 
@@ -138,24 +138,6 @@ public sealed class ReceiptService(
     {
         var utcKind = DateTime.SpecifyKind(utc, DateTimeKind.Utc);
         return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utcKind, zone));
-    }
-
-    private static string CleanReason(string? reason)
-    {
-        var clean = reason?.Trim() ?? "";
-        if (clean.Length == 0)
-        {
-            throw new FeeValidationException(
-                [new(nameof(ReceiptCancelCommand.Reason), FeeRuleCode.ReceiptReasonRequired)]);
-        }
-
-        if (clean.Length > 500)
-        {
-            throw new FeeValidationException(
-                [new(nameof(ReceiptCancelCommand.Reason), FeeRuleCode.ReceiptReasonTooLong)]);
-        }
-
-        return clean;
     }
 
     private static IReadOnlyList<ReceiptPaymentLine> ParsePayments(Receipt receipt)

@@ -132,24 +132,14 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
         TransactAsync(
             async token =>
             {
-                var cleanReason = CleanReason(reason);
+                var cleanReason = FeeRules.CleanCancelReason(reason);
                 var charge = await db.FeeCharges.FirstOrDefaultAsync(c => c.Id == chargeId, token)
                     ?? throw new KeyNotFoundException($"No existe la deuda {chargeId}.");
 
-                if (charge.CancelledAtUtc is not null)
-                {
-                    throw new InvalidOperationException($"La deuda {chargeId} ya está anulada.");
-                }
-
-                // Con dinero encima no se anula: el pago quedaría colgado de
-                // una cuota anulada y el movimiento del banco seguiría
-                // conciliado. Primero se quita el pago por su vía (a mano,
-                // desde la caja o deshaciendo la conciliación).
-                if (await db.FeePayments.AnyAsync(p => p.FeeChargeId == chargeId, token))
-                {
-                    throw new FeeValidationException(
-                        [new(nameof(FeeChargeCancelCommand.ChargeId), FeeRuleCode.ChargeHasPayments)]);
-                }
+                // Una anulada no se vuelve a anular, y con pagos tampoco
+                // (las reglas están en FeeRules.EnsureCanCancel).
+                var hasPayments = await db.FeePayments.AnyAsync(p => p.FeeChargeId == chargeId, token);
+                FeeRules.EnsureCanCancel(chargeId, charge.CancelledAtUtc is not null, hasPayments);
 
                 // Sin pagos no hay recibo emitido que anular.
                 charge.CancelledAtUtc = time.GetUtcNow().UtcDateTime;
@@ -176,7 +166,7 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
         CancellationToken ct) =>
         TransactAsync(async token =>
         {
-            EnsureAmount(amount);
+            FeeRules.EnsureAmount(amount);
 
             if (periodEnd < periodStart)
             {
@@ -184,7 +174,7 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
                     [new(nameof(FeeChargeGenerateCommand.PeriodEnd), FeeRuleCode.PeriodEndBeforeStart)]);
             }
 
-            var cleanConcept = CleanConcept(concept);
+            var cleanConcept = FeeRules.CleanConcept(concept);
             var feeType = await db.FeeTypes.FirstOrDefaultAsync(t => t.Id == feeTypeId, token);
 
             // Solo un tipo periodico se genera por periodos: uno de ingreso o
@@ -252,8 +242,8 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
         CancellationToken ct) =>
         TransactAsync(async token =>
         {
-            EnsureAmount(amount);
-            var cleanConcept = CleanConcept(concept);
+            FeeRules.EnsureAmount(amount);
+            var cleanConcept = FeeRules.CleanConcept(concept);
 
             var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, token)
                 ?? throw new FeeValidationException(
@@ -310,8 +300,8 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
         CancellationToken ct) =>
         TransactAsync(async token =>
         {
-            EnsureAmount(amount);
-            var cleanNotes = CleanNotes(notes);
+            FeeRules.EnsureAmount(amount);
+            var cleanNotes = FeeRules.CleanNotes(notes);
             var charge = await db.FeeCharges.FirstOrDefaultAsync(c => c.Id == chargeId, token)
                 ?? throw new KeyNotFoundException($"No existe la deuda {chargeId}.");
 
@@ -363,74 +353,5 @@ public sealed class FeeChargeService(AsociaDbContext db, TimeProvider time) : IF
         var result = await work(ct);
         await transaction.CommitAsync(ct);
         return result;
-    }
-
-    // Importe positivo y con dos decimales como mucho. Sigue siendo
-    // ArgumentException a proposito: es la regla de dinero compartida con la
-    // caja y el banco, y hay tests de otros modulos que fijan ese tipo.
-    private static void EnsureAmount(decimal amount)
-    {
-        if (amount <= 0)
-        {
-            throw new ArgumentException("El importe tiene que ser mayor que cero.", nameof(amount));
-        }
-
-        if (MoneyRules.HasMoreThanTwoDecimals(amount))
-        {
-            throw new ArgumentException("El importe no puede tener más de 2 decimales.", nameof(amount));
-        }
-    }
-
-    private static string CleanConcept(string? concept)
-    {
-        var clean = concept?.Trim() ?? "";
-        if (clean.Length == 0)
-        {
-            throw new FeeValidationException(
-                [new(nameof(FeeChargeCreateCommand.Concept), FeeRuleCode.ConceptRequired)]);
-        }
-
-        if (clean.Length > 200)
-        {
-            throw new FeeValidationException(
-                [new(nameof(FeeChargeCreateCommand.Concept), FeeRuleCode.ConceptTooLong)]);
-        }
-
-        return clean;
-    }
-
-    private static string CleanReason(string? reason)
-    {
-        var clean = reason?.Trim() ?? "";
-        if (clean.Length == 0)
-        {
-            throw new FeeValidationException(
-                [new(nameof(FeeChargeCancelCommand.Reason), FeeRuleCode.ReasonRequired)]);
-        }
-
-        if (clean.Length > 500)
-        {
-            throw new FeeValidationException(
-                [new(nameof(FeeChargeCancelCommand.Reason), FeeRuleCode.ReasonTooLong)]);
-        }
-
-        return clean;
-    }
-
-    private static string? CleanNotes(string? notes)
-    {
-        var clean = notes?.Trim() ?? "";
-        if (clean.Length == 0)
-        {
-            return null;
-        }
-
-        if (clean.Length > 500)
-        {
-            throw new FeeValidationException(
-                [new(nameof(FeePaymentCommand.Notes), FeeRuleCode.NotesTooLong)]);
-        }
-
-        return clean;
     }
 }
