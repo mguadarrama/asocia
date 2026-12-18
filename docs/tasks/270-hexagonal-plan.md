@@ -34,6 +34,14 @@ Infrastructure/<Módulo> (adaptadores de salida)
    - cada caso de uso movido tiene tests unitarios con repositorios falsos en memoria, en `tests/Asocia.Tests/<Módulo>/UseCases/`;
    - un test de arquitectura, hecho con reflexión y **sin dependencias nuevas**, comprueba que ningún tipo de `Core` usa `Microsoft.EntityFrameworkCore` y que `Web` no usa `AsociaDbContext` fuera de `Modules/`.
 
+## Ajustes tras la tarea 271 (2026-12-18)
+- **`IUnitOfWork`** vale tal cual. Todos los adaptadores comparten el `AsociaDbContext` del scope, y así una consulta de otro módulo cae dentro de la misma transacción: por ejemplo, `IsLastActiveAdminAsync` dentro de la baja. Esa garantía no se puede romper.
+- **Puertos de entrada que mezclan lecturas y comandos:** no se dividen. El caso de uso de Core reenvía las lecturas a su `I…QueryService`, igual que en Settings. Así ninguna tarea tiene que tocar módulos ajenos.
+- **«Hoy» de la asociación:** la tarea 272 crea un puerto `IAssociationClock` en `Core/Settings` con `TodayAsync(ct)`, implementado con `AssociationClock`, y lo usan los casos de uso de 272 a 276. Siempre se pide **antes** de `BeginTransactionAsync`.
+- **Historial de socios:** la tarea 272 mueve `AddHistoryEntry`, y probablemente también `FindActiveMemberWithRolesAsync`, de `IMemberRoleRepository` a `IMemberRepository`, y ajusta `RoleAssignmentService` en consecuencia.
+- **Ficheros:** cuando un caso de uso toca el disco, lo hace detrás de un puerto de almacenamiento, como `IAssociationLogoStorage`.
+- **Pendiente de la 272:** `SystemAccountManagementService` (Settings), que solo adapta `SystemAccountService`.
+
 ## Orden (en serie: las tareas comparten `IUnitOfWork` y hay llamadas entre módulos)
 | Tarea | Contenido | Depende de |
 |---|---|---|
