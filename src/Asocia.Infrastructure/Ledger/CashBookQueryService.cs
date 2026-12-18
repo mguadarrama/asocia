@@ -5,6 +5,7 @@ using Asocia.Core.Settings;
 using Asocia.Infrastructure.Fees;
 using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
+using Asocia.Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 
 namespace Asocia.Infrastructure.Ledger;
@@ -27,7 +28,7 @@ public sealed class CashBookQueryService(
 
         // «Hoy» es la fecha de la asociacion (zona horaria configurada), no
         // la UTC: a las 22:30 UTC del 30 de junio en Madrid ya es 1 de julio.
-        var today = await FeeClock.TodayAsync(time, settings, ct);
+        var today = await AssociationClock.TodayAsync(time, settings, ct);
 
         var accounts = await db.CashAccounts
             .AsNoTracking()

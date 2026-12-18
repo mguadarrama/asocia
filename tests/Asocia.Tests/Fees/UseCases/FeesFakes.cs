@@ -292,6 +292,23 @@ internal sealed class FakeReceiptQueries : IReceiptQueryService
     }
 }
 
+internal sealed class FakeFeeTypeQueries : IFeeTypeQueryService
+{
+    public List<string> Calls { get; } = [];
+
+    public Task<FeeTypeList> ListAsync(bool showAll, CancellationToken ct = default)
+    {
+        Calls.Add($"list:{showAll}");
+        return Task.FromResult(new FeeTypeList([], 0));
+    }
+
+    public Task<FeeTypeValues?> GetAsync(int feeTypeId, CancellationToken ct = default)
+    {
+        Calls.Add($"get:{feeTypeId}");
+        return Task.FromResult<FeeTypeValues?>(null);
+    }
+}
+
 // Todos los fakes de un scope, montados como el contenedor: comparten el
 // mismo FakeUnitOfWork, igual que los adaptadores EF comparten el contexto.
 internal sealed class FeesWorld
@@ -318,9 +335,13 @@ internal sealed class FeesWorld
 
     public FakeReceiptQueries ReceiptQueries { get; } = new();
 
+    public FakeFeeTypeQueries FeeTypeQueries { get; } = new();
+
     public Asocia.Tests.Members.UseCases.FakeAssociationClock Clock { get; } = new(new DateOnly(2027, 4, 1));
 
     public Asocia.Tests.Support.FakeTimeProvider Time { get; } = new();
+
+    public Asocia.Tests.Members.UseCases.FakeRecurringFeeService FakeRecurring { get; } = new();
 
     public ReceiptSynchronizer Synchronizer() =>
         new(Charges, Receipts, Issuer, UnitOfWork, Time);
@@ -333,6 +354,9 @@ internal sealed class FeesWorld
 
     public RecurringFeeService RecurringFeeService() =>
         new(Charges, FeeTypes, Members, UnitOfWork, Time);
+
+    public FeeTypeService FeeTypeService() =>
+        new(FeeTypes, Charges, Members, FeeTypeQueries, UnitOfWork, Clock, FakeRecurring);
 
     // Deuda ya guardada, con pagos opcionales (también guardados).
     public FeeCharge Charge(
