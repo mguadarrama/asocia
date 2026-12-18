@@ -19,6 +19,7 @@ public static class SettingsModule
         // Adaptadores de salida (EF y ficheros) y lecturas.
         services.AddScoped<IAssociationSettingsRepository, EfAssociationSettingsRepository>();
         services.AddScoped<IMemberRoleRepository, EfMemberRoleRepository>();
+        services.AddScoped<IAssociationClock, SettingsAssociationClock>();
         services.AddScoped<IAssociationLogoStorage, FileAssociationLogoStorage>();
         services.AddScoped<IRoleAssignmentQueryService, RoleAssignmentQueryService>();
         services.AddScoped<IPrivacySettingsQueryService, PrivacySettingsQueryService>();

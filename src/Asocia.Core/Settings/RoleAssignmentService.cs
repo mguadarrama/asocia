@@ -11,6 +11,7 @@ namespace Asocia.Core.Settings;
 // los adaptadores, así que la consulta va dentro de esa transacción.
 public sealed class RoleAssignmentService(
     IMemberRoleRepository roleRepository,
+    IMemberRepository memberRepository,
     IUnitOfWork unitOfWork,
     IRoleAssignmentQueryService queries,
     TimeProvider timeProvider) : IRoleAssignmentService
@@ -39,7 +40,7 @@ public sealed class RoleAssignmentService(
         // no pueden quitar cada uno a un administrador distinto.
         await using var transaction = await unitOfWork.BeginTransactionAsync(ct);
 
-        var member = await roleRepository.FindActiveMemberWithRolesAsync(memberId, ct);
+        var member = await memberRepository.FindActiveMemberWithRolesAsync(memberId, ct);
         if (member is null)
         {
             return RoleAssignmentResult.MemberNotFound;
@@ -79,7 +80,7 @@ public sealed class RoleAssignmentService(
 
         member.SecurityStamp = Guid.NewGuid().ToString("N");
         member.UpdatedAtUtc = now;
-        roleRepository.AddHistoryEntry(new MemberHistoryEntry
+        memberRepository.AddHistoryEntry(new MemberHistoryEntry
         {
             MemberId = member.Id,
             OccurredAtUtc = now,

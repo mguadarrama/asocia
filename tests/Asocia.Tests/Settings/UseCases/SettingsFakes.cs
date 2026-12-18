@@ -110,11 +110,11 @@ internal sealed class FakeSettingsProvider(AssociationSettings settings) : IAsso
     public void Invalidate() => Invalidations++;
 }
 
-internal sealed class FakeMemberRoleRepository : IMemberRoleRepository
+// Las fichas pueden ser las de un FakeMemberRepository (Members): así los
+// dos puertos ven los mismos socios, como en un scope real.
+internal sealed class FakeMemberRoleRepository(List<Member>? members = null) : IMemberRoleRepository
 {
-    public List<Member> Members { get; } = [];
-
-    public List<MemberHistoryEntry> History { get; } = [];
+    public List<Member> Members { get; } = members ?? [];
 
     public Member AddMember(int id, bool active = true, bool systemAccount = false, params AppRole[] roles)
     {
@@ -136,9 +136,6 @@ internal sealed class FakeMemberRoleRepository : IMemberRoleRepository
         return member;
     }
 
-    public Task<Member?> FindActiveMemberWithRolesAsync(int memberId, CancellationToken ct = default) =>
-        Task.FromResult(Members.SingleOrDefault(m => m.Id == memberId && m.LeftOn == null));
-
     public Task<bool> IsAdminAsync(int memberId, CancellationToken ct = default) =>
         Task.FromResult(Members.Any(
             m => m.Id == memberId && m.Roles.Any(r => r.Role == AppRole.Admin)));
@@ -154,8 +151,6 @@ internal sealed class FakeMemberRoleRepository : IMemberRoleRepository
 
     public void Remove(MemberRole role) =>
         Members.Single(m => m.Id == role.MemberId).Roles.Remove(role);
-
-    public void AddHistoryEntry(MemberHistoryEntry entry) => History.Add(entry);
 }
 
 internal sealed class FakeRoleQueries : IRoleAssignmentQueryService

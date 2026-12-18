@@ -1,0 +1,94 @@
+namespace Asocia.Core.Members;
+
+// Puerto de salida del agregado Member: la ficha, su historial, sus roles y
+// sus alias de pagador. Lo implementa EfMemberRepository sobre el
+// AsociaDbContext del scope, así que lo que carga y marca se guarda con
+// IUnitOfWork junto con lo de los demás repositorios.
+//
+// Los métodos «Find…» devuelven entidades con seguimiento (se modifican y se
+// guardan con IUnitOfWork); los «…Untracked» son solo para leer.
+public interface IMemberRepository
+{
+    // Ficha con seguimiento, sea socio o cuenta técnica, activa o de baja.
+    Task<Member?> FindAsync(int memberId, CancellationToken ct = default);
+
+    // La misma ficha sin seguimiento, para leer sus valores.
+    Task<Member?> FindUntrackedAsync(int memberId, CancellationToken ct = default);
+
+    // Ficha con sus roles cargados y con seguimiento.
+    Task<Member?> FindWithRolesAsync(int memberId, CancellationToken ct = default);
+
+    // La misma ficha con sus roles, sin seguimiento.
+    Task<Member?> FindWithRolesUntrackedAsync(int memberId, CancellationToken ct = default);
+
+    // Socio activo (sin fecha de baja) con sus roles cargados y con
+    // seguimiento, o null si no existe o ya es baja.
+    Task<Member?> FindActiveMemberWithRolesAsync(int memberId, CancellationToken ct = default);
+
+    // Socio real (no cuenta técnica) con seguimiento, activo o de baja.
+    Task<Member?> FindRealMemberAsync(int memberId, CancellationToken ct = default);
+
+    // Cierto si existe y es un socio real (no una cuenta técnica).
+    Task<bool> IsRealMemberAsync(int memberId, CancellationToken ct = default);
+
+    // Socios reales activos con email que no han entrado nunca, con
+    // seguimiento y por número de socio.
+    Task<IReadOnlyList<Member>> ListActiveNeverLoggedInWithEmailAsync(CancellationToken ct = default);
+
+    // Unicidad del email entre todas las fichas (socios y cuentas técnicas),
+    // sin contar exceptMemberId.
+    Task<bool> EmailExistsAsync(string email, int? exceptMemberId = null, CancellationToken ct = default);
+
+    // Unicidad del número de socio, sin contar exceptMemberId.
+    Task<bool> MemberNumberExistsAsync(int memberNumber, int? exceptMemberId = null, CancellationToken ct = default);
+
+    // Números de socio ya usados (para la importación).
+    Task<IReadOnlySet<int>> ListMemberNumbersAsync(CancellationToken ct = default);
+
+    // Emails de todas las fichas, ya normalizados.
+    Task<IReadOnlySet<string>> ListEmailsAsync(CancellationToken ct = default);
+
+    // Emails de las cuentas técnicas.
+    Task<IReadOnlySet<string>> ListSystemAccountEmailsAsync(CancellationToken ct = default);
+
+    void Add(Member member);
+
+    // Guarda los cambios pendientes del scope. Devuelve false si la base de
+    // datos rechaza la escritura por una restricción (DbUpdateException en
+    // EF), para que el caso de uso la traduzca a su propio código.
+    Task<bool> TrySaveChangesAsync(CancellationToken ct = default);
+
+    // Entrada del historial del socio. Se guarda con IUnitOfWork.
+    void AddHistoryEntry(MemberHistoryEntry entry);
+
+    // Cierto si el socio tiene algún rol.
+    Task<bool> HasRolesAsync(int memberId, CancellationToken ct = default);
+
+    // Roles del socio, con seguimiento.
+    Task<IReadOnlyList<MemberRole>> ListRolesAsync(int memberId, CancellationToken ct = default);
+
+    // Marca los roles para borrarlos con el siguiente guardado.
+    void RemoveRoles(IEnumerable<MemberRole> roles);
+
+    // Da por usados los enlaces mágicos pendientes del socio. Se ejecuta en
+    // el momento (no espera al guardado), dentro de la transacción abierta
+    // si la hay.
+    Task RevokePendingMagicLinksAsync(int memberId, DateTime usedAtUtc, CancellationToken ct = default);
+
+    // Borra los alias de pagador del socio. Se ejecuta en el momento.
+    Task DeletePayerAliasesAsync(int memberId, CancellationToken ct = default);
+
+    // Cierto si la ficha tiene dinero encima: cuotas, pagos (suyos o
+    // apuntados por ella), apuntes de caja creados por ella o capital social.
+    Task<bool> HasMemberDataAsync(int memberId, CancellationToken ct = default);
+
+    // HasMemberDataAsync más el rastro de auditoría: importaciones del
+    // banco, revisiones de movimientos, reglas de clasificación, capital
+    // apuntado a otros y entradas de historial hechas por ella.
+    Task<bool> HasLinkedDataAsync(int memberId, CancellationToken ct = default);
+
+    // Borra una ficha sin datos contables con sus hijos propios (alias,
+    // roles, enlaces mágicos e historial). Los hijos se borran en el
+    // momento; la ficha, con el siguiente guardado.
+    Task RemoveWithOwnedRowsAsync(Member member, CancellationToken ct = default);
+}
