@@ -48,6 +48,13 @@ Infrastructure/<Módulo> (adaptadores de salida)
 - **`IMemberFeeMaintenance`** (creado en la 272) se sustituye en la 273 por `IFeeChargeRepository` y reglas puras en `FeeRules`, y su registro pasa a `FeesModule`. `FeeClock` se sustituye por `IAssociationClock`.
 - **Fachadas temporales:** `SystemAccountService` (estática) y `MemberAnonymizer` (constantes) se retiran en la 276.
 
+## Ajustes tras la tarea 273 (2026-12-19)
+- `IUnitOfWork.BeginTransactionAsync` ya admite anidamiento, y existe `UniqueConstraintException`. Los servicios que hoy miran `CurrentTransaction` (`CashBookService`, `CategorizationService` y `PaymentReconciliationService`) pasan a usar `IUnitOfWork`.
+- Al borrar un pago de caja desde Ledger, se usa un método propio de la entidad (`FeeCharge.RemoveCashPayment`), `IFeeChargeRepository.RemovePayment` e `IReceiptService.SyncAfterPaymentRemovedAsync`. `RemovePayment` rechaza los pagos de caja a propósito.
+- `catch (DbUpdateException)`: solo se traduce a `UniqueConstraintException` cuando de verdad es por un valor repetido. Las claves foráneas rotas al borrar se tratan aparte, con una comprobación previa o con un puerto, sin cambiar la respuesta.
+- `CashBookQueryService` usa `IAssociationClock`.
+- Los fakes de Fees (`FeesFakes.cs` y `FeesWorld`) se reutilizan en los tests de Ledger y Banking.
+
 ## Orden (en serie: las tareas comparten `IUnitOfWork` y hay llamadas entre módulos)
 | Tarea | Contenido | Depende de |
 |---|---|---|
