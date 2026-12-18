@@ -2,7 +2,6 @@ using Asocia.Core.Fees;
 using Asocia.Core.Ledger;
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
-using Asocia.Infrastructure.Fees;
 using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Infrastructure.Settings;
