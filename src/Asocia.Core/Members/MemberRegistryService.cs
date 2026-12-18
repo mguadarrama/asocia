@@ -1,29 +1,29 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using Asocia.Core.Common;
 using Asocia.Core.Fees;
-using Asocia.Core.Members;
 using Asocia.Core.Settings;
-using Asocia.Infrastructure.Persistence;
-using Asocia.Infrastructure.Settings;
-using Microsoft.EntityFrameworkCore;
 
-namespace Asocia.Infrastructure.Members;
+namespace Asocia.Core.Members;
 
 // Escrituras del registro de socios: valida las reglas (unicidad
 // incluida), cambia estados y deja entradas en el historial.
-// Las lecturas (lista y ficha) siguen en las paginas.
+// Las lecturas (lista y ficha) van por IMemberDirectoryService.
+//
+// Todos los puertos comparten el AsociaDbContext del scope: la consulta de
+// IRoleAssignmentService.IsLastActiveAdminAsync y las cuotas de
+// IMemberFeeMaintenance caen dentro de la transacción de la baja. «Hoy» se
+// pide antes de abrirla.
 public sealed class MemberRegistryService(
-    AsociaDbContext db,
+    IMemberRepository members,
+    IUnitOfWork unitOfWork,
     TimeProvider time,
-    IAssociationSettingsProvider settings,
+    IAssociationClock clock,
     IRoleAssignmentService roles,
-    IFeeChargeService fees,
-    IMemberEmailChangeNotifier emailChangeNotifier) : IMemberRegistryService
+    IMemberFeeMaintenance fees,
+    IMemberEmailChangeNotifier emailChangeNotifier,
+    SystemAccountManager systemAccounts) : IMemberRegistryService
 {
-    // Motivo con el que quedan anulados los meses de cuota posteriores a
-    // una baja que se adelanta.
-    private const string CancelledAfterLeaveReason = FeeCancelReasons.AfterLeave;
-
     public async Task<Member> CreateAsync(Member member, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(member);
@@ -31,13 +31,13 @@ public sealed class MemberRegistryService(
         MemberRules.Normalize(member);
         var violations = MemberRules.ValidateMember(member, await TodayAsync(ct)).ToList();
         if (member.Email is not null
-            && await db.Members.AnyAsync(m => m.Email == member.Email, ct))
+            && await members.EmailExistsAsync(member.Email, ct: ct))
         {
             violations.Add(new(nameof(Member.Email), MemberRuleCode.EmailTaken));
         }
 
         if (member.MemberNumber is { } newNumber
-            && await db.Members.AnyAsync(m => m.MemberNumber == newNumber, ct))
+            && await members.MemberNumberExistsAsync(newNumber, ct: ct))
         {
             violations.Add(new(nameof(Member.MemberNumber), MemberRuleCode.NumberTaken));
         }
@@ -55,24 +55,20 @@ public sealed class MemberRegistryService(
 
         member.CreatedAtUtc = now;
         member.UpdatedAtUtc = now;
-        db.Members.Add(member);
+        members.Add(member);
 
-        try
-        {
-            await db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException)
+        if (!await members.TrySaveChangesAsync(ct))
         {
             throw new MemberValidationException([new(string.Empty, MemberRuleCode.AlreadyExists)]);
         }
 
-        db.MemberHistoryEntries.Add(new MemberHistoryEntry
+        members.AddHistoryEntry(new MemberHistoryEntry
         {
             MemberId = member.Id,
             OccurredAtUtc = now,
             Kind = MemberHistoryKind.Joined,
         });
-        await db.SaveChangesAsync(ct);
+        await unitOfWork.SaveChangesAsync(ct);
         return member;
     }
 
@@ -85,7 +81,7 @@ public sealed class MemberRegistryService(
     {
         ArgumentNullException.ThrowIfNull(values);
 
-        var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
+        var member = await members.FindAsync(memberId, ct)
             ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
 
         MemberRules.EnsureNotAnonymized(member);
@@ -99,20 +95,19 @@ public sealed class MemberRegistryService(
         // quedarse con la cuenta de un tesorero, un presidente o otro
         // administrador.
         if (emailChanged && !actorIsBoard
-            && await db.MemberRoles.AnyAsync(r => r.MemberId == memberId, ct))
+            && await members.HasRolesAsync(memberId, ct))
         {
             violations.Add(new(nameof(Member.Email), MemberRuleCode.EmailRequiresBoard));
         }
 
         if (values.Email is not null
-            && await db.Members.AnyAsync(m => m.Id != memberId && m.Email == values.Email, ct))
+            && await members.EmailExistsAsync(values.Email, memberId, ct))
         {
             violations.Add(new(nameof(Member.Email), MemberRuleCode.EmailTaken));
         }
 
         if (values.MemberNumber is { } updatedNumber
-            && await db.Members.AnyAsync(
-                m => m.Id != memberId && m.MemberNumber == updatedNumber, ct))
+            && await members.MemberNumberExistsAsync(updatedNumber, memberId, ct))
         {
             violations.Add(new(nameof(Member.MemberNumber), MemberRuleCode.NumberTaken));
         }
@@ -141,23 +136,17 @@ public sealed class MemberRegistryService(
             // sesion (SecurityStamp) y los enlaces pendientes, en la misma
             // operacion de guardado.
             member.SecurityStamp = Guid.NewGuid().ToString("N");
-            await db.MagicLinkTokens
-                .Where(t => t.MemberId == member.Id && t.UsedAtUtc == null)
-                .ExecuteUpdateAsync(t => t.SetProperty(x => x.UsedAtUtc, now), ct);
+            await members.RevokePendingMagicLinksAsync(member.Id, now, ct);
         }
 
-        try
-        {
-            await db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException)
+        if (!await members.TrySaveChangesAsync(ct))
         {
             throw new MemberValidationException([new(string.Empty, MemberRuleCode.AlreadyExists)]);
         }
 
         if (changed.Count > 0)
         {
-            db.MemberHistoryEntries.Add(new MemberHistoryEntry
+            members.AddHistoryEntry(new MemberHistoryEntry
             {
                 MemberId = member.Id,
                 OccurredAtUtc = member.UpdatedAtUtc,
@@ -166,14 +155,14 @@ public sealed class MemberRegistryService(
                 // Solo los nombres de los campos, nunca los valores (RGPD).
                 Details = string.Join(", ", changed),
             });
-            await db.SaveChangesAsync(ct);
+            await unitOfWork.SaveChangesAsync(ct);
         }
 
         // El email es la llave del login. Si la ficha tiene un cargo, se avisa
         // al email antiguo para que quien lo pierda lo sepa y pueda reaccionar.
         if (emailChanged
             && oldEmail is not null
-            && await db.MemberRoles.AnyAsync(r => r.MemberId == memberId, ct))
+            && await members.HasRolesAsync(memberId, ct))
         {
             await emailChangeNotifier.NotifyAsync(member, oldEmail, ct);
         }
@@ -191,9 +180,7 @@ public sealed class MemberRegistryService(
         // Se reutiliza la edicion completa con el resto de la ficha igual:
         // asi valen las mismas reglas (formato, unicidad, EmailRequiresBoard,
         // historial, SecurityStamp y enlaces pendientes) en un solo sitio.
-        var current = await db.Members
-            .AsNoTracking()
-            .FirstOrDefaultAsync(m => m.Id == memberId, ct)
+        var current = await members.FindUntrackedAsync(memberId, ct)
             ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
 
         var values = new Member
@@ -223,10 +210,10 @@ public sealed class MemberRegistryService(
         // resultado de la primera y no puede quitar al otro administrador.
         // La fecha de hoy se lee antes: el proveedor de ajustes usa su propio
         // DbContext y no debe esperar al bloqueo de escritura de SQLite.
-        var today = await TodayAsync(ct);
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var today = await clock.TodayAsync(ct);
+        await using var transaction = await unitOfWork.BeginTransactionAsync(ct);
 
-        var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
+        var member = await members.FindAsync(memberId, ct)
             ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
 
         // Una cuenta tecnica no es un socio: no se da de baja desde el
@@ -270,11 +257,9 @@ public sealed class MemberRegistryService(
         // Y tambien los enlaces magicos pendientes: si el socio se reingresa
         // antes de que caduquen, el enlace pedido antes de la baja no puede
         // volver a valer. Se revocan en la misma transaccion que la baja.
-        await db.MagicLinkTokens
-            .Where(t => t.MemberId == member.Id && t.UsedAtUtc == null)
-            .ExecuteUpdateAsync(t => t.SetProperty(x => x.UsedAtUtc, now), ct);
+        await members.RevokePendingMagicLinksAsync(member.Id, now, ct);
 
-        db.MemberHistoryEntries.Add(new MemberHistoryEntry
+        members.AddHistoryEntry(new MemberHistoryEntry
         {
             MemberId = member.Id,
             OccurredAtUtc = now,
@@ -289,16 +274,16 @@ public sealed class MemberRegistryService(
         // Los meses posteriores a la baja que no tienen pagos se anulan en
         // la misma transaccion. Los que tienen dinero encima se quedan: el
         // dinero ya entro y anular el cargo descuadraria la caja.
-        await CancelMonthlyChargesAfterLeaveAsync(member, leftOn, ct);
+        await fees.CancelMonthlyChargesAfterLeaveAsync(member.Id, leftOn, ct);
 
-        await db.SaveChangesAsync(ct);
+        await unitOfWork.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return null;
     }
 
     public async Task UpdateLeaveAsync(int memberId, DateOnly leftOn, LeaveReason reason, CancellationToken ct = default)
     {
-        var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
+        var member = await members.FindAsync(memberId, ct)
             ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
 
         MemberRules.EnsureNotAnonymized(member);
@@ -317,13 +302,13 @@ public sealed class MemberRegistryService(
         var previousLeftOn = member.LeftOn!.Value;
         var now = time.GetUtcNow().UtcDateTime;
 
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await using var transaction = await unitOfWork.BeginTransactionAsync(ct);
 
         member.LeftOn = leftOn;
         member.LeaveReason = reason;
         member.UpdatedAtUtc = now;
 
-        db.MemberHistoryEntries.Add(new MemberHistoryEntry
+        members.AddHistoryEntry(new MemberHistoryEntry
         {
             MemberId = member.Id,
             OccurredAtUtc = now,
@@ -334,19 +319,20 @@ public sealed class MemberRegistryService(
         // Al adelantar la baja, los meses que ya no le tocan se anulan. Los
         // que tienen algun pago se dejan como estan: el dinero ya entro y
         // anular el cargo descuadraria la caja.
-        await CancelMonthlyChargesAfterLeaveAsync(member, leftOn, ct);
+        await fees.CancelMonthlyChargesAfterLeaveAsync(member.Id, leftOn, ct);
 
         // Y al retrasarla, los meses que vuelven a estar dentro del periodo
         // de alta se rehabilitan (solo los que anulo la baja).
-        await ReactivateMonthlyChargesWithinMembershipAsync(member, ct);
+        await fees.ReactivateMonthlyChargesWithinMembershipAsync(
+            member.Id, member.JoinedOn, member.LeftOn, ct);
 
-        await db.SaveChangesAsync(ct);
+        await unitOfWork.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
     }
 
     public async Task RejoinAsync(int memberId, DateOnly joinedOn, CancellationToken ct = default)
     {
-        var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
+        var member = await members.FindAsync(memberId, ct)
             ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
 
         // Una cuenta tecnica no se reingresa: se activa en Ajustes -> Roles.
@@ -368,7 +354,7 @@ public sealed class MemberRegistryService(
             throw new MemberValidationException([new(nameof(Member.Email), MemberRuleCode.EmailRequired)]);
         }
 
-        var violations = MemberRules.ValidateRejoin(joinedOn, await TodayAsync(ct));
+        var violations = MemberRules.ValidateRejoin(joinedOn, await clock.TodayAsync(ct));
         if (violations.Count > 0)
         {
             throw new MemberValidationException(violations);
@@ -383,20 +369,21 @@ public sealed class MemberRegistryService(
 
         // Los meses que anulo la baja y ahora vuelven a estar dentro del
         // periodo de alta se rehabilitan. Una cuota anulada a mano no.
-        await ReactivateMonthlyChargesWithinMembershipAsync(member, ct);
+        await fees.ReactivateMonthlyChargesWithinMembershipAsync(
+            member.Id, member.JoinedOn, member.LeftOn, ct);
 
         // Las bajas anteriores a esta regla conservaban los roles: el
         // reingreso nunca devuelve un cargo.
         await RemoveRolesAsync(member, now, ct);
 
-        db.MemberHistoryEntries.Add(new MemberHistoryEntry
+        members.AddHistoryEntry(new MemberHistoryEntry
         {
             MemberId = member.Id,
             OccurredAtUtc = now,
             Kind = MemberHistoryKind.Rejoined,
             Details = joinedOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         });
-        await db.SaveChangesAsync(ct);
+        await unitOfWork.SaveChangesAsync(ct);
     }
 
     public Task<MemberRuleCode?> LeaveAsync(
@@ -422,11 +409,11 @@ public sealed class MemberRegistryService(
 
     public Task<bool> CanConvertToSystemAccountAsync(
         int memberId, CancellationToken ct = default) =>
-        SystemAccountService.CanConvertAsync(db, memberId, ct);
+        systemAccounts.CanConvertAsync(memberId, ct);
 
     public Task<SystemAccountError> ConvertToSystemAccountAsync(
         int memberId, CancellationToken ct = default) =>
-        SystemAccountService.ConvertAsync(db, time, memberId, ct);
+        systemAccounts.ConvertAsync(memberId, ct);
 
     public async Task<MemberImportPreview> PreviewImportAsync(string content, CancellationToken ct = default)
     {
@@ -464,20 +451,13 @@ public sealed class MemberRegistryService(
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        var today = await TodayAsync(ct);
-        var existingNumbers = (await db.Members.Select(m => m.MemberNumber).ToListAsync(ct)).ToHashSet();
-        var existingEmails = (await db.Members
-            .Where(m => m.Email != null)
-            .Select(m => m.Email!)
-            .ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+        var today = await clock.TodayAsync(ct);
+        var existingNumbers = await members.ListMemberNumbersAsync(ct);
+        var existingEmails = await members.ListEmailsAsync(ct);
         // Una cuenta técnica no es un socio: su email no se puede importar
         // como fila nueva del registro, pero el error es distinto de «ya
         // existe en el registro» para que se entienda qué pasa.
-        var systemAccountEmails = (await db.Members
-            .OnlySystemAccounts()
-            .Where(m => m.Email != null)
-            .Select(m => m.Email!)
-            .ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+        var systemAccountEmails = await members.ListSystemAccountEmailsAsync(ct);
 
         var seenNumbers = new HashSet<int>();
         var seenEmails = new HashSet<string>(StringComparer.Ordinal);
@@ -546,16 +526,9 @@ public sealed class MemberRegistryService(
     {
         ArgumentNullException.ThrowIfNull(preview);
 
-        var existingNumbers = (await db.Members.Select(m => m.MemberNumber).ToListAsync(ct)).ToHashSet();
-        var existingEmails = (await db.Members
-            .Where(m => m.Email != null)
-            .Select(m => m.Email!)
-            .ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
-        var systemAccountEmails = (await db.Members
-            .OnlySystemAccounts()
-            .Where(m => m.Email != null)
-            .Select(m => m.Email!)
-            .ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+        var existingNumbers = await members.ListMemberNumbersAsync(ct);
+        var existingEmails = await members.ListEmailsAsync(ct);
+        var systemAccountEmails = await members.ListSystemAccountEmailsAsync(ct);
 
         if (preview.ValidRows.Any(r => existingNumbers.Contains(r.MemberNumber))
             || preview.ValidRows.Any(r => r.Email is not null && existingEmails.Contains(r.Email))
@@ -566,7 +539,7 @@ public sealed class MemberRegistryService(
         }
 
         var now = time.GetUtcNow().UtcDateTime;
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await using var transaction = await unitOfWork.BeginTransactionAsync(ct);
         var added = new List<Member>();
         foreach (var row in preview.ValidRows)
         {
@@ -586,15 +559,15 @@ public sealed class MemberRegistryService(
                 CreatedAtUtc = now,
                 UpdatedAtUtc = now,
             };
-            db.Members.Add(member);
+            members.Add(member);
             added.Add(member);
         }
 
-        await db.SaveChangesAsync(ct);
+        await unitOfWork.SaveChangesAsync(ct);
 
         foreach (var member in added)
         {
-            db.MemberHistoryEntries.Add(new MemberHistoryEntry
+            members.AddHistoryEntry(new MemberHistoryEntry
             {
                 MemberId = member.Id,
                 OccurredAtUtc = now,
@@ -602,7 +575,7 @@ public sealed class MemberRegistryService(
             });
         }
 
-        await db.SaveChangesAsync(ct);
+        await unitOfWork.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return preview.ValidRows.Count;
     }
@@ -612,16 +585,14 @@ public sealed class MemberRegistryService(
     // llama (la baja) o no hace falta (el reingreso parte sin sesion).
     private async Task RemoveRolesAsync(Member member, DateTime now, CancellationToken ct)
     {
-        var current = await db.MemberRoles
-            .Where(r => r.MemberId == member.Id)
-            .ToListAsync(ct);
+        var current = await members.ListRolesAsync(member.Id, ct);
         if (current.Count == 0)
         {
             return;
         }
 
-        db.MemberRoles.RemoveRange(current);
-        db.MemberHistoryEntries.Add(new MemberHistoryEntry
+        members.RemoveRoles(current);
+        members.AddHistoryEntry(new MemberHistoryEntry
         {
             MemberId = member.Id,
             OccurredAtUtc = now,
@@ -630,70 +601,10 @@ public sealed class MemberRegistryService(
         });
     }
 
-    private async Task CancelMonthlyChargesAfterLeaveAsync(Member member, DateOnly leftOn, CancellationToken ct)
-    {
-        var firstOfLeaveMonth = new DateOnly(leftOn.Year, leftOn.Month, 1);
-        var chargeIds = await db.FeeCharges
-            .Where(c => c.MemberId == member.Id
-                && c.IsRecurring
-                && c.PeriodStart != null
-                && c.PeriodStart > firstOfLeaveMonth
-                && c.CancelledAtUtc == null
-                && !c.Payments.Any())
-            .Select(c => c.Id)
-            .ToListAsync(ct);
-
-        foreach (var chargeId in chargeIds)
-        {
-            await fees.CancelAsync(chargeId, CancelledAfterLeaveReason, ct);
-        }
-    }
-
-    // Rehabilita los meses que anulo la baja y que vuelven a estar dentro
-    // del periodo de alta. Solo toca las anulaciones automaticas de la baja:
-    // una cuota anulada a mano se queda anulada.
-    private async Task ReactivateMonthlyChargesWithinMembershipAsync(Member member, CancellationToken ct)
-    {
-        var start = new DateOnly(member.JoinedOn.Year, member.JoinedOn.Month, 1);
-        var end = member.LeftOn.HasValue
-            ? new DateOnly(member.LeftOn.Value.Year, member.LeftOn.Value.Month, 1)
-            : (DateOnly?)null;
-
-        var charges = await db.FeeCharges
-            .Where(c => c.MemberId == member.Id
-                && c.IsRecurring
-                && c.CancelledAtUtc != null
-                && c.CancelReason == CancelledAfterLeaveReason
-                && c.PeriodStart != null
-                && c.PeriodStart >= start)
-            .ToListAsync(ct);
-
-        var activeMonths = await db.FeeCharges
-            .Where(c => c.MemberId == member.Id
-                && c.IsRecurring
-                && c.CancelledAtUtc == null
-                && c.PeriodStart != null)
-            .Select(c => c.PeriodStart!.Value)
-            .ToListAsync(ct);
-
-        foreach (var charge in charges)
-        {
-            var month = charge.PeriodStart!.Value;
-            if ((end.HasValue && month > end.Value) || activeMonths.Contains(month))
-            {
-                continue;
-            }
-
-            charge.CancelledAtUtc = null;
-            charge.CancelReason = null;
-        }
-    }
-
     private static string FormatDate(DateOnly date) =>
         date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    private Task<DateOnly> TodayAsync(CancellationToken ct) =>
-        AssociationClock.TodayAsync(time, settings, ct);
+    private Task<DateOnly> TodayAsync(CancellationToken ct) => clock.TodayAsync(ct);
 
     private static string FirstLine(string content)
     {

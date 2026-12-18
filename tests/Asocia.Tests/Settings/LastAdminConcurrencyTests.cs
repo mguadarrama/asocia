@@ -190,17 +190,22 @@ public sealed class LastAdminConcurrencyTests : IDisposable
         Assert.Equal(1, await CountActiveAdminsAsync(factory.Services));
     }
 
+    // Los casos de uso de Core con sus adaptadores EF sobre el mismo
+    // contexto, como los monta el contenedor en un scope.
     private static MemberRegistryService CreateRegistry(
         AsociaDbContext db, TimeProvider time) =>
         new(
-            db,
+            new EfMemberRepository(db),
+            new EfUnitOfWork(db),
             time,
-            new DefaultAssociationSettingsProvider(new ConfigurationBuilder().Build()),
+            new SettingsAssociationClock(
+                time, new DefaultAssociationSettingsProvider(new ConfigurationBuilder().Build())),
             CreateRoles(db, time),
-            new FeeChargeService(db, time),
-            new NoEmailChangeNotifier());
+            new EfMemberFeeMaintenance(db, new FeeChargeService(db, time)),
+            new NoEmailChangeNotifier(),
+            new SystemAccountManager(
+                new EfMemberRepository(db), new EfMemberRoleRepository(db), new EfUnitOfWork(db), time));
 
-    // El caso de uso de Core con sus adaptadores EF sobre el mismo contexto.
     private static RoleAssignmentService CreateRoles(AsociaDbContext db, TimeProvider time) =>
         new(
             new EfMemberRoleRepository(db),
