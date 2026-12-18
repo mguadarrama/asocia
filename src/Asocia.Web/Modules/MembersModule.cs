@@ -18,6 +18,7 @@ public static class MembersModule
         services.AddScoped<IMemberDataExportService, MemberDataExportService>();
         services.AddScoped<IMemberEnrollmentService, MemberEnrollmentService>();
         services.AddScoped<IMemberInvitationService, MemberInvitationService>();
+        services.AddScoped<IMemberInvitationEmail, MemberInvitationEmail>();
         services.AddScoped<IMemberEmailChangeNotifier, MemberEmailChangeNotifier>();
         services.AddScoped<IMemberAnonymizer, MemberAnonymizer>();
         services.AddScoped<ICapitalContributionService, CapitalContributionService>();

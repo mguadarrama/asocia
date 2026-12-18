@@ -1,4 +1,4 @@
-using Asocia.Web.Auth;
+using Asocia.Core.Auth;
 
 namespace Asocia.Web.Api.Auth;
 

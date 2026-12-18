@@ -27,8 +27,8 @@ public sealed class HomeSummaryService(
     IAssociationSettingsProvider settings,
     TimeProvider time) : IHomeSummaryService
 {
-    // Mismo valor que MemberInvitationService.Category (capa Web). La cola no
-    // tiene una constante en Core y no se toca desde aquí.
+    // Mismo valor que MemberEmailCategories.Invitation (Core/Members), la
+    // categoría con la que se encolan las invitaciones.
     private const string InvitationCategory = "invitation";
 
     private const int RecentDays = 30;
