@@ -28,6 +28,7 @@ public static class MembersModule
         // tarea 273 lo puede llevar a FeesModule.
         services.AddScoped<IMemberFeeMaintenance, EfMemberFeeMaintenance>();
 
+        services.AddScoped<SystemAccountManager>();
         services.AddScoped<IMemberRegistryService, MemberRegistryService>();
         services.AddScoped<IMemberDirectoryService, MemberDirectoryService>();
         services.AddScoped<IMemberDataExportService, MemberDataExportService>();

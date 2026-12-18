@@ -8,9 +8,9 @@ namespace Asocia.Core.Settings;
 public sealed record SystemAccountCreation(SystemAccountError Error, int? MemberId);
 
 // Acciones de las cuentas técnicas desde Ajustes → Roles. La lógica vive en
-// SystemAccountService (módulo de socios) y este servicio solo la expone sin
-// que la página reciba AsociaDbContext. Devuelve los mismos códigos de
-// SystemAccountError para que la página los traduzca.
+// SystemAccountManager (Core, módulo de socios) y este servicio solo la
+// expone. Devuelve los mismos códigos de SystemAccountError para que la
+// interfaz los traduzca.
 public interface ISystemAccountManagementService
 {
     // Alta con nombre y email. EmailTaken si la dirección ya es de cualquier
