@@ -2,7 +2,6 @@ using Asocia.Core.Fees;
 using Asocia.Core.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Tests.Support;
-using Asocia.Web.Members;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -158,7 +157,7 @@ public sealed class MemberEnrollmentServiceTests : IDisposable
         Assert.NotNull(stored.InvitedAtUtc);
         Assert.True(await db.OutboxMessages.AnyAsync(o =>
             o.ToAddress == "invitada@example.org"
-            && o.Category == MemberInvitationService.Category));
+            && o.Category == MemberEmailCategories.Invitation));
     }
 
     [Fact]
@@ -190,7 +189,7 @@ public sealed class MemberEnrollmentServiceTests : IDisposable
         Assert.True(await db.FeeCharges.AnyAsync(c => c.MemberId == memberId));
         Assert.True(await db.OutboxMessages.AnyAsync(o =>
             o.ToAddress == "despres@example.org"
-            && o.Category == MemberInvitationService.Category));
+            && o.Category == MemberEmailCategories.Invitation));
     }
 
     [Fact]

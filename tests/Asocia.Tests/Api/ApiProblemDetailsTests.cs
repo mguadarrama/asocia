@@ -1,4 +1,5 @@
 using System.Net;
+using Asocia.Core.Auth;
 using Asocia.Web.Api;
 using Asocia.Web.Auth;
 using Microsoft.AspNetCore.Builder;

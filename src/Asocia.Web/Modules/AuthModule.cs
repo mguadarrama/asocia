@@ -24,6 +24,7 @@ public static class AuthModule
         services.Configure<AuthOptions>(configuration.GetSection(AuthOptions.SectionName));
 
         services.AddScoped<IMagicLinkService, MagicLinkService>();
+        services.AddScoped<IMemberLoginService, MemberLoginService>();
         services.AddScoped<IMemberSignInService, MemberSignInService>();
         services.AddScoped<AuthSessionValidator>();
         services.AddSingleton<LoginRequestQueue>();

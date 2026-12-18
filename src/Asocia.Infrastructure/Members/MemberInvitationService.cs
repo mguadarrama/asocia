@@ -1,34 +1,23 @@
-using System.Globalization;
 using Asocia.Core.Auth;
-using Asocia.Core.Email;
 using Asocia.Core.Members;
-using Asocia.Core.Settings;
-using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
-using Asocia.Web.Resources.Members;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Asocia.Web.Members;
+namespace Asocia.Infrastructure.Members;
 
 // Invitaciones por email para entrar en la web. La invitación es solo un
 // aviso con un enlace a la página de login: no lleva ningún token y no da
-// acceso por sí sola. Se encola con prioridad Normal (nunca la de los
-// enlaces mágicos) y respeta el límite diario de la cola. El email sale en
-// el idioma preferido del socio o, si no tiene, en el de la asociación.
+// acceso por sí sola. Aquí se decide a quién se invita y se marca
+// InvitedAtUtc; el email (textos, idioma y cola) lo pone IMemberInvitationEmail.
 public sealed class MemberInvitationService(
     AsociaDbContext db,
-    IEmailQueue queue,
-    IEmailComposer composer,
-    IAssociationSettingsProvider settings,
+    IMemberInvitationEmail email,
     IOptions<AuthOptions> options,
     TimeProvider time,
-    IStringLocalizer<MembersText> text,
     ILogger<MemberInvitationService> logger) : IMemberInvitationService
 {
-    public const string Category = MemberEmailCategories.Invitation;
-
     public async Task<bool> InviteAsync(int memberId, CancellationToken ct = default)
     {
         // Las cuentas técnicas no son socios: no se invitan desde el
@@ -76,39 +65,7 @@ public sealed class MemberInvitationService(
             return false;
         }
 
-        var association = await settings.GetAsync(ct);
-        var culture = !string.IsNullOrEmpty(member.PreferredCulture)
-            ? member.PreferredCulture
-            : association.DefaultCulture;
-        var language = culture == "ca" ? "ca" : "es";
-
-        var previousCulture = CultureInfo.CurrentCulture;
-        var previousUiCulture = CultureInfo.CurrentUICulture;
-        try
-        {
-            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo(language);
-            var loginUrl = $"{baseUrl}/app/login?email={Uri.EscapeDataString(member.Email)}";
-            var privacyUrl = $"{baseUrl}/app/privacy";
-            var subject = text["Invite_Subject", association.Name].Value;
-            var title = text["Invite_Title"].Value;
-            var paragraphs = new List<string>
-            {
-                text["Invite_Body", association.Name].Value,
-                text["Invite_Privacy", privacyUrl].Value,
-            };
-            var button = new EmailButton(text["Invite_Button"].Value, loginUrl);
-            var footer = text["Invite_Footer", association.Name].Value;
-            var body = await composer.ComposeAsync(title, paragraphs, button, footer, ct);
-            await queue.EnqueueAsync(
-                new EmailMessage(member.Email, member.FullName, subject, body.Html, body.Text, Category),
-                EmailPriority.Normal,
-                ct);
-        }
-        finally
-        {
-            CultureInfo.CurrentCulture = previousCulture;
-            CultureInfo.CurrentUICulture = previousUiCulture;
-        }
+        await email.EnqueueAsync(member, baseUrl, ct);
 
         member.InvitedAtUtc = time.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(ct);
