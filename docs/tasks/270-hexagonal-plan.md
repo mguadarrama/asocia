@@ -51,5 +51,6 @@ Infrastructure/<Módulo> (adaptadores de salida)
 | [274](274-hexagonal-caja.md) | **Ledger**: caja, cuentas, categorías, clasificación, justificantes, buzón y exportación | 273 |
 | [275](275-hexagonal-banco.md) | **Banking**: importación y conciliación | 273, 274 |
 | [276](276-hexagonal-resto-y-cierre.md) | **Auth, Email, Audit y Home**, test de arquitectura estricto, documentación y AGENTS.md | 275 |
+| [277](277-tests-unitarios-sin-sqlite.md) | **Tests**: unitarios sin SQLite donde baste; SQLite solo para adaptadores, API, concurrencia y algún punta a punta; se borran los repetidos | 276 |
 
 Cada tarea es un PR revisable por sí solo y deja la aplicación funcionando. Si una tarea sale demasiado grande, el subagente la divide en commits por servicio, y en ningún caso deja un módulo a medias entre dos tareas.
