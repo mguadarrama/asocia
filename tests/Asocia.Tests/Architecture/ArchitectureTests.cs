@@ -1,4 +1,5 @@
 using System.Reflection;
+using Asocia.Core.Members;
 using Asocia.Core.Settings;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Web.Modules;
@@ -24,12 +25,12 @@ public sealed class ArchitectureTests
         BindingFlags.Public | BindingFlags.NonPublic
         | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
-    // Interfaces de Core/Settings que todavía no son casos de uso de Core.
-    // ISystemAccountManagementService adapta SystemAccountService, que es de
-    // Members: se mueve con ese módulo (tarea 272).
-    private static readonly HashSet<Type> PendingSettingsCommands =
+    // Puertos de entrada de Members que son lecturas con nombre «…Service»:
+    // se quedan en Infrastructure como adaptadores de lectura (CQRS ligero).
+    private static readonly HashSet<Type> MembersReadServices =
     [
-        typeof(ISystemAccountManagementService),
+        typeof(IMemberDirectoryService),
+        typeof(IMemberDataExportService),
     ];
 
     [Fact]
@@ -74,21 +75,72 @@ public sealed class ArchitectureTests
     [Fact]
     public void Settings_CommandServicesAreImplementedInCore()
     {
-        var commands = SettingsCommandInterfaces();
+        var commands = CommandInterfaces("Settings", []);
         Assert.Contains(typeof(IAssociationSettingsService), commands);
         Assert.Contains(typeof(IPrivacySettingsService), commands);
         Assert.Contains(typeof(IRoleAssignmentService), commands);
+        Assert.Contains(typeof(ISystemAccountManagementService), commands);
 
+        AssertImplementedOnlyInCore("Settings", commands);
+    }
+
+    [Fact]
+    public void Members_CommandServicesAreImplementedInCore()
+    {
+        var commands = CommandInterfaces("Members", MembersReadServices);
+        commands.Add(typeof(IMemberAnonymizer));
+        Assert.Contains(typeof(IMemberRegistryService), commands);
+        Assert.Contains(typeof(IMemberEnrollmentService), commands);
+        Assert.Contains(typeof(IMemberInvitationService), commands);
+        Assert.Contains(typeof(ICapitalContributionService), commands);
+
+        AssertImplementedOnlyInCore("Members", commands);
+    }
+
+    [Fact]
+    public void Members_RepositoriesAndReadsAreImplementedInInfrastructure()
+    {
+        var ports = CoreAssembly.GetTypes()
+            .Where(type => type.IsInterface
+                && type.Namespace == "Asocia.Core.Members"
+                && (type.Name.EndsWith("Repository", StringComparison.Ordinal)
+                    || type.Name.EndsWith("QueryService", StringComparison.Ordinal)
+                    || MembersReadServices.Contains(type)))
+            .ToList();
+        Assert.Contains(typeof(IMemberRepository), ports);
+        Assert.Contains(typeof(ICapitalContributionRepository), ports);
+        Assert.Contains(typeof(ICapitalContributionQueryService), ports);
+
+        var missing = ports
+            .Where(port => !InfrastructureAssembly.GetTypes().Any(
+                type => type is { IsClass: true, IsAbstract: false } && port.IsAssignableFrom(type)))
+            .Select(port => port.Name)
+            .ToList();
+        Assert.True(missing.Count == 0, "Sin adaptador en Infrastructure: " + string.Join(", ", missing));
+    }
+
+    // Puertos de entrada de un módulo: I<Algo>Service, salvo las lecturas
+    // (I<Algo>QueryService y las excepciones que se indiquen).
+    private static HashSet<Type> CommandInterfaces(string module, HashSet<Type> reads) =>
+        CoreAssembly.GetTypes()
+            .Where(type => type.IsInterface
+                && type.Namespace == "Asocia.Core." + module
+                && type.Name.EndsWith("Service", StringComparison.Ordinal)
+                && !type.Name.EndsWith("QueryService", StringComparison.Ordinal)
+                && !reads.Contains(type))
+            .ToHashSet();
+
+    private static void AssertImplementedOnlyInCore(string module, HashSet<Type> commands)
+    {
         var inInfrastructure = InfrastructureAssembly.GetTypes()
-            .Where(type => type is { IsClass: true, IsAbstract: false }
-                && type.Namespace == "Asocia.Infrastructure.Settings")
+            .Where(type => type is { IsClass: true, IsAbstract: false })
             .SelectMany(type => type.GetInterfaces()
                 .Where(commands.Contains)
                 .Select(contract => $"{type.FullName} : {contract.Name}"))
             .ToList();
         Assert.True(
             inInfrastructure.Count == 0,
-            "Casos de uso de Settings en Infrastructure: " + string.Join(", ", inInfrastructure));
+            $"Casos de uso de {module} en Infrastructure: " + string.Join(", ", inInfrastructure));
 
         var missingInCore = commands
             .Where(contract => !CoreAssembly.GetTypes().Any(
@@ -99,17 +151,6 @@ public sealed class ArchitectureTests
             missingInCore.Count == 0,
             "Sin caso de uso en Core: " + string.Join(", ", missingInCore));
     }
-
-    // Puertos de entrada de Settings: I<Algo>Service, salvo las lecturas
-    // (I<Algo>QueryService) y lo que aún está pendiente de mover.
-    private static HashSet<Type> SettingsCommandInterfaces() =>
-        CoreAssembly.GetTypes()
-            .Where(type => type.IsInterface
-                && type.Namespace == "Asocia.Core.Settings"
-                && type.Name.EndsWith("Service", StringComparison.Ordinal)
-                && !type.Name.EndsWith("QueryService", StringComparison.Ordinal)
-                && !PendingSettingsCommands.Contains(type))
-            .ToHashSet();
 
     private static bool IsForbiddenInCore(string? name) =>
         name is not null
