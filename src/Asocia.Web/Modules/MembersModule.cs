@@ -1,6 +1,4 @@
-using Asocia.Core.Fees;
 using Asocia.Core.Members;
-using Asocia.Infrastructure.Fees;
 using Asocia.Infrastructure.Members;
 using Asocia.Web.Api;
 using Asocia.Web.Api.Members;
@@ -26,11 +24,6 @@ public static class MembersModule
         services.AddScoped<IMemberDirectoryService, MemberDirectoryService>();
         services.AddScoped<IMemberDataExportService, MemberDataExportService>();
         services.AddScoped<ICapitalContributionQueryService, CapitalContributionQueryService>();
-
-        // Puerto mínimo de Fees que usan la baja, el reingreso y el alta
-        // (tarea 272). Lo registra Members porque solo lo usa Members; la
-        // tarea 273 lo puede llevar a FeesModule.
-        services.AddScoped<IMemberFeeMaintenance, EfMemberFeeMaintenance>();
 
         // Casos de uso de Core.
         services.AddScoped<SystemAccountManager>();

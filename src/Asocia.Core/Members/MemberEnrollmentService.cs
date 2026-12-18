@@ -11,7 +11,7 @@ public sealed class MemberEnrollmentService(
     IMemberRepository members,
     IUnitOfWork unitOfWork,
     IAssociationClock clock,
-    IMemberFeeMaintenance fees,
+    IFeeTypeRepository feeTypes,
     IMemberRegistryService registry,
     IRecurringFeeService recurring,
     IMemberInvitationService invitations) : IMemberEnrollmentService
@@ -98,7 +98,7 @@ public sealed class MemberEnrollmentService(
         var violations = new List<MemberRuleViolation>();
 
         if (values.RecurringFeeTypeId is { } feeTypeId
-            && !await fees.IsActiveMonthlyFeeTypeAsync(feeTypeId, ct))
+            && !FeeRules.IsAssignableMonthlyFeeType(await feeTypes.FindAsync(feeTypeId, ct)))
         {
             violations.Add(new(
                 nameof(Member.RecurringFeeTypeId), MemberRuleCode.RecurringFeeTypeInvalid));

@@ -229,31 +229,6 @@ internal sealed class FakeAssociationClock(DateOnly today) : IAssociationClock
     }
 }
 
-internal sealed class FakeMemberFeeMaintenance(FakeUnitOfWork unitOfWork) : IMemberFeeMaintenance
-{
-    public HashSet<int> ActiveMonthlyFeeTypes { get; } = [];
-
-    public List<(int MemberId, DateOnly LeftOn, bool InTransaction)> Cancelled { get; } = [];
-
-    public List<(int MemberId, DateOnly JoinedOn, DateOnly? LeftOn, bool InTransaction)> Reactivated { get; } = [];
-
-    public Task<bool> IsActiveMonthlyFeeTypeAsync(int feeTypeId, CancellationToken ct = default) =>
-        Task.FromResult(ActiveMonthlyFeeTypes.Contains(feeTypeId));
-
-    public Task CancelMonthlyChargesAfterLeaveAsync(int memberId, DateOnly leftOn, CancellationToken ct = default)
-    {
-        Cancelled.Add((memberId, leftOn, unitOfWork.InTransaction));
-        return Task.CompletedTask;
-    }
-
-    public Task ReactivateMonthlyChargesWithinMembershipAsync(
-        int memberId, DateOnly joinedOn, DateOnly? leftOn, CancellationToken ct = default)
-    {
-        Reactivated.Add((memberId, joinedOn, leftOn, unitOfWork.InTransaction));
-        return Task.CompletedTask;
-    }
-}
-
 // IRoleAssignmentService mínimo: solo la regla del último administrador,
 // con constancia de si se consultó dentro de la transacción.
 internal sealed class FakeRoleAssignment(FakeUnitOfWork unitOfWork) : IRoleAssignmentService

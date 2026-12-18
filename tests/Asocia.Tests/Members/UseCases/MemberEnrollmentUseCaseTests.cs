@@ -1,4 +1,6 @@
+using Asocia.Core.Fees;
 using Asocia.Core.Members;
+using Asocia.Tests.Fees.UseCases;
 using Asocia.Core.Settings;
 using Asocia.Tests.Settings.UseCases;
 using Asocia.Tests.Support;
@@ -13,7 +15,8 @@ public sealed class MemberEnrollmentUseCaseTests
 
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeMemberRepository _members;
-    private readonly FakeMemberFeeMaintenance _fees;
+    private readonly FakeFeeChargeRepository _charges;
+    private readonly FakeFeeTypeRepository _feeTypes = new();
     private readonly FakeAssociationClock _clock = new(Today);
     private readonly FakeRecurringFeeService _recurring = new();
     private readonly FakeInvitationService _invitations = new();
@@ -22,8 +25,8 @@ public sealed class MemberEnrollmentUseCaseTests
     public MemberEnrollmentUseCaseTests()
     {
         _members = new(_unitOfWork);
-        _fees = new(_unitOfWork);
-        _fees.ActiveMonthlyFeeTypes.Add(3);
+        _charges = new(_unitOfWork);
+        _feeTypes.AddType(3, FeeKind.Periodic, FeePeriod.Monthly);
     }
 
     private MemberEnrollmentService CreateService()
@@ -34,10 +37,10 @@ public sealed class MemberEnrollmentUseCaseTests
             _time,
             _clock,
             new FakeRoleAssignment(_unitOfWork),
-            _fees,
+            _charges,
             new FakeEmailChangeNotifier(),
             new SystemAccountManager(_members, new FakeMemberRoleRepository(_members.Members), _unitOfWork, _time));
-        return new(_members, _unitOfWork, _clock, _fees, registry, _recurring, _invitations);
+        return new(_members, _unitOfWork, _clock, _feeTypes, registry, _recurring, _invitations);
     }
 
     private static Member Values(string email, int? feeTypeId = null, decimal? amount = null) => new()

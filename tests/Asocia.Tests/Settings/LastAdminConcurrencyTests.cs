@@ -201,7 +201,7 @@ public sealed class LastAdminConcurrencyTests : IDisposable
             new SettingsAssociationClock(
                 time, new DefaultAssociationSettingsProvider(new ConfigurationBuilder().Build())),
             CreateRoles(db, time),
-            new EfMemberFeeMaintenance(db, new FeeChargeService(db, time)),
+            new EfFeeChargeRepository(db),
             new NoEmailChangeNotifier(),
             new SystemAccountManager(
                 new EfMemberRepository(db), new EfMemberRoleRepository(db), new EfUnitOfWork(db), time));

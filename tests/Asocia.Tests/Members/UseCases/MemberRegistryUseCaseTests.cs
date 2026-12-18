@@ -1,6 +1,8 @@
 using Asocia.Core.Common;
+using Asocia.Core.Fees;
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
+using Asocia.Tests.Fees.UseCases;
 using Asocia.Tests.Settings.UseCases;
 using Asocia.Tests.Support;
 
@@ -18,7 +20,7 @@ public sealed class MemberRegistryUseCaseTests
     private readonly FakeMemberRoleRepository _roles;
     private readonly FakeAssociationClock _clock = new(Today);
     private readonly FakeRoleAssignment _roleAssignment;
-    private readonly FakeMemberFeeMaintenance _fees;
+    private readonly FakeFeeChargeRepository _charges;
     private readonly FakeEmailChangeNotifier _notifier = new();
     private readonly FakeTimeProvider _time = new();
 
@@ -27,7 +29,7 @@ public sealed class MemberRegistryUseCaseTests
         _members = new(_unitOfWork);
         _roles = new(_members.Members);
         _roleAssignment = new(_unitOfWork);
-        _fees = new(_unitOfWork);
+        _charges = new(_unitOfWork);
         _clock.UnitOfWork = _unitOfWork;
     }
 
@@ -38,9 +40,35 @@ public sealed class MemberRegistryUseCaseTests
             _time,
             _clock,
             _roleAssignment,
-            _fees,
+            _charges,
             _notifier,
             new SystemAccountManager(_members, _roles, _unitOfWork, _time));
+
+    // Mes de cuota mensual del socio, ya guardado.
+    private FeeCharge Month(
+        int memberId, int year, int month, string? cancelReason = null, decimal paid = 0m)
+    {
+        var start = new DateOnly(year, month, 1);
+        var charge = new FeeCharge
+        {
+            MemberId = memberId,
+            FeeTypeId = 3,
+            Concept = RecurringFeeCalendar.ToConcept(start),
+            PeriodStart = start,
+            PeriodEnd = start.AddMonths(1).AddDays(-1),
+            Amount = 20m,
+            DueDate = start.AddDays(9),
+            IsRecurring = true,
+            CancelledAtUtc = cancelReason is null ? null : new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc),
+            CancelReason = cancelReason,
+        };
+        if (paid > 0)
+        {
+            charge.Payments.Add(new FeePayment { Amount = paid, PaidOn = start, Method = PaymentMethod.Cash });
+        }
+
+        return _charges.AddSaved(charge);
+    }
 
     private static Member NewMember(int number, string email) => new()
     {
@@ -123,6 +151,9 @@ public sealed class MemberRegistryUseCaseTests
     public async Task Leave_ChecksLastAdminAndWritesEverythingInsideTheTransaction()
     {
         var member = _members.AddMember(1, roles: [AppRole.Secretary]);
+        var leaveMonth = Month(1, 2027, 3);
+        var afterLeave = Month(1, 2027, 4);
+        var afterLeavePaid = Month(1, 2027, 5, paid: 5m);
 
         var result = await CreateService().LeaveAsync(1, new DateOnly(2027, 3, 15), LeaveReason.Voluntary);
 
@@ -131,7 +162,12 @@ public sealed class MemberRegistryUseCaseTests
         Assert.Empty(member.Roles);
         Assert.Equal((1, true), Assert.Single(_roleAssignment.LastAdminChecks));
         Assert.True(Assert.Single(_members.RevokedMagicLinks).InTransaction);
-        Assert.Equal((1, new DateOnly(2027, 3, 15), true), Assert.Single(_fees.Cancelled));
+        // Solo el mes posterior a la baja y sin pagos se anula; se guarda con
+        // el único SaveChanges, que va dentro de la transacción.
+        Assert.Null(leaveMonth.CancelledAtUtc);
+        Assert.Equal(FeeCancelReasons.AfterLeave, afterLeave.CancelReason);
+        Assert.Equal(_time.GetUtcNow().UtcDateTime, afterLeave.CancelledAtUtc);
+        Assert.Null(afterLeavePaid.CancelledAtUtc);
         Assert.Equal(
             [MemberHistoryKind.Left, MemberHistoryKind.RolesChanged],
             _members.History.Select(h => h.Kind));
@@ -148,13 +184,14 @@ public sealed class MemberRegistryUseCaseTests
     public async Task Leave_LastActiveAdmin_ReturnsCodeWithoutWriting()
     {
         var member = _members.AddMember(1, roles: [AppRole.Admin]);
+        var nextMonth = Month(1, 2027, 5);
         _roleAssignment.LastAdmins.Add(1);
 
         var result = await CreateService().LeaveAsync(1, Today, LeaveReason.Voluntary);
 
         Assert.Equal(MemberRuleCode.LastActiveAdmin, result);
         Assert.Null(member.LeftOn);
-        Assert.Empty(_fees.Cancelled);
+        Assert.Null(nextMonth.CancelledAtUtc);
         Assert.Equal(0, _unitOfWork.TransactionsCommitted);
     }
 
@@ -172,14 +209,24 @@ public sealed class MemberRegistryUseCaseTests
     public async Task UpdateLeave_CancelsAndReactivatesWithNewDatesInsideTransaction()
     {
         var member = _members.AddMember(1, active: false, joinedOn: new DateOnly(2020, 1, 15));
+        var backInside = Month(1, 2026, 3, FeeCancelReasons.AfterLeave);
+        var manual = Month(1, 2026, 4, "Anul·lada a mà");
+        var replaced = Month(1, 2026, 5, FeeCancelReasons.AfterLeave);
+        var replacement = Month(1, 2026, 5);
+        replacement.FeeTypeId = 4;
+        var stillAfter = Month(1, 2026, 8);
 
         await CreateService().UpdateLeaveAsync(1, new DateOnly(2026, 6, 30), LeaveReason.UnpaidFees);
 
         Assert.Equal(new DateOnly(2026, 6, 30), member.LeftOn);
-        Assert.Equal((1, new DateOnly(2026, 6, 30), true), Assert.Single(_fees.Cancelled));
-        Assert.Equal(
-            (1, new DateOnly(2020, 1, 15), (DateOnly?)new DateOnly(2026, 6, 30), true),
-            Assert.Single(_fees.Reactivated));
+        Assert.Equal(FeeCancelReasons.AfterLeave, stillAfter.CancelReason);
+        Assert.Null(backInside.CancelledAtUtc);
+        Assert.Null(backInside.CancelReason);
+        Assert.Equal("Anul·lada a mà", manual.CancelReason);
+        Assert.Equal(FeeCancelReasons.AfterLeave, replaced.CancelReason);
+        Assert.Null(replacement.CancelledAtUtc);
+        Assert.Equal(1, _unitOfWork.SaveCount);
+        Assert.Equal(1, _unitOfWork.SavesInsideTransaction);
         var entry = Assert.Single(_members.History);
         Assert.Equal(MemberHistoryKind.LeaveUpdated, entry.Kind);
         Assert.Equal("2026-01-01 → 2026-06-30; UnpaidFees", entry.Details);
@@ -190,6 +237,8 @@ public sealed class MemberRegistryUseCaseTests
     public async Task Rejoin_ReactivatesMonthsAndRemovesRoles()
     {
         var member = _members.AddMember(1, active: false, roles: [AppRole.Treasurer]);
+        var beforeRejoin = Month(1, 2027, 1, FeeCancelReasons.AfterLeave);
+        var afterRejoin = Month(1, 2027, 3, FeeCancelReasons.AfterLeave);
 
         await CreateService().RejoinAsync(1, new DateOnly(2027, 2, 1));
 
@@ -197,7 +246,9 @@ public sealed class MemberRegistryUseCaseTests
         Assert.Null(member.LeaveReason);
         Assert.Equal(new DateOnly(2027, 2, 1), member.JoinedOn);
         Assert.Empty(member.Roles);
-        Assert.Equal((1, new DateOnly(2027, 2, 1), (DateOnly?)null, false), Assert.Single(_fees.Reactivated));
+        Assert.Equal(FeeCancelReasons.AfterLeave, beforeRejoin.CancelReason);
+        Assert.Null(afterRejoin.CancelledAtUtc);
+        Assert.Equal(0, _unitOfWork.TransactionsBegun);
         Assert.Equal(
             [MemberHistoryKind.RolesChanged, MemberHistoryKind.Rejoined],
             _members.History.Select(h => h.Kind));
@@ -207,12 +258,13 @@ public sealed class MemberRegistryUseCaseTests
     public async Task Rejoin_InFuture_IsRejected()
     {
         _members.AddMember(1, active: false);
+        var cancelled = Month(1, 2027, 3, FeeCancelReasons.AfterLeave);
 
         var error = await Assert.ThrowsAsync<MemberValidationException>(
             () => CreateService().RejoinAsync(1, Today.AddDays(1)));
 
         Assert.Equal(MemberRuleCode.JoinedInFuture, Assert.Single(error.Violations).Code);
-        Assert.Empty(_fees.Reactivated);
+        Assert.NotNull(cancelled.CancelledAtUtc);
     }
 
     [Fact]
