@@ -1,5 +1,6 @@
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
+using Asocia.Tests.Members.UseCases;
 using Asocia.Tests.Support;
 
 namespace Asocia.Tests.Settings.UseCases;
@@ -8,12 +9,15 @@ namespace Asocia.Tests.Settings.UseCases;
 // real (BEGIN IMMEDIATE) la prueban LastAdminConcurrencyTests con SQLite.
 public sealed class RoleAssignmentUseCaseTests
 {
-    private readonly FakeMemberRoleRepository _roles = new();
+    private readonly FakeMemberRepository _members = new();
+    private readonly FakeMemberRoleRepository _roles;
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeRoleQueries _queries = new();
     private readonly FakeTimeProvider _time = new();
 
-    private RoleAssignmentService CreateService() => new(_roles, _unitOfWork, _queries, _time);
+    public RoleAssignmentUseCaseTests() => _roles = new(_members.Members);
+
+    private RoleAssignmentService CreateService() => new(_roles, _members, _unitOfWork, _queries, _time);
 
     [Fact]
     public async Task SetRoles_ReplacesRolesInsideTransaction()
@@ -31,7 +35,7 @@ public sealed class RoleAssignmentUseCaseTests
         Assert.NotEqual("sello-inicial", member.SecurityStamp);
         Assert.Equal(_time.GetUtcNow().UtcDateTime, member.UpdatedAtUtc);
 
-        var entry = Assert.Single(_roles.History);
+        var entry = Assert.Single(_members.History);
         Assert.Equal(MemberHistoryKind.RolesChanged, entry.Kind);
         Assert.Equal("Roles: Secretary, Admin", entry.Details);
         Assert.Equal(2, entry.ByMemberId);
@@ -49,7 +53,7 @@ public sealed class RoleAssignmentUseCaseTests
 
         await CreateService().SetRolesAsync(1, [], byMemberId: null);
 
-        Assert.Equal("Roles: -", Assert.Single(_roles.History).Details);
+        Assert.Equal("Roles: -", Assert.Single(_members.History).Details);
     }
 
     [Fact]
@@ -75,7 +79,7 @@ public sealed class RoleAssignmentUseCaseTests
 
         Assert.Equal(RoleAssignmentResult.LastAdmin, result);
         Assert.Equal([AppRole.Admin], member.Roles.Select(r => r.Role));
-        Assert.Empty(_roles.History);
+        Assert.Empty(_members.History);
         Assert.Equal(0, _unitOfWork.SaveCount);
         Assert.Equal(0, _unitOfWork.TransactionsCommitted);
     }

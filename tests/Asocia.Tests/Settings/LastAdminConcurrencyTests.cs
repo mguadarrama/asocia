@@ -204,6 +204,7 @@ public sealed class LastAdminConcurrencyTests : IDisposable
     private static RoleAssignmentService CreateRoles(AsociaDbContext db, TimeProvider time) =>
         new(
             new EfMemberRoleRepository(db),
+            new EfMemberRepository(db),
             new EfUnitOfWork(db),
             new RoleAssignmentQueryService(db),
             time);
