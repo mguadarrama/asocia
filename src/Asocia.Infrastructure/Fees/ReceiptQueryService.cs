@@ -8,28 +8,14 @@ using Microsoft.Extensions.Options;
 
 namespace Asocia.Infrastructure.Fees;
 
-// Recibos: la sincronización con los pagos (ReceiptSynchronizer, en la
-// transacción de quien llama), la emisión pendiente, la anulación manual
-// y los datos copiados para el PDF.
-public sealed class ReceiptService(
+// Lecturas de recibos: el resumen para las listas y los datos copiados
+// para el PDF (con el logo actual). Las escrituras están en el caso de uso
+// ReceiptService de Core, que reenvía aquí sus lecturas.
+public sealed class ReceiptQueryService(
     AsociaDbContext db,
-    TimeProvider time,
     IAssociationSettingsProvider settings,
-    IOptions<AsociaOptions> options) : IReceiptService
+    IOptions<AsociaOptions> options) : IReceiptQueryService
 {
-    public Task SyncAfterPaymentRecordedAsync(int chargeId, CancellationToken ct = default) =>
-        TransactAsync(
-            token => ReceiptSynchronizer.SyncAfterPaymentRecordedAsync(db, time, chargeId, token),
-            ct);
-
-    public Task SyncAfterPaymentRemovedAsync(int chargeId, CancellationToken ct = default) =>
-        TransactAsync(
-            token => ReceiptSynchronizer.SyncAfterPaymentRemovedAsync(db, time, chargeId, token),
-            ct);
-
-    public Task<int> EmitPendingAsync(CancellationToken ct = default) =>
-        TransactAsync(token => ReceiptSynchronizer.EmitPendingAsync(db, time, token), ct);
-
     public async Task<ReceiptInfo?> GetByChargeAsync(int chargeId, CancellationToken ct = default)
     {
         var receipts = await db.Receipts
@@ -87,30 +73,6 @@ public sealed class ReceiptService(
             receipt.Amount,
             ParsePayments(receipt),
             await LoadLogoAsync(current, ct));
-    }
-
-    public Task CancelAsync(ReceiptCancelCommand command, CancellationToken ct = default)
-    {
-        ArgumentNullException.ThrowIfNull(command);
-        return TransactAsync<bool>(async token =>
-        {
-            var reason = FeeRules.CleanReceiptCancelReason(command.Reason);
-            var receipt = await db.Receipts.FirstOrDefaultAsync(r => r.Id == command.ReceiptId, token)
-                ?? throw new KeyNotFoundException($"No existe el recibo {command.ReceiptId}.");
-
-            if (receipt.Status != ReceiptStatus.Issued)
-            {
-                throw new InvalidOperationException($"El recibo {command.ReceiptId} ya está anulado.");
-            }
-
-            receipt.Status = ReceiptStatus.Cancelled;
-            receipt.CancelledAtUtc = time.GetUtcNow().UtcDateTime;
-            receipt.CancelReason = reason;
-            receipt.IsManualCancellation = true;
-            receipt.BlocksAutoReissue = true;
-            await db.SaveChangesAsync(token);
-            return true;
-        }, ct);
     }
 
     // El emitido si lo hay; si no, el último anulado.
@@ -181,31 +143,5 @@ public sealed class ReceiptService(
 
         var path = Path.Combine(options.Value.DataPath, "uploads", fileName);
         return File.Exists(path) ? await File.ReadAllBytesAsync(path, ct) : null;
-    }
-
-    private async Task TransactAsync(Func<CancellationToken, Task> work, CancellationToken ct)
-    {
-        if (db.Database.CurrentTransaction is not null)
-        {
-            await work(ct);
-            return;
-        }
-
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        await work(ct);
-        await transaction.CommitAsync(ct);
-    }
-
-    private async Task<T> TransactAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken ct)
-    {
-        if (db.Database.CurrentTransaction is not null)
-        {
-            return await work(ct);
-        }
-
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        var result = await work(ct);
-        await transaction.CommitAsync(ct);
-        return result;
     }
 }

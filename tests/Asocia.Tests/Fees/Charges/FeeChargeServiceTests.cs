@@ -267,10 +267,10 @@ public sealed class FeeChargeServiceTests : IDisposable
         Assert.Equal(0, await checkDb.FeePayments.CountAsync());
     }
 
-    private static FeeChargeService Resolve(IServiceProvider services) =>
-        new(
-            services.GetRequiredService<AsociaDbContext>(),
-            services.GetRequiredService<TimeProvider>());
+    // El caso de uso de Core con sus adaptadores EF del scope (tarea 273:
+    // ya no se construye a mano con el DbContext).
+    private static IFeeChargeService Resolve(IServiceProvider services) =>
+        services.GetRequiredService<IFeeChargeService>();
 
     private static async Task<FeeChargeGenerationResult> GenerateAsync(
         IServiceProvider services, int feeTypeId, DateOnly periodStart, DateOnly? periodEnd = null)

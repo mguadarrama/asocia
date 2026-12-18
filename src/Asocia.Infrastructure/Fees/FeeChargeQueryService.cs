@@ -221,7 +221,7 @@ public sealed class FeeChargeQueryService(
 
         return receipts
             .GroupBy(r => r.FeeChargeId)
-            .ToDictionary(g => g.Key, g => ReceiptService.ToInfo(ReceiptService.PickCurrent(g)!));
+            .ToDictionary(g => g.Key, g => ReceiptQueryService.ToInfo(ReceiptQueryService.PickCurrent(g)!));
     }
 
     private IQueryable<FeeCharge> Filtered(FeeChargeListQuery query)

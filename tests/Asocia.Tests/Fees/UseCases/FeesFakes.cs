@@ -268,3 +268,100 @@ internal sealed class FakeReceiptIssuerProvider : IReceiptIssuerProvider
         Task.FromResult(new ReceiptIssuer(
             EntityName, TaxId, DefaultCulture, IssuedOn ?? DateOnly.FromDateTime(issuedAtUtc)));
 }
+
+internal sealed class FakeReceiptQueries : IReceiptQueryService
+{
+    public List<string> Calls { get; } = [];
+
+    public Task<ReceiptInfo?> GetByChargeAsync(int chargeId, CancellationToken ct = default)
+    {
+        Calls.Add($"charge:{chargeId}");
+        return Task.FromResult<ReceiptInfo?>(null);
+    }
+
+    public Task<ReceiptInfo?> GetByIdAsync(int receiptId, CancellationToken ct = default)
+    {
+        Calls.Add($"id:{receiptId}");
+        return Task.FromResult<ReceiptInfo?>(null);
+    }
+
+    public Task<ReceiptDetails?> GetDetailsAsync(int receiptId, CancellationToken ct = default)
+    {
+        Calls.Add($"details:{receiptId}");
+        return Task.FromResult<ReceiptDetails?>(null);
+    }
+}
+
+// Todos los fakes de un scope, montados como el contenedor: comparten el
+// mismo FakeUnitOfWork, igual que los adaptadores EF comparten el contexto.
+internal sealed class FeesWorld
+{
+    public FeesWorld()
+    {
+        Members = new Asocia.Tests.Members.UseCases.FakeMemberRepository(UnitOfWork);
+        Charges = new FakeFeeChargeRepository(UnitOfWork);
+        Receipts = new FakeReceiptRepository(UnitOfWork) { UnitOfWork = UnitOfWork };
+        Clock.UnitOfWork = UnitOfWork;
+    }
+
+    public FakeUnitOfWork UnitOfWork { get; } = new();
+
+    public Asocia.Tests.Members.UseCases.FakeMemberRepository Members { get; }
+
+    public FakeFeeChargeRepository Charges { get; }
+
+    public FakeFeeTypeRepository FeeTypes { get; } = new();
+
+    public FakeReceiptRepository Receipts { get; }
+
+    public FakeReceiptIssuerProvider Issuer { get; } = new();
+
+    public FakeReceiptQueries ReceiptQueries { get; } = new();
+
+    public Asocia.Tests.Members.UseCases.FakeAssociationClock Clock { get; } = new(new DateOnly(2027, 4, 1));
+
+    public Asocia.Tests.Support.FakeTimeProvider Time { get; } = new();
+
+    public ReceiptSynchronizer Synchronizer() =>
+        new(Charges, Receipts, Issuer, UnitOfWork, Time);
+
+    public FeeChargeService FeeChargeService() =>
+        new(Charges, FeeTypes, Members, Synchronizer(), UnitOfWork, Time);
+
+    public ReceiptService ReceiptService() =>
+        new(Synchronizer(), Receipts, ReceiptQueries, UnitOfWork, Time);
+
+    // Deuda ya guardada, con pagos opcionales (también guardados).
+    public FeeCharge Charge(
+        int memberId,
+        decimal amount = 20m,
+        int feeTypeId = 1,
+        DateOnly? periodStart = null,
+        bool recurring = false,
+        params decimal[] payments)
+    {
+        var charge = new FeeCharge
+        {
+            MemberId = memberId,
+            FeeTypeId = feeTypeId,
+            Concept = periodStart is { } p ? RecurringFeeCalendar.ToConcept(p) : "Quota inventada",
+            PeriodStart = periodStart,
+            PeriodEnd = periodStart?.AddMonths(1).AddDays(-1),
+            Amount = amount,
+            DueDate = periodStart?.AddDays(9) ?? new DateOnly(2027, 3, 31),
+            IsRecurring = recurring,
+            Member = Members.Members.FirstOrDefault(m => m.Id == memberId),
+        };
+        foreach (var paid in payments)
+        {
+            charge.Payments.Add(new FeePayment
+            {
+                Amount = paid,
+                PaidOn = new DateOnly(2027, 3, 1),
+                Method = PaymentMethod.BankTransfer,
+            });
+        }
+
+        return Charges.AddSaved(charge);
+    }
+}
