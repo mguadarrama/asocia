@@ -111,8 +111,8 @@ public sealed class SupportingDocumentService(
             UploadedAtUtc = time.GetUtcNow().UtcDateTime,
             UploadedByMemberId = upload.UploadedByMemberId,
             Source = upload.Source,
-            SenderEmail = CleanSenderEmail(upload.SenderEmail),
-            Notes = CleanNotes(upload.Notes),
+            SenderEmail = LedgerRules.CleanSenderEmail(upload.SenderEmail),
+            Notes = LedgerRules.CleanDocumentNotes(upload.Notes),
             Amount = upload.Amount,
             Date = upload.Date,
             BankTransactionId = upload.BankTransactionId,
@@ -453,28 +453,6 @@ public sealed class SupportingDocumentService(
         }
 
         return name.Length <= 255 ? name : name[..255];
-    }
-
-    private static string? CleanSenderEmail(string? senderEmail)
-    {
-        var clean = (senderEmail ?? "").Trim().ToLowerInvariant();
-        if (clean.Length == 0)
-        {
-            return null;
-        }
-
-        return clean.Length <= 320 ? clean : clean[..320];
-    }
-
-    private static string? CleanNotes(string? notes)
-    {
-        var clean = (notes ?? "").Trim();
-        if (clean.Length == 0)
-        {
-            return null;
-        }
-
-        return clean.Length <= 1000 ? clean : clean[..1000];
     }
 
     private static string BankConcept(string movement, string details)

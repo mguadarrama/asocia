@@ -73,9 +73,47 @@ public static class MemberRules
             ? [new(nameof(Member.JoinedOn), MemberRuleCode.JoinedInFuture)]
             : [];
 
-    private static void CheckRequired(
+    // Una ficha anonimizada no se puede volver a editar, ni dar de baja,
+    // ni corregir la baja, ni readmitir: no quedan datos personales que
+    // cambiar y readmitirla reutilizaría el email anónimo.
+    public static void EnsureNotAnonymized(Member member)
+    {
+        ArgumentNullException.ThrowIfNull(member);
+
+        if (member.AnonymizedAtUtc is not null)
+        {
+            throw new MemberValidationException([new(string.Empty, MemberRuleCode.Anonymized)]);
+        }
+    }
+
+    // Recorta los textos y deja en null los opcionales vacíos antes de
+    // validar y guardar.
+    public static void Normalize(Member member)
+    {
+        ArgumentNullException.ThrowIfNull(member);
+
+        member.FirstName = member.FirstName?.Trim() ?? "";
+        member.LastName = member.LastName?.Trim() ?? "";
+
+        // El setter normaliza el email (minúsculas, sin espacios): se vuelve
+        // a asignar por si el valor llegó sin pasar por él.
+        member.Email = member.Email;
+        member.Phone = BlankToNull(member.Phone);
+        member.NationalId = BlankToNull(member.NationalId);
+        member.Alias = BlankToNull(member.Alias);
+        member.CoHolderName = BlankToNull(member.CoHolderName);
+        member.Notes = BlankToNull(member.Notes);
+    }
+
+    public static string? BlankToNull(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    // La longitud se mide sin los espacios de los extremos.
+    public static void CheckRequired(
         List<MemberRuleViolation> violations, string value, string field, int maxLength)
     {
+        ArgumentNullException.ThrowIfNull(violations);
+
         if (string.IsNullOrWhiteSpace(value))
         {
             violations.Add(new(field, MemberRuleCode.Required));
@@ -86,9 +124,11 @@ public static class MemberRules
         }
     }
 
-    private static void CheckOptional(
+    public static void CheckOptional(
         List<MemberRuleViolation> violations, string? value, string field, int maxLength)
     {
+        ArgumentNullException.ThrowIfNull(violations);
+
         if (!string.IsNullOrWhiteSpace(value) && value.Trim().Length > maxLength)
         {
             violations.Add(new(field, MemberRuleCode.TooLong));

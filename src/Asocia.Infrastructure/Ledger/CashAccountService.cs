@@ -1,4 +1,3 @@
-using Asocia.Core.Fees;
 using Asocia.Core.Ledger;
 using Asocia.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +8,7 @@ namespace Asocia.Infrastructure.Ledger;
 // No se borran: se desactivan para no romper el historial de apuntes.
 public sealed class CashAccountService(AsociaDbContext db) : ICashAccountService
 {
-    public const int MaxNameLength = 100;
+    public const int MaxNameLength = LedgerRules.CashAccountNameMaxLength;
 
     public async Task<IReadOnlyList<CashAccountRow>> ListAsync(
         CancellationToken ct = default)
@@ -47,9 +46,9 @@ public sealed class CashAccountService(AsociaDbContext db) : ICashAccountService
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var name = CleanName(command.Name);
-        ValidateOpeningBalance(command.OpeningBalance);
-        ValidateOpeningDate(command.OpeningDate);
+        var name = LedgerRules.CleanCashAccountName(command.Name);
+        LedgerRules.ValidateOpeningBalance(command.OpeningBalance);
+        LedgerRules.ValidateOpeningDate(command.OpeningDate);
 
         if (await db.CashAccounts.AnyAsync(a => a.Name == name, ct))
         {
@@ -79,9 +78,9 @@ public sealed class CashAccountService(AsociaDbContext db) : ICashAccountService
                 CashAccountErrorCode.NotFound,
                 $"No existe la caja {id}.");
 
-        var name = CleanName(command.Name);
-        ValidateOpeningBalance(command.OpeningBalance);
-        ValidateOpeningDate(command.OpeningDate);
+        var name = LedgerRules.CleanCashAccountName(command.Name);
+        LedgerRules.ValidateOpeningBalance(command.OpeningBalance);
+        LedgerRules.ValidateOpeningDate(command.OpeningDate);
 
         if (await db.CashAccounts.AnyAsync(a => a.Id != id && a.Name == name, ct))
         {
@@ -109,48 +108,6 @@ public sealed class CashAccountService(AsociaDbContext db) : ICashAccountService
         account.IsActive = !account.IsActive;
         await db.SaveChangesAsync(ct);
         return true;
-    }
-
-    private static string CleanName(string? name)
-    {
-        var clean = name?.Trim() ?? "";
-        if (clean.Length == 0)
-        {
-            throw new CashAccountException(
-                CashAccountErrorCode.NameRequired,
-                "El nombre de la caja es obligatorio.");
-        }
-
-        if (clean.Length > MaxNameLength)
-        {
-            throw new CashAccountException(
-                CashAccountErrorCode.NameTooLong,
-                $"El nombre no puede tener mas de {MaxNameLength} caracteres.");
-        }
-
-        return clean;
-    }
-
-    // Los importes con mas de dos decimales son ArgumentException: regla de
-    // dinero compartida con cuotas y banco.
-    private static void ValidateOpeningBalance(decimal balance)
-    {
-        if (MoneyRules.HasMoreThanTwoDecimals(balance))
-        {
-            throw new ArgumentException(
-                "El saldo inicial no puede tener más de 2 decimales.",
-                nameof(balance));
-        }
-    }
-
-    private static void ValidateOpeningDate(DateOnly date)
-    {
-        if (date == default)
-        {
-            throw new CashAccountException(
-                CashAccountErrorCode.OpeningDateRequired,
-                "La fecha del saldo inicial es obligatoria.");
-        }
     }
 
     private static CashAccountException Duplicate(string name) =>

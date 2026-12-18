@@ -124,7 +124,7 @@ public sealed class AssociationSettingsService(
             throw Error(AssociationSettingsErrorCode.PublicAddressTooLong);
         }
 
-        var logoContentType = ValidateLogo(command.Logo);
+        var logoContentType = AssociationSettingsRules.ValidateLogo(command.Logo);
 
         var settings = await db.AssociationSettings.FindAsync([1], ct);
         if (settings is null)
@@ -217,22 +217,6 @@ public sealed class AssociationSettingsService(
 
     private static string? Optional(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
-    private static string? ValidateLogo(AssociationLogoUpload? logo)
-    {
-        if (logo is null)
-        {
-            return null;
-        }
-
-        if (logo.Content.Length == 0 || logo.Content.Length > AssociationLogo.MaxBytes)
-        {
-            throw Error(AssociationSettingsErrorCode.LogoTooBig);
-        }
-
-        return AssociationLogo.DetectContentType(logo.FileName, logo.Content)
-            ?? throw Error(AssociationSettingsErrorCode.LogoInvalidType);
-    }
 
     private static AssociationSettingsException Error(AssociationSettingsErrorCode code) => new(code);
 

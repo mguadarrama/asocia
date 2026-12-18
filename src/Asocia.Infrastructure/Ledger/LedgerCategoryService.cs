@@ -8,7 +8,7 @@ namespace Asocia.Infrastructure.Ledger;
 // la edicion y el activar/desactivar. Nunca se borran.
 public sealed class LedgerCategoryService(AsociaDbContext db) : ILedgerCategoryService
 {
-    public const int MaxNameLength = 100;
+    public const int MaxNameLength = LedgerRules.CategoryNameMaxLength;
 
     public async Task<IReadOnlyList<LedgerCategoryItem>> ListAsync(
         CancellationToken ct = default) =>
@@ -45,7 +45,7 @@ public sealed class LedgerCategoryService(AsociaDbContext db) : ILedgerCategoryS
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var name = CleanName(command.Name);
+        var name = LedgerRules.CleanCategoryName(command.Name);
         if (await db.LedgerCategories.AnyAsync(c => c.Name == name, ct))
         {
             throw Duplicate(name);
@@ -74,7 +74,7 @@ public sealed class LedgerCategoryService(AsociaDbContext db) : ILedgerCategoryS
                 LedgerCategoryErrorCode.NotFound,
                 $"No existe la categoria {id}.");
 
-        var name = CleanName(command.Name);
+        var name = LedgerRules.CleanCategoryName(command.Name);
         if (await db.LedgerCategories.AnyAsync(c => c.Id != id && c.Name == name, ct))
         {
             throw Duplicate(name);
@@ -102,26 +102,6 @@ public sealed class LedgerCategoryService(AsociaDbContext db) : ILedgerCategoryS
         category.IsActive = !category.IsActive;
         await db.SaveChangesAsync(ct);
         return true;
-    }
-
-    private static string CleanName(string? name)
-    {
-        var clean = name?.Trim() ?? "";
-        if (clean.Length == 0)
-        {
-            throw new LedgerCategoryException(
-                LedgerCategoryErrorCode.NameRequired,
-                "El nombre de la categoria es obligatorio.");
-        }
-
-        if (clean.Length > MaxNameLength)
-        {
-            throw new LedgerCategoryException(
-                LedgerCategoryErrorCode.NameTooLong,
-                $"El nombre no puede tener mas de {MaxNameLength} caracteres.");
-        }
-
-        return clean;
     }
 
     private static LedgerCategoryException Duplicate(string name) =>
