@@ -10,6 +10,12 @@ public static class FeesModule
 {
     public static IServiceCollection AddFees(this IServiceCollection services, IConfiguration configuration)
     {
+        // Adaptadores de salida (EF).
+        services.AddScoped<IFeeChargeRepository, EfFeeChargeRepository>();
+        services.AddScoped<IFeeTypeRepository, EfFeeTypeRepository>();
+        services.AddScoped<IReceiptRepository, EfReceiptRepository>();
+        services.AddScoped<IReceiptIssuerProvider, EfReceiptIssuerProvider>();
+
         services.AddSingleton<IFeePeriodCalculator, FeePeriodCalculator>();
         services.AddScoped<IFeeChargeService, FeeChargeService>();
         services.AddScoped<IFeeChargeQueryService, FeeChargeQueryService>();

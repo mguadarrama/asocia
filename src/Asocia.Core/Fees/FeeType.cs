@@ -24,4 +24,18 @@ public sealed class FeeType
     public string? Description { get; set; }
 
     public ICollection<FeeCharge> Charges { get; set; } = [];
+
+    // Copia los valores ya normalizados y validados por
+    // FeeRules.NormalizeFeeType.
+    public void Apply(NormalizedFeeType values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        Name = values.Name;
+        Kind = values.Kind;
+        Period = values.Period;
+        DefaultAmount = values.DefaultAmount;
+        Description = values.Description;
+        DueDay = values.DueDay;
+        EarlyPaymentDays = values.EarlyPaymentDays;
+    }
 }

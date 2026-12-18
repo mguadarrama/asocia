@@ -1,5 +1,8 @@
 namespace Asocia.Core.Fees;
 
+// Deuda de un socio. Los métodos protegen sus invariantes con FeeRules; los
+// que miran los pagos (Cancel, RecordPayment y RemovePayment) necesitan la
+// colección Payments cargada: IFeeChargeRepository la carga siempre.
 public sealed class FeeCharge
 {
     public int Id { get; set; }
@@ -34,4 +37,79 @@ public sealed class FeeCharge
     public FeeType? FeeType { get; set; }
 
     public ICollection<FeePayment> Payments { get; set; } = [];
+
+    // Lo pagado hasta ahora (con los pagos cargados).
+    public decimal PaidAmount() => Payments.Sum(p => p.Amount);
+
+    // Anula la deuda con un motivo ya limpio (FeeRules.CleanCancelReason o
+    // un FeeCancelReasons). Una anulada no se vuelve a anular, y con pagos
+    // tampoco (FeeRules.EnsureCanCancel).
+    public void Cancel(string reason, DateTime cancelledAtUtc)
+    {
+        FeeRules.EnsureCanCancel(Id, CancelledAtUtc is not null, Payments.Count > 0);
+        CancelledAtUtc = cancelledAtUtc;
+        CancelReason = reason;
+    }
+
+    // Rehabilita un mes que anuló una baja. Una anulación a mano no se toca.
+    public bool ReactivateAfterLeave()
+    {
+        if (!FeeRules.IsCancelledByLeave(this))
+        {
+            return false;
+        }
+
+        CancelledAtUtc = null;
+        CancelReason = null;
+        return true;
+    }
+
+    // Registra un pago. Comprueba el importe, que la deuda no esté anulada y
+    // que no supere lo pendiente salvo con allowOverpayment. El pago queda
+    // en Payments y se guarda con IUnitOfWork.
+    public FeePayment RecordPayment(
+        decimal amount,
+        DateOnly paidOn,
+        PaymentMethod method,
+        int? bankTransactionId,
+        int? recordedByMemberId,
+        string? notes,
+        bool allowOverpayment,
+        DateTime recordedAtUtc)
+    {
+        FeeRules.EnsureAmount(amount);
+        var cleanNotes = FeeRules.CleanNotes(notes);
+        if (CancelledAtUtc is not null)
+        {
+            throw new InvalidOperationException($"La deuda {Id} está anulada y no admite pagos.");
+        }
+
+        FeeRules.EnsureCanPay(amount, Amount - PaidAmount(), allowOverpayment);
+
+        var payment = new FeePayment
+        {
+            FeeChargeId = Id,
+            Amount = amount,
+            PaidOn = paidOn,
+            Method = method,
+            BankTransactionId = bankTransactionId,
+            RecordedByMemberId = recordedByMemberId,
+            RecordedAtUtc = recordedAtUtc,
+            Notes = cleanNotes,
+        };
+        Payments.Add(payment);
+        return payment;
+    }
+
+    // Quita un pago suelto. Los del banco y los enlazados a un apunte de
+    // caja no se quitan por aquí (FeeRules.EnsureCanRemovePayment). Devuelve
+    // el pago para que el repositorio lo borre.
+    public FeePayment RemovePayment(int paymentId, bool linkedToCashEntry)
+    {
+        var payment = Payments.FirstOrDefault(p => p.Id == paymentId)
+            ?? throw new KeyNotFoundException($"No existe el pago {paymentId}.");
+        FeeRules.EnsureCanRemovePayment(payment, linkedToCashEntry);
+        Payments.Remove(payment);
+        return payment;
+    }
 }

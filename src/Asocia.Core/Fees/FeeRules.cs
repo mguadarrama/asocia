@@ -1,7 +1,7 @@
 namespace Asocia.Core.Fees;
 
 // Reglas puras del módulo de cuotas: no necesitan base de datos, así que se
-// prueban sin SQLite. Los servicios de Infrastructure las llaman antes de
+// prueban sin SQLite. Los casos de uso y las entidades las llaman antes de
 // leer o escribir. Lanzan los mismos códigos y excepciones que la página
 // traduce; el contrato es el código, nunca el mensaje.
 public static class FeeRules
@@ -215,6 +215,89 @@ public static class FeeRules
             throw new FeeValidationException(
                 [new(nameof(FeeChargeCancelCommand.ChargeId), FeeRuleCode.ChargeHasPayments)]);
         }
+    }
+
+    // Un pago no puede superar lo pendiente salvo que se permita pagar de
+    // más (el sobrante lo trata el banco o la caja).
+    public static void EnsureCanPay(decimal amount, decimal pending, bool allowOverpayment)
+    {
+        if (!allowOverpayment && amount > pending)
+        {
+            throw new FeeOverpaymentException(amount, pending);
+        }
+    }
+
+    // Un pago suelto se puede quitar salvo que venga del banco (se deshace
+    // la conciliación entera) o tenga un apunte de caja enlazado (se borra
+    // desde la caja, apunte y pago a la vez).
+    public static void EnsureCanRemovePayment(FeePayment payment, bool linkedToCashEntry)
+    {
+        ArgumentNullException.ThrowIfNull(payment);
+        if (payment.BankTransactionId.HasValue)
+        {
+            throw new BankPaymentRemovalException(payment.Id, payment.BankTransactionId.Value);
+        }
+
+        if (linkedToCashEntry)
+        {
+            throw new CashPaymentRemovalException(payment.Id);
+        }
+    }
+
+    // Los únicos tipos que se pueden poner como cuota mensual de un socio:
+    // activos y periódicos mensuales.
+    public static bool IsAssignableMonthlyFeeType(FeeType? feeType) =>
+        feeType is { IsActive: true, Kind: FeeKind.Periodic, Period: FeePeriod.Monthly };
+
+    // Mes anulado por una baja (no a mano): se rehabilita si vuelve a estar
+    // dentro del periodo de alta.
+    public static bool IsCancelledByLeave(FeeCharge charge)
+    {
+        ArgumentNullException.ThrowIfNull(charge);
+        return charge.CancelledAtUtc is not null
+            && string.Equals(charge.CancelReason, FeeCancelReasons.AfterLeave, StringComparison.Ordinal);
+    }
+
+    // De las cuotas de un socio (con sus pagos), los meses posteriores al mes
+    // de la baja que no están anulados ni tienen pagos: los que anula la
+    // baja. Los que tienen dinero encima se quedan.
+    public static IReadOnlyList<FeeCharge> MonthlyChargesToCancelAfterLeave(
+        IEnumerable<FeeCharge> charges, DateOnly leftOn)
+    {
+        ArgumentNullException.ThrowIfNull(charges);
+        var firstOfLeaveMonth = RecurringFeeCalendar.FirstOfMonth(leftOn);
+        return charges
+            .Where(c => c.IsRecurring
+                && c.PeriodStart is { } month
+                && month > firstOfLeaveMonth
+                && c.CancelledAtUtc is null
+                && c.Payments.Count == 0)
+            .ToList();
+    }
+
+    // De las cuotas de un socio, los meses que anuló una baja y vuelven a
+    // estar dentro del periodo de alta (desde el mes de joinedOn hasta el de
+    // leftOn, si lo hay), salvo que ese mes ya tenga otra cuota activa.
+    public static IReadOnlyList<FeeCharge> MonthlyChargesToReactivate(
+        IEnumerable<FeeCharge> charges, DateOnly joinedOn, DateOnly? leftOn)
+    {
+        ArgumentNullException.ThrowIfNull(charges);
+        var list = charges.Where(c => c.IsRecurring && c.PeriodStart is not null).ToList();
+        var start = RecurringFeeCalendar.FirstOfMonth(joinedOn);
+        var end = leftOn.HasValue
+            ? RecurringFeeCalendar.FirstOfMonth(leftOn.Value)
+            : (DateOnly?)null;
+        var activeMonths = list
+            .Where(c => c.CancelledAtUtc is null)
+            .Select(c => c.PeriodStart!.Value)
+            .ToHashSet();
+
+        return list
+            .Where(c => IsCancelledByLeave(c)
+                && c.PeriodStart!.Value >= start
+                && !(end.HasValue && c.PeriodStart.Value > end.Value)
+                && !activeMonths.Contains(c.PeriodStart.Value))
+            .ToList();
     }
 }
 

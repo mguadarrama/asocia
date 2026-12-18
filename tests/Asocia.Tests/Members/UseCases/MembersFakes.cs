@@ -86,6 +86,22 @@ internal sealed class FakeMemberRepository(FakeUnitOfWork? unitOfWork = null) : 
             .OrderBy(m => m.MemberNumber)
             .ToList());
 
+    public Task<IReadOnlyList<int>> ListRealMemberIdsActiveOnAsync(DateOnly date, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<int>>(Members
+            .Where(m => !m.IsSystemAccount && m.JoinedOn <= date && (m.LeftOn == null || m.LeftOn > date))
+            .Select(m => m.Id)
+            .ToList());
+
+    public Task<IReadOnlyList<Member>> ListRealMembersWithRecurringFeeAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Member>>(Members
+            .Where(m => !m.IsSystemAccount && m.RecurringFeeTypeId != null)
+            .ToList());
+
+    public Task<IReadOnlyList<Member>> ListActiveRealMembersWithoutRecurringFeeAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Member>>(Members
+            .Where(m => !m.IsSystemAccount && m.LeftOn == null && m.RecurringFeeTypeId == null)
+            .ToList());
+
     public Task<bool> EmailExistsAsync(string email, int? exceptMemberId = null, CancellationToken ct = default) =>
         Task.FromResult(Members.Any(m => m.Id != exceptMemberId && m.Email == email));
 
