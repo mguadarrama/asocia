@@ -1,5 +1,4 @@
 using System.Globalization;
-using Asocia.Core.Fees;
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
 using Asocia.Infrastructure.Persistence;
@@ -17,8 +16,6 @@ public sealed class CapitalContributionService(
     IAssociationSettingsProvider settings,
     TimeProvider time) : ICapitalContributionService
 {
-    private const int MaxConceptLength = 500;
-
     public async Task<bool> IsEnabledAsync(CancellationToken ct = default) =>
         (await settings.GetAsync(ct)).EntityKind == EntityKind.Cooperative;
 
@@ -89,8 +86,8 @@ public sealed class CapitalContributionService(
     {
         ArgumentNullException.ThrowIfNull(command);
         var entryDate = command.EntryDate;
-        var amount = ValidateAmount(command.Amount);
-        var concept = ValidateConcept(command.Concept);
+        var amount = CapitalContributionRules.ValidateAmount(command.Amount);
+        var concept = CapitalContributionRules.ValidateConcept(command.Concept);
 
         await EnsureEnabledAsync(ct);
         await EnsureRealMemberAsync(command.MemberId, ct);
@@ -130,8 +127,8 @@ public sealed class CapitalContributionService(
     {
         ArgumentNullException.ThrowIfNull(command);
         var entryDate = command.EntryDate;
-        var amount = ValidateAmount(command.Amount);
-        var concept = ValidateConcept(command.Concept);
+        var amount = CapitalContributionRules.ValidateAmount(command.Amount);
+        var concept = CapitalContributionRules.ValidateConcept(command.Concept);
 
         await EnsureEnabledAsync(ct);
         await EnsureRealMemberAsync(memberId, ct);
@@ -270,30 +267,4 @@ public sealed class CapitalContributionService(
                 CultureInfo.InvariantCulture,
                 $"{entry.EntryDate:yyyy-MM-dd}; {entry.Amount:0.00}"),
         };
-
-    private static decimal ValidateAmount(decimal amount)
-    {
-        if (amount == 0m)
-        {
-            throw new CapitalContributionException(CapitalErrorCode.AmountZero);
-        }
-
-        if (MoneyRules.HasMoreThanTwoDecimals(amount))
-        {
-            throw new CapitalContributionException(CapitalErrorCode.AmountDecimals);
-        }
-
-        return amount;
-    }
-
-    private static string? ValidateConcept(string? concept)
-    {
-        var trimmed = string.IsNullOrWhiteSpace(concept) ? null : concept.Trim();
-        if (trimmed is { Length: > MaxConceptLength })
-        {
-            throw new CapitalContributionException(CapitalErrorCode.ConceptTooLong);
-        }
-
-        return trimmed;
-    }
 }

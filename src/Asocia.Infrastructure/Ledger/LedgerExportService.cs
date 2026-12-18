@@ -13,12 +13,12 @@ namespace Asocia.Infrastructure.Ledger;
 public sealed class LedgerExportService(AsociaDbContext db) : ILedgerExportService
 {
     // Mas de dos anos no se exporta de golpe.
-    public const int MaxYears = 2;
+    public const int MaxYears = LedgerRules.ExportMaxYears;
 
     public async Task<LedgerExportResult> BuildAsync(
         DateOnly from, DateOnly to, CancellationToken ct = default)
     {
-        ValidateRange(from, to);
+        LedgerRules.ValidateExportRange(from, to);
 
         var categories = await db.LedgerCategories
             .AsNoTracking()
@@ -277,23 +277,6 @@ public sealed class LedgerExportService(AsociaDbContext db) : ILedgerExportServi
             .Select(pair => new LedgerExportSummaryLine(
                 pair.Key.CategoryKind, pair.Key.Name, pair.Key.Kind, pair.Value))
             .ToList();
-    }
-
-    private static void ValidateRange(DateOnly from, DateOnly to)
-    {
-        if (to < from)
-        {
-            throw new LedgerExportException(
-                LedgerExportErrorCode.InvalidRange,
-                "The end date cannot be earlier than the start date.");
-        }
-
-        if (to > from.AddYears(MaxYears).AddDays(-1))
-        {
-            throw new LedgerExportException(
-                LedgerExportErrorCode.RangeTooLong,
-                $"The range cannot be longer than {MaxYears} years.");
-        }
     }
 
     private static LedgerCategory? CategoryOf(

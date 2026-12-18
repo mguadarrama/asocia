@@ -28,7 +28,7 @@ public sealed class MemberRegistryService(
     {
         ArgumentNullException.ThrowIfNull(member);
 
-        Normalize(member);
+        MemberRules.Normalize(member);
         var violations = MemberRules.ValidateMember(member, await TodayAsync(ct)).ToList();
         if (member.Email is not null
             && await db.Members.AnyAsync(m => m.Email == member.Email, ct))
@@ -88,8 +88,8 @@ public sealed class MemberRegistryService(
         var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
             ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
 
-        EnsureNotAnonymized(member);
-        Normalize(values);
+        MemberRules.EnsureNotAnonymized(member);
+        MemberRules.Normalize(values);
         var oldEmail = member.Email;
         var emailChanged = !string.Equals(member.Email, values.Email, StringComparison.Ordinal);
         var violations = MemberRules.ValidateMember(values, await TodayAsync(ct)).ToList();
@@ -236,7 +236,7 @@ public sealed class MemberRegistryService(
             return MemberRuleCode.SystemAccount;
         }
 
-        EnsureNotAnonymized(member);
+        MemberRules.EnsureNotAnonymized(member);
         if (!member.IsActive)
         {
             throw new MemberValidationException([new(nameof(Member.LeftOn), MemberRuleCode.AlreadyLeft)]);
@@ -301,7 +301,7 @@ public sealed class MemberRegistryService(
         var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
             ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
 
-        EnsureNotAnonymized(member);
+        MemberRules.EnsureNotAnonymized(member);
         if (member.IsActive)
         {
             throw new MemberValidationException([new(nameof(Member.LeftOn), MemberRuleCode.AlreadyActive)]);
@@ -356,7 +356,7 @@ public sealed class MemberRegistryService(
                 [new(string.Empty, MemberRuleCode.SystemAccount)]);
         }
 
-        EnsureNotAnonymized(member);
+        MemberRules.EnsureNotAnonymized(member);
         if (member.IsActive)
         {
             throw new MemberValidationException([new(nameof(Member.JoinedOn), MemberRuleCode.AlreadyActive)]);
@@ -689,37 +689,11 @@ public sealed class MemberRegistryService(
         }
     }
 
-    // Una ficha anonimizada no se puede volver a editar, ni dar de baja,
-    // ni corregir la baja, ni readmitir: no quedan datos personales que
-    // cambiar y readmitirla reutilizaría el email anónimo.
-    private static void EnsureNotAnonymized(Member member)
-    {
-        if (member.AnonymizedAtUtc is not null)
-        {
-            throw new MemberValidationException([new(string.Empty, MemberRuleCode.Anonymized)]);
-        }
-    }
-
     private static string FormatDate(DateOnly date) =>
         date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private Task<DateOnly> TodayAsync(CancellationToken ct) =>
         AssociationClock.TodayAsync(time, settings, ct);
-
-    private static void Normalize(Member member)
-    {
-        member.FirstName = member.FirstName?.Trim() ?? "";
-        member.LastName = member.LastName?.Trim() ?? "";
-        member.Email = member.Email;
-        member.Phone = BlankToNull(member.Phone);
-        member.NationalId = BlankToNull(member.NationalId);
-        member.Alias = BlankToNull(member.Alias);
-        member.CoHolderName = BlankToNull(member.CoHolderName);
-        member.Notes = BlankToNull(member.Notes);
-    }
-
-    private static string? BlankToNull(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static string FirstLine(string content)
     {
@@ -753,11 +727,11 @@ public sealed class MemberRegistryService(
         var firstName = Field(record.Fields, columns, "FirstName");
         var lastName = Field(record.Fields, columns, "LastName");
         var email = MemberCsvParser.NormalizeEmail(Field(record.Fields, columns, "Email"));
-        var phone = BlankToNull(Field(record.Fields, columns, "Phone"));
-        var nationalId = BlankToNull(Field(record.Fields, columns, "NationalId"));
-        var alias = BlankToNull(Field(record.Fields, columns, "Alias"));
-        var coHolderName = BlankToNull(Field(record.Fields, columns, "CoHolderName"));
-        var notes = BlankToNull(Field(record.Fields, columns, "Notes"));
+        var phone = MemberRules.BlankToNull(Field(record.Fields, columns, "Phone"));
+        var nationalId = MemberRules.BlankToNull(Field(record.Fields, columns, "NationalId"));
+        var alias = MemberRules.BlankToNull(Field(record.Fields, columns, "Alias"));
+        var coHolderName = MemberRules.BlankToNull(Field(record.Fields, columns, "CoHolderName"));
+        var notes = MemberRules.BlankToNull(Field(record.Fields, columns, "Notes"));
         var joinedText = Field(record.Fields, columns, "JoinedOn");
 
         if (!int.TryParse(numberText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) || number <= 0)
@@ -766,8 +740,8 @@ public sealed class MemberRegistryService(
             return (null, violations);
         }
 
-        CheckRequired(violations, firstName, nameof(Member.FirstName), 100);
-        CheckRequired(violations, lastName, nameof(Member.LastName), 150);
+        MemberRules.CheckRequired(violations, firstName, nameof(Member.FirstName), 100);
+        MemberRules.CheckRequired(violations, lastName, nameof(Member.LastName), 150);
 
         if (email is null)
         {
@@ -801,37 +775,15 @@ public sealed class MemberRegistryService(
             }
         }
 
-        CheckOptional(violations, phone, nameof(Member.Phone), 30);
-        CheckOptional(violations, nationalId, nameof(Member.NationalId), 20);
-        CheckOptional(violations, alias, nameof(Member.Alias), 100);
-        CheckOptional(violations, coHolderName, nameof(Member.CoHolderName), 200);
-        CheckOptional(violations, notes, nameof(Member.Notes), 2000);
+        MemberRules.CheckOptional(violations, phone, nameof(Member.Phone), 30);
+        MemberRules.CheckOptional(violations, nationalId, nameof(Member.NationalId), 20);
+        MemberRules.CheckOptional(violations, alias, nameof(Member.Alias), 100);
+        MemberRules.CheckOptional(violations, coHolderName, nameof(Member.CoHolderName), 200);
+        MemberRules.CheckOptional(violations, notes, nameof(Member.Notes), 2000);
 
         return (new MemberImportRow(
             record.LineNumber, number,
             firstName.Trim(), lastName.Trim(), email, phone, nationalId,
             joinedOn, coHolderName, alias, notes), violations);
-    }
-
-    private static void CheckRequired(
-        List<MemberRuleViolation> violations, string value, string field, int maxLength)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            violations.Add(new(field, MemberRuleCode.Required));
-        }
-        else if (value.Length > maxLength)
-        {
-            violations.Add(new(field, MemberRuleCode.TooLong));
-        }
-    }
-
-    private static void CheckOptional(
-        List<MemberRuleViolation> violations, string? value, string field, int maxLength)
-    {
-        if (!string.IsNullOrWhiteSpace(value) && value.Length > maxLength)
-        {
-            violations.Add(new(field, MemberRuleCode.TooLong));
-        }
     }
 }

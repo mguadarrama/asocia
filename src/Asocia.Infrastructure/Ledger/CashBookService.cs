@@ -17,7 +17,7 @@ public sealed class CashBookService(
     TimeProvider time,
     IReceiptService receipts) : ICashBookService
 {
-    public const int MaxDescriptionLength = 300;
+    public const int MaxDescriptionLength = LedgerRules.CashEntryDescriptionMaxLength;
 
     public Task<CashEntry> AddEntryAsync(
         int cashAccountId,
@@ -29,8 +29,8 @@ public sealed class CashBookService(
         CancellationToken ct = default) =>
         TransactAsync(async token =>
         {
-            var cleanDescription = CleanDescription(description);
-            ValidateAmount(amount);
+            var cleanDescription = LedgerRules.CleanEntryDescription(description);
+            LedgerRules.ValidateEntryAmount(amount);
 
             var account = await db.CashAccounts
                 .FirstOrDefaultAsync(a => a.Id == cashAccountId, token)
@@ -80,8 +80,8 @@ public sealed class CashBookService(
         CancellationToken ct = default) =>
         TransactAsync(async token =>
         {
-            var cleanDescription = CleanDescription(description);
-            ValidateAmount(amount);
+            var cleanDescription = LedgerRules.CleanEntryDescription(description);
+            LedgerRules.ValidateEntryAmount(amount);
 
             var entry = await db.CashEntries
                 .FirstOrDefaultAsync(e => e.Id == entryId, token)
@@ -368,37 +368,6 @@ public sealed class CashBookService(
         {
             throw new InvalidOperationException(
                 $"La categoria {categoryId} no es del tipo del apunte.");
-        }
-    }
-
-    private static string CleanDescription(string? description)
-    {
-        var clean = description?.Trim() ?? "";
-        if (clean.Length == 0)
-        {
-            throw new ArgumentException("La descripcion es obligatoria.", nameof(description));
-        }
-
-        if (clean.Length > MaxDescriptionLength)
-        {
-            throw new ArgumentException(
-                $"La descripcion no puede tener mas de {MaxDescriptionLength} caracteres.",
-                nameof(description));
-        }
-
-        return clean;
-    }
-
-    private static void ValidateAmount(decimal amount)
-    {
-        if (amount == 0)
-        {
-            throw new ArgumentException("El importe no puede ser cero.", nameof(amount));
-        }
-
-        if (MoneyRules.HasMoreThanTwoDecimals(amount))
-        {
-            throw new ArgumentException("El importe no puede tener más de 2 decimales.", nameof(amount));
         }
     }
 
