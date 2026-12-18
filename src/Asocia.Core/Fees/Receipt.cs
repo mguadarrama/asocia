@@ -105,4 +105,22 @@ public sealed class Receipt
     public FeeCharge? FeeCharge { get; set; }
 
     public Members.Member? Member { get; set; }
+
+    // Anulación a mano por el tesorero, con un motivo ya limpio
+    // (FeeRules.CleanReceiptCancelReason). Un recibo anulado no se vuelve a
+    // anular. Bloquea la reemisión automática mientras la cuota siga
+    // pagada; «Emitir recibos pendientes» emite otro igualmente.
+    public void CancelManually(string reason, DateTime cancelledAtUtc)
+    {
+        if (Status != ReceiptStatus.Issued)
+        {
+            throw new InvalidOperationException($"El recibo {Id} ya está anulado.");
+        }
+
+        Status = ReceiptStatus.Cancelled;
+        CancelledAtUtc = cancelledAtUtc;
+        CancelReason = reason;
+        IsManualCancellation = true;
+        BlocksAutoReissue = true;
+    }
 }

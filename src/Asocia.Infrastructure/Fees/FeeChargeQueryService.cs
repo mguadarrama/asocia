@@ -11,8 +11,7 @@ namespace Asocia.Infrastructure.Fees;
 // para que la API use exactamente lo mismo que la página Razor.
 public sealed class FeeChargeQueryService(
     AsociaDbContext db,
-    TimeProvider time,
-    IAssociationSettingsProvider settings,
+    IAssociationClock clock,
     IFeePeriodCalculator periods) : IFeeChargeQueryService
 {
     public async Task<FeeChargeListPage> ListAsync(
@@ -21,7 +20,7 @@ public sealed class FeeChargeQueryService(
         ArgumentNullException.ThrowIfNull(query);
 
         var status = FeeChargeListStatuses.Parse(query.Status);
-        var today = await FeeClock.TodayAsync(time, settings, ct);
+        var today = await clock.TodayAsync(ct);
         var rows = await LoadRowsAsync(query, status, today, ct);
 
         var feeTypes = await db.FeeTypes
@@ -49,14 +48,14 @@ public sealed class FeeChargeQueryService(
         ArgumentNullException.ThrowIfNull(query);
 
         var status = FeeChargeListStatuses.Parse(query.Status);
-        var today = await FeeClock.TodayAsync(time, settings, ct);
+        var today = await clock.TodayAsync(ct);
         return await LoadRowsAsync(query, status, today, ct);
     }
 
     public async Task<FeeChargeItem?> GetChargeAsync(
         int chargeId, CancellationToken ct = default)
     {
-        var today = await FeeClock.TodayAsync(time, settings, ct);
+        var today = await clock.TodayAsync(ct);
         var charge = await db.FeeCharges
             .AsNoTracking()
             .Include(c => c.Member)
@@ -99,7 +98,7 @@ public sealed class FeeChargeQueryService(
     public async Task<FeeChargeGenerateForm> GetGenerateFormAsync(
         int? feeTypeId, int? year, string? periodStart, CancellationToken ct = default)
     {
-        var currentYear = (await FeeClock.TodayAsync(time, settings, ct)).Year;
+        var currentYear = (await clock.TodayAsync(ct)).Year;
         var selectedYear = year ?? currentYear;
 
         var feeTypes = await db.FeeTypes
@@ -151,7 +150,7 @@ public sealed class FeeChargeQueryService(
     public async Task<MemberCharges> GetByMemberAsync(
         int memberId, CancellationToken ct = default)
     {
-        var today = await FeeClock.TodayAsync(time, settings, ct);
+        var today = await clock.TodayAsync(ct);
         var charges = await db.FeeCharges
             .AsNoTracking()
             .Include(c => c.FeeType)
@@ -221,7 +220,7 @@ public sealed class FeeChargeQueryService(
 
         return receipts
             .GroupBy(r => r.FeeChargeId)
-            .ToDictionary(g => g.Key, g => ReceiptService.ToInfo(ReceiptService.PickCurrent(g)!));
+            .ToDictionary(g => g.Key, g => ReceiptQueryService.ToInfo(ReceiptQueryService.PickCurrent(g)!));
     }
 
     private IQueryable<FeeCharge> Filtered(FeeChargeListQuery query)

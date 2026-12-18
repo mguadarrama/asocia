@@ -35,6 +35,17 @@ public interface IMemberRepository
     // seguimiento y por número de socio.
     Task<IReadOnlyList<Member>> ListActiveNeverLoggedInWithEmailAsync(CancellationToken ct = default);
 
+    // Ids de los socios reales de alta en esa fecha: alta anterior o igual
+    // y sin baja o con baja posterior (generación de cuotas por periodo).
+    Task<IReadOnlyList<int>> ListRealMemberIdsActiveOnAsync(DateOnly date, CancellationToken ct = default);
+
+    // Socios reales (activos o de baja) con cuota mensual asignada, con
+    // seguimiento.
+    Task<IReadOnlyList<Member>> ListRealMembersWithRecurringFeeAsync(CancellationToken ct = default);
+
+    // Socios reales activos sin cuota mensual asignada, con seguimiento.
+    Task<IReadOnlyList<Member>> ListActiveRealMembersWithoutRecurringFeeAsync(CancellationToken ct = default);
+
     // Unicidad del email entre todas las fichas (socios y cuentas técnicas),
     // sin contar exceptMemberId.
     Task<bool> EmailExistsAsync(string email, int? exceptMemberId = null, CancellationToken ct = default);
@@ -52,11 +63,6 @@ public interface IMemberRepository
     Task<IReadOnlySet<string>> ListSystemAccountEmailsAsync(CancellationToken ct = default);
 
     void Add(Member member);
-
-    // Guarda los cambios pendientes del scope. Devuelve false si la base de
-    // datos rechaza la escritura por una restricción (DbUpdateException en
-    // EF), para que el caso de uso la traduzca a su propio código.
-    Task<bool> TrySaveChangesAsync(CancellationToken ct = default);
 
     // Entrada del historial del socio. Se guarda con IUnitOfWork.
     void AddHistoryEntry(MemberHistoryEntry entry);

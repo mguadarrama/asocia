@@ -1,6 +1,9 @@
+using Asocia.Core.Common;
 using Asocia.Core.Fees;
+using Asocia.Core.Members;
 using Asocia.Core.Settings;
 using Asocia.Infrastructure.Fees;
+using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Infrastructure.Settings;
 using Asocia.Tests.Members;
@@ -29,6 +32,12 @@ public sealed class RecurringFeeHostedServiceTests : IDisposable
         services.AddDbContext<AsociaDbContext>(
             options => options.UseSqlite($"Data Source={Path.Combine(_data.Path, "app.db")}"));
         services.AddScoped<IRecurringFeeService, RecurringFeeService>();
+
+        // El caso de uso de Core necesita sus adaptadores EF (tarea 273).
+        services.AddScoped<IFeeChargeRepository, EfFeeChargeRepository>();
+        services.AddScoped<IFeeTypeRepository, EfFeeTypeRepository>();
+        services.AddScoped<IMemberRepository, EfMemberRepository>();
+        services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddSingleton<IAssociationSettingsProvider>(
             new DefaultAssociationSettingsProvider(new ConfigurationBuilder().Build()));
         services.AddLogging();

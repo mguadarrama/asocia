@@ -12,7 +12,7 @@ namespace Asocia.Core.Members;
 //
 // Todos los puertos comparten el AsociaDbContext del scope: la consulta de
 // IRoleAssignmentService.IsLastActiveAdminAsync y las cuotas de
-// IMemberFeeMaintenance caen dentro de la transacción de la baja. «Hoy» se
+// IFeeChargeRepository caen dentro de la transacción de la baja. «Hoy» se
 // pide antes de abrirla.
 public sealed class MemberRegistryService(
     IMemberRepository members,
@@ -20,7 +20,7 @@ public sealed class MemberRegistryService(
     TimeProvider time,
     IAssociationClock clock,
     IRoleAssignmentService roles,
-    IMemberFeeMaintenance fees,
+    IFeeChargeRepository charges,
     IMemberEmailChangeNotifier emailChangeNotifier,
     SystemAccountManager systemAccounts) : IMemberRegistryService
 {
@@ -57,10 +57,7 @@ public sealed class MemberRegistryService(
         member.UpdatedAtUtc = now;
         members.Add(member);
 
-        if (!await members.TrySaveChangesAsync(ct))
-        {
-            throw new MemberValidationException([new(string.Empty, MemberRuleCode.AlreadyExists)]);
-        }
+        await SaveOrThrowAlreadyExistsAsync(ct);
 
         members.AddHistoryEntry(new MemberHistoryEntry
         {
@@ -139,10 +136,7 @@ public sealed class MemberRegistryService(
             await members.RevokePendingMagicLinksAsync(member.Id, now, ct);
         }
 
-        if (!await members.TrySaveChangesAsync(ct))
-        {
-            throw new MemberValidationException([new(string.Empty, MemberRuleCode.AlreadyExists)]);
-        }
+        await SaveOrThrowAlreadyExistsAsync(ct);
 
         if (changed.Count > 0)
         {
@@ -274,7 +268,7 @@ public sealed class MemberRegistryService(
         // Los meses posteriores a la baja que no tienen pagos se anulan en
         // la misma transaccion. Los que tienen dinero encima se quedan: el
         // dinero ya entro y anular el cargo descuadraria la caja.
-        await fees.CancelMonthlyChargesAfterLeaveAsync(member.Id, leftOn, ct);
+        await CancelMonthlyChargesAfterLeaveAsync(member.Id, leftOn, now, ct);
 
         await unitOfWork.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
@@ -319,12 +313,11 @@ public sealed class MemberRegistryService(
         // Al adelantar la baja, los meses que ya no le tocan se anulan. Los
         // que tienen algun pago se dejan como estan: el dinero ya entro y
         // anular el cargo descuadraria la caja.
-        await fees.CancelMonthlyChargesAfterLeaveAsync(member.Id, leftOn, ct);
+        await CancelMonthlyChargesAfterLeaveAsync(member.Id, leftOn, now, ct);
 
         // Y al retrasarla, los meses que vuelven a estar dentro del periodo
         // de alta se rehabilitan (solo los que anulo la baja).
-        await fees.ReactivateMonthlyChargesWithinMembershipAsync(
-            member.Id, member.JoinedOn, member.LeftOn, ct);
+        await ReactivateMonthlyChargesAsync(member.Id, member.JoinedOn, member.LeftOn, ct);
 
         await unitOfWork.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
@@ -369,8 +362,7 @@ public sealed class MemberRegistryService(
 
         // Los meses que anulo la baja y ahora vuelven a estar dentro del
         // periodo de alta se rehabilitan. Una cuota anulada a mano no.
-        await fees.ReactivateMonthlyChargesWithinMembershipAsync(
-            member.Id, member.JoinedOn, member.LeftOn, ct);
+        await ReactivateMonthlyChargesAsync(member.Id, member.JoinedOn, member.LeftOn, ct);
 
         // Las bajas anteriores a esta regla conservaban los roles: el
         // reingreso nunca devuelve un cargo.
@@ -696,5 +688,46 @@ public sealed class MemberRegistryService(
             record.LineNumber, number,
             firstName.Trim(), lastName.Trim(), email, phone, nationalId,
             joinedOn, coHolderName, alias, notes), violations);
+    }
+
+    // Anula (con FeeCancelReasons.AfterLeave) los meses de cuota del socio
+    // posteriores al mes de la baja que no están anulados ni tienen pagos.
+    // Se guarda con IUnitOfWork, dentro de la transacción de quien llama.
+    private async Task CancelMonthlyChargesAfterLeaveAsync(
+        int memberId, DateOnly leftOn, DateTime now, CancellationToken ct)
+    {
+        var recurring = await charges.ListRecurringAsync(memberId, ct);
+        foreach (var charge in FeeRules.MonthlyChargesToCancelAfterLeave(recurring, leftOn))
+        {
+            charge.Cancel(FeeCancelReasons.AfterLeave, now);
+        }
+    }
+
+    // Rehabilita los meses que anuló una baja y vuelven a estar dentro del
+    // periodo de alta, salvo que ese mes ya tenga otra cuota activa. Una
+    // cuota anulada a mano no se toca.
+    private async Task ReactivateMonthlyChargesAsync(
+        int memberId, DateOnly joinedOn, DateOnly? leftOn, CancellationToken ct)
+    {
+        var recurring = await charges.ListRecurringAsync(memberId, ct);
+        foreach (var charge in FeeRules.MonthlyChargesToReactivate(recurring, joinedOn, leftOn))
+        {
+            charge.ReactivateAfterLeave();
+        }
+    }
+
+    // Guarda el alta o la edición. Si la base de datos rechaza un email o un
+    // número repetido (otra petición los ha guardado a la vez), sale el
+    // mismo código que la comprobación previa.
+    private async Task SaveOrThrowAlreadyExistsAsync(CancellationToken ct)
+    {
+        try
+        {
+            await unitOfWork.SaveChangesAsync(ct);
+        }
+        catch (UniqueConstraintException)
+        {
+            throw new MemberValidationException([new(string.Empty, MemberRuleCode.AlreadyExists)]);
+        }
     }
 }

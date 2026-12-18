@@ -45,6 +45,28 @@ public sealed class EfMemberRepository(AsociaDbContext db) : IMemberRepository
             .OrderBy(m => m.MemberNumber)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<int>> ListRealMemberIdsActiveOnAsync(
+        DateOnly date, CancellationToken ct = default) =>
+        await db.Members
+            .OnlyRealMembers()
+            .Where(m => m.JoinedOn <= date && (m.LeftOn == null || m.LeftOn > date))
+            .Select(m => m.Id)
+            .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Member>> ListRealMembersWithRecurringFeeAsync(
+        CancellationToken ct = default) =>
+        await db.Members
+            .OnlyRealMembers()
+            .Where(m => m.RecurringFeeTypeId != null)
+            .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Member>> ListActiveRealMembersWithoutRecurringFeeAsync(
+        CancellationToken ct = default) =>
+        await db.Members
+            .OnlyRealMembers()
+            .Where(m => m.LeftOn == null && m.RecurringFeeTypeId == null)
+            .ToListAsync(ct);
+
     public Task<bool> EmailExistsAsync(
         string email, int? exceptMemberId = null, CancellationToken ct = default) =>
         exceptMemberId is { } except
@@ -77,19 +99,6 @@ public sealed class EfMemberRepository(AsociaDbContext db) : IMemberRepository
             .ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
 
     public void Add(Member member) => db.Members.Add(member);
-
-    public async Task<bool> TrySaveChangesAsync(CancellationToken ct = default)
-    {
-        try
-        {
-            await db.SaveChangesAsync(ct);
-            return true;
-        }
-        catch (DbUpdateException)
-        {
-            return false;
-        }
-    }
 
     public void AddHistoryEntry(MemberHistoryEntry entry) => db.MemberHistoryEntries.Add(entry);
 

@@ -10,13 +10,23 @@ public static class FeesModule
 {
     public static IServiceCollection AddFees(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddSingleton<IFeePeriodCalculator, FeePeriodCalculator>();
-        services.AddScoped<IFeeChargeService, FeeChargeService>();
+        // Adaptadores de salida (EF y PDF) y lecturas.
+        services.AddScoped<IFeeChargeRepository, EfFeeChargeRepository>();
+        services.AddScoped<IFeeTypeRepository, EfFeeTypeRepository>();
+        services.AddScoped<IReceiptRepository, EfReceiptRepository>();
+        services.AddScoped<IReceiptIssuerProvider, EfReceiptIssuerProvider>();
         services.AddScoped<IFeeChargeQueryService, FeeChargeQueryService>();
+        services.AddScoped<IFeeTypeQueryService, FeeTypeQueryService>();
+        services.AddScoped<IReceiptQueryService, ReceiptQueryService>();
+        services.AddScoped<IReceiptPdfGenerator, ReceiptPdfGenerator>();
+        services.AddSingleton<IFeePeriodCalculator, FeePeriodCalculator>();
+
+        // Casos de uso de Core.
+        services.AddScoped<ReceiptSynchronizer>();
+        services.AddScoped<IFeeChargeService, FeeChargeService>();
         services.AddScoped<IFeeTypeService, FeeTypeService>();
         services.AddScoped<IRecurringFeeService, RecurringFeeService>();
         services.AddScoped<IReceiptService, ReceiptService>();
-        services.AddScoped<IReceiptPdfGenerator, ReceiptPdfGenerator>();
         services.AddHostedService<RecurringFeeHostedService>();
 
         services.AddApiExceptionTranslator<FeesExceptionTranslator>();

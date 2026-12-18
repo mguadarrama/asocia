@@ -26,12 +26,6 @@ internal sealed class FakeMemberRepository(FakeUnitOfWork? unitOfWork = null) : 
 
     public HashSet<int> WithLinkedData { get; } = [];
 
-    // Lo que devuelve TrySaveChangesAsync: false simula una restricción
-    // única rota en la base de datos.
-    public bool SaveSucceeds { get; set; } = true;
-
-    public int TrySaveCount { get; private set; }
-
     public Member AddMember(
         int id,
         int? number = null,
@@ -92,6 +86,22 @@ internal sealed class FakeMemberRepository(FakeUnitOfWork? unitOfWork = null) : 
             .OrderBy(m => m.MemberNumber)
             .ToList());
 
+    public Task<IReadOnlyList<int>> ListRealMemberIdsActiveOnAsync(DateOnly date, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<int>>(Members
+            .Where(m => !m.IsSystemAccount && m.JoinedOn <= date && (m.LeftOn == null || m.LeftOn > date))
+            .Select(m => m.Id)
+            .ToList());
+
+    public Task<IReadOnlyList<Member>> ListRealMembersWithRecurringFeeAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Member>>(Members
+            .Where(m => !m.IsSystemAccount && m.RecurringFeeTypeId != null)
+            .ToList());
+
+    public Task<IReadOnlyList<Member>> ListActiveRealMembersWithoutRecurringFeeAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Member>>(Members
+            .Where(m => !m.IsSystemAccount && m.LeftOn == null && m.RecurringFeeTypeId == null)
+            .ToList());
+
     public Task<bool> EmailExistsAsync(string email, int? exceptMemberId = null, CancellationToken ct = default) =>
         Task.FromResult(Members.Any(m => m.Id != exceptMemberId && m.Email == email));
 
@@ -126,22 +136,6 @@ internal sealed class FakeMemberRepository(FakeUnitOfWork? unitOfWork = null) : 
         }
 
         Members.Add(member);
-    }
-
-    public async Task<bool> TrySaveChangesAsync(CancellationToken ct = default)
-    {
-        TrySaveCount++;
-        if (!SaveSucceeds)
-        {
-            return false;
-        }
-
-        if (unitOfWork is not null)
-        {
-            await unitOfWork.SaveChangesAsync(ct);
-        }
-
-        return true;
     }
 
     public void AddHistoryEntry(MemberHistoryEntry entry) => History.Add(entry);
@@ -232,31 +226,6 @@ internal sealed class FakeAssociationClock(DateOnly today) : IAssociationClock
         Calls++;
         CalledInsideTransaction |= UnitOfWork?.InTransaction ?? false;
         return Task.FromResult(Today);
-    }
-}
-
-internal sealed class FakeMemberFeeMaintenance(FakeUnitOfWork unitOfWork) : IMemberFeeMaintenance
-{
-    public HashSet<int> ActiveMonthlyFeeTypes { get; } = [];
-
-    public List<(int MemberId, DateOnly LeftOn, bool InTransaction)> Cancelled { get; } = [];
-
-    public List<(int MemberId, DateOnly JoinedOn, DateOnly? LeftOn, bool InTransaction)> Reactivated { get; } = [];
-
-    public Task<bool> IsActiveMonthlyFeeTypeAsync(int feeTypeId, CancellationToken ct = default) =>
-        Task.FromResult(ActiveMonthlyFeeTypes.Contains(feeTypeId));
-
-    public Task CancelMonthlyChargesAfterLeaveAsync(int memberId, DateOnly leftOn, CancellationToken ct = default)
-    {
-        Cancelled.Add((memberId, leftOn, unitOfWork.InTransaction));
-        return Task.CompletedTask;
-    }
-
-    public Task ReactivateMonthlyChargesWithinMembershipAsync(
-        int memberId, DateOnly joinedOn, DateOnly? leftOn, CancellationToken ct = default)
-    {
-        Reactivated.Add((memberId, joinedOn, leftOn, unitOfWork.InTransaction));
-        return Task.CompletedTask;
     }
 }
 
