@@ -15,6 +15,15 @@ public static class SettingsModule
         // Sustituye al stub de la tarea 001. Replace en lugar de Add para
         // que solo quede un IAssociationSettingsProvider, en singleton.
         services.Replace(ServiceDescriptor.Singleton<IAssociationSettingsProvider, DbAssociationSettingsProvider>());
+
+        // Adaptadores de salida (EF y ficheros) y lecturas.
+        services.AddScoped<IAssociationSettingsRepository, EfAssociationSettingsRepository>();
+        services.AddScoped<IMemberRoleRepository, EfMemberRoleRepository>();
+        services.AddScoped<IAssociationLogoStorage, FileAssociationLogoStorage>();
+        services.AddScoped<IRoleAssignmentQueryService, RoleAssignmentQueryService>();
+        services.AddScoped<IPrivacySettingsQueryService, PrivacySettingsQueryService>();
+
+        // Casos de uso de Core.
         services.AddScoped<IRoleAssignmentService, RoleAssignmentService>();
         services.AddScoped<IAssociationSettingsService, AssociationSettingsService>();
         services.AddScoped<IPrivacySettingsService, PrivacySettingsService>();

@@ -1,18 +1,16 @@
 using System.ComponentModel.DataAnnotations;
-using Asocia.Core.Settings;
-using Asocia.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
+using Asocia.Core.Common;
 
-namespace Asocia.Infrastructure.Settings;
+namespace Asocia.Core.Settings;
 
-// Ajustes → Asociación: lectura con las zonas horarias y guardado completo
-// (textos, cultura, plazo de conservación y logo). La página deja de usar
-// AsociaDbContext; la API usará exactamente lo mismo.
+// Caso de uso de Ajustes → Asociación: lectura con las zonas horarias y
+// guardado completo (textos, cultura, plazo de conservación y logo). Solo
+// conoce puertos: la fila de ajustes, el fichero del logo y IUnitOfWork.
 public sealed class AssociationSettingsService(
-    AsociaDbContext db,
+    IAssociationSettingsRepository settingsRepository,
+    IAssociationLogoStorage logoStorage,
+    IUnitOfWork unitOfWork,
     IAssociationSettingsProvider provider,
-    IOptions<AsociaOptions> options,
     TimeProvider timeProvider) : IAssociationSettingsService
 {
     public async Task<AssociationSettingsDetails> GetAsync(CancellationToken ct = default)
@@ -126,11 +124,11 @@ public sealed class AssociationSettingsService(
 
         var logoContentType = AssociationSettingsRules.ValidateLogo(command.Logo);
 
-        var settings = await db.AssociationSettings.FindAsync([1], ct);
+        var settings = await settingsRepository.FindAsync(ct);
         if (settings is null)
         {
             settings = new AssociationSettings { Id = 1 };
-            db.AssociationSettings.Add(settings);
+            settingsRepository.Add(settings);
         }
 
         settings.Name = name;
@@ -166,31 +164,28 @@ public sealed class AssociationSettingsService(
 
         if (command.Logo is null)
         {
-            await db.SaveChangesAsync(ct);
+            await unitOfWork.SaveChangesAsync(ct);
         }
         else
         {
             var fileName = $"logo-{Guid.NewGuid():N}{AssociationLogo.ExtensionForContentType(logoContentType!)}";
-            var uploads = Path.Combine(options.Value.DataPath, "uploads");
-            Directory.CreateDirectory(uploads);
-            var path = Path.Combine(uploads, fileName);
-            await System.IO.File.WriteAllBytesAsync(path, command.Logo.Content, ct);
+            await logoStorage.SaveAsync(fileName, command.Logo.Content, ct);
 
             var previous = settings.LogoFileName;
             settings.LogoFileName = fileName;
             try
             {
-                await db.SaveChangesAsync(ct);
+                await unitOfWork.SaveChangesAsync(ct);
             }
             catch
             {
                 // La base de datos no debe apuntar nunca a un fichero que no
                 // existe: si falla el guardado, se retira el recién escrito.
-                DeleteQuietly(uploads, fileName);
+                logoStorage.DeleteQuietly(fileName);
                 throw;
             }
 
-            DeleteQuietly(uploads, previous);
+            logoStorage.DeleteQuietly(previous);
         }
 
         provider.Invalidate();
@@ -219,23 +214,4 @@ public sealed class AssociationSettingsService(
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static AssociationSettingsException Error(AssociationSettingsErrorCode code) => new(code);
-
-    private static void DeleteQuietly(string directory, string? fileName)
-    {
-        if (string.IsNullOrEmpty(fileName) || fileName != Path.GetFileName(fileName))
-        {
-            return;
-        }
-
-        try
-        {
-            System.IO.File.Delete(Path.Combine(directory, fileName));
-        }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
-        {
-        }
-    }
 }

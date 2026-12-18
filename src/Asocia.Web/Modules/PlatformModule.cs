@@ -1,4 +1,5 @@
 using System.Globalization;
+using Asocia.Core.Common;
 using Asocia.Core.Email;
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
@@ -69,6 +70,10 @@ public static class PlatformModule
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<LocalTime>();
         services.AddScoped<DatabaseInitializer>();
+
+        // Confirma los cambios de los casos de uso de Core sobre el
+        // AsociaDbContext del scope (arquitectura hexagonal, tarea 271).
+        services.AddScoped<IUnitOfWork, EfUnitOfWork>();
 
         // Sondeo de Docker y del proxy: /health solo responde Healthy o
         // Unhealthy, sin datos, y falla si SQLite no puede leer la base.

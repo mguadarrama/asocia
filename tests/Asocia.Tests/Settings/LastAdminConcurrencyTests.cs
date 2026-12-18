@@ -113,8 +113,8 @@ public sealed class LastAdminConcurrencyTests : IDisposable
         using var gate = new Barrier(2);
         using var dbA = Open(_data.Path, new MemberRolesReadGate(gate));
         using var dbB = Open(_data.Path, new MemberRolesReadGate(gate));
-        var serviceA = new RoleAssignmentService(dbA, factory.Time);
-        var serviceB = new RoleAssignmentService(dbB, factory.Time);
+        var serviceA = CreateRoles(dbA, factory.Time);
+        var serviceB = CreateRoles(dbB, factory.Time);
 
         var results = await Task.WhenAll(
             Task.Run(() => serviceA.SetRolesAsync(firstId, [AppRole.Secretary], firstId)),
@@ -196,9 +196,17 @@ public sealed class LastAdminConcurrencyTests : IDisposable
             db,
             time,
             new DefaultAssociationSettingsProvider(new ConfigurationBuilder().Build()),
-            new RoleAssignmentService(db, time),
+            CreateRoles(db, time),
             new FeeChargeService(db, time),
             new NoEmailChangeNotifier());
+
+    // El caso de uso de Core con sus adaptadores EF sobre el mismo contexto.
+    private static RoleAssignmentService CreateRoles(AsociaDbContext db, TimeProvider time) =>
+        new(
+            new EfMemberRoleRepository(db),
+            new EfUnitOfWork(db),
+            new RoleAssignmentQueryService(db),
+            time);
 
     private sealed class NoEmailChangeNotifier : IMemberEmailChangeNotifier
     {
