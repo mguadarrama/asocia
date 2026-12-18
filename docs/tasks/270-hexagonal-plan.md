@@ -42,6 +42,12 @@ Infrastructure/<Módulo> (adaptadores de salida)
 - **Ficheros:** cuando un caso de uso toca el disco, lo hace detrás de un puerto de almacenamiento, como `IAssociationLogoStorage`.
 - **Pendiente de la 272:** `SystemAccountManagementService` (Settings), que solo adapta `SystemAccountService`.
 
+## Ajustes tras la tarea 272 (2026-12-19, decididos por el orquestador)
+- **`IUnitOfWork.BeginTransactionAsync` admite anidamiento.** Si ya hay una transacción abierta en el scope, devuelve una transacción «de paso»: su `CommitAsync` y su `DisposeAsync` no hacen nada, y manda la transacción de fuera. Esto sustituye a `db.Database.CurrentTransaction`, que hoy usa `FeeChargeService.TransactAsync`. Se añade además `bool HasActiveTransaction`. Lo hace la tarea 273.
+- **Unicidad:** `EfUnitOfWork.SaveChangesAsync` traduce la violación de una restricción única de SQLite a `UniqueConstraintException`, una excepción nueva en `Core/Common`. Cuando exista, se retira `IMemberRepository.TrySaveChangesAsync`. Lo hace la tarea 273, y tiene que ajustar el registro de socios sin cambiar su comportamiento.
+- **`IMemberFeeMaintenance`** (creado en la 272) se sustituye en la 273 por `IFeeChargeRepository` y reglas puras en `FeeRules`, y su registro pasa a `FeesModule`. `FeeClock` se sustituye por `IAssociationClock`.
+- **Fachadas temporales:** `SystemAccountService` (estática) y `MemberAnonymizer` (constantes) se retiran en la 276.
+
 ## Orden (en serie: las tareas comparten `IUnitOfWork` y hay llamadas entre módulos)
 | Tarea | Contenido | Depende de |
 |---|---|---|
