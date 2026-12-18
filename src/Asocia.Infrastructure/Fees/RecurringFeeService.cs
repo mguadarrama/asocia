@@ -37,7 +37,7 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
     {
         var first = new DateOnly(periodStart.Year, periodStart.Month, 1);
         var (member, feeType) = await LoadRecurringAsync(memberId, ct);
-        EnsureInsideMembership(member, first);
+        FeeRules.EnsureInsideMembership(member.Id, member.JoinedOn, member.LeftOn, first);
 
         // El mes puede existir con otro tipo (antes se cambió el tipo de
         // cuota): se devuelve el que hay, sin duplicarlo.
@@ -283,20 +283,6 @@ public sealed class RecurringFeeService(AsociaDbContext db, TimeProvider time) :
         return charges
             .Select(c => new ChargeView(c, c.Amount - c.Payments.Sum(p => p.Amount)))
             .ToList();
-    }
-
-    // Un mes fuera del periodo de alta no se puede asegurar: ni antes del
-    // alta ni después de la baja. El mes de la baja sí cuenta.
-    private static void EnsureInsideMembership(Core.Members.Member member, DateOnly month)
-    {
-        var start = RecurringFeeCalendar.FirstOfMonth(member.JoinedOn);
-        var end = member.LeftOn.HasValue
-            ? RecurringFeeCalendar.FirstOfMonth(member.LeftOn.Value)
-            : (DateOnly?)null;
-        if (month < start || (end.HasValue && month > end.Value))
-        {
-            throw new FeeChargeOutsideMembershipException(member.Id, month);
-        }
     }
 
     private static bool IsCancelledByLeave(FeeCharge charge) =>
