@@ -178,6 +178,12 @@ Como la app guarda datos personales, aplica el **RGPD**: guardar solo los datos 
     Asocia.E2E/<Modulo>/     Playwright
   ```
   Nombres de módulo (en inglés): `Settings`, `Email`, `Members`, `Auth`, `Fees`, `Banking`. Las fases siguientes añadirán `Ledger`, `Invoices`, `Reports`, `Board`, `Documents`, `Assemblies`, `PublicSite`…
+- **Arquitectura hexagonal** (decidida el 2026-12-18; transición en las tareas 262–276, plan en `docs/tasks/270-hexagonal-plan.md`):
+  - `Core` es el núcleo y no depende de nada: tiene entidades con comportamiento, reglas puras (`<Modulo>Rules`), casos de uso de escritura y puertos (`I<Algo>Service` de entrada; `I<Agregado>Repository`, `IUnitOfWork`, email, almacenamiento y reloj de salida).
+  - `Infrastructure` solo tiene adaptadores: repositorios EF (uno por agregado, nunca genéricos), consultas de lectura (`I…QueryService` con EF, sin repositorios), SMTP, IMAP, parsers de bancos y PDF.
+  - `Web` es el adaptador de entrada: endpoints, cookie y textos `.resx`. No usa `AsociaDbContext` fuera de `Modules/`.
+  - Las reglas que no necesitan base de datos se prueban con tests unitarios sin SQLite. Los casos de uso se prueban con repositorios falsos en memoria. `tests/Asocia.Tests/Architecture/` lo comprueba.
+  - Mientras dure la transición, un módulo que aún no se ha migrado sigue como estaba. No se mezclan los dos estilos dentro de un mismo servicio.
 - **API y servicios:** los endpoints de la API son finos: validan la entrada, comprueban la política de autorización y llaman a un servicio. Nunca usan `AsociaDbContext` directamente salvo para lecturas sencillas de un solo módulo. La lógica que reutiliza otro módulo, la que reparte dinero o cambia estados, y las reglas que haya que probar sin interfaz, van en un servicio (interfaz en `Core/<Modulo>`, implementación en `Infrastructure/<Modulo>`).
 - **Dinero:** `decimal` en el dominio. En la base de datos se guarda como céntimos (`INTEGER`) con un conversor global, porque SQLite no suma ni ordena bien los `decimal`.
 - **Fechas:** `DateOnly` para fechas sin hora. Los instantes se guardan como `DateTime` en UTC, con sufijo `Utc` en el nombre (`CreatedAtUtc`). La hora actual se obtiene siempre de `TimeProvider`, nunca de `DateTime.Now`, para poder controlarla en los tests.
