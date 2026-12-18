@@ -57,10 +57,7 @@ public sealed class MemberRegistryService(
         member.UpdatedAtUtc = now;
         members.Add(member);
 
-        if (!await members.TrySaveChangesAsync(ct))
-        {
-            throw new MemberValidationException([new(string.Empty, MemberRuleCode.AlreadyExists)]);
-        }
+        await SaveOrThrowAlreadyExistsAsync(ct);
 
         members.AddHistoryEntry(new MemberHistoryEntry
         {
@@ -139,10 +136,7 @@ public sealed class MemberRegistryService(
             await members.RevokePendingMagicLinksAsync(member.Id, now, ct);
         }
 
-        if (!await members.TrySaveChangesAsync(ct))
-        {
-            throw new MemberValidationException([new(string.Empty, MemberRuleCode.AlreadyExists)]);
-        }
+        await SaveOrThrowAlreadyExistsAsync(ct);
 
         if (changed.Count > 0)
         {
@@ -696,5 +690,20 @@ public sealed class MemberRegistryService(
             record.LineNumber, number,
             firstName.Trim(), lastName.Trim(), email, phone, nationalId,
             joinedOn, coHolderName, alias, notes), violations);
+    }
+
+    // Guarda el alta o la edición. Si la base de datos rechaza un email o un
+    // número repetido (otra petición los ha guardado a la vez), sale el
+    // mismo código que la comprobación previa.
+    private async Task SaveOrThrowAlreadyExistsAsync(CancellationToken ct)
+    {
+        try
+        {
+            await unitOfWork.SaveChangesAsync(ct);
+        }
+        catch (UniqueConstraintException)
+        {
+            throw new MemberValidationException([new(string.Empty, MemberRuleCode.AlreadyExists)]);
+        }
     }
 }

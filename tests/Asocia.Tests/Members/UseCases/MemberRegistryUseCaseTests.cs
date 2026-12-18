@@ -1,3 +1,4 @@
+using Asocia.Core.Common;
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
 using Asocia.Tests.Settings.UseCases;
@@ -80,7 +81,7 @@ public sealed class MemberRegistryUseCaseTests
     [Fact]
     public async Task Create_DatabaseRejectsSave_ThrowsAlreadyExists()
     {
-        _members.SaveSucceeds = false;
+        _unitOfWork.FailOnSave = new UniqueConstraintException();
 
         var error = await Assert.ThrowsAsync<MemberValidationException>(
             () => CreateService().CreateAsync(NewMember(8, "nou@example.test")));

@@ -78,19 +78,6 @@ public sealed class EfMemberRepository(AsociaDbContext db) : IMemberRepository
 
     public void Add(Member member) => db.Members.Add(member);
 
-    public async Task<bool> TrySaveChangesAsync(CancellationToken ct = default)
-    {
-        try
-        {
-            await db.SaveChangesAsync(ct);
-            return true;
-        }
-        catch (DbUpdateException)
-        {
-            return false;
-        }
-    }
-
     public void AddHistoryEntry(MemberHistoryEntry entry) => db.MemberHistoryEntries.Add(entry);
 
     public Task<bool> HasRolesAsync(int memberId, CancellationToken ct = default) =>

@@ -53,11 +53,6 @@ public interface IMemberRepository
 
     void Add(Member member);
 
-    // Guarda los cambios pendientes del scope. Devuelve false si la base de
-    // datos rechaza la escritura por una restricción (DbUpdateException en
-    // EF), para que el caso de uso la traduzca a su propio código.
-    Task<bool> TrySaveChangesAsync(CancellationToken ct = default);
-
     // Entrada del historial del socio. Se guarda con IUnitOfWork.
     void AddHistoryEntry(MemberHistoryEntry entry);
 

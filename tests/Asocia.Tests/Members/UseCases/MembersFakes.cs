@@ -26,12 +26,6 @@ internal sealed class FakeMemberRepository(FakeUnitOfWork? unitOfWork = null) : 
 
     public HashSet<int> WithLinkedData { get; } = [];
 
-    // Lo que devuelve TrySaveChangesAsync: false simula una restricción
-    // única rota en la base de datos.
-    public bool SaveSucceeds { get; set; } = true;
-
-    public int TrySaveCount { get; private set; }
-
     public Member AddMember(
         int id,
         int? number = null,
@@ -126,22 +120,6 @@ internal sealed class FakeMemberRepository(FakeUnitOfWork? unitOfWork = null) : 
         }
 
         Members.Add(member);
-    }
-
-    public async Task<bool> TrySaveChangesAsync(CancellationToken ct = default)
-    {
-        TrySaveCount++;
-        if (!SaveSucceeds)
-        {
-            return false;
-        }
-
-        if (unitOfWork is not null)
-        {
-            await unitOfWork.SaveChangesAsync(ct);
-        }
-
-        return true;
     }
 
     public void AddHistoryEntry(MemberHistoryEntry entry) => History.Add(entry);

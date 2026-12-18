@@ -10,16 +10,27 @@ internal sealed class FakeUnitOfWork : IUnitOfWork
 {
     public int SaveCount { get; private set; }
 
+    // Transacciones reales abiertas (las «de paso» no cuentan).
     public int TransactionsBegun { get; private set; }
 
     public int TransactionsCommitted { get; private set; }
 
+    // Transacciones pedidas con otra ya abierta: como EfUnitOfWork, son
+    // «de paso» y no confirman ni deshacen nada.
+    public int NestedTransactionsBegun { get; private set; }
+
     public bool InTransaction { get; private set; }
+
+    public bool HasActiveTransaction => InTransaction;
 
     // Cuántos SaveChanges se hicieron dentro de una transacción abierta.
     public int SavesInsideTransaction { get; private set; }
 
     public Exception? FailOnSave { get; set; }
+
+    // Se ejecuta en cada guardado, antes de contarlo: los repositorios
+    // falsos lo usan para dar id a las filas nuevas, como EF.
+    public event Action? Saving;
 
     public Task<int> SaveChangesAsync(CancellationToken ct = default)
     {
@@ -28,6 +39,7 @@ internal sealed class FakeUnitOfWork : IUnitOfWork
             throw failure;
         }
 
+        Saving?.Invoke();
         SaveCount++;
         if (InTransaction)
         {
@@ -39,6 +51,12 @@ internal sealed class FakeUnitOfWork : IUnitOfWork
 
     public Task<IUnitOfWorkTransaction> BeginTransactionAsync(CancellationToken ct = default)
     {
+        if (InTransaction)
+        {
+            NestedTransactionsBegun++;
+            return Task.FromResult<IUnitOfWorkTransaction>(PassThrough.Instance);
+        }
+
         TransactionsBegun++;
         InTransaction = true;
         return Task.FromResult<IUnitOfWorkTransaction>(new Transaction(this));
@@ -57,6 +75,15 @@ internal sealed class FakeUnitOfWork : IUnitOfWork
             owner.InTransaction = false;
             return ValueTask.CompletedTask;
         }
+    }
+
+    private sealed class PassThrough : IUnitOfWorkTransaction
+    {
+        public static readonly PassThrough Instance = new();
+
+        public Task CommitAsync(CancellationToken ct = default) => Task.CompletedTask;
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 }
 

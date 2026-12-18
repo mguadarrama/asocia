@@ -9,13 +9,25 @@ namespace Asocia.Core.Common;
 public interface IUnitOfWork
 {
     // Guarda todos los cambios pendientes. Devuelve el número de filas
-    // afectadas, igual que EF.
+    // afectadas, igual que EF. Si la base de datos rechaza el guardado por
+    // una restricción única, lanza UniqueConstraintException; cualquier
+    // otro error sale tal cual.
     Task<int> SaveChangesAsync(CancellationToken ct = default);
+
+    // Cierto si en el scope ya hay una transacción abierta, sea de un caso
+    // de uso (con BeginTransactionAsync) o de un servicio que todavía la
+    // abre por su cuenta sobre el mismo contexto.
+    bool HasActiveTransaction { get; }
 
     // Abre una transacción explícita. En SQLite es de escritura desde el
     // principio (BEGIN IMMEDIATE), así que las lecturas que van dentro ya
     // están serializadas con las de otras transacciones. Si no se llama a
     // CommitAsync antes de DisposeAsync, se deshace.
+    //
+    // Admite anidamiento: si ya hay una transacción abierta en el scope
+    // (HasActiveTransaction), devuelve una transacción «de paso» cuyo
+    // CommitAsync y DisposeAsync no hacen nada. Manda la de fuera: es la
+    // que confirma o deshace todo.
     //
     // IAssociationSettingsProvider abre su propio DbContext y puede crear
     // la fila de ajustes: se consulta antes de abrir la transacción.
