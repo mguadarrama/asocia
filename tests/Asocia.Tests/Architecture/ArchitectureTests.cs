@@ -1,4 +1,5 @@
 using System.Reflection;
+using Asocia.Core.Fees;
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
 using Asocia.Infrastructure.Persistence;
@@ -117,6 +118,55 @@ public sealed class ArchitectureTests
             .Select(port => port.Name)
             .ToList();
         Assert.True(missing.Count == 0, "Sin adaptador en Infrastructure: " + string.Join(", ", missing));
+    }
+
+    [Fact]
+    public void Fees_CommandServicesAreImplementedInCore()
+    {
+        var commands = CommandInterfaces("Fees", []);
+        Assert.Contains(typeof(IFeeChargeService), commands);
+        Assert.Contains(typeof(IFeeTypeService), commands);
+        Assert.Contains(typeof(IReceiptService), commands);
+        Assert.Contains(typeof(IRecurringFeeService), commands);
+
+        AssertImplementedOnlyInCore("Fees", commands);
+    }
+
+    [Fact]
+    public void Fees_RepositoriesReadsAndOutputPortsAreImplementedInInfrastructure()
+    {
+        var ports = CoreAssembly.GetTypes()
+            .Where(type => type.IsInterface
+                && type.Namespace == "Asocia.Core.Fees"
+                && (type.Name.EndsWith("Repository", StringComparison.Ordinal)
+                    || type.Name.EndsWith("QueryService", StringComparison.Ordinal)))
+            .Append(typeof(IReceiptIssuerProvider))
+            .Append(typeof(IReceiptPdfGenerator))
+            .ToList();
+        Assert.Contains(typeof(IFeeChargeRepository), ports);
+        Assert.Contains(typeof(IFeeTypeRepository), ports);
+        Assert.Contains(typeof(IReceiptRepository), ports);
+        Assert.Contains(typeof(IFeeChargeQueryService), ports);
+        Assert.Contains(typeof(IFeeTypeQueryService), ports);
+        Assert.Contains(typeof(IReceiptQueryService), ports);
+
+        var missing = ports
+            .Where(port => !InfrastructureAssembly.GetTypes().Any(
+                type => type is { IsClass: true, IsAbstract: false } && port.IsAssignableFrom(type)))
+            .Select(port => port.Name)
+            .ToList();
+        Assert.True(missing.Count == 0, "Sin adaptador en Infrastructure: " + string.Join(", ", missing));
+    }
+
+    // La sincronización de recibos (emite, anula y reparte los números
+    // correlativos) es lógica de dominio: vive en Core, no en Infrastructure.
+    [Fact]
+    public void Fees_ReceiptSynchronizerLivesInCore()
+    {
+        Assert.Equal(CoreAssembly, typeof(ReceiptSynchronizer).Assembly);
+        Assert.DoesNotContain(
+            InfrastructureAssembly.GetTypes(),
+            type => type.Name == nameof(ReceiptSynchronizer));
     }
 
     // Puertos de entrada de un módulo: I<Algo>Service, salvo las lecturas
