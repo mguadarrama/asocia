@@ -1,19 +1,17 @@
+using Asocia.Core.Common;
 using Asocia.Core.Fees;
-using Asocia.Core.Members;
 using Asocia.Core.Settings;
-using Asocia.Infrastructure.Persistence;
-using Asocia.Infrastructure.Settings;
-using Microsoft.EntityFrameworkCore;
 
-namespace Asocia.Infrastructure.Members;
+namespace Asocia.Core.Members;
 
 // Alta y edición completas del socio: ficha, cuota mensual e invitación.
 // Reutiliza IMemberRegistryService para las escrituras y las reglas, y los
 // servicios de cuotas y de emails para lo que pertenece a otros módulos.
 public sealed class MemberEnrollmentService(
-    AsociaDbContext db,
-    TimeProvider time,
-    IAssociationSettingsProvider settings,
+    IMemberRepository members,
+    IUnitOfWork unitOfWork,
+    IAssociationClock clock,
+    IMemberFeeMaintenance fees,
     IMemberRegistryService registry,
     IRecurringFeeService recurring,
     IMemberInvitationService invitations) : IMemberEnrollmentService
@@ -51,8 +49,7 @@ public sealed class MemberEnrollmentService(
 
         // Se leen los valores anteriores antes de guardar: deciden si hay
         // que generar meses de cuota o invitar al email nuevo.
-        var tracked = await db.Members
-            .FirstOrDefaultAsync(m => m.Id == command.MemberId, ct)
+        var tracked = await members.FindAsync(command.MemberId, ct)
             ?? throw new KeyNotFoundException($"No existe el socio {command.MemberId}.");
 
         await EnsureRecurringFeeValidAsync(command.Values, ct);
@@ -73,7 +70,7 @@ public sealed class MemberEnrollmentService(
         // generan los meses que falten.
         tracked.RecurringFeeTypeId = command.Values.RecurringFeeTypeId;
         tracked.RecurringFeeAmount = command.Values.RecurringFeeAmount;
-        await db.SaveChangesAsync(ct);
+        await unitOfWork.SaveChangesAsync(ct);
 
         if (command.Values.RecurringFeeTypeId.HasValue
             && (command.Values.RecurringFeeTypeId != oldFeeTypeId
@@ -101,12 +98,7 @@ public sealed class MemberEnrollmentService(
         var violations = new List<MemberRuleViolation>();
 
         if (values.RecurringFeeTypeId is { } feeTypeId
-            && !await db.FeeTypes.AnyAsync(
-                t => t.Id == feeTypeId
-                    && t.IsActive
-                    && t.Kind == FeeKind.Periodic
-                    && t.Period == FeePeriod.Monthly,
-                ct))
+            && !await fees.IsActiveMonthlyFeeTypeAsync(feeTypeId, ct))
         {
             violations.Add(new(
                 nameof(Member.RecurringFeeTypeId), MemberRuleCode.RecurringFeeTypeInvalid));
@@ -132,6 +124,5 @@ public sealed class MemberEnrollmentService(
         }
     }
 
-    private Task<DateOnly> TodayAsync(CancellationToken ct) =>
-        AssociationClock.TodayAsync(time, settings, ct);
+    private Task<DateOnly> TodayAsync(CancellationToken ct) => clock.TodayAsync(ct);
 }
