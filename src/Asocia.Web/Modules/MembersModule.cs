@@ -21,6 +21,10 @@ public static class MembersModule
         services.AddScoped<ICapitalContributionRepository, EfCapitalContributionRepository>();
         services.AddScoped<IMemberPersonalDataEraser, EfMemberPersonalDataEraser>();
         services.AddScoped<IMemberInvitationLink, AuthOptionsMemberInvitationLink>();
+        services.AddScoped<IMemberInvitationEmail, MemberInvitationEmail>();
+        services.AddScoped<IMemberEmailChangeNotifier, MemberEmailChangeNotifier>();
+        services.AddScoped<IMemberDirectoryService, MemberDirectoryService>();
+        services.AddScoped<IMemberDataExportService, MemberDataExportService>();
         services.AddScoped<ICapitalContributionQueryService, CapitalContributionQueryService>();
 
         // Puerto mínimo de Fees que usan la baja, el reingreso y el alta
@@ -28,15 +32,12 @@ public static class MembersModule
         // tarea 273 lo puede llevar a FeesModule.
         services.AddScoped<IMemberFeeMaintenance, EfMemberFeeMaintenance>();
 
+        // Casos de uso de Core.
         services.AddScoped<SystemAccountManager>();
         services.AddScoped<IMemberRegistryService, MemberRegistryService>();
-        services.AddScoped<IMemberDirectoryService, MemberDirectoryService>();
-        services.AddScoped<IMemberDataExportService, MemberDataExportService>();
         services.AddScoped<IMemberEnrollmentService, MemberEnrollmentService>();
         services.AddScoped<IMemberInvitationService, MemberInvitationService>();
-        services.AddScoped<IMemberInvitationEmail, MemberInvitationEmail>();
-        services.AddScoped<IMemberEmailChangeNotifier, MemberEmailChangeNotifier>();
-        services.AddScoped<IMemberAnonymizer, MemberAnonymizer>();
+        services.AddScoped<IMemberAnonymizer, MemberAnonymizationService>();
         services.AddScoped<ICapitalContributionService, CapitalContributionService>();
         services.AddApiExceptionTranslator<MembersExceptionTranslator>();
         return services;
