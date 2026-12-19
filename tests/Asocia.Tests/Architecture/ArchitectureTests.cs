@@ -1,7 +1,12 @@
 using System.Reflection;
+using Asocia.Core.Audit;
+using Asocia.Core.Auth;
 using Asocia.Core.Banking;
 using Asocia.Core.Banking.Reconciliation;
+using Asocia.Core.Common;
+using Asocia.Core.Email;
 using Asocia.Core.Fees;
+using Asocia.Core.Home;
 using Asocia.Core.Ledger;
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
@@ -11,8 +16,10 @@ using Asocia.Web.Modules;
 namespace Asocia.Tests.Architecture;
 
 // Reglas de la arquitectura hexagonal (AGENTS.md, sección 5), comprobadas con
-// reflexión y sin paquetes nuevos. Las comprobaciones por módulo se amplían
-// en cada tarea de la transición (271–276).
+// reflexión y sin paquetes nuevos. Desde la tarea 276 son estrictas: miran
+// todos los módulos de Core con sus subespacios (Asocia.Core.<Módulo>.*) y
+// cualquier puerto nuevo que Infrastructure o Web implementen tiene que
+// encajar en una categoría conocida o hacer fallar el test.
 public sealed class ArchitectureTests
 {
     private static readonly Assembly CoreAssembly = typeof(AssociationSettings).Assembly;
@@ -29,19 +36,81 @@ public sealed class ArchitectureTests
         BindingFlags.Public | BindingFlags.NonPublic
         | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
-    // Puertos de entrada de Members que son lecturas con nombre «…Service»:
-    // se quedan en Infrastructure como adaptadores de lectura (CQRS ligero).
-    private static readonly HashSet<Type> MembersReadServices =
+    // Puertos de entrada que son lecturas aunque se llamen «…Service»: se
+    // quedan en Infrastructure como adaptadores de lectura (CQRS ligero).
+    private static readonly HashSet<Type> ReadServices =
     [
         typeof(IMemberDirectoryService),
         typeof(IMemberDataExportService),
+        typeof(IBankMovementService),
+        typeof(IHomeSummaryService),
     ];
 
-    // Puerto de entrada de Banking que es solo lectura con nombre
-    // «…Service»: se queda en Infrastructure como adaptador de lectura.
-    private static readonly HashSet<Type> BankingReadServices =
+    // Casos de uso que no se llaman «…Service» y tienen que vivir en Core.
+    private static readonly HashSet<Type> OtherCommandPorts =
     [
-        typeof(IBankMovementService),
+        typeof(IBankStatementImporter),
+        typeof(IMemberAnonymizer),
+    ];
+
+    // Única excepción que queda: un puerto de comandos implementado fuera de
+    // Core. IMemberLoginService (tarea 262) apunta LastLoginAtUtc sobre la
+    // ficha que MagicLinkService ya ha cargado en el DbContext del scope y
+    // lee los roles; el encargo de la 276 lo deja tal cual. Pasarlo a Core
+    // pide un método de IMemberRepository para adjuntar una ficha suelta.
+    private static readonly HashSet<Type> CommandPortsOutsideCore =
+    [
+        typeof(IMemberLoginService),
+    ];
+
+    // Puertos de salida que no son repositorios ni lecturas: adaptadores
+    // externos (SMTP, IMAP, ficheros, PDF, Data Protection, opciones, log,
+    // reloj y textos .resx de Web) y lecturas de apoyo con nombre propio.
+    private static readonly HashSet<Type> OutputPorts =
+    [
+        // Common
+        typeof(IUnitOfWork),
+        typeof(IUnitOfWorkTransaction),
+
+        // Settings
+        typeof(IAssociationClock),
+        typeof(IAssociationLogoStorage),
+        typeof(IAssociationSettingsProvider),
+
+        // Members
+        typeof(IMemberInvitationLink),
+        typeof(IMemberInvitationEmail),
+        typeof(IMemberEmailChangeNotifier),
+        typeof(IMemberPersonalDataEraser),
+
+        // Fees
+        typeof(IReceiptIssuerProvider),
+        typeof(IReceiptPdfGenerator),
+
+        // Ledger
+        typeof(IAccountStatementReport),
+        typeof(IDocumentStorage),
+        typeof(IInboxClient),
+        typeof(IInboxSession),
+        typeof(IInboxMonitor),
+        typeof(IInboxSenderDirectory),
+        typeof(IInboxSettings),
+
+        // Banking
+        typeof(IBankStatementParser),
+
+        // Email: transporte, cifrado, ajustes, aviso al despachador, códigos
+        // de error, log y plantillas. IEmailQueue lo implementa en Core
+        // OutboxEmailQueue; el stub LoggingEmailQueue de PlatformModule solo
+        // sirve mientras EmailModule no sustituye el registro.
+        typeof(IEmailTransport),
+        typeof(IEmailBodyProtector),
+        typeof(IEmailOutboxSettings),
+        typeof(IOutboxNotifier),
+        typeof(IEmailSendErrorClassifier),
+        typeof(IEmailOutboxMonitor),
+        typeof(IEmailComposer),
+        typeof(IEmailQueue),
     ];
 
     [Fact]
@@ -86,7 +155,7 @@ public sealed class ArchitectureTests
     [Fact]
     public void Settings_CommandServicesAreImplementedInCore()
     {
-        var commands = CommandInterfaces("Settings", []);
+        var commands = CommandInterfaces("Settings");
         Assert.Contains(typeof(IAssociationSettingsService), commands);
         Assert.Contains(typeof(IPrivacySettingsService), commands);
         Assert.Contains(typeof(IRoleAssignmentService), commands);
@@ -98,8 +167,8 @@ public sealed class ArchitectureTests
     [Fact]
     public void Members_CommandServicesAreImplementedInCore()
     {
-        var commands = CommandInterfaces("Members", MembersReadServices);
-        commands.Add(typeof(IMemberAnonymizer));
+        var commands = CommandInterfaces("Members");
+        Assert.Contains(typeof(IMemberAnonymizer), commands);
         Assert.Contains(typeof(IMemberRegistryService), commands);
         Assert.Contains(typeof(IMemberEnrollmentService), commands);
         Assert.Contains(typeof(IMemberInvitationService), commands);
@@ -113,10 +182,10 @@ public sealed class ArchitectureTests
     {
         var ports = CoreAssembly.GetTypes()
             .Where(type => type.IsInterface
-                && type.Namespace == "Asocia.Core.Members"
+                && InModule(type, "Members")
                 && (type.Name.EndsWith("Repository", StringComparison.Ordinal)
                     || type.Name.EndsWith("QueryService", StringComparison.Ordinal)
-                    || MembersReadServices.Contains(type)))
+                    || ReadServices.Contains(type)))
             .ToList();
         Assert.Contains(typeof(IMemberRepository), ports);
         Assert.Contains(typeof(ICapitalContributionRepository), ports);
@@ -133,7 +202,7 @@ public sealed class ArchitectureTests
     [Fact]
     public void Fees_CommandServicesAreImplementedInCore()
     {
-        var commands = CommandInterfaces("Fees", []);
+        var commands = CommandInterfaces("Fees");
         Assert.Contains(typeof(IFeeChargeService), commands);
         Assert.Contains(typeof(IFeeTypeService), commands);
         Assert.Contains(typeof(IReceiptService), commands);
@@ -147,7 +216,7 @@ public sealed class ArchitectureTests
     {
         var ports = CoreAssembly.GetTypes()
             .Where(type => type.IsInterface
-                && type.Namespace == "Asocia.Core.Fees"
+                && InModule(type, "Fees")
                 && (type.Name.EndsWith("Repository", StringComparison.Ordinal)
                     || type.Name.EndsWith("QueryService", StringComparison.Ordinal)))
             .Append(typeof(IReceiptIssuerProvider))
@@ -182,7 +251,7 @@ public sealed class ArchitectureTests
     [Fact]
     public void Ledger_CommandServicesAreImplementedInCore()
     {
-        var commands = CommandInterfaces("Ledger", []);
+        var commands = CommandInterfaces("Ledger");
         Assert.Contains(typeof(ICashBookService), commands);
         Assert.Contains(typeof(ICashAccountService), commands);
         Assert.Contains(typeof(ILedgerCategoryService), commands);
@@ -198,7 +267,7 @@ public sealed class ArchitectureTests
     {
         var ports = CoreAssembly.GetTypes()
             .Where(type => type.IsInterface
-                && type.Namespace == "Asocia.Core.Ledger"
+                && InModule(type, "Ledger")
                 && (type.Name.EndsWith("Repository", StringComparison.Ordinal)
                     || type.Name.EndsWith("QueryService", StringComparison.Ordinal)))
             .Append(typeof(IDocumentStorage))
@@ -240,20 +309,17 @@ public sealed class ArchitectureTests
     }
 
     // Banking reparte sus puertos entre Asocia.Core.Banking y sus
-    // subespacios (Reconciliation, Matching). El importador es un caso de
-    // uso aunque no se llame «…Service».
+    // subespacios (Reconciliation, Matching): CommandInterfaces los incluye.
+    // El importador es un caso de uso aunque no se llame «…Service».
     [Fact]
     public void Banking_CommandServicesAreImplementedInCore()
     {
-        var commands = BankingInterfaces()
-            .Where(type => type.Name.EndsWith("Service", StringComparison.Ordinal)
-                && !type.Name.EndsWith("QueryService", StringComparison.Ordinal)
-                && !BankingReadServices.Contains(type))
-            .Append(typeof(IBankStatementImporter))
-            .ToHashSet();
+        var commands = CommandInterfaces("Banking");
         Assert.Contains(typeof(IBankAccountService), commands);
         Assert.Contains(typeof(IPaymentReconciliationService), commands);
         Assert.Contains(typeof(IReconciliationReviewService), commands);
+        Assert.Contains(typeof(IBankStatementImporter), commands);
+        Assert.DoesNotContain(typeof(IBankMovementService), commands);
 
         AssertImplementedOnlyInCore("Banking", commands);
     }
@@ -261,10 +327,11 @@ public sealed class ArchitectureTests
     [Fact]
     public void Banking_RepositoriesReadsAndParsersAreImplementedInInfrastructure()
     {
-        var ports = BankingInterfaces()
+        var ports = CoreAssembly.GetTypes()
+            .Where(type => type.IsInterface && InModule(type, "Banking"))
             .Where(type => type.Name.EndsWith("Repository", StringComparison.Ordinal)
                 || type.Name.EndsWith("QueryService", StringComparison.Ordinal)
-                || BankingReadServices.Contains(type))
+                || ReadServices.Contains(type))
             .Append(typeof(IBankStatementParser))
             .ToList();
         Assert.Contains(typeof(IBankMovementRepository), ports);
@@ -303,21 +370,150 @@ public sealed class ArchitectureTests
             type => useCases.Any(useCase => useCase.Name == type.Name));
     }
 
-    private static IEnumerable<Type> BankingInterfaces() =>
-        CoreAssembly.GetTypes()
-            .Where(type => type.IsInterface
-                && type.Namespace is { } ns
-                && (ns == "Asocia.Core.Banking" || ns.StartsWith("Asocia.Core.Banking.", StringComparison.Ordinal)));
+    [Fact]
+    public void Auth_Email_Audit_UseCasesLiveInCore()
+    {
+        Assert.Contains(typeof(IMagicLinkService), CommandInterfaces("Auth"));
+        Assert.Contains(typeof(IOutboxService), CommandInterfaces("Email"));
+        AssertImplementedOnlyInCore("Auth", [typeof(IMagicLinkService)]);
+        AssertImplementedOnlyInCore("Email", [typeof(IOutboxService)]);
+        AssertImplementedOnlyInCore("Audit", [typeof(IAuditLog)]);
 
-    // Puertos de entrada de un módulo: I<Algo>Service, salvo las lecturas
-    // (I<Algo>QueryService y las excepciones que se indiquen).
-    private static HashSet<Type> CommandInterfaces(string module, HashSet<Type> reads) =>
-        CoreAssembly.GetTypes()
+        Type[] useCases =
+        [
+            typeof(MagicLinkService),
+            typeof(OutboxEmailQueue),
+            typeof(OutboxProcessor),
+            typeof(OutboxService),
+            typeof(AuditLog),
+        ];
+        Assert.All(useCases, type => Assert.Equal(CoreAssembly, type.Assembly));
+        Assert.DoesNotContain(
+            InfrastructureAssembly.GetTypes(),
+            type => useCases.Any(useCase => useCase.Name == type.Name));
+    }
+
+    [Fact]
+    public void Auth_Email_Audit_Home_PortsAreImplementedInInfrastructure()
+    {
+        Type[] ports =
+        [
+            typeof(IMagicLinkTokenRepository),
+            typeof(IEmailOutboxRepository),
+            typeof(IOutboxQueryService),
+            typeof(IAuditRepository),
+            typeof(IAuditQueryService),
+            typeof(IHomeSummaryService),
+        ];
+
+        Assert.All(ports, port => Assert.Contains(
+            InfrastructureAssembly.GetTypes(),
+            type => type is { IsClass: true, IsAbstract: false } && port.IsAssignableFrom(type)));
+    }
+
+    // Regla general: ningún puerto de comandos de Core (en cualquier módulo
+    // o subespacio) se implementa en Infrastructure ni en Web, y todos tienen
+    // su caso de uso en Core. La única excepción está en
+    // CommandPortsOutsideCore, con su motivo.
+    [Fact]
+    public void AllCommandPorts_AreImplementedOnlyInCore()
+    {
+        var commands = CoreAssembly.GetTypes()
+            .Where(type => type.Namespace?.StartsWith("Asocia.Core.", StringComparison.Ordinal) == true
+                && IsCommandPort(type)
+                && !CommandPortsOutsideCore.Contains(type))
+            .ToHashSet();
+        Assert.Contains(typeof(IMagicLinkService), commands);
+        Assert.Contains(typeof(IPaymentReconciliationService), commands);
+
+        AssertImplementedOnlyInCore("Core", commands);
+
+        var inWeb = WebAssembly.GetTypes()
+            .Where(type => type is { IsClass: true, IsAbstract: false })
+            .SelectMany(type => type.GetInterfaces()
+                .Where(commands.Contains)
+                .Select(contract => $"{type.FullName} : {contract.Name}"))
+            .ToList();
+        Assert.True(inWeb.Count == 0, "Casos de uso en Web: " + string.Join(", ", inWeb));
+    }
+
+    // Lo que Infrastructure y Web implementan de Core solo pueden ser
+    // adaptadores: repositorios, unidad de trabajo, lecturas (QueryService y
+    // ReadServices) y los puertos de salida de OutputPorts. Un puerto nuevo
+    // sin clasificar hace fallar el test.
+    [Fact]
+    public void InfrastructureAndWeb_OnlyImplementAdapterPorts()
+    {
+        var offenders = InfrastructureAssembly.GetTypes()
+            .Concat(WebAssembly.GetTypes())
+            .Where(type => type is { IsClass: true, IsAbstract: false })
+            .SelectMany(type => type.GetInterfaces()
+                .Where(contract => contract.Assembly == CoreAssembly && !IsAdapterPort(contract))
+                .Select(contract => $"{type.FullName} : {contract.FullName}"))
+            .ToList();
+
+        Assert.True(offenders.Count == 0, "Puertos sin clasificar: " + string.Join(", ", offenders));
+    }
+
+    // Toda interfaz de repositorio o de lectura de Core tiene su adaptador
+    // en Infrastructure.
+    [Fact]
+    public void AllRepositoriesAndReads_HaveAnInfrastructureAdapter()
+    {
+        var missing = CoreAssembly.GetTypes()
             .Where(type => type.IsInterface
-                && type.Namespace == "Asocia.Core." + module
-                && type.Name.EndsWith("Service", StringComparison.Ordinal)
+                && (type.Name.EndsWith("Repository", StringComparison.Ordinal)
+                    || type.Name.EndsWith("QueryService", StringComparison.Ordinal)
+                    || ReadServices.Contains(type)))
+            .Where(port => !InfrastructureAssembly.GetTypes().Any(
+                type => type is { IsClass: true, IsAbstract: false } && port.IsAssignableFrom(type)))
+            .Select(port => port.FullName)
+            .ToList();
+
+        Assert.True(missing.Count == 0, "Sin adaptador en Infrastructure: " + string.Join(", ", missing));
+    }
+
+    // Las excepciones no se pueden quedar obsoletas: cada una sigue siendo
+    // un puerto de comandos sin caso de uso en Core.
+    [Fact]
+    public void CommandPortsOutsideCore_AreStillNeeded()
+    {
+        Assert.All(CommandPortsOutsideCore, port =>
+        {
+            Assert.True(IsCommandPort(port), port.Name);
+            Assert.DoesNotContain(
+                CoreAssembly.GetTypes(),
+                type => type is { IsClass: true, IsAbstract: false } && port.IsAssignableFrom(type));
+        });
+    }
+
+    private static bool IsAdapterPort(Type contract) =>
+        contract.Name.EndsWith("Repository", StringComparison.Ordinal)
+        || contract.Name.EndsWith("QueryService", StringComparison.Ordinal)
+        || ReadServices.Contains(contract)
+        || OutputPorts.Contains(contract)
+        || CommandPortsOutsideCore.Contains(contract);
+
+    // Cierto si el tipo es del módulo o de uno de sus subespacios
+    // (Asocia.Core.Banking y Asocia.Core.Banking.Reconciliation, por ejemplo).
+    private static bool InModule(Type type, string module) =>
+        type.Namespace is { } ns
+        && (ns == "Asocia.Core." + module
+            || ns.StartsWith("Asocia.Core." + module + ".", StringComparison.Ordinal));
+
+    // Puertos de comandos: I<Algo>Service (salvo I<Algo>QueryService y las
+    // lecturas de ReadServices) y los casos de uso con otro nombre.
+    private static bool IsCommandPort(Type type) =>
+        type.IsInterface
+        && ((type.Name.EndsWith("Service", StringComparison.Ordinal)
                 && !type.Name.EndsWith("QueryService", StringComparison.Ordinal)
-                && !reads.Contains(type))
+                && !ReadServices.Contains(type))
+            || OtherCommandPorts.Contains(type));
+
+    // Puertos de comandos de un módulo, con sus subespacios.
+    private static HashSet<Type> CommandInterfaces(string module) =>
+        CoreAssembly.GetTypes()
+            .Where(type => InModule(type, module) && IsCommandPort(type))
             .ToHashSet();
 
     private static void AssertImplementedOnlyInCore(string module, HashSet<Type> commands)
