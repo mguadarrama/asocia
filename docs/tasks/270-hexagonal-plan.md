@@ -61,6 +61,15 @@ Infrastructure/<Módulo> (adaptadores de salida)
 - Se reutilizan las reglas de `LedgerRules` (`SuggestCategory`, `IsClassifiable`, `KindOfAmount`, `Accepts`, `BankConcept`) y los fakes `LedgerWorld`/`FeesWorld`.
 - Si un caso de uso necesita cargar varias deudas, se añade `IFeeChargeRepository.ListByIdsAsync`, para no hacer N consultas. Es crítico en la conciliación, por `ReconcilePerformanceTests`.
 
+## Ajustes tras la tarea 275 (2026-12-19): lista de cierre para la 276
+- Unificar `ILedgerBankTransactionRepository` e `IBankMovementRepository` en un único adaptador EF. Si encaja, `IPayerAliasRepository` pasa a `IMemberRepository`.
+- Unificar la lectura de cuentas repetida (`ReconciliationReviewQueryService.LoadAccountsAsync`, `BankMovementService` y `BankAccountQueryService`).
+- `HomeSummaryService` usa `IBankStatementImportQueryService` directamente.
+- Corregir `FakeMemberRepository.Copy`, que no copia `RecurringFeeTypeId` ni `RecurringFeeAmount`.
+- Retirar las fachadas temporales `SystemAccountService` (estática), `MemberAnonymizer` (constantes) y `BalanceChecker`. Se pueden ajustar los tests que las nombran, sin cambiar sus aserciones.
+- Test de arquitectura estricto: mirar también los subespacios (`Core/<Módulo>/*`) y quitar las excepciones que ya no hagan falta.
+- Revisar el test intermitente `Api.Fees.FeeChargesEnsureDueApiTests`, que falla a veces con la máquina cargada; posible carrera con `RecurringFeeHostedService`.
+
 ## Orden (en serie: las tareas comparten `IUnitOfWork` y hay llamadas entre módulos)
 | Tarea | Contenido | Depende de |
 |---|---|---|
