@@ -14,9 +14,11 @@ using Microsoft.Extensions.Hosting;
 
 namespace Asocia.Tests.Auth;
 
-// Enlaces magicos: emision, caducidad, consumo atomico, hash, purga y
-// contenido del email. La entrada por HTTP la cubren los tests de la API y
-// el recorrido de Playwright de React; aqui se prueba el servicio.
+// Enlaces magicos con SQLite real: consumo atomico, las consultas del
+// adaptador EF (recuento por email y purga), el cifrado en la base de datos
+// y el contenido del email. Las reglas (caducidad, hash, socio inactivo) las
+// prueba MagicLinkUseCaseTests sin base de datos. La entrada por HTTP la
+// cubren los tests de la API y el recorrido de Playwright de React.
 public sealed class MagicLinkTests
 {
     // Sonda solo para tests: devuelve el esquema que ve la app.
@@ -96,40 +98,6 @@ public sealed class MagicLinkTests
         Assert.True(first.IsValid);
         Assert.False(second.IsValid);
         Assert.Equal(MagicLinkFailure.Used, second.Failure);
-    }
-
-    // En la base de datos solo esta el hash, nunca el token en claro.
-    [Fact]
-    public async Task Database_StoresOnlyHash()
-    {
-        using var fixture = new AuthFixture(AuthFixture.Settings());
-        var member = await AuthFixture.AddMemberAsync(fixture.Services, "socia4@example.org");
-
-        var raw = await IssueAsync(fixture, member.Email!);
-
-        using var scope = fixture.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        var row = await db.MagicLinkTokens.SingleAsync(t => t.MemberId == member.Id);
-        Assert.Equal(MagicLinkTokens.Hash(raw), row.TokenHash);
-        Assert.Equal(64, row.TokenHash.Length);
-        Assert.NotEqual(raw, row.TokenHash);
-    }
-
-    // Un enlace abierto despues de 16 minutos ya no vale.
-    [Fact]
-    public async Task ExpiredLink_Fails()
-    {
-        using var fixture = new AuthFixture(AuthFixture.Settings());
-        var member = await AuthFixture.AddMemberAsync(fixture.Services, "socia2@example.org");
-        var raw = await IssueAsync(fixture, member.Email!);
-
-        fixture.Time.Advance(TimeSpan.FromMinutes(16));
-
-        using var scope = fixture.Services.CreateScope();
-        var magic = scope.ServiceProvider.GetRequiredService<IMagicLinkService>();
-        var result = await magic.ConsumeAsync(raw);
-        Assert.False(result.IsValid);
-        Assert.Equal(MagicLinkFailure.Expired, result.Failure);
     }
 
     // La cuarta peticion de enlace para el mismo email en 15 minutos no crea

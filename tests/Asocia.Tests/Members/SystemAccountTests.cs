@@ -75,39 +75,6 @@ public sealed class SystemAccountTests : IDisposable
         }
     }
     [Fact]
-    public async Task LastAdminSystemAccount_CannotBeDeleted()
-    {
-        using var factory = CreateFactory();
-        var accountId = await CreateSystemAccountAsync(factory.Services, "tecnic@example.org");
-
-        // La cuenta es la única Admin activa: el servicio no la deja borrar
-        // aunque quien lo pida sea otra cuenta (por ejemplo, un script).
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            var error = await SystemAccounts.Over(db).DeleteAsync(accountId, currentMemberId: int.MaxValue);
-            Assert.Equal(SystemAccountError.LastAdmin, error);
-        }
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            Assert.True(await db.Members.AnyAsync(m => m.Id == accountId));
-        }
-
-        // Con otro administrador activo sí se puede borrar: no deja la
-        // aplicación sin gobierno.
-        _ = await SeedRealMemberAsync(factory.Services, "admin@example.org", AppRole.Admin);
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            var admin = await db.Members.SingleAsync(m => m.Email == "admin@example.org");
-            var error = await SystemAccounts.Over(db).DeleteAsync(accountId, admin.Id);
-            Assert.Equal(SystemAccountError.None, error);
-            Assert.False(await db.Members.AnyAsync(m => m.Id == accountId));
-        }
-    }
-    [Fact]
     public async Task Convert_MemberWithCharges_IsRejected()
     {
         using var factory = CreateFactory();

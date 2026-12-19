@@ -52,23 +52,6 @@ public sealed class MemberRegistryServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task CreateAsync_DuplicateEmail_ThrowsWithEmailTaken()
-    {
-        using var factory = Boot(out var scope, out var registry);
-        using (scope)
-        {
-            await registry.CreateAsync(NewMember());
-
-            var ex = await Assert.ThrowsAsync<MemberValidationException>(
-                () => registry.CreateAsync(NewMember(number: 8, email: "  SOCIA7@Example.org ")));
-
-            Assert.Contains(
-                ex.Violations,
-                v => v.Field == nameof(Member.Email) && v.Code == MemberRuleCode.EmailTaken);
-        }
-    }
-
-    [Fact]
     public async Task CreateAsync_DuplicateNumber_ThrowsWithNumberTaken()
     {
         using var factory = Boot(out var scope, out var registry);
@@ -82,21 +65,6 @@ public sealed class MemberRegistryServiceTests : IDisposable
             Assert.Contains(
                 ex.Violations,
                 v => v.Field == nameof(Member.MemberNumber) && v.Code == MemberRuleCode.NumberTaken);
-        }
-    }
-
-    [Fact]
-    public async Task CreateAsync_FutureJoinedOn_ThrowsWithJoinedInFuture()
-    {
-        using var factory = Boot(out var scope, out var registry);
-        using (scope)
-        {
-            var today = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
-
-            var ex = await Assert.ThrowsAsync<MemberValidationException>(
-                () => registry.CreateAsync(NewMember(joinedOn: today.AddDays(1))));
-
-            Assert.Contains(ex.Violations, v => v.Code == MemberRuleCode.JoinedInFuture);
         }
     }
 
@@ -207,68 +175,6 @@ public sealed class MemberRegistryServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task LeaveAsync_Twice_ThrowsAlreadyLeft()
-    {
-        using var factory = Boot(out var scope, out var registry);
-        using (scope)
-        {
-            var created = await registry.CreateAsync(NewMember());
-            var today = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
-            await registry.LeaveAsync(created.Id, today, LeaveReason.Voluntary);
-
-            var ex = await Assert.ThrowsAsync<MemberValidationException>(
-                () => registry.LeaveAsync(created.Id, today, LeaveReason.Voluntary));
-
-            Assert.Contains(ex.Violations, v => v.Code == MemberRuleCode.AlreadyLeft);
-        }
-    }
-
-    [Fact]
-    public async Task LeaveAsync_LastActiveAdmin_ReturnsError_AndKeepsMemberActive()
-    {
-        using var factory = Boot(out var scope, out var registry);
-        using (scope)
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            var admin = await registry.CreateAsync(NewMember(number: 40, email: "admin@example.org"));
-            db.MemberRoles.Add(new MemberRole { MemberId = admin.Id, Role = AppRole.Admin });
-            await db.SaveChangesAsync();
-            var today = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
-
-            var error = await registry.LeaveAsync(admin.Id, today, LeaveReason.Voluntary);
-
-            Assert.Equal(MemberRuleCode.LastActiveAdmin, error);
-            db.ChangeTracker.Clear();
-            Assert.Null((await db.Members.FindAsync(admin.Id))!.LeftOn);
-            Assert.Equal(
-                0,
-                await db.MemberHistoryEntries.CountAsync(h => h.MemberId == admin.Id && h.Kind == MemberHistoryKind.Left));
-        }
-    }
-
-    [Fact]
-    public async Task LeaveAsync_WithAnotherActiveAdmin_Succeeds()
-    {
-        using var factory = Boot(out var scope, out var registry);
-        using (scope)
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            var first = await registry.CreateAsync(NewMember(number: 41, email: "admin1@example.org"));
-            var second = await registry.CreateAsync(NewMember(number: 42, email: "admin2@example.org"));
-            db.MemberRoles.Add(new MemberRole { MemberId = first.Id, Role = AppRole.Admin });
-            db.MemberRoles.Add(new MemberRole { MemberId = second.Id, Role = AppRole.Admin });
-            await db.SaveChangesAsync();
-            var today = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
-
-            var error = await registry.LeaveAsync(first.Id, today, LeaveReason.Voluntary);
-
-            Assert.Null(error);
-            db.ChangeTracker.Clear();
-            Assert.Equal(today, (await db.Members.FindAsync(first.Id))!.LeftOn);
-        }
-    }
-
-    [Fact]
     public async Task LeaveAsync_InactiveAdmin_DoesNotCount_AsActiveAdmin_InEitherPath()
     {
         using var factory = Boot(out var scope, out var registry);
@@ -352,22 +258,6 @@ public sealed class MemberRegistryServiceTests : IDisposable
             var member = await registry.CreateAsync(NewMember(joinedOn: new DateOnly(2027, 7, 1)));
 
             Assert.True(member.Id > 0);
-        }
-    }
-
-    [Fact]
-    public async Task RejoinAsync_WhenActive_ThrowsAlreadyActive()
-    {
-        using var factory = Boot(out var scope, out var registry);
-        using (scope)
-        {
-            var created = await registry.CreateAsync(NewMember());
-            var today = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
-
-            var ex = await Assert.ThrowsAsync<MemberValidationException>(
-                () => registry.RejoinAsync(created.Id, today));
-
-            Assert.Contains(ex.Violations, v => v.Code == MemberRuleCode.AlreadyActive);
         }
     }
 

@@ -64,6 +64,9 @@ public sealed class RoleAssignmentUseCaseTests
         var result = await CreateService().SetRolesAsync(1, [AppRole.Admin], null);
 
         Assert.Equal(RoleAssignmentResult.MemberNotFound, result);
+        Assert.Equal(
+            RoleAssignmentResult.MemberNotFound,
+            await CreateService().SetRolesAsync(999999, [AppRole.Admin], null));
         Assert.Equal(0, _unitOfWork.SaveCount);
         Assert.Equal(0, _unitOfWork.TransactionsCommitted);
         Assert.False(_unitOfWork.InTransaction);

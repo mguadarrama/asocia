@@ -3,7 +3,8 @@ using Asocia.Core.Ledger;
 namespace Asocia.Tests.Ledger.UseCases;
 
 // CashAccountService de Core con repositorios falsos.
-// CashAccountServiceTests prueba lo mismo contra SQLite.
+// CashAccountServiceTests prueba con SQLite el guardado, los saldos y la
+// comprobación de nombres repetidos.
 public sealed class CashAccountUseCaseTests
 {
     private readonly LedgerWorld _world = new();
@@ -28,12 +29,15 @@ public sealed class CashAccountUseCaseTests
 
         var noName = await Assert.ThrowsAsync<CashAccountException>(() =>
             service.CreateAsync(new CashAccountCommand(" ", 0m, new DateOnly(2027, 1, 1), true)));
+        var tooLong = await Assert.ThrowsAsync<CashAccountException>(() =>
+            service.CreateAsync(new CashAccountCommand(new string('a', 101), 0m, new DateOnly(2027, 1, 1), true)));
         var noDate = await Assert.ThrowsAsync<CashAccountException>(() =>
             service.CreateAsync(new CashAccountCommand("Caixa", 0m, default, true)));
         await Assert.ThrowsAsync<ArgumentException>(() =>
             service.CreateAsync(new CashAccountCommand("Caixa", 1.234m, new DateOnly(2027, 1, 1), true)));
 
         Assert.Equal(CashAccountErrorCode.NameRequired, noName.Code);
+        Assert.Equal(CashAccountErrorCode.NameTooLong, tooLong.Code);
         Assert.Equal(CashAccountErrorCode.OpeningDateRequired, noDate.Code);
         Assert.Equal(0, _world.UnitOfWork.SaveCount);
     }

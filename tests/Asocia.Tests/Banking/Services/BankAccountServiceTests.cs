@@ -85,38 +85,4 @@ public sealed class BankAccountServiceTests : IDisposable
         var details = await service.GetAsync(accountId);
         Assert.Equal("Cuenta del local", details!.DisplayName);
     }
-
-    [Theory]
-    [InlineData(null, BankAccountErrorCode.NameRequired)]
-    [InlineData("   ", BankAccountErrorCode.NameRequired)]
-    [InlineData("Nombre demasiado largo para una cuenta corriente de la asociacion que pasa de cien caracteres y no deberia guardarse nunca", BankAccountErrorCode.NameTooLong)]
-    public async Task RenameAsync_InvalidName_ThrowsWithItsCode(
-        string? name, BankAccountErrorCode expected)
-    {
-        using var factory = CreateFactory();
-        var accountId = await SeedAccountAsync(factory.Services, "Cuenta principal", "ES5555555555555555550005");
-
-        using var scope = factory.Services.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IBankAccountService>();
-
-        var error = await Assert.ThrowsAsync<BankAccountException>(
-            () => service.RenameAsync(new BankAccountRenameCommand(accountId, name)));
-        Assert.Equal(expected, error.Code);
-
-        var details = await service.GetAsync(accountId);
-        Assert.Equal("Cuenta principal", details!.DisplayName);
-    }
-
-    [Fact]
-    public async Task RenameAsync_MissingAccount_ThrowsAccountNotFound()
-    {
-        using var factory = CreateFactory();
-
-        using var scope = factory.Services.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IBankAccountService>();
-
-        var error = await Assert.ThrowsAsync<BankAccountException>(
-            () => service.RenameAsync(new BankAccountRenameCommand(999, "Nombre")));
-        Assert.Equal(BankAccountErrorCode.AccountNotFound, error.Code);
-    }
 }

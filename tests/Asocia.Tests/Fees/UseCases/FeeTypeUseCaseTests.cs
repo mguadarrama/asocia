@@ -3,7 +3,8 @@ using Asocia.Core.Fees;
 namespace Asocia.Tests.Fees.UseCases;
 
 // FeeTypeService de Core con repositorios falsos. FeeTypeServiceTests
-// prueba lo mismo contra SQLite.
+// prueba con SQLite el guardado, las consultas y la asignación de punta a
+// punta.
 public sealed class FeeTypeUseCaseTests
 {
     private readonly FeesWorld _world = new();
@@ -22,6 +23,23 @@ public sealed class FeeTypeUseCaseTests
         Assert.Equal(FeeRules.DefaultEarlyPaymentDays, stored.EarlyPaymentDays);
         Assert.Equal(stored.Id, summary.Id);
         Assert.Equal(1, _world.UnitOfWork.SaveCount);
+    }
+
+    [Theory]
+    [InlineData(" ", FeeKind.Periodic, FeePeriod.Annual, 60, 10, FeeRuleCode.TypeNameRequired)]
+    [InlineData("Quota", FeeKind.Periodic, FeePeriod.None, 60, 10, FeeRuleCode.TypePeriodRequired)]
+    [InlineData("Quota", FeeKind.Entry, FeePeriod.Annual, 60, 10, FeeRuleCode.TypePeriodMustBeNone)]
+    [InlineData("Quota", FeeKind.Periodic, FeePeriod.Annual, 0.004, 10, FeeRuleCode.TypeAmountTooManyDecimals)]
+    [InlineData("Quota", FeeKind.Periodic, FeePeriod.Monthly, 60, 29, FeeRuleCode.TypeDueDayRange)]
+    public async Task Create_Invalid_IsRejectedWithoutSaving(
+        string name, FeeKind kind, FeePeriod period, double amount, int dueDay, FeeRuleCode expected)
+    {
+        var error = await Assert.ThrowsAsync<FeeValidationException>(() => _world.FeeTypeService().CreateAsync(
+            new FeeTypeCommand(name, kind, period, (decimal)amount, null, dueDay, 5)));
+
+        Assert.Contains(error.Violations, v => v.Code == expected);
+        Assert.Empty(_world.FeeTypes.Types);
+        Assert.Equal(0, _world.UnitOfWork.SaveCount);
     }
 
     [Fact]

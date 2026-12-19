@@ -109,6 +109,21 @@ public sealed class MagicLinkUseCaseTests
     }
 
     [Fact]
+    public async Task Consume_AfterSixteenMinutes_IsExpiredAndStaysUnused()
+    {
+        _members.AddMember(1, email: "socia@example.test");
+        var service = Create();
+        var token = (await service.IssueAsync("socia@example.test")).Token!;
+
+        _time.Advance(TimeSpan.FromMinutes(16));
+        var result = await service.ConsumeAsync(token);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(MagicLinkFailure.Expired, result.Failure);
+        Assert.Null(Assert.Single(_tokens.Tokens).UsedAtUtc);
+    }
+
+    [Fact]
     public async Task Consume_LosingTheRace_ReturnsUsed()
     {
         _members.AddMember(1, email: "socia@example.test");

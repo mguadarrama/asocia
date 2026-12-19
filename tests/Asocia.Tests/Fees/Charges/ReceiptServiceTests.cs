@@ -187,32 +187,6 @@ public sealed class ReceiptServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task StillFullyPaidAfterRemovingOverpayment_KeepsReceipt()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var memberId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "soci@example.org", number: 3);
-        var feeTypeId = await ChargesTestHelper.SeedFeeTypeAsync(factory.Services);
-        var chargeId = await CreateChargeAsync(factory.Services, memberId, feeTypeId, 60);
-
-        await RecordPaymentAsync(factory.Services, chargeId, 60, PaymentMethod.Cash);
-        var extra = await RecordPaymentAsync(
-            factory.Services, chargeId, 10, PaymentMethod.Cash, allowOverpayment: true);
-        var before = Assert.Single(await LoadReceiptsAsync(factory.Services, chargeId));
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var charges = scope.ServiceProvider.GetRequiredService<IFeeChargeService>();
-            await charges.RemovePaymentAsync(extra.Id);
-        }
-
-        // Sigue pagada del todo con el otro pago: el recibo no se anula.
-        var after = Assert.Single(await LoadReceiptsAsync(factory.Services, chargeId));
-        Assert.Equal(before.Number, after.Number);
-        Assert.Equal(ReceiptStatus.Issued, after.Status);
-    }
-
-    [Fact]
     public async Task ManualCancel_BlocksAutoReissue_UntilChargeStopsBeingPaid()
     {
         using var factory = new AsociaWebFactory(_data.Path);
@@ -392,54 +366,6 @@ public sealed class ReceiptServiceTests : IDisposable
             var receipts = scope.ServiceProvider.GetRequiredService<IReceiptService>();
             Assert.Equal(0, await receipts.EmitPendingAsync());
         }
-    }
-
-    [Fact]
-    public async Task EmitPending_ReissuesAfterManualCancel()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var memberId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "soci@example.org", number: 3);
-        var feeTypeId = await ChargesTestHelper.SeedFeeTypeAsync(factory.Services);
-        var chargeId = await CreateChargeAsync(factory.Services, memberId, feeTypeId, 60);
-        await RecordPaymentAsync(factory.Services, chargeId, 60, PaymentMethod.Cash);
-        var first = Assert.Single(await LoadReceiptsAsync(factory.Services, chargeId));
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var receipts = scope.ServiceProvider.GetRequiredService<IReceiptService>();
-            await receipts.CancelAsync(new ReceiptCancelCommand(first.Id, "Errata"));
-            Assert.Equal(1, await receipts.EmitPendingAsync());
-        }
-
-        var reissued = Assert.Single(
-            await LoadReceiptsAsync(factory.Services, chargeId),
-            r => r.Status == ReceiptStatus.Issued);
-        Assert.Equal("2027-0002", reissued.Number);
-    }
-
-    [Fact]
-    // Una cuota pagada no se anula (el pago quedaria colgado): la anulacion
-    // se rechaza y el recibo sigue emitido.
-    public async Task CancellingPaidCharge_IsRejected_AndKeepsItsReceipt()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var memberId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "soci@example.org", number: 3);
-        var feeTypeId = await ChargesTestHelper.SeedFeeTypeAsync(factory.Services);
-        var chargeId = await CreateChargeAsync(factory.Services, memberId, feeTypeId, 60);
-        await RecordPaymentAsync(factory.Services, chargeId, 60, PaymentMethod.Cash);
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var charges = scope.ServiceProvider.GetRequiredService<IFeeChargeService>();
-            var ex = await Assert.ThrowsAsync<FeeValidationException>(
-                () => charges.CancelAsync(chargeId, "Cuota duplicada"));
-            Assert.Equal(FeeRuleCode.ChargeHasPayments, ex.Code);
-        }
-
-        var receipt = Assert.Single(await LoadReceiptsAsync(factory.Services, chargeId));
-        Assert.Equal(ReceiptStatus.Issued, receipt.Status);
     }
 
     [Fact]

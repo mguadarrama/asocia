@@ -40,20 +40,6 @@ public sealed class CashBookServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task AddEntry_ZeroAmount_IsRejected()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var accountId = await CashTestHelper.SeedCashAccountAsync(factory.Services);
-
-        using var scope = factory.Services.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<ICashBookService>();
-        await Assert.ThrowsAsync<ArgumentException>(() =>
-            service.AddEntryAsync(
-                accountId, new DateOnly(2027, 1, 15), "Sin importe", 0, null, null));
-        Assert.Empty(await CashTestHelper.LoadEntriesAsync(factory.Services, accountId));
-    }
-
-    [Fact]
     public async Task RecordFeeCashPayment_MarksMonthPaid_LinksEntry_AndDeletingUndoesPayment()
     {
         using var factory = new AsociaWebFactory(_data.Path);
@@ -118,66 +104,6 @@ public sealed class CashBookServiceTests : IDisposable
             factory.Services, memberId, new DateOnly(2027, 4, 1));
         Assert.Equal(30, march.Payments.Sum(p => p.Amount));
         Assert.Equal(30, april.Payments.Sum(p => p.Amount));
-    }
-
-    [Fact]
-    public async Task UpdateFeeEntry_AmountOrDate_IsRejected_ButDescriptionIsAllowed()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var accountId = await CashTestHelper.SeedCashAccountAsync(factory.Services);
-        var memberId = await CashTestHelper.SeedMonthlyMemberAsync(factory.Services, amount: 30);
-        await EnsureChargesAsync(factory.Services, new DateOnly(2027, 4, 1));
-        var entry = await RecordFeeAsync(
-            factory.Services, accountId, memberId, new DateOnly(2027, 4, 1), 30, new DateOnly(2027, 4, 5));
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var service = scope.ServiceProvider.GetRequiredService<ICashBookService>();
-
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                service.UpdateEntryAsync(
-                    entry.Id, new DateOnly(2027, 4, 6), entry.Description, 30, null));
-
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                service.UpdateEntryAsync(
-                    entry.Id, entry.Date, entry.Description, 25, null));
-
-            var updated = await service.UpdateEntryAsync(
-                entry.Id, entry.Date, "Cuota de abril", 30, null);
-            Assert.Equal("Cuota de abril", updated.Description);
-            Assert.Equal(30, updated.Amount);
-        }
-    }
-
-    [Fact]
-    public async Task Category_ExpenseDoesNotFitIncome_TransferFitsBoth()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var accountId = await CashTestHelper.SeedCashAccountAsync(factory.Services);
-        var expense = await LedgerTestHelper.SeedCategoryAsync(
-            factory.Services, name: "Gasolina", kind: LedgerCategoryKind.Expense);
-        var transfer = await LedgerTestHelper.SeedCategoryAsync(
-            factory.Services, name: "Traspaso al banco", kind: LedgerCategoryKind.Transfer, sortOrder: 20);
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var service = scope.ServiceProvider.GetRequiredService<ICashBookService>();
-
-            // La categoria de gasto no vale para una entrada.
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                service.AddEntryAsync(
-                    accountId, new DateOnly(2027, 1, 10), "Entrada con gasto", 20, expense, null));
-
-            // La de traspaso vale para entrada y salida.
-            await service.AddEntryAsync(
-                accountId, new DateOnly(2027, 1, 10), "Del banco a la caja", 20, transfer, null);
-            await service.AddEntryAsync(
-                accountId, new DateOnly(2027, 1, 11), "De la caja al banco", -20, transfer, null);
-        }
-
-        var entries = await CashTestHelper.LoadEntriesAsync(factory.Services, accountId);
-        Assert.Equal(2, entries.Count);
-        Assert.All(entries, e => Assert.Equal(transfer, e.CategoryId));
     }
 
     // Las categorias de traspaso también valen en el banco, con los dos

@@ -51,88 +51,6 @@ public sealed class RecurringFeeServiceTests : IDisposable
         }
     }
 
-    // Con baja en febrero, no se generan meses posteriores a la baja.
-    [Fact]
-    public async Task Ensure_StopsAtLeftOn()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var feeTypeId = await SeedMonthlyAsync(factory.Services, amount: 150);
-        await SeedMemberAsync(
-            factory.Services, number: 5, feeTypeId: feeTypeId,
-            joinedOn: new DateOnly(2027, 1, 15), leftOn: new DateOnly(2027, 2, 20));
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var service = scope.ServiceProvider.GetRequiredService<IRecurringFeeService>();
-            await service.EnsureChargesAsync(new DateOnly(2027, 4, 1));
-        }
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            var concepts = await db.FeeCharges
-                .OrderBy(c => c.PeriodStart)
-                .Select(c => c.Concept)
-                .ToListAsync();
-            Assert.Equal(["2027-01", "2027-02"], concepts);
-        }
-    }
-
-    // Importe propio frente al del tipo: los meses usan el del socio.
-    [Fact]
-    public async Task Ensure_CustomAmount_UsesMemberAmount()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var feeTypeId = await SeedMonthlyAsync(factory.Services, amount: 150);
-        var memberId = await SeedMemberAsync(
-            factory.Services, number: 5, feeTypeId: feeTypeId,
-            joinedOn: new DateOnly(2027, 1, 10), customAmount: 120);
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var service = scope.ServiceProvider.GetRequiredService<IRecurringFeeService>();
-            await service.EnsureChargesAsync(new DateOnly(2027, 4, 1));
-        }
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            var amounts = await db.FeeCharges
-                .Where(c => c.MemberId == memberId)
-                .Select(c => c.Amount)
-                .ToListAsync();
-            Assert.NotEmpty(amounts);
-            Assert.All(amounts, a => Assert.Equal(120, a));
-        }
-    }
-
-    // Idempotencia: dos llamadas seguidas no duplican.
-    [Fact]
-    public async Task Ensure_Twice_DoesNotDuplicate()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var feeTypeId = await SeedMonthlyAsync(factory.Services, amount: 150);
-        await SeedMemberAsync(
-            factory.Services, number: 5, feeTypeId: feeTypeId, joinedOn: new DateOnly(2027, 1, 10));
-
-        int first;
-        int second;
-        using (var scope = factory.Services.CreateScope())
-        {
-            var service = scope.ServiceProvider.GetRequiredService<IRecurringFeeService>();
-            first = await service.EnsureChargesAsync(new DateOnly(2027, 4, 1));
-            second = await service.EnsureChargesAsync(new DateOnly(2027, 4, 1));
-        }
-
-        Assert.Equal(5, first);
-        Assert.Equal(0, second);
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            Assert.Equal(5, await db.FeeCharges.CountAsync());
-        }
-    }
-
     // Cambiar el importe no toca los meses ya generados: solo los nuevos
     // usan el importe nuevo.
     [Fact]
@@ -176,90 +94,6 @@ public sealed class RecurringFeeServiceTests : IDisposable
         }
     }
 
-    // Pago del día 3: el mes del pago.
-    [Fact]
-    public async Task Suggest_DayThree_ChoosesThatMonth()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var feeTypeId = await SeedMonthlyAsync(factory.Services, amount: 150);
-        var memberId = await SeedMemberAsync(
-            factory.Services, number: 5, feeTypeId: feeTypeId, joinedOn: new DateOnly(2027, 1, 10));
-
-        SuggestedMonth suggested;
-        using (var scope = factory.Services.CreateScope())
-        {
-            var service = scope.ServiceProvider.GetRequiredService<IRecurringFeeService>();
-            await service.EnsureChargesAsync(new DateOnly(2027, 4, 1));
-            suggested = await service.SuggestMonthAsync(memberId, new DateOnly(2027, 4, 3));
-        }
-
-        Assert.Equal(new DateOnly(2027, 4, 1), suggested.PeriodStart);
-        Assert.Equal(150, suggested.PendingAmount);
-    }
-
-    // Pago del día 29 con 5 días de adelanto: el mes siguiente.
-    [Fact]
-    public async Task Suggest_LateMarch_ChoosesApril()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var feeTypeId = await SeedMonthlyAsync(factory.Services, amount: 150, earlyPaymentDays: 5);
-        var memberId = await SeedMemberAsync(
-            factory.Services, number: 5, feeTypeId: feeTypeId, joinedOn: new DateOnly(2027, 1, 10));
-
-        SuggestedMonth suggested;
-        using (var scope = factory.Services.CreateScope())
-        {
-            var service = scope.ServiceProvider.GetRequiredService<IRecurringFeeService>();
-            await service.EnsureChargesAsync(new DateOnly(2027, 4, 1));
-            suggested = await service.SuggestMonthAsync(memberId, new DateOnly(2027, 3, 29));
-        }
-
-        Assert.Equal(new DateOnly(2027, 4, 1), suggested.PeriodStart);
-    }
-
-    // Mes objetivo ya pagado: el pendiente más antiguo.
-    [Fact]
-    public async Task Suggest_TargetPaid_ChoosesOldestPending()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var feeTypeId = await SeedMonthlyAsync(factory.Services, amount: 150);
-        var memberId = await SeedMemberAsync(
-            factory.Services, number: 5, feeTypeId: feeTypeId, joinedOn: new DateOnly(2027, 1, 10));
-
-        SuggestedMonth suggested;
-        using (var scope = factory.Services.CreateScope())
-        {
-            var service = scope.ServiceProvider.GetRequiredService<IRecurringFeeService>();
-            var charges = scope.ServiceProvider.GetRequiredService<IFeeChargeService>();
-            await service.EnsureChargesAsync(new DateOnly(2027, 4, 1));
-            var april = await ChargeIdAsync(scope.ServiceProvider, memberId, new DateOnly(2027, 4, 1));
-            await charges.RecordPaymentAsync(april, 150, new DateOnly(2027, 4, 2), PaymentMethod.Cash);
-            suggested = await service.SuggestMonthAsync(memberId, new DateOnly(2027, 4, 3));
-        }
-
-        Assert.Equal(new DateOnly(2027, 1, 1), suggested.PeriodStart);
-    }
-
-    // Pago con dos meses de retraso: el mes del pago, si está pendiente.
-    [Fact]
-    public async Task Suggest_LatePayment_ChoosesPaymentMonth()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var feeTypeId = await SeedMonthlyAsync(factory.Services, amount: 150);
-        var memberId = await SeedMemberAsync(
-            factory.Services, number: 5, feeTypeId: feeTypeId, joinedOn: new DateOnly(2027, 1, 10));
-
-        SuggestedMonth suggested;
-        using (var scope = factory.Services.CreateScope())
-        {
-            var service = scope.ServiceProvider.GetRequiredService<IRecurringFeeService>();
-            await service.EnsureChargesAsync(new DateOnly(2027, 4, 1));
-            suggested = await service.SuggestMonthAsync(memberId, new DateOnly(2027, 3, 20));
-        }
-
-        Assert.Equal(new DateOnly(2027, 3, 1), suggested.PeriodStart);
-    }
-
     // Todo pagado: el mes siguiente (se crea su cargo).
     [Fact]
     public async Task Suggest_AllPaid_CreatesNextMonth()
@@ -290,36 +124,6 @@ public sealed class RecurringFeeServiceTests : IDisposable
             var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
             Assert.True(await db.FeeCharges.AnyAsync(
                 c => c.MemberId == memberId && c.PeriodStart == new DateOnly(2027, 6, 1)));
-        }
-    }
-
-    // Un ingreso de 300 € con cuota de 150 € cubre dos meses.
-    [Fact]
-    public async Task OrderCharges_ThreeHundred_CoversTwoMonths()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var feeTypeId = await SeedMonthlyAsync(factory.Services, amount: 150);
-        var memberId = await SeedMemberAsync(
-            factory.Services, number: 5, feeTypeId: feeTypeId, joinedOn: new DateOnly(2027, 1, 10));
-
-        IReadOnlyList<int> order;
-        using (var scope = factory.Services.CreateScope())
-        {
-            var service = scope.ServiceProvider.GetRequiredService<IRecurringFeeService>();
-            await service.EnsureChargesAsync(new DateOnly(2027, 4, 1));
-            order = await service.OrderChargesForAmountAsync(memberId, new DateOnly(2027, 3, 1), 300);
-        }
-
-        Assert.Equal(2, order.Count);
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            var months = await db.FeeCharges
-                .Where(c => order.Contains(c.Id))
-                .OrderBy(c => c.PeriodStart)
-                .Select(c => c.PeriodStart)
-                .ToListAsync();
-            Assert.Equal([new DateOnly(2027, 1, 1), new DateOnly(2027, 3, 1)], months);
         }
     }
 
@@ -356,15 +160,5 @@ public sealed class RecurringFeeServiceTests : IDisposable
 
         await db.SaveChangesAsync();
         return memberId;
-    }
-
-    private static async Task<int> ChargeIdAsync(IServiceProvider services, int memberId, DateOnly periodStart)
-    {
-        using var scope = services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        return await db.FeeCharges
-            .Where(c => c.MemberId == memberId && c.PeriodStart == periodStart)
-            .Select(c => c.Id)
-            .SingleAsync();
     }
 }

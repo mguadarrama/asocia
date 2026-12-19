@@ -63,34 +63,6 @@ public sealed class CashAccountServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task CreateAsync_Errors_HaveTheirCode()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        using var scope = factory.Services.CreateScope();
-        var service = Service(scope.ServiceProvider);
-
-        var required = await Assert.ThrowsAsync<CashAccountException>(() =>
-            service.CreateAsync(new CashAccountCommand(
-                "  ", 0, new DateOnly(2027, 1, 1), true)));
-        Assert.Equal(CashAccountErrorCode.NameRequired, required.Code);
-
-        var tooLong = await Assert.ThrowsAsync<CashAccountException>(() =>
-            service.CreateAsync(new CashAccountCommand(
-                new string('a', 101), 0, new DateOnly(2027, 1, 1), true)));
-        Assert.Equal(CashAccountErrorCode.NameTooLong, tooLong.Code);
-
-        var noDate = await Assert.ThrowsAsync<CashAccountException>(() =>
-            service.CreateAsync(new CashAccountCommand("Caja", 0, default, true)));
-        Assert.Equal(CashAccountErrorCode.OpeningDateRequired, noDate.Code);
-
-        // Los importes siguen siendo ArgumentException (regla de dinero
-        // compartida con cuotas y banco).
-        await Assert.ThrowsAsync<ArgumentException>(() =>
-            service.CreateAsync(new CashAccountCommand(
-                "Caja", 0.004m, new DateOnly(2027, 1, 1), true)));
-    }
-
-    [Fact]
     public async Task UpdateAsync_ChangesAccount_AndMissingIsNotFound()
     {
         using var factory = new AsociaWebFactory(_data.Path);
@@ -116,24 +88,5 @@ public sealed class CashAccountServiceTests : IDisposable
             service.UpdateAsync(9999, new CashAccountCommand(
                 "Otra", 0, new DateOnly(2027, 1, 1), true)));
         Assert.Equal(CashAccountErrorCode.NotFound, missing.Code);
-    }
-
-    [Fact]
-    public async Task ToggleActiveAsync_FlipsAndReportsMissing()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var id = await CashTestHelper.SeedCashAccountAsync(factory.Services, name: "Principal");
-
-        using var scope = factory.Services.CreateScope();
-        var service = Service(scope.ServiceProvider);
-
-        Assert.True(await service.ToggleActiveAsync(id));
-        Assert.False((await service.GetAsync(id))!.IsActive);
-
-        Assert.True(await service.ToggleActiveAsync(id));
-        Assert.True((await service.GetAsync(id))!.IsActive);
-
-        Assert.False(await service.ToggleActiveAsync(9999));
-        Assert.Null(await service.GetAsync(9999));
     }
 }

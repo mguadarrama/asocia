@@ -105,4 +105,33 @@ public sealed class MemberEnrollmentUseCaseTests
         Assert.Empty(_recurring.EnsureCalls);
         Assert.Empty(_invitations.Invited);
     }
+
+    [Fact]
+    public async Task UpdateRegistration_InvalidMonthlyFee_LeavesMemberUnchanged()
+    {
+        var member = _members.AddMember(12, number: 12, email: "socia@example.test");
+
+        var error = await Assert.ThrowsAsync<MemberValidationException>(
+            () => CreateService().UpdateRegistrationAsync(new MemberUpdateCommand(
+                12, Values("nova@example.test", feeTypeId: 9), SendInvitation: true, ActorIsBoard: true)));
+
+        Assert.Contains(error.Violations, v => v.Code == MemberRuleCode.RecurringFeeTypeInvalid);
+        Assert.Equal("socia@example.test", member.Email);
+        Assert.Null(member.RecurringFeeTypeId);
+        Assert.Empty(_recurring.EnsureCalls);
+        Assert.Empty(_invitations.Invited);
+    }
+
+    [Fact]
+    public async Task UpdateRegistration_NonBoardChangingRoleHolderEmail_IsRejected()
+    {
+        var member = _members.AddMember(12, number: 12, email: "tresorera@example.test", roles: [AppRole.Treasurer]);
+
+        var error = await Assert.ThrowsAsync<MemberValidationException>(
+            () => CreateService().UpdateRegistrationAsync(new MemberUpdateCommand(
+                12, Values("canvi@example.test"), SendInvitation: false, ActorIsBoard: false)));
+
+        Assert.Contains(error.Violations, v => v.Code == MemberRuleCode.EmailRequiresBoard);
+        Assert.Equal("tresorera@example.test", member.Email);
+    }
 }

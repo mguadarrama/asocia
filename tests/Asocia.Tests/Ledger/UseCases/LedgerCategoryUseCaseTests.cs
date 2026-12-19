@@ -3,7 +3,8 @@ using Asocia.Core.Ledger;
 namespace Asocia.Tests.Ledger.UseCases;
 
 // LedgerCategoryService de Core con repositorios falsos.
-// LedgerCategoryServiceTests prueba lo mismo contra SQLite.
+// LedgerCategoryServiceTests prueba con SQLite el guardado, el orden y la
+// comprobación de nombres repetidos.
 public sealed class LedgerCategoryUseCaseTests
 {
     private readonly LedgerWorld _world = new();
@@ -20,6 +21,22 @@ public sealed class LedgerCategoryUseCaseTests
         Assert.Equal(stored.Id, item.Id);
         Assert.NotEqual(0, item.Id);
         Assert.Equal(1, _world.UnitOfWork.SaveCount);
+    }
+
+    [Theory]
+    [InlineData("   ", LedgerCategoryErrorCode.NameRequired)]
+    [InlineData("long", LedgerCategoryErrorCode.NameTooLong)]
+    public async Task Create_InvalidName_IsRejectedBeforeSaving(string name, LedgerCategoryErrorCode expected)
+    {
+        var value = name == "long" ? new string('a', 101) : name;
+
+        var error = await Assert.ThrowsAsync<LedgerCategoryException>(() =>
+            _world.LedgerCategoryService().CreateAsync(
+                new LedgerCategoryCommand(value, LedgerCategoryKind.Expense, 20, true)));
+
+        Assert.Equal(expected, error.Code);
+        Assert.Empty(_world.Categories.Categories);
+        Assert.Equal(0, _world.UnitOfWork.SaveCount);
     }
 
     [Fact]

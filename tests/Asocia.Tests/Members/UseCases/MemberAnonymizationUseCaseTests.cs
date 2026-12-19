@@ -78,8 +78,40 @@ public sealed class MemberAnonymizationUseCaseTests
         Assert.Empty(_eraser.Erased);
 
         await CreateService().AnonymizeAsync(2, 1, atMemberRequest: true);
-        Assert.Equal(MemberHistoryKind.AnonymizedAtRequest, Assert.Single(_members.History).Kind);
+        var entry = Assert.Single(_members.History);
+        Assert.Equal(MemberHistoryKind.AnonymizedAtRequest, entry.Kind);
+        Assert.Null(entry.Details);
+        Assert.Equal(1, entry.ByMemberId);
         Assert.NotNull(member.AnonymizedAtUtc);
+    }
+
+    // Sin plazo configurado no hay candidatos: solo se anonimiza a petición.
+    [Fact]
+    public async Task Anonymize_WithoutRetentionConfigured_NeedsMemberRequest()
+    {
+        var settings = new FakeSettingsProvider(new AssociationSettings { AnonymizeAfterYears = null });
+        var member = AddFormerMember(2, new DateOnly(2000, 1, 1));
+        var service = new MemberAnonymizationService(_members, _eraser, _unitOfWork, settings, _clock, _time);
+
+        var error = await Assert.ThrowsAsync<MemberAnonymizationException>(
+            () => service.AnonymizeAsync(2, 1));
+
+        Assert.Equal(MemberAnonymizationError.RetentionNotElapsed, error.Error);
+        Assert.Null(member.AnonymizedAtUtc);
+        Assert.Empty(_eraser.Erased);
+    }
+
+    [Fact]
+    public async Task Anonymize_AlreadyAnonymized_IsRejected()
+    {
+        AddFormerMember(2, new DateOnly(2020, 1, 1));
+        await CreateService().AnonymizeAsync(2, 1);
+
+        var error = await Assert.ThrowsAsync<MemberAnonymizationException>(
+            () => CreateService().AnonymizeAsync(2, 1));
+
+        Assert.Equal(MemberAnonymizationError.AlreadyAnonymized, error.Error);
+        Assert.Single(_eraser.Erased);
     }
 
     [Fact]

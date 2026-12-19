@@ -3,7 +3,6 @@ using Asocia.Core.Email;
 using Asocia.Infrastructure.Email;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Tests.Support;
-using MailKit.Net.Smtp;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +11,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Asocia.Tests.Email;
 
+// OutboxProcessor con SQLite real: un envío de punta a punta, el límite
+// diario con la zona horaria de la asociación, el log, la prioridad a mitad
+// de pasada con el adaptador EF y el arranque sin SMTP. Las reglas de la
+// cola (prioridad, reintentos, códigos de error) las prueba
+// OutboxUseCaseTests sin base de datos.
 public sealed class OutboxProcessorTests : IDisposable
 {
     private readonly TempDataPath _data = new();
@@ -111,51 +115,6 @@ public sealed class OutboxProcessorTests : IDisposable
         }
     }
 
-    // Criterio 3: con 10 Bulk en cola y un High encolado despues, el High
-    // sale primero.
-    [Fact]
-    public async Task HighPriority_JumpsAheadOfBulk()
-    {
-        using var factory = EmailTestSetup.Create(_data, EmailTestSetup.Smtp());
-        factory.CreateClient();
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var queue = scope.ServiceProvider.GetRequiredService<IEmailQueue>();
-            for (var i = 0; i < 10; i++)
-            {
-                await queue.EnqueueAsync(
-                    new EmailMessage($"masivo{i}@example.org", null, $"Masivo {i}", "<p>Hola</p>", "Hola", "bulk"),
-                    EmailPriority.Bulk);
-            }
-
-            await queue.EnqueueAsync(
-                new EmailMessage("urgente@example.org", null, "Enlace magico", "<p>Hola</p>", "Hola", "auth"),
-                EmailPriority.High);
-        }
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var sent = await scope.ServiceProvider.GetRequiredService<OutboxProcessor>().ProcessOnceAsync();
-            Assert.Equal(11, sent);
-
-            var transport = (FakeEmailTransport)scope.ServiceProvider.GetRequiredService<IEmailTransport>();
-            Assert.Equal(11, transport.Sent.Count);
-            Assert.Equal("Enlace magico", transport.Sent[0].Subject);
-        }
-    }
-
-    private sealed class FailingEmailTransport : IEmailTransport
-    {
-        public int Calls;
-
-        public Task SendAsync(EmailMessage message, CancellationToken ct = default)
-        {
-            Calls++;
-            throw new InvalidOperationException("fallo simulado del SMTP");
-        }
-    }
-
     private sealed class ErrorEmailTransport(Exception error) : IEmailTransport
     {
         public Task SendAsync(EmailMessage message, CancellationToken ct = default) =>
@@ -227,122 +186,6 @@ public sealed class OutboxProcessorTests : IDisposable
 
             Sent.Add(message);
             return Task.CompletedTask;
-        }
-    }
-
-    // Criterio 4: si el transporte falla, espera exponencial y tras
-    // MaxAttempts el mensaje queda Failed.
-    [Fact]
-    public async Task FailingTransport_RetriesWithBackoff_ThenFails()
-    {
-        var failing = new FailingEmailTransport();
-        using var factory = EmailTestSetup.Create(
-            _data,
-            EmailTestSetup.Smtp(maxAttempts: "5"),
-            configure: services => services.AddSingleton<IEmailTransport>(failing));
-        factory.CreateClient();
-        var time = (FakeTimeProvider)factory.Services.GetRequiredService<TimeProvider>();
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var queue = scope.ServiceProvider.GetRequiredService<IEmailQueue>();
-            await queue.EnqueueAsync(
-                new EmailMessage("socia1@example.org", null, "Aviso", "<p>Hola</p>", "Hola", "notice"),
-                EmailPriority.Normal);
-        }
-
-        // Esperas: 1, 5, 30 y 120 minutos; al quinto intento, Failed.
-        var expectedDelays = new[] { 1, 5, 30, 120 };
-        for (var attempt = 1; attempt <= 4; attempt++)
-        {
-            using (var scope = factory.Services.CreateScope())
-            {
-                var sent = await scope.ServiceProvider.GetRequiredService<OutboxProcessor>().ProcessOnceAsync();
-                Assert.Equal(0, sent);
-            }
-
-            using (var scope = factory.Services.CreateScope())
-            {
-                var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-                var row = await db.OutboxMessages.SingleAsync();
-                Assert.Equal(OutboxStatus.Pending, row.Status);
-                Assert.Equal(attempt, row.Attempts);
-                Assert.Equal(OutboxErrorCodes.Unknown, row.LastError);
-            }
-
-            time.Advance(TimeSpan.FromMinutes(expectedDelays[attempt - 1]));
-        }
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var sent = await scope.ServiceProvider.GetRequiredService<OutboxProcessor>().ProcessOnceAsync();
-            Assert.Equal(0, sent);
-        }
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            var row = await db.OutboxMessages.SingleAsync();
-            Assert.Equal(OutboxStatus.Failed, row.Status);
-            Assert.Equal(5, row.Attempts);
-        }
-
-        Assert.Equal(5, failing.Calls);
-    }
-
-    // El fallo del SMTP se guarda como codigo estable, nunca con el texto del
-    // servidor (que puede llevar la direccion del destinatario).
-    [Theory]
-    [InlineData("auth")]
-    [InlineData("rejected")]
-    [InlineData("timeout")]
-    public async Task SendFailure_StoresAStableCode_WithoutTheAddress(string kind)
-    {
-        const string address = "socia-fallo@example.org";
-        Exception error = kind switch
-        {
-            "auth" => new MailKit.Security.AuthenticationException(
-                $"Credenciales rechazadas para {address}"),
-            "rejected" => new SmtpCommandException(
-                SmtpErrorCode.RecipientNotAccepted,
-                SmtpStatusCode.MailboxUnavailable,
-                $"Destinatario desconocido: {address}"),
-            _ => new TimeoutException($"Tiempo agotado conectando para {address}"),
-        };
-        var expected = kind switch
-        {
-            "auth" => OutboxErrorCodes.AuthFailed,
-            "rejected" => OutboxErrorCodes.Rejected,
-            _ => OutboxErrorCodes.Timeout,
-        };
-
-        using var factory = EmailTestSetup.Create(
-            _data,
-            EmailTestSetup.Smtp(maxAttempts: "1"),
-            configure: services =>
-                services.AddSingleton<IEmailTransport>(new ErrorEmailTransport(error)));
-        factory.CreateClient();
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var queue = scope.ServiceProvider.GetRequiredService<IEmailQueue>();
-            await queue.EnqueueAsync(
-                new EmailMessage(address, null, "Aviso", "<p>Hola</p>", "Hola", "notice"),
-                EmailPriority.Normal);
-        }
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            await scope.ServiceProvider.GetRequiredService<OutboxProcessor>().ProcessOnceAsync();
-        }
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            var row = await db.OutboxMessages.SingleAsync();
-            Assert.Equal(OutboxStatus.Failed, row.Status);
-            Assert.Equal(expected, row.LastError);
-            Assert.DoesNotContain(address, row.LastError, StringComparison.Ordinal);
         }
     }
 
@@ -450,50 +293,6 @@ public sealed class OutboxProcessorTests : IDisposable
         var bulk12 = subjects.IndexOf("Bulk 12");
         Assert.True(high >= 0 && bulk12 >= 0);
         Assert.True(high < bulk12, $"High en posicion {high}, Bulk 12 en posicion {bulk12}");
-    }
-
-    // Sin bucle infinito: los mensajes que fallan pasan a NotBeforeUtc
-    // futuro y no vuelven a salir en la misma pasada.
-    [Fact]
-    public async Task FailingMessages_AreNotRetriedWithinSamePass()
-    {
-        var failing = new FailingEmailTransport();
-        using var factory = EmailTestSetup.Create(
-            _data,
-            EmailTestSetup.Smtp(),
-            configure: services => services.AddSingleton<IEmailTransport>(failing));
-        factory.CreateClient();
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var queue = scope.ServiceProvider.GetRequiredService<IEmailQueue>();
-            await queue.EnqueueAsync(
-                new EmailMessage("socia1@example.org", null, "Aviso 1", "<p>Hola</p>", "Hola", "notice"),
-                EmailPriority.Normal);
-            await queue.EnqueueAsync(
-                new EmailMessage("socia2@example.org", null, "Aviso 2", "<p>Hola</p>", "Hola", "notice"),
-                EmailPriority.Normal);
-        }
-
-        int sent;
-        using (var scope = factory.Services.CreateScope())
-        {
-            sent = await scope.ServiceProvider.GetRequiredService<OutboxProcessor>().ProcessOnceAsync();
-        }
-
-        Assert.Equal(0, sent);
-        Assert.Equal(2, failing.Calls);
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            var rows = await db.OutboxMessages.OrderBy(m => m.Id).ToListAsync();
-            Assert.All(rows, row =>
-            {
-                Assert.Equal(OutboxStatus.Pending, row.Status);
-                Assert.Equal(1, row.Attempts);
-            });
-        }
     }
 
     // Criterio 6: sin configuracion SMTP la app arranca y los emails se

@@ -211,41 +211,6 @@ public sealed class MonthlyReconciliationTests : IDisposable
         Assert.Equal(BankTransactionStatus.Matched, transaction.Status);
     }
 
-    // Confirmar un mes posterior a la baja se rechaza y no crea el cargo
-    // virtual: la transacción de la confirmación se revierte entera.
-    [Fact]
-    public async Task ConfirmAsync_MonthAfterLeave_Throws_AndCreatesNoCharge()
-    {
-        using var factory = CreateFactory();
-        var martaId = await SeedMonthlyMemberAsync(
-            factory.Services, number: 5, joinedOn: new DateOnly(2026, 12, 1), amount: 150,
-            leftOn: new DateOnly(2027, 3, 15));
-        var accountId = await BankingPagesHelper.SeedAccountAsync(factory.Services);
-        var transactionId = await BankingPagesHelper.SeedTransactionAsync(
-            factory.Services, accountId, 150m, movement: "TRANSF AL SEU FAVOR",
-            details: "MARTA PUIG SOLER", bookingDate: new DateOnly(2027, 2, 20));
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var review = scope.ServiceProvider.GetRequiredService<IReconciliationReviewService>();
-            await Assert.ThrowsAsync<FeeChargeOutsideMembershipException>(
-                () => review.ConfirmAsync(new ReconcileConfirmCommand(
-                    transactionId, martaId, [], new DateOnly(2027, 4, 1), [], LearnAlias: false,
-                    AllowOverpayment: false, ReviewerMemberId: martaId)));
-        }
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            Assert.False(await db.FeeCharges.AnyAsync(
-                c => c.MemberId == martaId && c.PeriodStart == new DateOnly(2027, 4, 1)));
-        }
-
-        var transaction = await LoadTransactionAsync(factory.Services, transactionId);
-        Assert.Equal(BankTransactionStatus.Unreviewed, transaction.Status);
-        Assert.Equal(0, await CountPaymentsAsync(factory.Services, transactionId));
-    }
-
     // Si la confirmación falla por importe sobrante, el cargo virtual que se
     // acaba de crear para el mes elegido tampoco se queda.
     [Fact]

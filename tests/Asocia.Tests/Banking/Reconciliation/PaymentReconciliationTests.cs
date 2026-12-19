@@ -162,59 +162,6 @@ public sealed class PaymentReconciliationTests : IDisposable
         }
     }
 
-    [Fact]
-    public async Task Confirm_AlreadyReviewedOrExpense_Throws()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var treasurerId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
-        var (martaId, chargeId, transactionId) = await SeedMartaWithDebtAndIncomeAsync(
-            factory.Services, memberNumber: 5, amount: 60, details: "MARTA PUIG SOLER");
-        var accountId = await SingleAccountIdAsync(factory.Services);
-        var expenseId = await SeedTransactionAsync(
-            factory.Services, accountId, "REBUT", "FACTURA AIGUA", -45.20m);
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var service = Resolve(scope.ServiceProvider);
-            await service.ConfirmAsync(transactionId, martaId, [chargeId], learnAlias: false, treasurerId);
-            await Assert.ThrowsAnyAsync<InvalidOperationException>(() =>
-                service.ConfirmAsync(transactionId, martaId, [chargeId], learnAlias: false, treasurerId));
-            await Assert.ThrowsAnyAsync<InvalidOperationException>(() =>
-                service.ConfirmAsync(expenseId, martaId, [chargeId], learnAlias: false, treasurerId));
-        }
-    }
-
-    [Fact]
-    public async Task Confirm_Overpayment_ThrowsFeeOverpayment()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var treasurerId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "tresorera@example.org", number: 1, roles: AppRole.Treasurer);
-        var memberId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "socia@example.org", number: 5);
-        var feeTypeId = await ChargesTestHelper.SeedFeeTypeAsync(factory.Services);
-        var chargeId = await CreateChargeAsync(factory.Services, memberId, feeTypeId, amount: 60);
-        var accountId = await SeedAccountAsync(factory.Services);
-        var transactionId = await SeedTransactionAsync(
-            factory.Services, accountId, "TRANSF AL SEU FAVOR", "MARTA PUIG SOLER", 100);
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var service = Resolve(scope.ServiceProvider);
-            var ex = await Assert.ThrowsAsync<FeeOverpaymentException>(() =>
-                service.ConfirmAsync(transactionId, memberId, [chargeId], learnAlias: false, treasurerId));
-            Assert.Equal(100, ex.Attempted);
-            Assert.Equal(60, ex.Pending);
-        }
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            Assert.Equal(0, await db.FeePayments.CountAsync());
-        }
-    }
-
     // Revisión punto 1: dos ingresos de 60 € con una sola deuda de 60 €.
     // El lote confirma el primero y salta el segundo (queda Unreviewed);
     // no se deshace todo.
@@ -432,7 +379,6 @@ public sealed class PaymentReconciliationTests : IDisposable
             Assert.Equal(1, await db.MemberPayerAliases.CountAsync(a => a.MemberId == jordiId));
         }
     }
-
 
     private static IPaymentReconciliationService Resolve(IServiceProvider services) =>
         services.GetRequiredService<IPaymentReconciliationService>();

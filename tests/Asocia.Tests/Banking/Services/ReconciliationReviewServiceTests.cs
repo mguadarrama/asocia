@@ -2,12 +2,16 @@ using Asocia.Core.Banking;
 using Asocia.Core.Banking.Reconciliation;
 using Asocia.Core.Fees;
 using Asocia.Core.Members;
+using Asocia.Infrastructure.Fees;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Tests.Banking;
 using Asocia.Tests.Members;
 using Asocia.Tests.Support;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Asocia.Tests.Banking.Services;
 
@@ -18,11 +22,28 @@ public sealed class ReconciliationReviewServiceTests : IDisposable
 {
     private readonly TempDataPath _data = new();
 
-    public void Dispose() => _data.Dispose();
+    private readonly List<AsociaWebFactory> _factories = [];
 
-    private AsociaWebFactory CreateFactory()
+    public void Dispose()
     {
-        var factory = new AsociaWebFactory(_data.Path);
+        foreach (var factory in _factories) factory.Dispose();
+        _data.Dispose();
+    }
+
+    // Sin la pasada de RecurringFeeHostedService al arrancar: genera en segundo
+    // plano los meses que faltan y, si gana la carrera, LoadAsync_DoesNotCreate…
+    // ve cargos que no ha creado la revisión (mismo arreglo que en
+    // FeeChargesEnsureDueApiTests).
+    private WebApplicationFactory<Program> CreateFactory()
+    {
+        var root = new AsociaWebFactory(_data.Path);
+        _factories.Add(root);
+        var factory = root.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            var hosted = services.Where(d => d.ServiceType == typeof(IHostedService)
+                && d.ImplementationType == typeof(RecurringFeeHostedService)).ToList();
+            foreach (var descriptor in hosted) services.Remove(descriptor);
+        }));
         _ = factory.CreateClient();
         return factory;
     }
@@ -304,44 +325,6 @@ public sealed class ReconciliationReviewServiceTests : IDisposable
         Assert.Equal(
             FeeChargeStatus.Pending,
             await ChargeStatusAsync(factory.Services, martaId, new DateOnly(2027, 2, 1)));
-    }
-
-    [Fact]
-    public async Task ConfirmAsync_MemberWithoutMonthlyFeeAndNoCharges_ThrowsNoChargesGiven()
-    {
-        using var factory = CreateFactory();
-        var memberId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "soci@example.org", number: 7, firstName: "Pep", lastName: "Vidal");
-        var accountId = await BankingPagesHelper.SeedAccountAsync(factory.Services);
-        var transactionId = await BankingPagesHelper.SeedTransactionAsync(
-            factory.Services, accountId, 30m, movement: "TRANSFER", details: "DONATIU");
-
-        using var scope = factory.Services.CreateScope();
-        var review = scope.ServiceProvider.GetRequiredService<IReconciliationReviewService>();
-
-        var error = await Assert.ThrowsAsync<ReconciliationException>(
-            () => review.ConfirmAsync(new ReconcileConfirmCommand(
-                transactionId, memberId, [], null, [], LearnAlias: false,
-                AllowOverpayment: false, ReviewerMemberId: memberId)));
-        Assert.Equal(ReconciliationErrorCode.NoChargesGiven, error.Code);
-    }
-
-    [Fact]
-    public async Task ConfirmAsync_UnknownTransaction_ThrowsTransactionNotFound()
-    {
-        using var factory = CreateFactory();
-        var memberId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "soci@example.org", number: 7);
-        await BankingPagesHelper.SeedAccountAsync(factory.Services);
-
-        using var scope = factory.Services.CreateScope();
-        var review = scope.ServiceProvider.GetRequiredService<IReconciliationReviewService>();
-
-        var error = await Assert.ThrowsAsync<ReconciliationException>(
-            () => review.ConfirmAsync(new ReconcileConfirmCommand(
-                999, memberId, [], null, [], LearnAlias: false,
-                AllowOverpayment: false, ReviewerMemberId: memberId)));
-        Assert.Equal(ReconciliationErrorCode.TransactionNotFound, error.Code);
     }
 
     [Fact]
