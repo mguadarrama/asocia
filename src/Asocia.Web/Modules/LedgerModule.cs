@@ -22,6 +22,12 @@ public static class LedgerModule
         services.AddScoped<InboxProcessor>();
         services.AddHostedService<SupportingDocumentInboxService>();
 
+        // Adaptadores de salida (EF) y lecturas.
+        services.AddScoped<ILedgerCategoryRepository, EfLedgerCategoryRepository>();
+        services.AddScoped<ILedgerCategoryQueryService, LedgerCategoryQueryService>();
+        services.AddScoped<ICashAccountRepository, EfCashAccountRepository>();
+        services.AddScoped<ICashAccountQueryService, CashAccountQueryService>();
+
         services.AddScoped<ICategorizationService, CategorizationService>();
         services.AddScoped<ICashBookService, CashBookService>();
         services.AddScoped<ICashBookQueryService, CashBookQueryService>();

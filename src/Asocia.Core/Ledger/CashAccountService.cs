@@ -1,45 +1,22 @@
-using Asocia.Core.Ledger;
-using Asocia.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
+using Asocia.Core.Common;
 
-namespace Asocia.Infrastructure.Ledger;
+namespace Asocia.Core.Ledger;
 
-// Cajas de efectivo: listado con saldo, alta, edicion y activar/desactivar.
-// No se borran: se desactivan para no romper el historial de apuntes.
-public sealed class CashAccountService(AsociaDbContext db) : ICashAccountService
+// Caso de uso de las cajas de efectivo: alta, edicion y activar/desactivar.
+// No se borran: se desactivan para no romper el historial de apuntes. Las
+// lecturas se reenvían a ICashAccountQueryService.
+public sealed class CashAccountService(
+    ICashAccountRepository accounts,
+    ICashAccountQueryService queries,
+    IUnitOfWork unitOfWork) : ICashAccountService
 {
     public const int MaxNameLength = LedgerRules.CashAccountNameMaxLength;
 
-    public async Task<IReadOnlyList<CashAccountRow>> ListAsync(
-        CancellationToken ct = default)
-    {
-        var accounts = await db.CashAccounts
-            .AsNoTracking()
-            .OrderBy(a => a.Name)
-            .ToListAsync(ct);
+    public Task<IReadOnlyList<CashAccountRow>> ListAsync(CancellationToken ct = default) =>
+        queries.ListAsync(ct);
 
-        // Una sola consulta para el saldo de todas las cajas.
-        var sums = await db.CashEntries
-            .AsNoTracking()
-            .GroupBy(e => e.CashAccountId)
-            .Select(g => new { CashAccountId = g.Key, Sum = g.Sum(e => e.Amount) })
-            .ToDictionaryAsync(r => r.CashAccountId, r => r.Sum, ct);
-
-        return accounts
-            .Select(a => new CashAccountRow(
-                CashAccountItem.From(a),
-                a.OpeningBalance + sums.GetValueOrDefault(a.Id)))
-            .ToList();
-    }
-
-    public async Task<CashAccountItem?> GetAsync(
-        int id, CancellationToken ct = default)
-    {
-        var account = await db.CashAccounts
-            .AsNoTracking()
-            .FirstOrDefaultAsync(a => a.Id == id, ct);
-        return account is null ? null : CashAccountItem.From(account);
-    }
+    public Task<CashAccountItem?> GetAsync(int id, CancellationToken ct = default) =>
+        queries.GetAsync(id, ct);
 
     public async Task<CashAccountItem> CreateAsync(
         CashAccountCommand command, CancellationToken ct = default)
@@ -50,7 +27,7 @@ public sealed class CashAccountService(AsociaDbContext db) : ICashAccountService
         LedgerRules.ValidateOpeningBalance(command.OpeningBalance);
         LedgerRules.ValidateOpeningDate(command.OpeningDate);
 
-        if (await db.CashAccounts.AnyAsync(a => a.Name == name, ct))
+        if (await accounts.NameExistsAsync(name, ct: ct))
         {
             throw Duplicate(name);
         }
@@ -62,7 +39,7 @@ public sealed class CashAccountService(AsociaDbContext db) : ICashAccountService
             OpeningDate = command.OpeningDate,
             IsActive = command.IsActive,
         };
-        db.CashAccounts.Add(account);
+        accounts.Add(account);
         await SaveAsync(name, ct);
         return CashAccountItem.From(account);
     }
@@ -72,8 +49,7 @@ public sealed class CashAccountService(AsociaDbContext db) : ICashAccountService
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var account = await db.CashAccounts
-            .FirstOrDefaultAsync(a => a.Id == id, ct)
+        var account = await accounts.FindAsync(id, ct)
             ?? throw new CashAccountException(
                 CashAccountErrorCode.NotFound,
                 $"No existe la caja {id}.");
@@ -82,7 +58,7 @@ public sealed class CashAccountService(AsociaDbContext db) : ICashAccountService
         LedgerRules.ValidateOpeningBalance(command.OpeningBalance);
         LedgerRules.ValidateOpeningDate(command.OpeningDate);
 
-        if (await db.CashAccounts.AnyAsync(a => a.Id != id && a.Name == name, ct))
+        if (await accounts.NameExistsAsync(name, id, ct))
         {
             throw Duplicate(name);
         }
@@ -95,18 +71,16 @@ public sealed class CashAccountService(AsociaDbContext db) : ICashAccountService
         return CashAccountItem.From(account);
     }
 
-    public async Task<bool> ToggleActiveAsync(
-        int id, CancellationToken ct = default)
+    public async Task<bool> ToggleActiveAsync(int id, CancellationToken ct = default)
     {
-        var account = await db.CashAccounts
-            .FirstOrDefaultAsync(a => a.Id == id, ct);
+        var account = await accounts.FindAsync(id, ct);
         if (account is null)
         {
             return false;
         }
 
         account.IsActive = !account.IsActive;
-        await db.SaveChangesAsync(ct);
+        await unitOfWork.SaveChangesAsync(ct);
         return true;
     }
 
@@ -120,9 +94,9 @@ public sealed class CashAccountService(AsociaDbContext db) : ICashAccountService
     {
         try
         {
-            await db.SaveChangesAsync(ct);
+            await unitOfWork.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException)
+        catch (UniqueConstraintException)
         {
             throw Duplicate(name);
         }
