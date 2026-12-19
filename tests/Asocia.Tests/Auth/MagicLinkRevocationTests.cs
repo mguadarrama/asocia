@@ -41,8 +41,7 @@ public sealed class MagicLinkRevocationTests : IDisposable
     {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        var (account, error) = await SystemAccountService.CreateAsync(
-            db, factory.Time, "Tecnic Inventat", email);
+        var (account, error) = await SystemAccounts.Over(db, factory.Time).CreateAsync("Tecnic Inventat", email);
         Assert.Equal(SystemAccountError.None, error);
         return account!.Id;
     }
@@ -125,8 +124,7 @@ public sealed class MagicLinkRevocationTests : IDisposable
             var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
             Assert.Equal(
                 SystemAccountError.None,
-                await SystemAccountService.SetActiveAsync(
-                    db, factory.Time, accountId, active: false, currentMemberId: actorId));
+                await SystemAccounts.Over(db, factory.Time).SetActiveAsync(accountId, active: false, currentMemberId: actorId));
         }
 
         using (var scope = factory.Services.CreateScope())
@@ -134,8 +132,7 @@ public sealed class MagicLinkRevocationTests : IDisposable
             var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
             Assert.Equal(
                 SystemAccountError.None,
-                await SystemAccountService.SetActiveAsync(
-                    db, factory.Time, accountId, active: true, currentMemberId: actorId));
+                await SystemAccounts.Over(db, factory.Time).SetActiveAsync(accountId, active: true, currentMemberId: actorId));
         }
 
         Assert.False(

@@ -4,32 +4,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Asocia.Infrastructure.Audit;
 
-// Guarda y lee el registro de auditoria. El instante sale de TimeProvider y
-// el nombre del actor se resuelve al leer, no se guarda.
-public sealed class AuditLogService(AsociaDbContext db, TimeProvider time) : IAuditLog
+// Lectura del registro de auditoría, de la más reciente a la más antigua.
+// El nombre del actor se resuelve al leer, no se guarda.
+public sealed class AuditQueryService(AsociaDbContext db) : IAuditQueryService
 {
-    public async Task RecordAsync(AuditRecord record, CancellationToken ct = default)
-    {
-        ArgumentNullException.ThrowIfNull(record);
-
-        db.AuditEntries.Add(new AuditEntry
-        {
-            OccurredAtUtc = time.GetUtcNow().UtcDateTime,
-            ActorMemberId = record.ActorMemberId,
-            ActorRoles = record.ActorRoles,
-            Action = record.Action,
-            TargetType = record.TargetType,
-            TargetId = record.TargetId,
-            Details = record.Details,
-        });
-
-        await db.SaveChangesAsync(ct);
-    }
-
     public async Task<AuditPage> ListAsync(
         int page, int pageSize, CancellationToken ct = default)
     {
-        var size = Math.Clamp(pageSize, 1, 200);
+        var size = Math.Max(1, pageSize);
         var totalCount = await db.AuditEntries.CountAsync(ct);
         var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)size));
         var pageNumber = Math.Clamp(page, 1, totalPages);

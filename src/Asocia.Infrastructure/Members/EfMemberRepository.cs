@@ -12,6 +12,9 @@ public sealed class EfMemberRepository(AsociaDbContext db) : IMemberRepository
     public Task<Member?> FindAsync(int memberId, CancellationToken ct = default) =>
         db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct);
 
+    public Task<Member?> FindByEmailAsync(string normalizedEmail, CancellationToken ct = default) =>
+        db.Members.FirstOrDefaultAsync(m => m.Email == normalizedEmail, ct);
+
     public Task<Member?> FindUntrackedAsync(int memberId, CancellationToken ct = default) =>
         db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.Id == memberId, ct);
 

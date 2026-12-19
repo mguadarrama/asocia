@@ -15,15 +15,7 @@ public sealed class BankMovementService(AsociaDbContext db) : IBankMovementServi
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        var accounts = await db.BankAccounts
-            .AsNoTracking()
-            .OrderBy(a => a.DisplayName)
-            .Select(a => new { a.Id, a.DisplayName, a.Iban })
-            .ToListAsync(ct);
-
-        var summaries = accounts
-            .Select(a => new BankAccountSummary(a.Id, a.DisplayName, BankAccountDisplay.MaskIban(a.Iban)))
-            .ToList();
+        var summaries = await BankAccountQueryService.ListSummariesAsync(db, ct);
 
         var accountId = query.AccountId ?? summaries.FirstOrDefault()?.Id;
         var kind = query.Kind is "income" or "expense" ? query.Kind : "all";

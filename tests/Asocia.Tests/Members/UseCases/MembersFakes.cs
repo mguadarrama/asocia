@@ -60,6 +60,9 @@ internal sealed class FakeMemberRepository(FakeUnitOfWork? unitOfWork = null) : 
     public Task<Member?> FindAsync(int memberId, CancellationToken ct = default) =>
         Task.FromResult(Members.FirstOrDefault(m => m.Id == memberId));
 
+    public Task<Member?> FindByEmailAsync(string normalizedEmail, CancellationToken ct = default) =>
+        Task.FromResult(Members.FirstOrDefault(m => m.Email == normalizedEmail));
+
     public Task<Member?> FindUntrackedAsync(int memberId, CancellationToken ct = default) =>
         Task.FromResult(Members.FirstOrDefault(m => m.Id == memberId) is { } member
             ? Copy(member)
@@ -192,14 +195,21 @@ internal sealed class FakeMemberRepository(FakeUnitOfWork? unitOfWork = null) : 
             Email = member.Email,
             Phone = member.Phone,
             NationalId = member.NationalId,
+            PreferredCulture = member.PreferredCulture,
             Alias = member.Alias,
             CoHolderName = member.CoHolderName,
             Notes = member.Notes,
             JoinedOn = member.JoinedOn,
             LeftOn = member.LeftOn,
+            RecurringFeeTypeId = member.RecurringFeeTypeId,
+            RecurringFeeAmount = member.RecurringFeeAmount,
             LeaveReason = member.LeaveReason,
             AnonymizedAtUtc = member.AnonymizedAtUtc,
             SecurityStamp = member.SecurityStamp,
+            InvitedAtUtc = member.InvitedAtUtc,
+            LastLoginAtUtc = member.LastLoginAtUtc,
+            CreatedAtUtc = member.CreatedAtUtc,
+            UpdatedAtUtc = member.UpdatedAtUtc,
         };
         foreach (var role in member.Roles)
         {
@@ -226,6 +236,15 @@ internal sealed class FakeAssociationClock(DateOnly today) : IAssociationClock
         Calls++;
         CalledInsideTransaction |= UnitOfWork?.InTransaction ?? false;
         return Task.FromResult(Today);
+    }
+
+    // El día de hoy en UTC, como si la asociación estuviera en UTC.
+    public Task<AssociationDayUtc> TodayRangeUtcAsync(CancellationToken ct = default)
+    {
+        Calls++;
+        CalledInsideTransaction |= UnitOfWork?.InTransaction ?? false;
+        var start = Today.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        return Task.FromResult(new AssociationDayUtc(start, start.AddDays(1)));
     }
 }
 

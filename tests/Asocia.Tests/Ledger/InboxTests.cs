@@ -2,6 +2,7 @@ using System.Text;
 using Asocia.Core.Ledger;
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
+using Asocia.Infrastructure.Banking;
 using Asocia.Infrastructure.Ledger;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Tests.Support;
@@ -286,7 +287,7 @@ public sealed class InboxProcessorTests
             var storage = new FileDocumentStorage(dataOptions);
             var documents = new SupportingDocumentService(
                 new EfSupportingDocumentRepository(harness.Db),
-                new EfLedgerBankTransactionRepository(harness.Db),
+                new EfBankMovementRepository(harness.Db),
                 new EfCashMovementRepository(harness.Db),
                 new SupportingDocumentQueryService(harness.Db, storage),
                 storage,

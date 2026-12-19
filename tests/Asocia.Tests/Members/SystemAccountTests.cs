@@ -85,8 +85,7 @@ public sealed class SystemAccountTests : IDisposable
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            var error = await SystemAccountService.DeleteAsync(
-                db, accountId, currentMemberId: int.MaxValue);
+            var error = await SystemAccounts.Over(db).DeleteAsync(accountId, currentMemberId: int.MaxValue);
             Assert.Equal(SystemAccountError.LastAdmin, error);
         }
 
@@ -103,7 +102,7 @@ public sealed class SystemAccountTests : IDisposable
         {
             var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
             var admin = await db.Members.SingleAsync(m => m.Email == "admin@example.org");
-            var error = await SystemAccountService.DeleteAsync(db, accountId, admin.Id);
+            var error = await SystemAccounts.Over(db).DeleteAsync(accountId, admin.Id);
             Assert.Equal(SystemAccountError.None, error);
             Assert.False(await db.Members.AnyAsync(m => m.Id == accountId));
         }
@@ -128,8 +127,7 @@ public sealed class SystemAccountTests : IDisposable
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            error = await SystemAccountService.ConvertAsync(
-                db, scope.ServiceProvider.GetRequiredService<TimeProvider>(), memberId);
+            error = await SystemAccounts.Over(db, scope.ServiceProvider.GetRequiredService<TimeProvider>()).ConvertAsync(memberId);
         }
 
         Assert.Equal(SystemAccountError.MemberHasData, error);
@@ -146,7 +144,7 @@ public sealed class SystemAccountTests : IDisposable
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            Assert.False(await SystemAccountService.CanConvertAsync(db, memberId));
+            Assert.False(await SystemAccounts.Over(db).CanConvertAsync(memberId));
         }
 
     }
@@ -193,7 +191,7 @@ public sealed class SystemAccountTests : IDisposable
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
         var time = scope.ServiceProvider.GetRequiredService<TimeProvider>();
-        var (account, error) = await SystemAccountService.CreateAsync(db, time, firstName, email);
+        var (account, error) = await SystemAccounts.Over(db, time).CreateAsync(firstName, email);
         Assert.Equal(SystemAccountError.None, error);
         return account!.Id;
     }

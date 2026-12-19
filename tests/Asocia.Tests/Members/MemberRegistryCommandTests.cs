@@ -176,7 +176,7 @@ public sealed class MemberRegistryCommandTests : IDisposable
         var db = checkScope.ServiceProvider.GetRequiredService<AsociaDbContext>();
         var stored = await db.Members.SingleAsync(m => m.Id == seed.MemberId);
         Assert.NotNull(stored.AnonymizedAtUtc);
-        Assert.Equal(Asocia.Infrastructure.Members.MemberAnonymizer.AnonymizedFirstName, stored.FirstName);
+        Assert.Equal(Asocia.Core.Members.MemberAnonymization.AnonymizedFirstName, stored.FirstName);
         Assert.Null(stored.Phone);
     }
 

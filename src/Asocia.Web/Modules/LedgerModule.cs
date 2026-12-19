@@ -1,4 +1,5 @@
 using Asocia.Core.Ledger;
+using Asocia.Infrastructure.Banking;
 using Asocia.Infrastructure.Ledger;
 using Asocia.Web.Api;
 using Asocia.Web.Api.Documents;
@@ -36,7 +37,7 @@ public static class LedgerModule
         services.AddScoped<ICashMovementRepository, EfCashMovementRepository>();
         services.AddScoped<ICategoryRuleRepository, EfCategoryRuleRepository>();
         services.AddScoped<ICategoryRuleQueryService, CategoryRuleQueryService>();
-        services.AddScoped<ILedgerBankTransactionRepository, EfLedgerBankTransactionRepository>();
+        services.AddScoped<ILedgerBankTransactionRepository, EfBankMovementRepository>();
         services.AddScoped<ISupportingDocumentRepository, EfSupportingDocumentRepository>();
         services.AddScoped<ISupportingDocumentQueryService, SupportingDocumentQueryService>();
         services.AddScoped<IDocumentStorage, FileDocumentStorage>();

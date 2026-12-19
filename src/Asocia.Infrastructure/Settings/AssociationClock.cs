@@ -1,4 +1,5 @@
 using Asocia.Core.Settings;
+using Microsoft.Extensions.Logging;
 
 namespace Asocia.Infrastructure.Settings;
 
@@ -21,5 +22,22 @@ public static class AssociationClock
         var zone = AssociationTimeZone.Resolve(configuration.TimeZoneId);
         var local = TimeZoneInfo.ConvertTimeFromUtc(time.GetUtcNow().UtcDateTime, zone);
         return DateOnly.FromDateTime(local);
+    }
+
+    // Inicio y fin del día actual en la zona de la asociación, en UTC. Si la
+    // zona no se reconoce, se usa UTC y se avisa en el log (si lo hay).
+    public static async Task<AssociationDayUtc> TodayRangeUtcAsync(
+        TimeProvider time, IAssociationSettingsProvider settings, ILogger? log, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(time);
+        ArgumentNullException.ThrowIfNull(settings);
+
+        var configuration = await settings.GetAsync(ct);
+        var zone = AssociationTimeZone.Resolve(configuration.TimeZoneId, log);
+        var localNow = TimeZoneInfo.ConvertTime(time.GetUtcNow(), zone);
+        var startLocal = new DateTime(localNow.Year, localNow.Month, localNow.Day, 0, 0, 0, DateTimeKind.Unspecified);
+        return new AssociationDayUtc(
+            TimeZoneInfo.ConvertTimeToUtc(startLocal, zone),
+            TimeZoneInfo.ConvertTimeToUtc(startLocal.AddDays(1), zone));
     }
 }

@@ -170,7 +170,7 @@ public static class RolesEndpoints
             : SystemAccountProblem(result);
     }
 
-    // Mismas comprobaciones que SystemAccountService.CreateAsync, para
+    // Mismas comprobaciones que SystemAccountManager.CreateAsync, para
     // devolver validation.failed por campo antes de tocar la base de datos.
     private static IResult? ValidateSystemAccount(SystemAccountCreateRequest request)
     {

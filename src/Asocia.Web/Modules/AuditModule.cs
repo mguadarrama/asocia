@@ -9,7 +9,9 @@ public static class AuditModule
 {
     public static IServiceCollection AddAudit(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddScoped<IAuditLog, AuditLogService>();
+        services.AddScoped<IAuditLog, AuditLog>();
+        services.AddScoped<IAuditRepository, EfAuditRepository>();
+        services.AddScoped<IAuditQueryService, AuditQueryService>();
         return services;
     }
 

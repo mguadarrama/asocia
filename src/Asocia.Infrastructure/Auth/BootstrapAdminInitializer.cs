@@ -1,6 +1,5 @@
 using Asocia.Core.Auth;
 using Asocia.Core.Members;
-using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,8 +40,9 @@ public sealed class BootstrapAdminInitializer(
         var member = await db.Members.FirstOrDefaultAsync(m => m.Email == email, stoppingToken);
         if (member is null)
         {
-            var (created, error) = await SystemAccountService.CreateAsync(
-                db, time, SystemAccountService.DefaultFirstName, email, stoppingToken);
+            var accounts = scope.ServiceProvider.GetRequiredService<SystemAccountManager>();
+            var (created, error) = await accounts.CreateAsync(
+                SystemAccountManager.DefaultFirstName, email, stoppingToken);
             if (created is null)
             {
                 logger.LogWarning(

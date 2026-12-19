@@ -11,9 +11,9 @@ namespace Asocia.Core.Members;
 // dupliquen y se puedan probar sin base de datos.
 //
 // Lo usan el registro de socios (convertir), Ajustes → Roles
-// (SystemAccountManagementService) y, a través de la fachada estática
-// Infrastructure/Members/SystemAccountService, el arranque del primer
-// administrador.
+// (SystemAccountManagementService), la ficha del socio (CanConvertAsync,
+// desde MemberDirectoryService) y el arranque del primer administrador
+// (BootstrapAdminInitializer).
 public sealed class SystemAccountManager(
     IMemberRepository members,
     IMemberRoleRepository roles,

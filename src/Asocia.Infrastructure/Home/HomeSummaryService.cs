@@ -7,25 +7,25 @@ using Asocia.Core.Members;
 using Asocia.Core.Settings;
 using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
-using Asocia.Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 
 namespace Asocia.Infrastructure.Home;
 
-// Resumen de Inicio por rol. Reutiliza los servicios que ya calculan cada
-// cifra (cuotas, caja y banco, directorio, privacidad y cola de emails) y
-// solo consulta la base de datos para los contadores que no tienen servicio
-// propio. Los bloques que la sesión no puede ver no se calculan.
+// Resumen de Inicio por rol. Es una lectura (adaptador de lectura de
+// IHomeSummaryService): reutiliza las lecturas que ya calculan cada cifra
+// (cuotas, caja y banco, historial de importaciones, directorio, privacidad
+// y estado de la cola de emails) y solo consulta la base de datos para los
+// contadores que no tienen lectura propia. Los bloques que la sesión no
+// puede ver no se calculan.
 public sealed class HomeSummaryService(
     AsociaDbContext db,
     IFeeChargeQueryService fees,
     IAccountStatementReport statement,
     IMemberDirectoryService members,
-    IBankStatementImporter imports,
+    IBankStatementImportQueryService imports,
     IOutboxService outbox,
-    IPrivacySettingsService privacy,
-    IAssociationSettingsProvider settings,
-    TimeProvider time) : IHomeSummaryService
+    IPrivacySettingsQueryService privacy,
+    IAssociationClock clock) : IHomeSummaryService
 {
     // Mismo valor que MemberEmailCategories.Invitation (Core/Members), la
     // categoría con la que se encolan las invitaciones.
@@ -45,7 +45,9 @@ public sealed class HomeSummaryService(
             roles, AppRole.Secretary, AppRole.President, AppRole.Admin);
         var isAdmin = HasAny(roles, AppRole.Admin);
 
-        var today = await TodayAsync(ct);
+        // «Hoy» en la zona horaria de la asociación, igual que las cuotas y
+        // la cola de emails.
+        var today = await clock.TodayAsync(ct);
 
         var member = await BuildMemberAsync(request.MemberId, ct);
         var treasury = isTreasury ? await BuildTreasuryAsync(ct) : null;
@@ -157,16 +159,6 @@ public sealed class HomeSummaryService(
     {
         var stats = await outbox.GetStatsAsync(ct);
         return new HomeAdminBlock(stats.Failed, stats.Pending);
-    }
-
-    // «Hoy» en la zona horaria de la asociación, igual que las cuotas y la
-    // cola de emails.
-    private async Task<DateOnly> TodayAsync(CancellationToken ct)
-    {
-        var configuration = await settings.GetAsync(ct);
-        var zone = AssociationTimeZone.Resolve(configuration.TimeZoneId);
-        var local = TimeZoneInfo.ConvertTimeFromUtc(time.GetUtcNow().UtcDateTime, zone);
-        return DateOnly.FromDateTime(local);
     }
 
     private static bool HasAny(IReadOnlyCollection<AppRole> roles, params AppRole[] wanted) =>

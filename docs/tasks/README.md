@@ -56,6 +56,21 @@ Ola 3
 
 **Fuera de estas tareas** (se planificarán aparte y necesitan aprobación porque tocan ficheros protegidos): `Dockerfile`, `compose.yml`, `Caddyfile`, Litestream e `install.sh`.
 
+## Arquitectura hexagonal (270–277)
+
+Plan y ajustes en [270-hexagonal-plan](270-hexagonal-plan.md). Van en serie: comparten `IUnitOfWork` y hay llamadas entre módulos.
+
+| Tarea | Módulo | Ejecuta | Depende de | Migración | Estado |
+|---|---|---|---|---|---|
+| [270-hexagonal-plan](270-hexagonal-plan.md) | todos | orquestador | 262, 263, 264 | no | hecha |
+| [271-hexagonal-base-y-ajustes](271-hexagonal-base-y-ajustes.md) | Common, Settings | subagente | 270 | no | hecha |
+| [272-hexagonal-socios](272-hexagonal-socios.md) | Members | subagente | 271 | no | hecha |
+| [273-hexagonal-cuotas](273-hexagonal-cuotas.md) | Fees | subagente | 272 | no | hecha |
+| [274-hexagonal-caja](274-hexagonal-caja.md) | Ledger | subagente | 273 | no | hecha |
+| [275-hexagonal-banco](275-hexagonal-banco.md) | Banking | subagente | 273, 274 | no | hecha |
+| [276-hexagonal-resto-y-cierre](276-hexagonal-resto-y-cierre.md) | Auth, Email, Audit, Home y cierre | subagente | 275 | no | hecha |
+| [277-tests-unitarios-sin-sqlite](277-tests-unitarios-sin-sqlite.md) | tests | subagente | 276 | no | pendiente |
+
 ## Plantilla
 
 ```markdown

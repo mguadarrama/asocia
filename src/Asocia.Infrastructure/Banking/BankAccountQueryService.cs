@@ -8,7 +8,15 @@ namespace Asocia.Infrastructure.Banking;
 // el IBAN enmascarado y la ficha completa, proyectadas y sin seguimiento.
 public sealed class BankAccountQueryService(AsociaDbContext db) : IBankAccountQueryService
 {
-    public async Task<IReadOnlyList<BankAccountSummary>> ListAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<BankAccountSummary>> ListAsync(CancellationToken ct = default) =>
+        await ListSummariesAsync(db, ct);
+
+    // Única lectura de la lista de cuentas (por nombre, con el IBAN
+    // enmascarado y en una sola consulta). La reutilizan el listado de
+    // movimientos (BankMovementService) y Revisar ingresos
+    // (ReconciliationReviewQueryService) sobre su propio contexto.
+    internal static async Task<List<BankAccountSummary>> ListSummariesAsync(
+        AsociaDbContext db, CancellationToken ct)
     {
         var accounts = await db.BankAccounts
             .AsNoTracking()

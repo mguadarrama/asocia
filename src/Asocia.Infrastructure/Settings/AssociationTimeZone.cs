@@ -4,7 +4,7 @@ namespace Asocia.Infrastructure.Settings;
 
 // Única implementación que convierte el identificador de zona horaria de
 // AssociationSettings en un TimeZoneInfo. La usan las vistas (LocalTime) y la
-// cola de emails (OutboxProcessor), para que la zona sea la misma en toda la
+// cola de emails (a través de IAssociationClock.TodayRangeUtcAsync), para que la zona sea la misma en toda la
 // aplicación. En Windows los IDs IANA (Europe/Madrid) no existen: se
 // convierten a ID de Windows. Si todo falla, UTC con aviso en el log.
 public static class AssociationTimeZone

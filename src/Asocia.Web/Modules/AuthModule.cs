@@ -5,6 +5,7 @@ using Asocia.Web.Api;
 using Asocia.Web.Auth;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 
 namespace Asocia.Web.Modules;
 
@@ -12,7 +13,7 @@ public static class AuthModule
 {
     // Politica del rate limiter para pedir enlaces: 10 peticiones por IP
     // cada 15 minutos. El limite por email (3 por email cada 15 minutos,
-    // contado en la base de datos) lo aplica MagicLinkService.
+    // contado en la base de datos) lo aplica MagicLinkService (Core).
     public const string MagicLinkPolicy = "magic-link";
 
     // Nombre del entorno de tests, para emitir la cookie sin Secure
@@ -23,6 +24,10 @@ public static class AuthModule
     {
         services.Configure<AuthOptions>(configuration.GetSection(AuthOptions.SectionName));
 
+        // Los casos de uso de Core reciben las opciones ya resueltas: Core no
+        // depende de Microsoft.Extensions.Options.
+        services.AddSingleton(sp => sp.GetRequiredService<IOptions<AuthOptions>>().Value);
+        services.AddScoped<IMagicLinkTokenRepository, EfMagicLinkTokenRepository>();
         services.AddScoped<IMagicLinkService, MagicLinkService>();
         services.AddScoped<IMemberLoginService, MemberLoginService>();
         services.AddScoped<IMemberSignInService, MemberSignInService>();

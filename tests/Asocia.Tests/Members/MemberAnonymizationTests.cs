@@ -184,10 +184,10 @@ public sealed class MemberAnonymizationTests : IDisposable
             var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
             var member = await db.Members.AsNoTracking().SingleAsync(m => m.Id == seed.MemberId);
 
-            Assert.Equal(MemberAnonymizer.AnonymizedFirstName, member.FirstName);
-            Assert.Equal(MemberAnonymizer.AnonymizedLastName(901), member.LastName);
+            Assert.Equal(MemberAnonymization.AnonymizedFirstName, member.FirstName);
+            Assert.Equal(MemberAnonymization.AnonymizedLastName(901), member.LastName);
             Assert.Equal("Exsocio nº 901", member.FullName);
-            Assert.Equal(MemberAnonymizer.AnonymousEmail(seed.MemberId), member.Email);
+            Assert.Equal(MemberAnonymization.AnonymousEmail(seed.MemberId), member.Email);
             Assert.Null(member.Alias);
             Assert.Null(member.Phone);
             Assert.Null(member.NationalId);

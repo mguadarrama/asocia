@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Asocia.Tests.Members;
 
 namespace Asocia.Tests.Settings;
 
@@ -87,8 +88,7 @@ public sealed class LastAdminConcurrencyTests : IDisposable
     {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        var (account, error) = await SystemAccountService.CreateAsync(
-            db, factory.Time, "Tecnic Inventat", email);
+        var (account, error) = await SystemAccounts.Over(db, factory.Time).CreateAsync("Tecnic Inventat", email);
         Assert.Equal(SystemAccountError.None, error);
         return account!.Id;
     }
@@ -161,10 +161,8 @@ public sealed class LastAdminConcurrencyTests : IDisposable
         using var dbB = Open(_data.Path, new MemberRolesReadGate(gate));
 
         var results = await Task.WhenAll(
-            Task.Run(() => SystemAccountService.SetActiveAsync(
-                dbA, factory.Time, firstId, active: false, currentMemberId: actorId)),
-            Task.Run(() => SystemAccountService.SetActiveAsync(
-                dbB, factory.Time, secondId, active: false, currentMemberId: actorId)));
+            Task.Run(() => SystemAccounts.Over(dbA, factory.Time).SetActiveAsync(firstId, active: false, currentMemberId: actorId)),
+            Task.Run(() => SystemAccounts.Over(dbB, factory.Time).SetActiveAsync(secondId, active: false, currentMemberId: actorId)));
 
         Assert.Contains(SystemAccountError.LastAdmin, results);
         Assert.Equal(1, await CountActiveAdminsAsync(factory.Services));
@@ -183,8 +181,8 @@ public sealed class LastAdminConcurrencyTests : IDisposable
         using var dbB = Open(_data.Path, new MemberRolesReadGate(gate));
 
         var results = await Task.WhenAll(
-            Task.Run(() => SystemAccountService.DeleteAsync(dbA, firstId, int.MaxValue)),
-            Task.Run(() => SystemAccountService.DeleteAsync(dbB, secondId, int.MaxValue)));
+            Task.Run(() => SystemAccounts.Over(dbA).DeleteAsync(firstId, int.MaxValue)),
+            Task.Run(() => SystemAccounts.Over(dbB).DeleteAsync(secondId, int.MaxValue)));
 
         Assert.Contains(SystemAccountError.LastAdmin, results);
         Assert.Equal(1, await CountActiveAdminsAsync(factory.Services));

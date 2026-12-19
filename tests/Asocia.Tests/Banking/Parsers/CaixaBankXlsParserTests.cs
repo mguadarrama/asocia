@@ -72,7 +72,7 @@ public sealed class CaixaBankXlsParserTests : IDisposable
     {
         var parsed = ParseSample();
 
-        Assert.Null(BalanceChecker.FirstIncoherentRow(parsed.Transactions));
+        Assert.Null(BankStatementRules.FirstIncoherentRow(parsed.Transactions));
     }
 
     [Fact]
