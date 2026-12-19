@@ -208,6 +208,23 @@ internal sealed class FakeBankStatementImportQueries : IBankStatementImportQuery
     }
 }
 
+internal sealed class FakeBankAccountQueries : IBankAccountQueryService
+{
+    public List<string> Calls { get; } = [];
+
+    public Task<IReadOnlyList<BankAccountSummary>> ListAsync(CancellationToken ct = default)
+    {
+        Calls.Add("list");
+        return Task.FromResult<IReadOnlyList<BankAccountSummary>>([]);
+    }
+
+    public Task<BankAccountDetails?> GetAsync(int accountId, CancellationToken ct = default)
+    {
+        Calls.Add($"get:{accountId}");
+        return Task.FromResult<BankAccountDetails?>(null);
+    }
+}
+
 // Parser de prueba: reconoce los ficheros cuyo contenido empieza por su
 // marca (como los reales, que miran el contenido y no la extensión) y
 // devuelve los movimientos que se le den.
@@ -255,6 +272,10 @@ internal sealed class BankingWorld
     public FakeBankMovementRepository Movements { get; }
 
     public FakeBankStatementImportQueries ImportQueries { get; } = new();
+
+    public FakeBankAccountQueries AccountQueries { get; } = new();
+
+    public BankAccountService BankAccountService() => new(Accounts, AccountQueries, UnitOfWork);
 
     public BankStatementImporter Importer(params IBankStatementParser[] parsers) =>
         new(parsers, Imports, Accounts, Movements, ImportQueries, UnitOfWork, Time);

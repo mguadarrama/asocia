@@ -21,6 +21,7 @@ public static class BankingModule
         services.AddScoped<IBankMovementRepository, EfBankMovementRepository>();
         services.AddScoped<IBankStatementImportQueryService, BankStatementImportQueryService>();
         services.AddScoped<IBankStatementImporter, BankStatementImporter>();
+        services.AddScoped<IBankAccountQueryService, BankAccountQueryService>();
         services.AddScoped<IBankAccountService, BankAccountService>();
         services.AddScoped<IBankMovementService, BankMovementService>();
         services.AddSingleton(new MatchingWeights());
