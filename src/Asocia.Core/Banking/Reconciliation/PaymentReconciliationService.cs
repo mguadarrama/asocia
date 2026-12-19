@@ -15,7 +15,6 @@ public sealed class PaymentReconciliationService(
     IBankMovementRepository movements,
     IMemberRepository members,
     IFeeChargeRepository feeCharges,
-    IPayerAliasRepository aliases,
     IPaymentCandidateQueryService candidateQueries,
     IFeeChargeService charges,
     IPaymentMatcher matcher,
@@ -409,9 +408,9 @@ public sealed class PaymentReconciliationService(
                 continue;
             }
 
-            if (await aliases.FindAsync(memberId, alias, ct) is { } row)
+            if (await members.FindPayerAliasAsync(memberId, alias, ct) is { } row)
             {
-                aliases.Remove(row);
+                members.RemovePayerAlias(row);
             }
         }
 
@@ -434,9 +433,9 @@ public sealed class PaymentReconciliationService(
             return;
         }
 
-        if (!await aliases.ExistsAsync(memberId, alias, ct))
+        if (!await members.PayerAliasExistsAsync(memberId, alias, ct))
         {
-            aliases.Add(new MemberPayerAlias { MemberId = memberId, Text = alias });
+            members.AddPayerAlias(new MemberPayerAlias { MemberId = memberId, Text = alias });
             await unitOfWork.SaveChangesAsync(ct);
         }
     }

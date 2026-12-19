@@ -88,6 +88,20 @@ public interface IMemberRepository
     // Borra los alias de pagador del socio. Se ejecuta en el momento.
     Task DeletePayerAliasesAsync(int memberId, CancellationToken ct = default);
 
+    // Cierto si el socio ya tiene guardado ese alias de pagador. El texto
+    // ya va normalizado (PayerTextNormalizer.AliasText) y el índice único
+    // es (MemberId, Text).
+    Task<bool> PayerAliasExistsAsync(int memberId, string text, CancellationToken ct = default);
+
+    // El alias del socio con ese texto, con seguimiento, o null.
+    Task<MemberPayerAlias?> FindPayerAliasAsync(int memberId, string text, CancellationToken ct = default);
+
+    // Añade un alias de pagador. Se guarda con IUnitOfWork.
+    void AddPayerAlias(MemberPayerAlias alias);
+
+    // Marca un alias de pagador para borrarlo con el siguiente guardado.
+    void RemovePayerAlias(MemberPayerAlias alias);
+
     // Cierto si la ficha tiene dinero encima: cuotas, pagos (suyos o
     // apuntados por ella), apuntes de caja creados por ella o capital social.
     Task<bool> HasMemberDataAsync(int memberId, CancellationToken ct = default);

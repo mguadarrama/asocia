@@ -123,6 +123,16 @@ public sealed class EfMemberRepository(AsociaDbContext db) : IMemberRepository
     public Task DeletePayerAliasesAsync(int memberId, CancellationToken ct = default) =>
         db.MemberPayerAliases.Where(a => a.MemberId == memberId).ExecuteDeleteAsync(ct);
 
+    public Task<bool> PayerAliasExistsAsync(int memberId, string text, CancellationToken ct = default) =>
+        db.MemberPayerAliases.AnyAsync(a => a.MemberId == memberId && a.Text == text, ct);
+
+    public Task<MemberPayerAlias?> FindPayerAliasAsync(int memberId, string text, CancellationToken ct = default) =>
+        db.MemberPayerAliases.FirstOrDefaultAsync(a => a.MemberId == memberId && a.Text == text, ct);
+
+    public void AddPayerAlias(MemberPayerAlias alias) => db.MemberPayerAliases.Add(alias);
+
+    public void RemovePayerAlias(MemberPayerAlias alias) => db.MemberPayerAliases.Remove(alias);
+
     public async Task<bool> HasMemberDataAsync(int memberId, CancellationToken ct = default) =>
         await db.FeeCharges.AnyAsync(c => c.MemberId == memberId, ct)
         || await db.FeePayments.AnyAsync(

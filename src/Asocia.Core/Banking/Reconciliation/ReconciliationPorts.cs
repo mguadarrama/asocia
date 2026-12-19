@@ -1,24 +1,10 @@
 using Asocia.Core.Banking.Matching;
-using Asocia.Core.Members;
 
 namespace Asocia.Core.Banking.Reconciliation;
 
-// Puerto de salida de los alias de pagador que aprende la conciliación (el
-// texto del ordenante de un socio). Lo implementa EfPayerAliasRepository
-// sobre el AsociaDbContext del scope; los cambios se guardan con
-// IUnitOfWork. El texto ya va normalizado (PayerTextNormalizer.AliasText)
-// y el índice único es (MemberId, Text).
-public interface IPayerAliasRepository
-{
-    Task<bool> ExistsAsync(int memberId, string text, CancellationToken ct = default);
-
-    // El alias con seguimiento, o null.
-    Task<MemberPayerAlias?> FindAsync(int memberId, string text, CancellationToken ct = default);
-
-    void Add(MemberPayerAlias alias);
-
-    void Remove(MemberPayerAlias alias);
-}
+// Los alias de pagador que aprende la conciliación son hijos del agregado
+// Member: van por IMemberRepository (PayerAliasExistsAsync,
+// FindPayerAliasAsync, AddPayerAlias y RemovePayerAlias).
 
 // Puerto de lectura de los candidatos del emparejador: socios activos (sin
 // cuentas técnicas) con sus alias y sus deudas pendientes, por número de
