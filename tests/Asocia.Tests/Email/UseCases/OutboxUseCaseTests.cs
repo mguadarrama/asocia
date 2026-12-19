@@ -1,4 +1,6 @@
 using Asocia.Core.Email;
+using Asocia.Infrastructure.Email;
+using MailKit.Net.Smtp;
 using Asocia.Tests.Members.UseCases;
 using Asocia.Tests.Settings.UseCases;
 using Asocia.Tests.Support;
@@ -170,6 +172,68 @@ public sealed class OutboxUseCaseTests
         Assert.Equal(OutboxStatus.Failed, row.Status);
         Assert.Equal($"failed:{row.Id}:3:{OutboxErrorCodes.Timeout}", _monitor.Events[^1]);
         Assert.DoesNotContain(_monitor.Events, e => e.Contains("socia@", StringComparison.Ordinal));
+    }
+
+    // Sin bucle infinito: los mensajes que fallan pasan a NotBeforeUtc
+    // futuro y no vuelven a salir en la misma pasada.
+    [Fact]
+    public async Task Process_FailingMessages_AreNotRetriedWithinSamePass()
+    {
+        var calls = 0;
+        _transport.OnSend = () => calls++;
+        _transport.Failure = new InvalidOperationException("fallo simulado del SMTP");
+        await EnqueueAsync("socia1@example.test", subject: "Aviso 1");
+        await EnqueueAsync("socia2@example.test", subject: "Aviso 2");
+
+        Assert.Equal(0, await Processor().ProcessOnceAsync());
+
+        Assert.Equal(2, calls);
+        Assert.All(_outbox.Messages, row =>
+        {
+            Assert.Equal(OutboxStatus.Pending, row.Status);
+            Assert.Equal(1, row.Attempts);
+            Assert.Equal(OutboxErrorCodes.Unknown, row.LastError);
+        });
+    }
+
+    // Con el clasificador real (OutboxErrorClassifier), el fallo del SMTP se
+    // guarda como código estable, nunca con el texto del servidor (que puede
+    // llevar la dirección del destinatario).
+    [Theory]
+    [InlineData("auth")]
+    [InlineData("rejected")]
+    [InlineData("timeout")]
+    public async Task Process_SendFailure_StoresAStableCode_WithoutTheAddress(string kind)
+    {
+        const string address = "socia-fallo@example.test";
+        _transport.Failure = kind switch
+        {
+            "auth" => new MailKit.Security.AuthenticationException(
+                $"Credenciales rechazadas para {address}"),
+            "rejected" => new SmtpCommandException(
+                SmtpErrorCode.RecipientNotAccepted,
+                SmtpStatusCode.MailboxUnavailable,
+                $"Destinatario desconocido: {address}"),
+            _ => new TimeoutException($"Tiempo agotado conectando para {address}"),
+        };
+        var expected = kind switch
+        {
+            "auth" => OutboxErrorCodes.AuthFailed,
+            "rejected" => OutboxErrorCodes.Rejected,
+            _ => OutboxErrorCodes.Timeout,
+        };
+        _settings.MaxAttempts = 1;
+        await EnqueueAsync(address);
+        var processor = new OutboxProcessor(
+            _outbox, _unitOfWork, _transport, _settings, _clock, _protector,
+            new OutboxErrorClassifier(), _monitor, _time);
+
+        await processor.ProcessOnceAsync();
+
+        var row = Assert.Single(_outbox.Messages);
+        Assert.Equal(OutboxStatus.Failed, row.Status);
+        Assert.Equal(expected, row.LastError);
+        Assert.DoesNotContain(address, row.LastError, StringComparison.Ordinal);
     }
 
     [Fact]

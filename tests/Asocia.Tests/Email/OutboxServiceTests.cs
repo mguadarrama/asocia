@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Asocia.Tests.Email;
 
 // IOutboxService con SQLite real: estadísticas de la cola, lista de fallidos
-// y reintento.
+// y reintento, con los adaptadores EF.
 public sealed class OutboxServiceTests : IDisposable
 {
     private readonly TempDataPath _data = new();
@@ -53,32 +53,11 @@ public sealed class OutboxServiceTests : IDisposable
         await db.SaveChangesAsync();
     }
 
+    // Un solo arranque para las tres consultas del adaptador EF: recuentos
+    // por estado y de enviados hoy, lista de fallidos (OutboxQueryService) y
+    // reintento. Las reglas del servicio las prueba OutboxUseCaseTests.
     [Fact]
-    public async Task GetStatsAsync_CountsPendingSentTodayAndFailed()
-    {
-        using var factory = CreateFactory();
-        await SeedAsync(
-            factory.Services,
-            Message(OutboxStatus.Pending, factory.Time),
-            Message(OutboxStatus.Pending, factory.Time),
-            Message(OutboxStatus.Sent, factory.Time),
-            Message(OutboxStatus.Failed, factory.Time, attempts: 5));
-
-        using var scope = factory.Services.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IOutboxService>();
-
-        var stats = await service.GetStatsAsync();
-
-        Assert.Equal(2, stats.Pending);
-        Assert.Equal(1, stats.SentToday);
-        Assert.Equal(1, stats.Failed);
-        var options = scope.ServiceProvider.GetRequiredService<
-            Microsoft.Extensions.Options.IOptions<Asocia.Infrastructure.Email.EmailOptions>>();
-        Assert.Equal(options.Value.DailyLimit, stats.DailyLimit);
-    }
-
-    [Fact]
-    public async Task ListFailedAsync_ReturnsOnlyFailed_NewestFirst_UpToTheLimit()
+    public async Task StatsListAndRetry_WorkOnTheRealDatabase()
     {
         using var factory = CreateFactory();
         var older = Message(OutboxStatus.Failed, factory.Time, "Antiguo", attempts: 5);
@@ -89,30 +68,31 @@ public sealed class OutboxServiceTests : IDisposable
             older,
             newer,
             Message(OutboxStatus.Pending, factory.Time),
-            Message(OutboxStatus.Sent, factory.Time));
-
-        using var scope = factory.Services.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IOutboxService>();
-
-        var rows = await service.ListFailedAsync(take: 1);
-        var row = Assert.Single(rows);
-        Assert.Equal("Reciente", row.Subject);
-        Assert.Equal(5, row.Attempts);
-        Assert.Equal("socia@example.org", row.ToAddress);
-        Assert.NotNull(row.LastError);
-
-        var all = await service.ListFailedAsync();
-        Assert.Equal(["Reciente", "Antiguo"], all.Select(r => r.Subject));
-    }
-
-    [Fact]
-    public async Task RetryFailedAsync_ReturnsThemToPending_AndClearsTheError()
-    {
-        using var factory = CreateFactory();
-        await SeedAsync(
-            factory.Services,
-            Message(OutboxStatus.Failed, factory.Time, "Fallido", attempts: 5),
+            Message(OutboxStatus.Pending, factory.Time),
             Message(OutboxStatus.Sent, factory.Time, "Enviado"));
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var service = scope.ServiceProvider.GetRequiredService<IOutboxService>();
+
+            var stats = await service.GetStatsAsync();
+            Assert.Equal(2, stats.Pending);
+            Assert.Equal(1, stats.SentToday);
+            Assert.Equal(2, stats.Failed);
+            var options = scope.ServiceProvider.GetRequiredService<
+                Microsoft.Extensions.Options.IOptions<Asocia.Infrastructure.Email.EmailOptions>>();
+            Assert.Equal(options.Value.DailyLimit, stats.DailyLimit);
+
+            var rows = await service.ListFailedAsync(take: 1);
+            var row = Assert.Single(rows);
+            Assert.Equal("Reciente", row.Subject);
+            Assert.Equal(5, row.Attempts);
+            Assert.Equal("socia@example.org", row.ToAddress);
+            Assert.NotNull(row.LastError);
+
+            var all = await service.ListFailedAsync();
+            Assert.Equal(["Reciente", "Antiguo"], all.Select(r => r.Subject));
+        }
 
         int count;
         using (var scope = factory.Services.CreateScope())
@@ -121,16 +101,24 @@ public sealed class OutboxServiceTests : IDisposable
             count = await service.RetryFailedAsync();
         }
 
-        Assert.Equal(1, count);
+        Assert.Equal(2, count);
 
         using (var check = factory.Services.CreateScope())
         {
             var db = check.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            var failed = await db.OutboxMessages.SingleAsync(m => m.Subject == "Fallido");
-            Assert.Equal(OutboxStatus.Pending, failed.Status);
-            Assert.Equal(0, failed.Attempts);
-            Assert.Null(failed.LastError);
-            Assert.Equal(factory.Time.GetUtcNow().UtcDateTime, failed.NotBeforeUtc);
+            var retried = await db.OutboxMessages
+                .Where(m => m.Subject == "Antiguo" || m.Subject == "Reciente")
+                .ToListAsync();
+            Assert.Equal(2, retried.Count);
+            Assert.All(retried, failed =>
+            {
+                Assert.Equal(OutboxStatus.Pending, failed.Status);
+                Assert.Equal(0, failed.Attempts);
+                Assert.Null(failed.LastError);
+                Assert.Equal(factory.Time.GetUtcNow().UtcDateTime, failed.NotBeforeUtc);
+            });
+            var sent = await db.OutboxMessages.SingleAsync(m => m.Subject == "Enviado");
+            Assert.Equal(OutboxStatus.Sent, sent.Status);
         }
     }
 }
