@@ -112,4 +112,19 @@ public sealed class FeeCharge
         Payments.Remove(payment);
         return payment;
     }
+
+    // Quita el pago de un apunte de caja, al borrar ese apunte desde la caja
+    // (Ledger). Es el único camino para esos pagos: RemovePayment los
+    // rechaza a propósito. Devuelve el pago para que el repositorio lo
+    // borre, o null si la deuda ya no lo tiene.
+    public FeePayment? RemoveCashPayment(int paymentId)
+    {
+        var payment = Payments.FirstOrDefault(p => p.Id == paymentId);
+        if (payment is not null)
+        {
+            Payments.Remove(payment);
+        }
+
+        return payment;
+    }
 }

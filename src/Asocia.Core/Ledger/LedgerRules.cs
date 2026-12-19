@@ -113,6 +113,24 @@ public static class LedgerRules
         }
     }
 
+    // Tipo de categoria que corresponde al signo de un importe: gasto si es
+    // negativo, ingreso si es positivo y ninguno si es 0.
+    public static LedgerCategoryKind? KindOfAmount(decimal amount) =>
+        amount < 0 ? LedgerCategoryKind.Expense
+        : amount > 0 ? LedgerCategoryKind.Income
+        : null;
+
+    // Las categorias de traspaso sirven para los dos signos (ingresar
+    // efectivo en el banco o sacarlo); el resto solo para el suyo.
+    public static bool Accepts(LedgerCategoryKind categoryKind, LedgerCategoryKind kind) =>
+        categoryKind == kind || categoryKind == LedgerCategoryKind.Transfer;
+
+    // Si una categoria vale para un apunte de caja con ese importe. Un
+    // importe 0 cuenta como gasto (los apuntes nunca valen 0: lo rechaza
+    // ValidateEntryAmount antes).
+    public static bool CategoryAccepts(LedgerCategoryKind categoryKind, decimal amount) =>
+        Accepts(categoryKind, amount > 0 ? LedgerCategoryKind.Income : LedgerCategoryKind.Expense);
+
     public static void ValidateExportRange(DateOnly from, DateOnly to)
     {
         if (to < from)

@@ -27,6 +27,7 @@ public static class LedgerModule
         services.AddScoped<ILedgerCategoryQueryService, LedgerCategoryQueryService>();
         services.AddScoped<ICashAccountRepository, EfCashAccountRepository>();
         services.AddScoped<ICashAccountQueryService, CashAccountQueryService>();
+        services.AddScoped<ICashMovementRepository, EfCashMovementRepository>();
 
         services.AddScoped<ICategorizationService, CategorizationService>();
         services.AddScoped<ICashBookService, CashBookService>();

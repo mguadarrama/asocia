@@ -14,7 +14,7 @@ namespace Asocia.Infrastructure.Ledger;
 // Dentro de un mismo dia el ultimo movimiento es el que cierra la cadena:
 // se reconstruye con la regla «Balance del anterior + Amount = Balance» y,
 // si no se puede, se usa el orden por Id y se avisa en el informe.
-public sealed class AccountStatementReportService(AsociaDbContext db, ICashBookService cashBook)
+public sealed class AccountStatementReportService(AsociaDbContext db, ICashBookQueryService cashBook)
     : IAccountStatementReport
 {
     public async Task<AccountStatementReport> BuildAsync(

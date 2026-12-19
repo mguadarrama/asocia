@@ -96,4 +96,15 @@ public interface ICashBookQueryService
     // alias), con sus meses de cuota. Vacio si el texto esta en blanco.
     Task<IReadOnlyList<CashFeeMember>> SearchFeeMembersAsync(
         string? query, DateOnly today, CancellationToken ct = default);
+
+    // Saldo inicial mas la suma de los apuntes con Date <= date. Lanza
+    // KeyNotFoundException si la caja no existe.
+    Task<decimal> GetBalanceAsync(int cashAccountId, DateOnly date, CancellationToken ct = default);
+
+    // Saldo de todas las cajas activas a la fecha indicada.
+    Task<decimal> GetTotalBalanceAsync(DateOnly date, CancellationToken ct = default);
+
+    // Apuntes de una caja, sin seguimiento, de mas antiguo a mas nuevo
+    // (fecha y despues Id).
+    Task<IReadOnlyList<CashEntry>> GetEntriesAsync(int cashAccountId, CancellationToken ct = default);
 }

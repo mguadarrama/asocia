@@ -1,4 +1,5 @@
 using Asocia.Core.Common;
+using Asocia.Core.Fees;
 using Asocia.Core.Ledger;
 using Asocia.Tests.Fees.UseCases;
 using Asocia.Tests.Settings.UseCases;
@@ -152,6 +153,124 @@ internal sealed class FakeCashAccountQueries : ICashAccountQueryService
     }
 }
 
+internal sealed class FakeCashMovementRepository : ICashMovementRepository
+{
+    private int _nextId = 800;
+
+    public FakeCashMovementRepository(FakeUnitOfWork unitOfWork)
+    {
+        unitOfWork.Saving += OnSaving;
+    }
+
+    public List<CashEntry> Entries { get; } = [];
+
+    public List<CashEntry> Removed { get; } = [];
+
+    public CashEntry AddEntry(int id, int cashAccountId, decimal amount, int? feePaymentId = null, DateOnly? date = null)
+    {
+        var entry = new CashEntry
+        {
+            Id = id,
+            CashAccountId = cashAccountId,
+            Date = date ?? new DateOnly(2027, 3, 1),
+            Description = $"Apunt inventat {id}",
+            Amount = amount,
+            FeePaymentId = feePaymentId,
+        };
+        Entries.Add(entry);
+        return entry;
+    }
+
+    public Task<CashEntry?> FindAsync(int entryId, CancellationToken ct = default) =>
+        Task.FromResult(Entries.FirstOrDefault(e => e.Id == entryId && e.Id != 0));
+
+    public Task<bool> ExistsAsync(int entryId, CancellationToken ct = default) =>
+        Task.FromResult(Entries.Any(e => e.Id == entryId && e.Id != 0));
+
+    public void Add(CashEntry entry) => Entries.Add(entry);
+
+    public void AddRange(IEnumerable<CashEntry> entries) => Entries.AddRange(entries);
+
+    public void Remove(CashEntry entry)
+    {
+        Entries.Remove(entry);
+        Removed.Add(entry);
+    }
+
+    private void OnSaving()
+    {
+        // Índice único filtrado de CashEntryConfiguration: un pago de cuota
+        // solo puede estar en un apunte.
+        if (Entries.Where(e => e.FeePaymentId != null).GroupBy(e => e.FeePaymentId).Any(g => g.Count() > 1))
+        {
+            throw new UniqueConstraintException();
+        }
+
+        foreach (var entry in Entries.Where(e => e.Id == 0))
+        {
+            entry.Id = _nextId++;
+        }
+    }
+}
+
+internal sealed class FakeCashBookQueries : ICashBookQueryService
+{
+    public List<string> Calls { get; } = [];
+
+    public Task<CashBookPage> GetPageAsync(CashBookQuery query, CancellationToken ct = default) =>
+        throw new NotSupportedException();
+
+    public Task<CashEntryEdit?> GetEntryAsync(int entryId, CancellationToken ct = default) =>
+        throw new NotSupportedException();
+
+    public Task<IReadOnlyList<CashFeeMember>> SearchFeeMembersAsync(
+        string? query, DateOnly today, CancellationToken ct = default) =>
+        throw new NotSupportedException();
+
+    public Task<decimal> GetBalanceAsync(int cashAccountId, DateOnly date, CancellationToken ct = default)
+    {
+        Calls.Add($"balance:{cashAccountId}:{date:yyyy-MM-dd}");
+        return Task.FromResult(1m);
+    }
+
+    public Task<decimal> GetTotalBalanceAsync(DateOnly date, CancellationToken ct = default)
+    {
+        Calls.Add($"total:{date:yyyy-MM-dd}");
+        return Task.FromResult(2m);
+    }
+
+    public Task<IReadOnlyList<CashEntry>> GetEntriesAsync(int cashAccountId, CancellationToken ct = default)
+    {
+        Calls.Add($"entries:{cashAccountId}");
+        return Task.FromResult<IReadOnlyList<CashEntry>>([]);
+    }
+}
+
+// Planificador de meses falso: devuelve el orden de deudas que se le diga,
+// como IRecurringFeeService.OrderChargesForAmountAsync.
+internal sealed class FakeChargeOrder : IRecurringFeeService
+{
+    public List<int> Order { get; } = [];
+
+    public Task<int> EnsureChargesAsync(DateOnly today, CancellationToken ct = default) =>
+        throw new NotSupportedException();
+
+    public Task<FeeCharge> EnsureMonthChargeAsync(int memberId, DateOnly periodStart, CancellationToken ct = default) =>
+        throw new NotSupportedException();
+
+    public Task<SuggestedMonth> SuggestMonthAsync(
+        int memberId, DateOnly bookingDate, decimal? amount = null, CancellationToken ct = default) =>
+        throw new NotSupportedException();
+
+    public Task<IReadOnlyList<MonthOption>> GetMonthOptionsAsync(
+        int memberId, DateOnly bookingDate, decimal? amount = null, CancellationToken ct = default) =>
+        throw new NotSupportedException();
+
+    public Task<IReadOnlyList<int>> OrderChargesForAmountAsync(
+        int memberId, DateOnly chosenMonth, decimal amount, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<int>>(Order.ToList());
+}
+
 // Todos los fakes de un scope, montados como el contenedor. Reutiliza
 // FeesWorld (socios, cuotas y recibos) con el mismo FakeUnitOfWork, igual
 // que los adaptadores EF comparten el contexto.
@@ -161,6 +280,7 @@ internal sealed class LedgerWorld
     {
         Categories = new FakeLedgerCategoryRepository(UnitOfWork);
         Accounts = new FakeCashAccountRepository(UnitOfWork);
+        Entries = new FakeCashMovementRepository(UnitOfWork);
     }
 
     public FeesWorld Fees { get; } = new();
@@ -175,9 +295,31 @@ internal sealed class LedgerWorld
 
     public FakeCashAccountQueries AccountQueries { get; } = new();
 
+    public FakeCashMovementRepository Entries { get; }
+
+    public FakeCashBookQueries CashBookQueries { get; } = new();
+
+    public FakeChargeOrder ChargeOrder { get; } = new();
+
+    public Asocia.Tests.Support.FakeTimeProvider Time => Fees.Time;
+
     public LedgerCategoryService LedgerCategoryService() =>
         new(Categories, CategoryQueries, UnitOfWork);
 
     public CashAccountService CashAccountService() =>
         new(Accounts, AccountQueries, UnitOfWork);
+
+    public CashBookService CashBookService() =>
+        new(
+            Entries,
+            Accounts,
+            Categories,
+            Fees.Charges,
+            Fees.Members,
+            CashBookQueries,
+            UnitOfWork,
+            Fees.FeeChargeService(),
+            ChargeOrder,
+            Time,
+            Fees.ReceiptService());
 }

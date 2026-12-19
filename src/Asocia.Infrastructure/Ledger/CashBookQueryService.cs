@@ -4,7 +4,6 @@ using Asocia.Core.Members;
 using Asocia.Core.Settings;
 using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
-using Asocia.Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 
 namespace Asocia.Infrastructure.Ledger;
@@ -15,10 +14,8 @@ namespace Asocia.Infrastructure.Ledger;
 // pagina Razor.
 public sealed class CashBookQueryService(
     AsociaDbContext db,
-    ICashBookService cashBook,
     IRecurringFeeService recurring,
-    TimeProvider time,
-    IAssociationSettingsProvider settings) : ICashBookQueryService
+    IAssociationClock clock) : ICashBookQueryService
 {
     public async Task<CashBookPage> GetPageAsync(
         CashBookQuery query, CancellationToken ct = default)
@@ -27,7 +24,7 @@ public sealed class CashBookQueryService(
 
         // «Hoy» es la fecha de la asociacion (zona horaria configurada), no
         // la UTC: a las 22:30 UTC del 30 de junio en Madrid ya es 1 de julio.
-        var today = await AssociationClock.TodayAsync(time, settings, ct);
+        var today = await clock.TodayAsync(ct);
 
         var accounts = await db.CashAccounts
             .AsNoTracking()
@@ -44,7 +41,7 @@ public sealed class CashBookQueryService(
             return new CashBookPage(today, accounts, null, categories, [], [], 0, 0, 0);
         }
 
-        var entries = await cashBook.GetEntriesAsync(account.Id, ct);
+        var entries = await GetEntriesAsync(account.Id, ct);
 
         // Nombres de los socios de los cobros de cuota: una sola consulta.
         var paymentIds = entries
@@ -183,6 +180,46 @@ public sealed class CashBookQueryService(
 
         return result;
     }
+
+    public async Task<decimal> GetBalanceAsync(
+        int cashAccountId, DateOnly date, CancellationToken ct = default)
+    {
+        var account = await db.CashAccounts
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.Id == cashAccountId, ct)
+            ?? throw new KeyNotFoundException($"No existe la caja {cashAccountId}.");
+
+        var entries = await db.CashEntries
+            .AsNoTracking()
+            .Where(e => e.CashAccountId == cashAccountId && e.Date <= date)
+            .SumAsync(e => (decimal?)e.Amount, ct) ?? 0;
+
+        return account.OpeningBalance + entries;
+    }
+
+    public async Task<decimal> GetTotalBalanceAsync(DateOnly date, CancellationToken ct = default)
+    {
+        var opening = await db.CashAccounts
+            .AsNoTracking()
+            .Where(a => a.IsActive)
+            .SumAsync(a => (decimal?)a.OpeningBalance, ct) ?? 0;
+
+        var entries = await db.CashEntries
+            .AsNoTracking()
+            .Where(e => e.CashAccount != null && e.CashAccount.IsActive && e.Date <= date)
+            .SumAsync(e => (decimal?)e.Amount, ct) ?? 0;
+
+        return opening + entries;
+    }
+
+    public async Task<IReadOnlyList<CashEntry>> GetEntriesAsync(
+        int cashAccountId, CancellationToken ct = default) =>
+        await db.CashEntries
+            .AsNoTracking()
+            .Where(e => e.CashAccountId == cashAccountId)
+            .OrderBy(e => e.Date)
+            .ThenBy(e => e.Id)
+            .ToListAsync(ct);
 
     private async Task<List<LedgerCategoryItem>> LoadCategoriesAsync(CancellationToken ct) =>
         await db.LedgerCategories
