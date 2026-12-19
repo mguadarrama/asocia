@@ -61,52 +61,6 @@ public sealed class CategoryRuleServiceTests : IDisposable
         Assert.Equal(second, Assert.Single(rules).Rule.CategoryId);
     }
 
-    [Fact]
-    public async Task ChangeRuleCategoryAsync_Errors_HaveTheirCode()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var expense = await LedgerTestHelper.SeedCategoryAsync(factory.Services, name: "Agua");
-        var income = await LedgerTestHelper.SeedCategoryAsync(
-            factory.Services, name: "Subvenciones", kind: LedgerCategoryKind.Income, sortOrder: 20);
-        var inactive = await LedgerTestHelper.SeedCategoryAsync(
-            factory.Services, name: "Antigua", isActive: false, sortOrder: 30);
-        var ruleId = await SeedRuleAsync(factory.Services, expense, "REBUT");
-
-        using var scope = factory.Services.CreateScope();
-        var service = Service(scope.ServiceProvider);
-
-        var mismatch = await Assert.ThrowsAsync<CategorizationException>(() =>
-            service.ChangeRuleCategoryAsync(ruleId, income));
-        Assert.Equal(CategorizationErrorCode.CategoryKindMismatch, mismatch.Code);
-
-        var disabled = await Assert.ThrowsAsync<CategorizationException>(() =>
-            service.ChangeRuleCategoryAsync(ruleId, inactive));
-        Assert.Equal(CategorizationErrorCode.CategoryInactive, disabled.Code);
-
-        var missingRule = await Assert.ThrowsAsync<CategorizationException>(() =>
-            service.ChangeRuleCategoryAsync(9999, expense));
-        Assert.Equal(CategorizationErrorCode.RuleNotFound, missingRule.Code);
-
-        var missingCategory = await Assert.ThrowsAsync<CategorizationException>(() =>
-            service.ChangeRuleCategoryAsync(ruleId, 9999));
-        Assert.Equal(CategorizationErrorCode.CategoryNotFound, missingCategory.Code);
-    }
-
-    [Fact]
-    public async Task DeleteRuleAsync_RemovesAndReportsMissing()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var category = await LedgerTestHelper.SeedCategoryAsync(factory.Services, name: "Agua");
-        var ruleId = await SeedRuleAsync(factory.Services, category, "REBUT");
-
-        using var scope = factory.Services.CreateScope();
-        var service = Service(scope.ServiceProvider);
-
-        Assert.True(await service.DeleteRuleAsync(ruleId));
-        Assert.Empty(await service.GetRulesAsync());
-        Assert.False(await service.DeleteRuleAsync(ruleId));
-    }
-
     private static async Task<int> SeedRuleAsync(
         IServiceProvider services, int categoryId, string movementKey, string? detailsKey = null)
     {

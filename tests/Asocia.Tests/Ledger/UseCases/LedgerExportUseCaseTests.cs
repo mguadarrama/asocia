@@ -25,6 +25,18 @@ public sealed class LedgerExportUseCaseTests
         Assert.Empty(_world.ExportQueries.Calls);
     }
 
+    // El último día que cabe en el límite de años sí vale.
+    [Fact]
+    public async Task RangeOfExactlyTheMaximum_IsAccepted()
+    {
+        var last = From.AddYears(LedgerExportService.MaxYears).AddDays(-1);
+
+        var result = await _world.LedgerExportService().BuildAsync(From, last);
+
+        Assert.Equal(last, result.To);
+        Assert.Empty(result.Movements);
+    }
+
     [Fact]
     public async Task Movements_ArePreparedAndOrdered()
     {

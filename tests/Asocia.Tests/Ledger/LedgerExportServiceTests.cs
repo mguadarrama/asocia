@@ -242,34 +242,6 @@ public sealed class LedgerExportServiceTests : IDisposable
         Assert.Equal("ticket-material.png", cashRow.SupportingDocumentName);
     }
 
-    [Fact]
-    public async Task Build_InvalidRange_ThrowsCodedException()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-
-        var exception = await Assert.ThrowsAsync<LedgerExportException>(
-            () => BuildAsync(factory, new DateOnly(2027, 3, 1), new DateOnly(2027, 2, 1)));
-
-        Assert.Equal(LedgerExportErrorCode.InvalidRange, exception.Code);
-    }
-
-    [Fact]
-    public async Task Build_RangeLongerThanTwoYears_ThrowsCodedException()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-
-        // Del 1 de enero de 2025 al 2 de enero de 2027: dos anos y un dia.
-        var exception = await Assert.ThrowsAsync<LedgerExportException>(
-            () => BuildAsync(factory, new DateOnly(2025, 1, 1), new DateOnly(2027, 1, 2)));
-
-        Assert.Equal(LedgerExportErrorCode.RangeTooLong, exception.Code);
-
-        // Del 1 de enero de 2025 al 31 de diciembre de 2026 si vale.
-        var valid = await BuildAsync(
-            factory, new DateOnly(2025, 1, 1), new DateOnly(2026, 12, 31));
-        Assert.Empty(valid.Movements);
-    }
-
     private static async Task<LedgerExportResult> BuildAsync(
         AsociaWebFactory factory, DateOnly from, DateOnly to)
     {

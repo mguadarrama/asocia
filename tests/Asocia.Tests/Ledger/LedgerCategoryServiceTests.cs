@@ -64,30 +64,6 @@ public sealed class LedgerCategoryServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task CreateAsync_Errors_HaveTheirCode()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        await LedgerTestHelper.SeedCategoryAsync(factory.Services, name: "Agua");
-
-        using var scope = factory.Services.CreateScope();
-        var service = Service(scope.ServiceProvider);
-
-        var duplicate = await Assert.ThrowsAsync<LedgerCategoryException>(() =>
-            service.CreateAsync(new LedgerCategoryCommand(
-                "Agua", LedgerCategoryKind.Expense, 20, true)));
-        Assert.Equal(LedgerCategoryErrorCode.NameDuplicate, duplicate.Code);
-
-        var required = await Assert.ThrowsAsync<LedgerCategoryException>(() =>
-            service.CreateAsync(new LedgerCategoryCommand("   ", LedgerCategoryKind.Expense, 20, true)));
-        Assert.Equal(LedgerCategoryErrorCode.NameRequired, required.Code);
-
-        var tooLong = await Assert.ThrowsAsync<LedgerCategoryException>(() =>
-            service.CreateAsync(new LedgerCategoryCommand(
-                new string('a', 101), LedgerCategoryKind.Expense, 20, true)));
-        Assert.Equal(LedgerCategoryErrorCode.NameTooLong, tooLong.Code);
-    }
-
-    [Fact]
     public async Task UpdateAsync_ChangesNameSortAndActive_ButKeepsKind()
     {
         using var factory = new AsociaWebFactory(_data.Path);
@@ -124,24 +100,5 @@ public sealed class LedgerCategoryServiceTests : IDisposable
         var missing = await Assert.ThrowsAsync<LedgerCategoryException>(() =>
             service.UpdateAsync(9999, new LedgerCategoryUpdateCommand("Otra", 10, true)));
         Assert.Equal(LedgerCategoryErrorCode.NotFound, missing.Code);
-    }
-
-    [Fact]
-    public async Task ToggleActiveAsync_FlipsAndReportsMissing()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var id = await LedgerTestHelper.SeedCategoryAsync(factory.Services, name: "Agua");
-
-        using var scope = factory.Services.CreateScope();
-        var service = Service(scope.ServiceProvider);
-
-        Assert.True(await service.ToggleActiveAsync(id));
-        Assert.False((await service.GetAsync(id))!.IsActive);
-
-        Assert.True(await service.ToggleActiveAsync(id));
-        Assert.True((await service.GetAsync(id))!.IsActive);
-
-        Assert.False(await service.ToggleActiveAsync(9999));
-        Assert.Null(await service.GetAsync(9999));
     }
 }

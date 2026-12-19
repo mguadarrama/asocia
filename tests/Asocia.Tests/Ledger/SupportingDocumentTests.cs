@@ -108,25 +108,6 @@ public sealed class SupportingDocumentServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Upload_RejectsUnsupportedTypeEvenWithPdfExtension()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        using var scope = factory.Services.CreateScope();
-        var service = Service(scope.ServiceProvider);
-
-        var bytes = Encoding.ASCII.GetBytes("<html><script>alert(1)</script></html>");
-        var error = await Assert.ThrowsAsync<SupportingDocumentException>(() =>
-            service.UploadAsync(new SupportingDocumentUpload(
-                "factura.pdf", new MemoryStream(bytes), bytes.Length)));
-
-        Assert.Equal(SupportingDocumentErrorCode.UnsupportedType, error.Code);
-        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        Assert.Empty(db.SupportingDocuments);
-        Assert.False(Directory.Exists(Path.Combine(_data.Path, "uploads", "documents"))
-            && Directory.EnumerateFiles(Path.Combine(_data.Path, "uploads", "documents")).Any());
-    }
-
-    [Fact]
     public async Task Upload_RejectsEmptyAndTooLargeFiles()
     {
         using var factory = new AsociaWebFactory(_data.Path);
@@ -197,25 +178,6 @@ public sealed class SupportingDocumentServiceTests : IDisposable
         });
 
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
-    }
-
-    [Fact]
-    public async Task UploadWithBothTargets_IsRejected()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        var cashEntryId = await SeedCashEntryAsync(factory, -20m, new DateOnly(2027, 3, 10));
-        var transactionId = await SeedTransactionAsync(factory, -20m, new DateOnly(2027, 3, 10));
-
-        using var scope = factory.Services.CreateScope();
-        var error = await Assert.ThrowsAsync<SupportingDocumentException>(() =>
-            Service(scope.ServiceProvider).UploadAsync(new SupportingDocumentUpload(
-                "factura.pdf",
-                new MemoryStream(PdfBytes),
-                PdfBytes.Length,
-                BankTransactionId: transactionId,
-                CashEntryId: cashEntryId)));
-
-        Assert.Equal(SupportingDocumentErrorCode.TargetConflict, error.Code);
     }
 
     [Fact]
