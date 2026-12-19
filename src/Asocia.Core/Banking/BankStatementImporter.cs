@@ -1,20 +1,22 @@
 using System.Security.Cryptography;
-using Asocia.Core.Banking;
-using Asocia.Infrastructure.Banking.Parsers;
-using Asocia.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
+using Asocia.Core.Common;
 
-namespace Asocia.Infrastructure.Banking;
+namespace Asocia.Core.Banking;
 
 // Importa un extracto bancario sin duplicados (tarea 031):
-// elige el parser con CanParse, avisa si el fichero ya se importo con el
-// mismo rango de fechas, busca o crea la cuenta por IBAN, calcula la huella
-// de cada movimiento e inserta solo los nuevos, todo en una sola
-// transaccion. Los movimientos nuevos quedan como Unreviewed; la
-// clasificacion es de la fase 2.
+// elige el parser con CanParse (el banco se detecta por el contenido),
+// avisa si el fichero ya se importo con el mismo rango de fechas, busca o
+// crea la cuenta por IBAN, calcula la huella de cada movimiento e inserta
+// solo los nuevos, todo en una sola transaccion de IUnitOfWork. Los
+// movimientos nuevos quedan como Unreviewed; la clasificacion es de la
+// fase 2. El historial se reenvia a IBankStatementImportQueryService.
 public sealed class BankStatementImporter(
-    AsociaDbContext db,
     IEnumerable<IBankStatementParser> parsers,
+    IBankImportRepository imports,
+    IBankAccountRepository accounts,
+    IBankMovementRepository movements,
+    IBankStatementImportQueryService queries,
+    IUnitOfWork unitOfWork,
     TimeProvider time) : IBankStatementImporter
 {
     public async Task<BankStatementImportResult> ImportAsync(
@@ -78,24 +80,20 @@ public sealed class BankStatementImporter(
             ? parsed.Transactions.Count(t => t.BookingDate > toDate.Value)
             : 0;
 
-        var previousImports = await db.BankStatementImports
-            .AsNoTracking()
-            .Include(i => i.BankAccount)
-            .Where(i => i.FileSha256 == fileSha256)
-            .OrderBy(i => i.Id)
-            .ToListAsync(cancellationToken);
+        var previousImports = await imports.ListByFileSha256Async(fileSha256, cancellationToken);
         var previousImport = previousImports.FirstOrDefault();
         var sameRangeImport = previousImports.FirstOrDefault(i =>
             i.SkippedBeforeDate == skippedBeforeDate && i.SkippedAfterDate == skippedAfterDate);
 
         // Todo en una sola transaccion: si algo falla a mitad (incluida la
-        // creacion de la cuenta), no queda ningun movimiento a medias.
-        await using var dbTransaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        // creacion de la cuenta), no queda ningun movimiento a medias. Sin
+        // CommitAsync, la transaccion se deshace al salir.
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
 
         BankAccount? account;
         if (previousImport is not null)
         {
-            account = await db.BankAccounts.FindAsync([previousImport.BankAccountId], cancellationToken);
+            account = await accounts.FindAsync(previousImport.BankAccountId, cancellationToken);
         }
         else
         {
@@ -111,7 +109,8 @@ public sealed class BankStatementImporter(
         // (tarea 031). Se calcula sobre TODOS los movimientos antes de
         // filtrar por fecha, asi las huellas de los que si se importan no
         // cambian por haber saltado dias fuera del rango (tarea 046).
-        var fingerprints = ComputeFingerprints(parsed.AccountIban ?? account.Iban, parsed.Transactions);
+        var fingerprints = BankStatementRules.ComputeFingerprints(
+            parsed.AccountIban ?? account.Iban, parsed.Transactions);
 
         var considered = fingerprints
             .Where(f => !fromDate.HasValue || f.Transaction.BookingDate >= fromDate.Value)
@@ -123,19 +122,16 @@ public sealed class BankStatementImporter(
         // comportamiento anterior cuando no se filtra por fecha. El aviso
         // puede referirse a la fila de un movimiento saltado, pero indica
         // igual que el extracto no cuadra.
-        var balanceWarningRow = BalanceChecker.FirstIncoherentRow(parsed.Transactions);
+        var balanceWarningRow = BankStatementRules.FirstIncoherentRow(parsed.Transactions);
 
         var wanted = considered.Select(f => f.Fingerprint).ToList();
 
         var known = new HashSet<string>(
-            await db.BankTransactions
-                .Where(t => t.BankAccountId == account.Id && wanted.Contains(t.Fingerprint))
-                .Select(t => t.Fingerprint)
-                .ToListAsync(cancellationToken),
+            await movements.ListKnownFingerprintsAsync(account.Id, wanted, cancellationToken),
             StringComparer.Ordinal);
 
         var newTransactions = new List<BankTransaction>();
-        foreach (var (transaction, fingerprint) in considered)
+        foreach (var (parsedTransaction, fingerprint) in considered)
         {
             if (!known.Add(fingerprint))
             {
@@ -145,25 +141,25 @@ public sealed class BankStatementImporter(
             newTransactions.Add(new BankTransaction
             {
                 BankAccountId = account.Id,
-                BookingDate = transaction.BookingDate,
-                ValueDate = transaction.ValueDate,
-                Movement = transaction.Movement,
-                Details = transaction.Details,
-                Amount = transaction.Amount,
-                Balance = transaction.Balance,
+                BookingDate = parsedTransaction.BookingDate,
+                ValueDate = parsedTransaction.ValueDate,
+                Movement = parsedTransaction.Movement,
+                Details = parsedTransaction.Details,
+                Amount = parsedTransaction.Amount,
+                Balance = parsedTransaction.Balance,
                 Fingerprint = fingerprint,
                 Status = BankTransactionStatus.Unreviewed,
             });
         }
 
         // Reimportar el mismo fichero con el mismo rango no crea nada: se
-        // avisa como ya importado. Importar otro rango del mismo fichero si
-        // puede añadir movimientos (los que antes se saltaron) y, si no
-        // añade ninguno, queda registrado como una importacion nueva con sus
-        // propios contadores en lugar de confundirse con la anterior.
+        // avisa como ya importado (y la transaccion se deshace sin
+        // confirmar). Importar otro rango del mismo fichero si puede añadir
+        // movimientos (los que antes se saltaron) y, si no añade ninguno,
+        // queda registrado como una importacion nueva con sus propios
+        // contadores en lugar de confundirse con la anterior.
         if (sameRangeImport is not null && newTransactions.Count == 0)
         {
-            await dbTransaction.RollbackAsync(cancellationToken);
             return new BankStatementImportResult(
                 BankStatementImportOutcome.AlreadyImported,
                 Account: sameRangeImport.BankAccount,
@@ -196,19 +192,17 @@ public sealed class BankStatementImporter(
             ? null
             : considered.Max(f => f.Transaction.BookingDate);
 
-        // Todo en una sola transaccion: si algo falla a mitad, no queda
-        // ningun movimiento a medias.
-        db.BankStatementImports.Add(import);
-        await db.SaveChangesAsync(cancellationToken);
+        imports.Add(import);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         foreach (var movement in newTransactions)
         {
             movement.ImportId = import.Id;
-            db.BankTransactions.Add(movement);
         }
 
-        await db.SaveChangesAsync(cancellationToken);
-        await dbTransaction.CommitAsync(cancellationToken);
+        movements.AddRange(newTransactions);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return new BankStatementImportResult(
             BankStatementImportOutcome.Imported,
@@ -221,45 +215,9 @@ public sealed class BankStatementImporter(
             SkippedAfterDate: import.SkippedAfterDate);
     }
 
-    // La huella incluye el IBAN de la cuenta, asi que el mismo movimiento en
-    // dos cuentas distintas no colisiona. "n" cuenta las repeticiones de la
-    // misma combinacion dentro de este fichero, en su orden.
-    private static List<(ParsedTransaction Transaction, string Fingerprint)> ComputeFingerprints(
-        string iban,
-        IReadOnlyList<ParsedTransaction> transactions)
-    {
-        var occurrences = new Dictionary<string, int>(StringComparer.Ordinal);
-        var result = new List<(ParsedTransaction, string)>(transactions.Count);
-        foreach (var transaction in transactions)
-        {
-            var key = string.Join(
-                "|",
-                TransactionFingerprint.NormalizeIban(iban),
-                transaction.BookingDate.ToString("yyyy-MM-dd"),
-                transaction.ValueDate.ToString("yyyy-MM-dd"),
-                TransactionFingerprint.ToCents(transaction.Amount),
-                transaction.Balance.HasValue
-                    ? TransactionFingerprint.ToCents(transaction.Balance.Value).ToString()
-                    : string.Empty,
-                TransactionFingerprint.Normalize(transaction.Movement),
-                TransactionFingerprint.Normalize(transaction.Details));
-
-            occurrences.TryGetValue(key, out var occurrence);
-            occurrences[key] = occurrence + 1;
-
-            result.Add((transaction, TransactionFingerprint.Compute(
-                iban,
-                transaction.BookingDate,
-                transaction.ValueDate,
-                transaction.Amount,
-                transaction.Balance,
-                transaction.Movement,
-                transaction.Details,
-                occurrence)));
-        }
-
-        return result;
-    }
+    public Task<IReadOnlyList<BankStatementImportRow>> ListImportsAsync(
+        CancellationToken cancellationToken = default) =>
+        queries.ListImportsAsync(cancellationToken);
 
     private async Task<BankAccount?> ResolveAccountAsync(
         string? parsedIban,
@@ -270,8 +228,7 @@ public sealed class BankStatementImporter(
         if (!string.IsNullOrWhiteSpace(parsedIban))
         {
             var normalized = TransactionFingerprint.NormalizeIban(parsedIban);
-            var account = await db.BankAccounts
-                .FirstOrDefaultAsync(a => a.Iban == normalized, cancellationToken);
+            var account = await accounts.FindByIbanAsync(normalized, cancellationToken);
             if (account is not null)
             {
                 return account;
@@ -284,14 +241,14 @@ public sealed class BankStatementImporter(
                 ParserKey = parserKey,
                 CreatedAtUtc = time.GetUtcNow().UtcDateTime,
             };
-            db.BankAccounts.Add(created);
-            await db.SaveChangesAsync(cancellationToken);
+            accounts.Add(created);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
             return created;
         }
 
         if (selectedBankAccountId.HasValue)
         {
-            return await db.BankAccounts.FindAsync([selectedBankAccountId.Value], cancellationToken);
+            return await accounts.FindAsync(selectedBankAccountId.Value, cancellationToken);
         }
 
         return null;
@@ -307,47 +264,5 @@ public sealed class BankStatementImporter(
         using var copy = new MemoryStream();
         await content.CopyToAsync(copy, cancellationToken);
         return copy.ToArray();
-    }
-
-    public async Task<IReadOnlyList<BankStatementImportRow>> ListImportsAsync(
-        CancellationToken cancellationToken = default)
-    {
-        // Proyectado: nunca se cargan las entidades ni sus movimientos. El
-        // nombre de quien importó se compone en memoria porque FullName es una
-        // propiedad calculada que SQLite no puede traducir.
-        var rows = await db.BankStatementImports
-            .AsNoTracking()
-            .OrderByDescending(i => i.ImportedAtUtc)
-            .Select(i => new
-            {
-                i.ImportedAtUtc,
-                i.OriginalFileName,
-                Importer = db.Members
-                    .Where(m => m.Id == i.ImportedByMemberId)
-                    .Select(m => new { m.FirstName, m.LastName })
-                    .FirstOrDefault(),
-                Account = i.BankAccount == null ? "" : i.BankAccount.DisplayName,
-                i.TotalRows,
-                i.NewRows,
-                i.DuplicateRows,
-                i.SkippedBeforeDate,
-                i.SkippedAfterDate,
-            })
-            .ToListAsync(cancellationToken);
-
-        return rows
-            .Select(i => new BankStatementImportRow(
-                i.ImportedAtUtc,
-                i.OriginalFileName,
-                i.Importer is null
-                    ? null
-                    : $"{i.Importer.FirstName} {i.Importer.LastName}".Trim(),
-                i.Account,
-                i.TotalRows,
-                i.NewRows,
-                i.DuplicateRows,
-                i.SkippedBeforeDate,
-                i.SkippedAfterDate))
-            .ToList();
     }
 }

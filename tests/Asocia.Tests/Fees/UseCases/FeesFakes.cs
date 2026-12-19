@@ -59,6 +59,24 @@ internal sealed class FakeFeeChargeRepository : IFeeChargeRepository
     public Task<FeeCharge?> FindWithMemberAsync(int chargeId, CancellationToken ct = default) =>
         FindAsync(chargeId, ct);
 
+    public int ListByIdsCalls { get; private set; }
+
+    public Task<IReadOnlyList<FeeCharge>> ListByIdsAsync(
+        IReadOnlyCollection<int> chargeIds, CancellationToken ct = default)
+    {
+        ListByIdsCalls++;
+        return Task.FromResult<IReadOnlyList<FeeCharge>>(Charges
+            .Where(c => c.Id != 0 && chargeIds.Contains(c.Id))
+            .ToList());
+    }
+
+    public Task<IReadOnlyList<FeeCharge>> ListByBankTransactionAsync(
+        int bankTransactionId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<FeeCharge>>(Charges
+            .Where(c => c.Payments.Any(p => p.BankTransactionId == bankTransactionId))
+            .OrderBy(c => c.Id)
+            .ToList());
+
     public Task<FeeCharge?> FindByPaymentAsync(int paymentId, CancellationToken ct = default) =>
         Task.FromResult(Charges.FirstOrDefault(c => c.Payments.Any(p => p.Id == paymentId)));
 

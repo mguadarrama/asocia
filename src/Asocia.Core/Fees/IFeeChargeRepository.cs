@@ -16,6 +16,15 @@ public interface IFeeChargeRepository
     // recibo).
     Task<FeeCharge?> FindWithMemberAsync(int chargeId, CancellationToken ct = default);
 
+    // Las deudas con esos ids que existan, en una sola consulta (la
+    // conciliación reparte un ingreso entre varias). Sin orden garantizado.
+    Task<IReadOnlyList<FeeCharge>> ListByIdsAsync(
+        IReadOnlyCollection<int> chargeIds, CancellationToken ct = default);
+
+    // Las deudas con algún pago de ese movimiento del banco, por id.
+    Task<IReadOnlyList<FeeCharge>> ListByBankTransactionAsync(
+        int bankTransactionId, CancellationToken ct = default);
+
     // La deuda a la que pertenece el pago, o null si el pago no existe.
     Task<FeeCharge?> FindByPaymentAsync(int paymentId, CancellationToken ct = default);
 

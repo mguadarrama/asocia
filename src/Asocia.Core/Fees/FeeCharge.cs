@@ -127,4 +127,26 @@ public sealed class FeeCharge
 
         return payment;
     }
+
+    // Quita un pago que llegó por el banco, al deshacer la conciliación de
+    // su movimiento (Banking). Es el único camino para esos pagos:
+    // RemovePayment los rechaza a propósito. Un pago que no es del banco no
+    // se quita por aquí. Devuelve el pago para que el repositorio lo borre,
+    // o null si la deuda ya no lo tiene.
+    public FeePayment? RemoveBankPayment(int paymentId)
+    {
+        var payment = Payments.FirstOrDefault(p => p.Id == paymentId);
+        if (payment is null)
+        {
+            return null;
+        }
+
+        if (payment.BankTransactionId is null)
+        {
+            throw new InvalidOperationException($"El pago {paymentId} no llegó por el banco.");
+        }
+
+        Payments.Remove(payment);
+        return payment;
+    }
 }

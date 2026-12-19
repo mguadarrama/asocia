@@ -16,12 +16,20 @@ public static class BankingModule
     {
         services.AddSingleton<IBankStatementParser, CaixaBankXlsParser>();
         services.AddSingleton<IBankStatementParser, CaixaEnginyersHtmlParser>();
+        services.AddScoped<IBankImportRepository, EfBankImportRepository>();
+        services.AddScoped<IBankAccountRepository, EfBankAccountRepository>();
+        services.AddScoped<IBankMovementRepository, EfBankMovementRepository>();
+        services.AddScoped<IBankStatementImportQueryService, BankStatementImportQueryService>();
         services.AddScoped<IBankStatementImporter, BankStatementImporter>();
+        services.AddScoped<IBankAccountQueryService, BankAccountQueryService>();
         services.AddScoped<IBankAccountService, BankAccountService>();
         services.AddScoped<IBankMovementService, BankMovementService>();
         services.AddSingleton(new MatchingWeights());
         services.AddSingleton<IPaymentMatcher, PaymentMatcher>();
+        services.AddScoped<IPayerAliasRepository, EfPayerAliasRepository>();
+        services.AddScoped<IPaymentCandidateQueryService, PaymentCandidateQueryService>();
         services.AddScoped<IPaymentReconciliationService, PaymentReconciliationService>();
+        services.AddScoped<IReconciliationReviewQueryService, ReconciliationReviewQueryService>();
         services.AddScoped<IReconciliationReviewService, ReconciliationReviewService>();
 
         services.AddApiExceptionTranslator<BankingExceptionTranslator>();

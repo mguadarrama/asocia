@@ -2,24 +2,23 @@ using Asocia.Core.Banking;
 using Asocia.Core.Banking.Matching;
 using Asocia.Core.Banking.Reconciliation;
 using Asocia.Core.Fees;
+using Asocia.Core.Settings;
 using Asocia.Infrastructure.Members;
 using Asocia.Infrastructure.Persistence;
-using Asocia.Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 
 namespace Asocia.Infrastructure.Banking.Reconciliation;
 
-// Revisar ingresos: la foto de la página (candidatos, alias, cuotas
-// mensuales) y las acciones que antes vivían en la página Razor. El GET es
-// solo lectura: los meses que falten se enseñan como cuota virtual y se
-// crean al confirmar.
-public sealed class ReconciliationReviewService(
+// Lecturas de Revisar ingresos (IReconciliationReviewQueryService): la foto
+// de la página (candidatos, alias, cuotas mensuales), el buscador manual y
+// el estado final de un movimiento. Solo lectura: los meses que falten se
+// enseñan como cuota virtual y se crean al confirmar (caso de uso
+// ReconciliationReviewService de Core).
+public sealed class ReconciliationReviewQueryService(
     AsociaDbContext db,
     IPaymentMatcher matcher,
     MatchingWeights weights,
-    IPaymentReconciliationService reconciliation,
-    IRecurringFeeService recurring,
-    TimeProvider time) : IReconciliationReviewService
+    IAssociationClock clock) : IReconciliationReviewQueryService
 {
     public async Task<ReconcileList?> LoadAsync(
         int? accountId, int page, CancellationToken ct = default)
@@ -57,28 +56,6 @@ public sealed class ReconciliationReviewService(
             transactionId,
             picked is not null,
             members);
-    }
-
-    // El mes que falte y la confirmación del pago van en la misma
-    // transacción: si la confirmación falla (por ejemplo, por un exceso sin
-    // autorizar), no queda ningún cargo creado a medias.
-    public Task ConfirmAsync(ReconcileConfirmCommand command, CancellationToken ct = default)
-    {
-        ArgumentNullException.ThrowIfNull(command);
-
-        return TransactAsync(async token =>
-        {
-            var chargeIds = await ResolveChargeIdsAsync(command, token);
-            await reconciliation.ConfirmAsync(
-                command.TransactionId,
-                command.MemberId,
-                chargeIds,
-                command.LearnAlias,
-                command.ReviewerMemberId,
-                command.AllowOverpayment,
-                token);
-            return true;
-        }, ct);
     }
 
     public async Task<ReconcileDone?> GetDoneAsync(int transactionId, CancellationToken ct = default)
@@ -129,65 +106,12 @@ public sealed class ReconciliationReviewService(
         return new ReconcileDone(transaction.Status, memberName, concepts);
     }
 
-    // Ordena los cargos para confirmar: con cuota mensual, el mes elegido (o
-    // el sugerido) más su reparto; sin ella, los indicados a mano.
-    private async Task<IReadOnlyList<int>> ResolveChargeIdsAsync(
-        ReconcileConfirmCommand command, CancellationToken ct)
-    {
-        var transaction = await db.BankTransactions
-            .AsNoTracking()
-            .Where(t => t.Id == command.TransactionId)
-            .Select(t => new { t.BookingDate, t.Amount })
-            .FirstOrDefaultAsync(ct);
-        if (transaction is null)
-        {
-            throw new ReconciliationException(
-                ReconciliationErrorCode.TransactionNotFound,
-                $"No existe el movimiento {command.TransactionId}.");
-        }
-
-        var explicitIds = command.ChargeIds
-            .Concat(command.ExtraChargeIds)
-            .Distinct()
-            .ToList();
-        if (!await HasValidMonthlyFeeAsync(command.MemberId, ct))
-        {
-            if (explicitIds.Count == 0)
-            {
-                throw new ReconciliationException(
-                    ReconciliationErrorCode.NoChargesGiven,
-                    "El socio no tiene cuota mensual asignada.");
-            }
-
-            return explicitIds;
-        }
-
-        var month = command.ChosenMonth is { } chosen
-            ? new DateOnly(chosen.Year, chosen.Month, 1)
-            : (await recurring.SuggestMonthAsync(
-                command.MemberId, transaction.BookingDate, transaction.Amount, ct)).PeriodStart;
-
-        var order = (await recurring.OrderChargesForAmountAsync(
-            command.MemberId, month, transaction.Amount, ct)).ToList();
-        order.AddRange(explicitIds.Where(id => !order.Contains(id)));
-        return order;
-    }
-
-    private async Task<bool> HasValidMonthlyFeeAsync(int memberId, CancellationToken ct)
-    {
-        var member = await db.Members
-            .AsNoTracking()
-            .Include(m => m.RecurringFeeType)
-            .FirstOrDefaultAsync(m => m.Id == memberId, ct);
-        return member?.RecurringFeeType is { IsActive: true, Period: FeePeriod.Monthly };
-    }
-
     // Foto de la petición, igual que la que cargaba la página, pero solo
     // lectura: generar los meses es cosa del POST de cuotas, no de este GET.
     private async Task<ReviewState?> BuildAsync(
         int? accountId, int page, CancellationToken ct)
     {
-        var today = await LocalTodayAsync(ct);
+        var today = await clock.TodayAsync(ct);
 
         var accounts = await LoadAccountsAsync(ct);
         var selected = accountId ?? accounts.FirstOrDefault()?.Id;
@@ -652,35 +576,6 @@ public sealed class ReconciliationReviewService(
                     cleanAlias);
             })
             .ToList();
-    }
-
-    // La fecha de negocio va en la zona horaria de la asociación (la misma
-    // fila que usa el resto de la app), sin escribirla: esta llamada puede
-    // correr dentro de una transacción abierta. Los instantes de auditoría
-    // siguen en UTC.
-    private async Task<DateOnly> LocalTodayAsync(CancellationToken ct)
-    {
-        var timeZoneId = await db.AssociationSettings
-            .AsNoTracking()
-            .Where(s => s.Id == 1)
-            .Select(s => s.TimeZoneId)
-            .FirstOrDefaultAsync(ct) ?? "Europe/Madrid";
-        var zone = AssociationTimeZone.Resolve(timeZoneId);
-        var utc = DateTime.SpecifyKind(time.GetUtcNow().UtcDateTime, DateTimeKind.Utc);
-        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, zone));
-    }
-
-    private async Task<T> TransactAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken ct)
-    {
-        if (db.Database.CurrentTransaction is not null)
-        {
-            return await work(ct);
-        }
-
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        var result = await work(ct);
-        await transaction.CommitAsync(ct);
-        return result;
     }
 
     private sealed record SnapshotCharge(
