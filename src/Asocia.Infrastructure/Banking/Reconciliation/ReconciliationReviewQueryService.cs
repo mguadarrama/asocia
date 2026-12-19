@@ -113,7 +113,7 @@ public sealed class ReconciliationReviewQueryService(
     {
         var today = await clock.TodayAsync(ct);
 
-        var accounts = await LoadAccountsAsync(ct);
+        var accounts = await BankAccountQueryService.ListSummariesAsync(db, ct);
         var selected = accountId ?? accounts.FirstOrDefault()?.Id;
         if (selected is null)
         {
@@ -204,19 +204,6 @@ public sealed class ReconciliationReviewQueryService(
         return new ReviewState(
             accounts, selected.Value, totalPending, pageNumber, pageCount, confirmable,
             rows, candidates, aliases, monthly, today);
-    }
-
-    private async Task<List<BankAccountSummary>> LoadAccountsAsync(CancellationToken ct)
-    {
-        var accounts = await db.BankAccounts
-            .AsNoTracking()
-            .OrderBy(a => a.DisplayName)
-            .Select(a => new { a.Id, a.DisplayName, a.Iban })
-            .ToListAsync(ct);
-
-        return accounts
-            .Select(a => new BankAccountSummary(a.Id, a.DisplayName, BankAccountDisplay.MaskIban(a.Iban)))
-            .ToList();
     }
 
     private ReconcileRow BuildRow(

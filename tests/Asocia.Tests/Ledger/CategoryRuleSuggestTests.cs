@@ -1,5 +1,6 @@
 using Asocia.Core.Banking;
 using Asocia.Core.Ledger;
+using Asocia.Infrastructure.Banking;
 using Asocia.Infrastructure.Ledger;
 using Asocia.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -107,7 +108,7 @@ public sealed class CategoryRuleSuggestTests
     // el contenedor.
     private static CategorizationService NewService(AsociaDbContext db) =>
         new(
-            new EfLedgerBankTransactionRepository(db),
+            new EfBankMovementRepository(db),
             new EfLedgerCategoryRepository(db),
             new EfCategoryRuleRepository(db),
             new CategoryRuleQueryService(db),
