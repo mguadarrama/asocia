@@ -229,55 +229,12 @@ internal sealed class FakeBankAccountQueries : IBankAccountQueryService
     }
 }
 
-internal sealed class FakePayerAliasRepository : IPayerAliasRepository
-{
-    private int _nextId = 70;
-
-    public FakePayerAliasRepository(FakeUnitOfWork unitOfWork)
-    {
-        unitOfWork.Saving += OnSaving;
-    }
-
-    public List<MemberPayerAlias> Aliases { get; } = [];
-
-    public List<MemberPayerAlias> Removed { get; } = [];
-
-    public Task<bool> ExistsAsync(int memberId, string text, CancellationToken ct = default) =>
-        Task.FromResult(Aliases.Any(a => a.MemberId == memberId && a.Text == text && a.Id != 0));
-
-    public Task<MemberPayerAlias?> FindAsync(int memberId, string text, CancellationToken ct = default) =>
-        Task.FromResult(Aliases.FirstOrDefault(a => a.MemberId == memberId && a.Text == text));
-
-    public void Add(MemberPayerAlias alias) => Aliases.Add(alias);
-
-    public void Remove(MemberPayerAlias alias)
-    {
-        Aliases.Remove(alias);
-        Removed.Add(alias);
-    }
-
-    private void OnSaving()
-    {
-        // Índice único (MemberId, Text) de MemberPayerAliasConfiguration.
-        if (Aliases.GroupBy(a => (a.MemberId, a.Text)).Any(g => g.Count() > 1))
-        {
-            throw new UniqueConstraintException();
-        }
-
-        foreach (var alias in Aliases.Where(a => a.Id == 0))
-        {
-            alias.Id = _nextId++;
-        }
-    }
-}
-
-// Candidatos calculados con los fakes de socios, deudas y alias, como
-// ReconciliationCandidates: socios reales activos por número, con sus
-// deudas no anuladas con pendiente.
+// Candidatos calculados con los fakes de socios (con sus alias de pagador
+// en el FakeMemberRepository) y deudas, como ReconciliationCandidates:
+// socios reales activos por número, con sus deudas no anuladas con pendiente.
 internal sealed class FakePaymentCandidateQueries(
     Asocia.Tests.Members.UseCases.FakeMemberRepository members,
-    FakeFeeChargeRepository charges,
-    FakePayerAliasRepository aliases) : IPaymentCandidateQueryService
+    FakeFeeChargeRepository charges) : IPaymentCandidateQueryService
 {
     public List<DateOnly> Calls { get; } = [];
 
@@ -292,7 +249,10 @@ internal sealed class FakePaymentCandidateQueries(
                 m.MemberNumber ?? 0,
                 m.FirstName,
                 m.LastName,
-                aliases.Aliases.Where(a => a.MemberId == m.Id).Select(a => a.Text).ToList(),
+                members.PayerAliases.Where(a => a.MemberId == m.Id).Select(a => a.Text)
+                    .Concat(m.PayerAliases.Select(a => a.Text))
+                    .Distinct()
+                    .ToList(),
                 charges.Charges
                     .Where(c => c.MemberId == m.Id && c.CancelledAtUtc == null)
                     .OrderBy(c => c.DueDate)
@@ -361,8 +321,7 @@ internal sealed class BankingWorld
         Accounts = new FakeBankAccountRepository(UnitOfWork);
         Imports = new FakeBankImportRepository(UnitOfWork, Accounts);
         Movements = new FakeBankMovementRepository(UnitOfWork, Fees.Charges);
-        Aliases = new FakePayerAliasRepository(UnitOfWork);
-        Candidates = new FakePaymentCandidateQueries(Fees.Members, Fees.Charges, Aliases);
+        Candidates = new FakePaymentCandidateQueries(Fees.Members, Fees.Charges);
     }
 
     public FeesWorld Fees { get; } = new();
@@ -381,8 +340,6 @@ internal sealed class BankingWorld
 
     public FakeBankAccountQueries AccountQueries { get; } = new();
 
-    public FakePayerAliasRepository Aliases { get; }
-
     public FakePaymentCandidateQueries Candidates { get; }
 
     public MatchingWeights Weights { get; } = new();
@@ -397,7 +354,6 @@ internal sealed class BankingWorld
             Movements,
             Fees.Members,
             Fees.Charges,
-            Aliases,
             Candidates,
             Fees.FeeChargeService(),
             new PaymentMatcher(Weights),

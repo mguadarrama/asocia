@@ -1,3 +1,4 @@
+using Asocia.Core.Common;
 using Asocia.Core.Fees;
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
@@ -7,12 +8,31 @@ namespace Asocia.Tests.Members.UseCases;
 
 // Adaptadores falsos en memoria para probar los casos de uso de Members sin
 // SQLite. Los roles viven en member.Roles, así que FakeMemberRoleRepository
-// (Settings) puede compartir la misma lista de fichas.
-internal sealed class FakeMemberRepository(FakeUnitOfWork? unitOfWork = null) : IMemberRepository
+// (Settings) puede compartir la misma lista de fichas. Los alias de pagador
+// se guardan en PayerAliases (y también en member.PayerAliases) y reciben
+// su id al guardar, como los demás fakes.
+internal sealed class FakeMemberRepository : IMemberRepository
 {
+    private readonly FakeUnitOfWork? _unitOfWork;
+
     private int _nextId = 1000;
 
+    private int _nextPayerAliasId = 70;
+
+    public FakeMemberRepository(FakeUnitOfWork? unitOfWork = null)
+    {
+        _unitOfWork = unitOfWork;
+        if (unitOfWork is not null)
+        {
+            unitOfWork.Saving += OnSaving;
+        }
+    }
+
     public List<Member> Members { get; } = [];
+
+    public List<MemberPayerAlias> PayerAliases { get; } = [];
+
+    public List<MemberPayerAlias> RemovedPayerAliases { get; } = [];
 
     public List<MemberHistoryEntry> History { get; } = [];
 
@@ -160,14 +180,51 @@ internal sealed class FakeMemberRepository(FakeUnitOfWork? unitOfWork = null) : 
 
     public Task RevokePendingMagicLinksAsync(int memberId, DateTime usedAtUtc, CancellationToken ct = default)
     {
-        RevokedMagicLinks.Add((memberId, usedAtUtc, unitOfWork?.InTransaction ?? false));
+        RevokedMagicLinks.Add((memberId, usedAtUtc, _unitOfWork?.InTransaction ?? false));
         return Task.CompletedTask;
     }
 
     public Task DeletePayerAliasesAsync(int memberId, CancellationToken ct = default)
     {
         DeletedPayerAliases.Add(memberId);
+        PayerAliases.RemoveAll(a => a.MemberId == memberId);
+        if (Members.FirstOrDefault(m => m.Id == memberId) is { } member)
+        {
+            member.PayerAliases.Clear();
+        }
+
         return Task.CompletedTask;
+    }
+
+    public Task<bool> PayerAliasExistsAsync(int memberId, string text, CancellationToken ct = default) =>
+        Task.FromResult(AllPayerAliases().Any(a => a.MemberId == memberId && a.Text == text && a.Id != 0));
+
+    public Task<MemberPayerAlias?> FindPayerAliasAsync(int memberId, string text, CancellationToken ct = default) =>
+        Task.FromResult(AllPayerAliases().FirstOrDefault(a => a.MemberId == memberId && a.Text == text));
+
+    public void AddPayerAlias(MemberPayerAlias alias)
+    {
+        if (!PayerAliases.Contains(alias))
+        {
+            PayerAliases.Add(alias);
+        }
+
+        if (Members.FirstOrDefault(m => m.Id == alias.MemberId) is { } member
+            && !member.PayerAliases.Contains(alias))
+        {
+            member.PayerAliases.Add(alias);
+        }
+    }
+
+    public void RemovePayerAlias(MemberPayerAlias alias)
+    {
+        PayerAliases.Remove(alias);
+        if (Members.FirstOrDefault(m => m.Id == alias.MemberId) is { } member)
+        {
+            member.PayerAliases.Remove(alias);
+        }
+
+        RemovedPayerAliases.Add(alias);
     }
 
     public Task<bool> HasMemberDataAsync(int memberId, CancellationToken ct = default) =>
@@ -178,9 +235,34 @@ internal sealed class FakeMemberRepository(FakeUnitOfWork? unitOfWork = null) : 
 
     public Task RemoveWithOwnedRowsAsync(Member member, CancellationToken ct = default)
     {
+        PayerAliases.RemoveAll(a => a.MemberId == member.Id);
         Members.Remove(member);
         Removed.Add(member);
         return Task.CompletedTask;
+    }
+
+    // Alias de la lista propia y de la navegación de cada ficha (la misma
+    // instancia puede estar en los dos sitios), sin repetir.
+    private List<MemberPayerAlias> AllPayerAliases() =>
+        PayerAliases
+            .Concat(Members.SelectMany(m => m.PayerAliases))
+            .Distinct()
+            .ToList();
+
+    private void OnSaving()
+    {
+        var aliases = AllPayerAliases();
+
+        // Índice único (MemberId, Text) de MemberPayerAliasConfiguration.
+        if (aliases.GroupBy(a => (a.MemberId, a.Text)).Any(g => g.Count() > 1))
+        {
+            throw new UniqueConstraintException();
+        }
+
+        foreach (var alias in aliases.Where(a => a.Id == 0))
+        {
+            alias.Id = _nextPayerAliasId++;
+        }
     }
 
     private static Member Copy(Member member)
@@ -214,6 +296,11 @@ internal sealed class FakeMemberRepository(FakeUnitOfWork? unitOfWork = null) : 
         foreach (var role in member.Roles)
         {
             copy.Roles.Add(new MemberRole { MemberId = role.MemberId, Role = role.Role });
+        }
+
+        foreach (var alias in member.PayerAliases)
+        {
+            copy.PayerAliases.Add(new MemberPayerAlias { Id = alias.Id, MemberId = alias.MemberId, Text = alias.Text });
         }
 
         return copy;

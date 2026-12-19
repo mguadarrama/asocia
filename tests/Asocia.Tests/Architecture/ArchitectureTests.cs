@@ -337,7 +337,6 @@ public sealed class ArchitectureTests
         Assert.Contains(typeof(IBankMovementRepository), ports);
         Assert.Contains(typeof(IBankImportRepository), ports);
         Assert.Contains(typeof(IBankAccountRepository), ports);
-        Assert.Contains(typeof(IPayerAliasRepository), ports);
         Assert.Contains(typeof(IBankAccountQueryService), ports);
         Assert.Contains(typeof(IBankStatementImportQueryService), ports);
         Assert.Contains(typeof(IPaymentCandidateQueryService), ports);

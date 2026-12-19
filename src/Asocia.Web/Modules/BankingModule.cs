@@ -26,7 +26,6 @@ public static class BankingModule
         services.AddScoped<IBankMovementService, BankMovementService>();
         services.AddSingleton(new MatchingWeights());
         services.AddSingleton<IPaymentMatcher, PaymentMatcher>();
-        services.AddScoped<IPayerAliasRepository, EfPayerAliasRepository>();
         services.AddScoped<IPaymentCandidateQueryService, PaymentCandidateQueryService>();
         services.AddScoped<IPaymentReconciliationService, PaymentReconciliationService>();
         services.AddScoped<IReconciliationReviewQueryService, ReconciliationReviewQueryService>();

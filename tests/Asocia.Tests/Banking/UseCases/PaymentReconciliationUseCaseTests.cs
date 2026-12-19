@@ -118,7 +118,7 @@ public sealed class PaymentReconciliationUseCaseTests
         await service.ConfirmAsync(1, member.Id, [first.Id], true, 9);
         await service.ConfirmAsync(2, member.Id, [second.Id], true, 9);
 
-        var alias = Assert.Single(_world.Aliases.Aliases);
+        var alias = Assert.Single(_world.Fees.Members.PayerAliases);
         Assert.Equal(member.Id, alias.MemberId);
         Assert.Equal("joan vila inventat", alias.Text);
     }
@@ -212,7 +212,7 @@ public sealed class PaymentReconciliationUseCaseTests
         var service = _world.Reconciliation();
         await service.ConfirmAsync(1, member.Id, [charge.Id], true, 9);
         await _world.Fees.FeeChargeService().RecordPaymentAsync(keep.Id, 20m, new DateOnly(2027, 3, 3), PaymentMethod.Cash);
-        Assert.Single(_world.Aliases.Aliases);
+        Assert.Single(_world.Fees.Members.PayerAliases);
 
         await service.UndoAsync(1);
 
@@ -225,7 +225,7 @@ public sealed class PaymentReconciliationUseCaseTests
         Assert.Equal(
             ReceiptStatus.Cancelled,
             Assert.Single(_world.Fees.Receipts.Receipts, r => r.FeeChargeId == charge.Id).Status);
-        Assert.Empty(_world.Aliases.Aliases);
+        Assert.Empty(_world.Fees.Members.PayerAliases);
     }
 
     [Fact]
@@ -242,7 +242,7 @@ public sealed class PaymentReconciliationUseCaseTests
 
         await service.UndoAsync(1);
 
-        Assert.Single(_world.Aliases.Aliases);
+        Assert.Single(_world.Fees.Members.PayerAliases);
     }
 
     [Fact]
