@@ -1,10 +1,12 @@
 using System.Net;
 using Asocia.Core.Fees;
 using Asocia.Core.Members;
+using Asocia.Infrastructure.Fees;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Tests.Support;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Asocia.Tests.Api.Fees;
 
@@ -12,6 +14,23 @@ namespace Asocia.Tests.Api.Fees;
 // en los tests es 2027-04-01 y los datos son inventados.
 public sealed class FeeChargesEnsureDueApiTests
 {
+    // Sin la pasada de RecurringFeeHostedService al arrancar. El arranque del
+    // host no la espera (sigue en segundo plano tras su primera consulta, y
+    // en .NET 10 BackgroundService lanza ExecuteAsync entero aparte), así que
+    // puede llegar después de que el test haya creado el socio:
+    // con la máquina cargada generaba los seis meses antes del GET o del
+    // POST, y el test veía filas al listar o «created» = 0. Aquí solo se
+    // prueba el endpoint; el servicio diario tiene sus propios tests.
+    private static ApiFixture NewFixture() => new(configureServices: services =>
+    {
+        var hosted = services.Where(d => d.ServiceType == typeof(IHostedService)
+            && d.ImplementationType == typeof(RecurringFeeHostedService)).ToList();
+        foreach (var descriptor in hosted)
+        {
+            services.Remove(descriptor);
+        }
+    });
+
     // Socio con cuota mensual desde diciembre de 2026. El servicio diario
     // genera tambien el mes siguiente por adelantado: diciembre a mayo.
     private static async Task<Member> SeedMonthlyMemberAsync(ApiFixture fixture)
@@ -46,7 +65,7 @@ public sealed class FeeChargesEnsureDueApiTests
     [Fact]
     public async Task List_DoesNotCreateTheMissingMonthlyCharges()
     {
-        using var fixture = new ApiFixture();
+        using var fixture = NewFixture();
         await SeedMonthlyMemberAsync(fixture);
         var treasurer = await FeesApiHelper.AddTreasurerAsync(fixture);
         using var client = fixture.AuthenticatedClient(treasurer.Id);
@@ -62,7 +81,7 @@ public sealed class FeeChargesEnsureDueApiTests
     [Fact]
     public async Task EnsureDue_CreatesTheMissingCharges_AndReturnsHowMany()
     {
-        using var fixture = new ApiFixture();
+        using var fixture = NewFixture();
         await SeedMonthlyMemberAsync(fixture);
         var treasurer = await FeesApiHelper.AddTreasurerAsync(fixture);
         using var client = fixture.AuthenticatedClient(treasurer.Id);
@@ -79,7 +98,7 @@ public sealed class FeeChargesEnsureDueApiTests
     [Fact]
     public async Task EnsureDue_IsIdempotent()
     {
-        using var fixture = new ApiFixture();
+        using var fixture = NewFixture();
         await SeedMonthlyMemberAsync(fixture);
         var treasurer = await FeesApiHelper.AddTreasurerAsync(fixture);
         using var client = fixture.AuthenticatedClient(treasurer.Id);
@@ -100,7 +119,7 @@ public sealed class FeeChargesEnsureDueApiTests
     [Fact]
     public async Task EnsureDue_WithoutCsrf_Returns400()
     {
-        using var fixture = new ApiFixture();
+        using var fixture = NewFixture();
         var treasurer = await FeesApiHelper.AddTreasurerAsync(fixture);
         using var client = fixture.AuthenticatedClient(treasurer.Id);
 
