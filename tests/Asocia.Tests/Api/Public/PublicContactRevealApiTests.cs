@@ -66,6 +66,43 @@ public sealed class PublicContactRevealApiTests
         Assert.Equal("public.rate_limited", problem.RootElement.GetProperty("code").GetString());
     }
 
+    // Lo mismo que en el enlace magico (issue #1): con
+    // Asocia:ClientIpHeader rellena, cada IP de detras del tunnel tiene su
+    // propio contador y agotar una no bloquea a otra.
+    [Fact]
+    public async Task Reveal_ClientIpHeader_DifferentIpsHaveSeparateLimits()
+    {
+        using var fixture = new ApiFixture(
+            configureBuilder: builder =>
+            {
+                builder.UseSetting("Asocia:BehindProxy", "true");
+                builder.UseSetting("Asocia:ClientIpHeader", "CF-Connecting-IP");
+            });
+        using var client = await AdminClientAsync(fixture);
+        await SavePublicHomeAsync(client, phone: "600000000");
+
+        for (var i = 0; i < 10; i++)
+        {
+            var ok = await RevealAsync(fixture, "198.51.100.10");
+            Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        }
+
+        var exhausted = await RevealAsync(fixture, "198.51.100.10");
+        Assert.Equal(HttpStatusCode.TooManyRequests, exhausted.StatusCode);
+        using var problem = await ApiFixture.ReadProblemAsync(exhausted);
+        Assert.Equal("public.rate_limited", problem.RootElement.GetProperty("code").GetString());
+
+        var otherIp = await RevealAsync(fixture, "198.51.100.11");
+        Assert.Equal(HttpStatusCode.OK, otherIp.StatusCode);
+    }
+
+    private static async Task<HttpResponseMessage> RevealAsync(ApiFixture fixture, string clientIp)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, RevealPath);
+        request.Headers.Add("CF-Connecting-IP", clientIp);
+        return await fixture.Client.SendAsync(request);
+    }
+
     private static async Task<HttpClient> AdminClientAsync(ApiFixture fixture)
     {
         var admin = await fixture.AddMemberAsync(role: AppRole.Admin);

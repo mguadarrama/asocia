@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Asocia.Core.Members;
 using Asocia.Infrastructure.Persistence;
@@ -83,6 +84,76 @@ public sealed class ApiAuthEndpointsTests
         Assert.Equal(HttpStatusCode.TooManyRequests, response!.StatusCode);
         using var problem = await ApiFixture.ReadProblemAsync(response);
         Assert.Equal("auth.rate_limited", problem.RootElement.GetProperty("code").GetString());
+    }
+
+    // Detras de un Cloudflare Tunnel la IP de conexion es la de cloudflared:
+    // con Asocia:ClientIpHeader rellena, la IP del cliente sale de esa
+    // cabecera y cada IP tiene su propio contador. Agotar una no bloquea a
+    // otra (issue #1).
+    [Fact]
+    public async Task LoginLink_ClientIpHeader_DifferentIpsHaveSeparateLimits()
+    {
+        using var fixture = new ApiFixture(
+            configureBuilder: builder =>
+            {
+                builder.UseSetting("Asocia:BehindProxy", "true");
+                builder.UseSetting("Asocia:ClientIpHeader", "CF-Connecting-IP");
+            });
+        var token = await fixture.GetCsrfTokenAsync();
+
+        for (var i = 0; i < 10; i++)
+        {
+            var ok = await PostLoginLinkAsync(fixture, token, "203.0.113.10");
+            Assert.Equal(HttpStatusCode.Accepted, ok.StatusCode);
+        }
+
+        var exhausted = await PostLoginLinkAsync(fixture, token, "203.0.113.10");
+        Assert.Equal(HttpStatusCode.TooManyRequests, exhausted.StatusCode);
+        using var problem = await ApiFixture.ReadProblemAsync(exhausted);
+        Assert.Equal("auth.rate_limited", problem.RootElement.GetProperty("code").GetString());
+
+        var otherIp = await PostLoginLinkAsync(fixture, token, "203.0.113.11");
+        Assert.Equal(HttpStatusCode.Accepted, otherIp.StatusCode);
+    }
+
+    // Una cabecera con valor invalida no crea una particion propia: se
+    // ignora y la peticion cae en el contador de siempre (la IP de conexion
+    // de TestHost), asi que dos valores invalidos distintos comparten cuota
+    // y una IP valida sigue teniendo la suya.
+    [Fact]
+    public async Task LoginLink_ClientIpHeader_InvalidValueSharesFallbackLimit()
+    {
+        using var fixture = new ApiFixture(
+            configureBuilder: builder =>
+            {
+                builder.UseSetting("Asocia:BehindProxy", "true");
+                builder.UseSetting("Asocia:ClientIpHeader", "CF-Connecting-IP");
+            });
+        var token = await fixture.GetCsrfTokenAsync();
+
+        for (var i = 0; i < 10; i++)
+        {
+            var ok = await PostLoginLinkAsync(fixture, token, "no-es-una-ip");
+            Assert.Equal(HttpStatusCode.Accepted, ok.StatusCode);
+        }
+
+        var exhausted = await PostLoginLinkAsync(fixture, token, "otra-cosa-invalida");
+        Assert.Equal(HttpStatusCode.TooManyRequests, exhausted.StatusCode);
+
+        var validIp = await PostLoginLinkAsync(fixture, token, "203.0.113.12");
+        Assert.Equal(HttpStatusCode.Accepted, validIp.StatusCode);
+    }
+
+    private static async Task<HttpResponseMessage> PostLoginLinkAsync(
+        ApiFixture fixture, string csrfToken, string clientIp)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/login-link")
+        {
+            Content = JsonContent.Create(new { email = "socia@example.org" }),
+        };
+        request.Headers.Add("X-XSRF-TOKEN", csrfToken);
+        request.Headers.Add("CF-Connecting-IP", clientIp);
+        return await fixture.Client.SendAsync(request);
     }
 
     [Fact]

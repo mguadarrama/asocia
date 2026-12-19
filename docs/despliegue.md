@@ -199,6 +199,33 @@ red interna de Docker. Caddy sí abre 80 y 443. La app confía en las cabeceras
 `Asocia__BehindProxy=true`, así que el límite de peticiones por IP no se
 convierte en una cuota global.
 
+**Detrás de un Cloudflare Tunnel** (`navegador → Cloudflare → cloudflared →
+proxy → app`) ese razonamiento se rompe: el proxy recibe la conexión de
+`cloudflared` y no confía en su `X-Forwarded-For`, así que la app ve la IP de
+`cloudflared` y los dos límites por IP (pedir un enlace de acceso y mostrar el
+email y el teléfono de la portada) pasan a ser una única cuota compartida por
+toda la instalación. Cloudflare envía la IP real del cliente en la cabecera
+`CF-Connecting-IP`, que llega intacta a la app. Para ese despliegue, añade a
+`.env`:
+
+```dotenv
+Asocia__ClientIpHeader=CF-Connecting-IP
+```
+
+Con `Asocia__BehindProxy=true` (que `compose.yml` ya pone) y esta variable
+rellena, la app toma la IP del cliente de esa cabecera en lugar de
+`X-Forwarded-For`, y cada cliente tiene su propio contador. La variable va
+vacía por defecto —que es el comportamiento de siempre— y, si la cabecera
+falta o no contiene una IP válida, se ignora y se sigue con el comportamiento
+actual.
+
+> **Aviso de seguridad:** una cabecera así solo es fiable si la app **no** es
+> accesible sin pasar por Cloudflare. Si cualquiera puede llegar a la app por
+> otro camino (un puerto publicado, un segundo proxy…), puede falsificar
+> `CF-Connecting-IP` con una IP distinta en cada petición y saltarse los
+> límites por IP. Activa esta opción únicamente cuando todo el tráfico a la
+> app entra por el túnel de Cloudflare.
+
 El endpoint `/health` es público, pero no cuenta nada: responde `Healthy`
 (200) o `Unhealthy` (503) y comprueba que SQLite responde. Es el que usa el
 `HEALTHCHECK` de la imagen y el que se puede usar desde fuera para vigilar.
