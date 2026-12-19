@@ -53,16 +53,6 @@ public sealed class ArchitectureTests
         typeof(IMemberAnonymizer),
     ];
 
-    // Única excepción que queda: un puerto de comandos implementado fuera de
-    // Core. IMemberLoginService (tarea 262) apunta LastLoginAtUtc sobre la
-    // ficha que MagicLinkService ya ha cargado en el DbContext del scope y
-    // lee los roles; el encargo de la 276 lo deja tal cual. Pasarlo a Core
-    // pide un método de IMemberRepository para adjuntar una ficha suelta.
-    private static readonly HashSet<Type> CommandPortsOutsideCore =
-    [
-        typeof(IMemberLoginService),
-    ];
-
     // Puertos de salida que no son repositorios ni lecturas: adaptadores
     // externos (SMTP, IMAP, ficheros, PDF, Data Protection, opciones, log,
     // reloj y textos .resx de Web) y lecturas de apoyo con nombre propio.
@@ -373,14 +363,16 @@ public sealed class ArchitectureTests
     public void Auth_Email_Audit_UseCasesLiveInCore()
     {
         Assert.Contains(typeof(IMagicLinkService), CommandInterfaces("Auth"));
+        Assert.Contains(typeof(IMemberLoginService), CommandInterfaces("Auth"));
         Assert.Contains(typeof(IOutboxService), CommandInterfaces("Email"));
-        AssertImplementedOnlyInCore("Auth", [typeof(IMagicLinkService)]);
+        AssertImplementedOnlyInCore("Auth", [typeof(IMagicLinkService), typeof(IMemberLoginService)]);
         AssertImplementedOnlyInCore("Email", [typeof(IOutboxService)]);
         AssertImplementedOnlyInCore("Audit", [typeof(IAuditLog)]);
 
         Type[] useCases =
         [
             typeof(MagicLinkService),
+            typeof(MemberLoginService),
             typeof(OutboxEmailQueue),
             typeof(OutboxProcessor),
             typeof(OutboxService),
@@ -412,15 +404,13 @@ public sealed class ArchitectureTests
 
     // Regla general: ningún puerto de comandos de Core (en cualquier módulo
     // o subespacio) se implementa en Infrastructure ni en Web, y todos tienen
-    // su caso de uso en Core. La única excepción está en
-    // CommandPortsOutsideCore, con su motivo.
+    // su caso de uso en Core, sin excepciones.
     [Fact]
     public void AllCommandPorts_AreImplementedOnlyInCore()
     {
         var commands = CoreAssembly.GetTypes()
             .Where(type => type.Namespace?.StartsWith("Asocia.Core.", StringComparison.Ordinal) == true
-                && IsCommandPort(type)
-                && !CommandPortsOutsideCore.Contains(type))
+                && IsCommandPort(type))
             .ToHashSet();
         Assert.Contains(typeof(IMagicLinkService), commands);
         Assert.Contains(typeof(IPaymentReconciliationService), commands);
@@ -472,26 +462,11 @@ public sealed class ArchitectureTests
         Assert.True(missing.Count == 0, "Sin adaptador en Infrastructure: " + string.Join(", ", missing));
     }
 
-    // Las excepciones no se pueden quedar obsoletas: cada una sigue siendo
-    // un puerto de comandos sin caso de uso en Core.
-    [Fact]
-    public void CommandPortsOutsideCore_AreStillNeeded()
-    {
-        Assert.All(CommandPortsOutsideCore, port =>
-        {
-            Assert.True(IsCommandPort(port), port.Name);
-            Assert.DoesNotContain(
-                CoreAssembly.GetTypes(),
-                type => type is { IsClass: true, IsAbstract: false } && port.IsAssignableFrom(type));
-        });
-    }
-
     private static bool IsAdapterPort(Type contract) =>
         contract.Name.EndsWith("Repository", StringComparison.Ordinal)
         || contract.Name.EndsWith("QueryService", StringComparison.Ordinal)
         || ReadServices.Contains(contract)
-        || OutputPorts.Contains(contract)
-        || CommandPortsOutsideCore.Contains(contract);
+        || OutputPorts.Contains(contract);
 
     // Cierto si el tipo es del módulo o de uno de sus subespacios
     // (Asocia.Core.Banking y Asocia.Core.Banking.Reconciliation, por ejemplo).

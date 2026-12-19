@@ -7,9 +7,10 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Asocia.Tests.Auth;
 
-// Servicio de Infrastructure que guarda el inicio de sesion: marca
-// LastLoginAtUtc y devuelve los roles ordenados. SQLite real y datos
-// inventados.
+// El caso de uso de Core que guarda el inicio de sesión, de punta a punta
+// sobre SQLite: marca LastLoginAtUtc y devuelve los roles ordenados. La
+// misma lógica con fakes en memoria está en
+// Auth/UseCases/MemberLoginUseCaseTests. Datos inventados.
 public sealed class MemberLoginServiceTests
 {
     [Fact]
