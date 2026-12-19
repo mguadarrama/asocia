@@ -159,12 +159,17 @@ Como la app guarda datos personales, aplica el **RGPD**: guardar solo los datos 
   ```
   Asocia.slnx
   src/
-    Asocia.Core/             dominio y lógica, sin EF Core ni ASP.NET
-      <Modulo>/              entidades, interfaces y servicios del módulo
-    Asocia.Infrastructure/   EF Core, SMTP, parsers de bancos
-      Persistence/           AsociaDbContext, configuraciones y Migrations/
-      <Modulo>/              implementaciones del módulo
-    Asocia.Web/              API y Program.cs
+    Asocia.Core/             núcleo: dominio y casos de uso, sin EF Core ni ASP.NET
+      Common/                IUnitOfWork, IUnitOfWorkTransaction y UniqueConstraintException
+      <Modulo>/              entidades con comportamiento, <Modulo>Rules (reglas puras),
+                             casos de uso (implementan I<Algo>Service) y puertos:
+                             de entrada (I<Algo>Service) y de salida (I<Agregado>Repository,
+                             I<Algo>QueryService, email, almacenamiento, reloj…)
+    Asocia.Infrastructure/   adaptadores de salida: EF Core, SMTP, IMAP, parsers de bancos y PDF
+      Persistence/           AsociaDbContext, EfUnitOfWork, configuraciones y Migrations/
+      <Modulo>/              Ef<Agregado>Repository, lecturas (<Algo>QueryService) y
+                             adaptadores externos del módulo
+    Asocia.Web/              adaptador de entrada: API y Program.cs
       Api/<Modulo>/          endpoints /api/v1 del módulo (Minimal APIs) y sus DTO
       Modules/<Modulo>Module.cs   AddXxx() / MapXxx() del módulo
       Resources/<Modulo>/    <Modulo>Text.resx (castellano) y <Modulo>Text.ca.resx (catalán): solo emails y textos del servidor
@@ -174,17 +179,20 @@ Como la app guarda datos personales, aplica el **RGPD**: guardar solo los datos 
       src/features/<modulo>/ pantallas, hooks y tests del módulo
       src/locales/<es|ca>/<modulo>.json   traducciones del módulo
   tests/
-    Asocia.Tests/<Modulo>/   xUnit: unitarios e integración
+    Asocia.Tests/<Modulo>/   xUnit: unitarios e integración (SQLite)
+      <Modulo>/UseCases/     casos de uso con fakes en memoria (<Modulo>Fakes.cs), sin SQLite
+      Architecture/          reglas de la arquitectura hexagonal (reflexión)
     Asocia.E2E/<Modulo>/     Playwright
   ```
   Nombres de módulo (en inglés): `Settings`, `Email`, `Members`, `Auth`, `Fees`, `Banking`. Las fases siguientes añadirán `Ledger`, `Invoices`, `Reports`, `Board`, `Documents`, `Assemblies`, `PublicSite`…
-- **Arquitectura hexagonal** (decidida el 2026-12-18; transición en las tareas 262–276, plan en `docs/tasks/270-hexagonal-plan.md`):
+- **Arquitectura hexagonal** (decidida el 2026-12-18; hecha en las tareas 262–276, plan en `docs/tasks/270-hexagonal-plan.md`):
   - `Core` es el núcleo y no depende de nada: tiene entidades con comportamiento, reglas puras (`<Modulo>Rules`), casos de uso de escritura y puertos (`I<Algo>Service` de entrada; `I<Agregado>Repository`, `IUnitOfWork`, email, almacenamiento y reloj de salida).
   - `Infrastructure` solo tiene adaptadores: repositorios EF (uno por agregado, nunca genéricos), consultas de lectura (`I…QueryService` con EF, sin repositorios), SMTP, IMAP, parsers de bancos y PDF.
   - `Web` es el adaptador de entrada: endpoints, cookie y textos `.resx`. No usa `AsociaDbContext` fuera de `Modules/`.
-  - Las reglas que no necesitan base de datos se prueban con tests unitarios sin SQLite. Los casos de uso se prueban con repositorios falsos en memoria. `tests/Asocia.Tests/Architecture/` lo comprueba.
-  - Mientras dure la transición, un módulo que aún no se ha migrado sigue como estaba. No se mezclan los dos estilos dentro de un mismo servicio.
-- **API y servicios:** los endpoints de la API son finos: validan la entrada, comprueban la política de autorización y llaman a un servicio. Nunca usan `AsociaDbContext` directamente salvo para lecturas sencillas de un solo módulo. La lógica que reutiliza otro módulo, la que reparte dinero o cambia estados, y las reglas que haya que probar sin interfaz, van en un servicio (interfaz en `Core/<Modulo>`, implementación en `Infrastructure/<Modulo>`).
+  - Las lecturas (`I…QueryService` y las pocas lecturas con nombre `I…Service`, como `IHomeSummaryService`) se quedan en `Infrastructure`. Si un puerto de entrada mezcla lecturas y comandos, el caso de uso de `Core` reenvía las lecturas a su `I…QueryService`.
+  - Los casos de uso guardan con `IUnitOfWork` (nunca un `SaveChanges` por repositorio) y abren las transacciones con `IUnitOfWork.BeginTransactionAsync`, que admite anidamiento. «Hoy» sale de `IAssociationClock`, y se pide **antes** de abrir la transacción.
+  - Las reglas que no necesitan base de datos se prueban con tests unitarios sin SQLite. Los casos de uso se prueban con repositorios falsos en memoria, en `tests/Asocia.Tests/<Modulo>/UseCases/`. `tests/Asocia.Tests/Architecture/` comprueba las reglas en todos los módulos y sus subespacios: un puerto nuevo que `Infrastructure` o `Web` implementen tiene que ser un repositorio, una lectura o un adaptador de salida conocido, o el test falla.
+- **API y servicios:** los endpoints de la API son finos: validan la entrada, comprueban la política de autorización y llaman a un servicio. Nunca usan `AsociaDbContext` directamente salvo para lecturas sencillas de un solo módulo. La lógica que reutiliza otro módulo, la que reparte dinero o cambia estados, y las reglas que haya que probar sin interfaz, van en un caso de uso: interfaz e implementación en `Core/<Modulo>`, que solo usa puertos; sus repositorios y lecturas se implementan con EF en `Infrastructure/<Modulo>`. Las lecturas puras pueden implementarse directamente en `Infrastructure/<Modulo>`.
 - **Dinero:** `decimal` en el dominio. En la base de datos se guarda como céntimos (`INTEGER`) con un conversor global, porque SQLite no suma ni ordena bien los `decimal`.
 - **Fechas:** `DateOnly` para fechas sin hora. Los instantes se guardan como `DateTime` en UTC, con sufijo `Utc` en el nombre (`CreatedAtUtc`). La hora actual se obtiene siempre de `TimeProvider`, nunca de `DateTime.Now`, para poder controlarla en los tests.
 - **Genérico:** el código vale para cualquier asociación. Ningún nombre, importe, texto, IBAN ni regla de una asociación concreta va en el código ni en los tests. Los datos de prueba son inventados.
