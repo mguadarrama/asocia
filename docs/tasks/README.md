@@ -69,7 +69,7 @@ Plan y ajustes en [270-hexagonal-plan](270-hexagonal-plan.md). Van en serie: com
 | [274-hexagonal-caja](274-hexagonal-caja.md) | Ledger | subagente | 273 | no | hecha |
 | [275-hexagonal-banco](275-hexagonal-banco.md) | Banking | subagente | 273, 274 | no | hecha |
 | [276-hexagonal-resto-y-cierre](276-hexagonal-resto-y-cierre.md) | Auth, Email, Audit, Home y cierre | subagente | 275 | no | hecha |
-| [277-tests-unitarios-sin-sqlite](277-tests-unitarios-sin-sqlite.md) | tests | subagente | 276 | no | pendiente |
+| [277-tests-unitarios-sin-sqlite](277-tests-unitarios-sin-sqlite.md) | tests | subagente | 276 | no | hecha |
 
 ## Plantilla
 
