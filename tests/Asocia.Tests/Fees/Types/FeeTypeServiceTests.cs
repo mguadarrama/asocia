@@ -68,23 +68,6 @@ public sealed class FeeTypeServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task CreateAsync_ValidAnnual_SavesIt_AndResetsMonthlyFields()
-    {
-        using var factory = CreateFactory();
-
-        using var scope = factory.Services.CreateScope();
-        var created = await Types(scope.ServiceProvider).CreateAsync(
-            new FeeTypeCommand("Cuota anual", FeeKind.Periodic, FeePeriod.Annual, 60, null, 5, 3));
-
-        Assert.True(created.IsActive);
-        var stored = await FindAsync(factory.Services, created.Id);
-        Assert.NotNull(stored);
-        Assert.Equal(60, stored.DefaultAmount);
-        Assert.Equal(10, stored.DueDay);
-        Assert.Equal(5, stored.EarlyPaymentDays);
-    }
-
-    [Fact]
     public async Task CreateAsync_Monthly_KeepsDueDayAndEarlyPaymentDays()
     {
         using var factory = CreateFactory();
@@ -100,34 +83,6 @@ public sealed class FeeTypeServiceTests : IDisposable
         Assert.Equal("Nota", stored.Description);
         Assert.Equal(5, stored.DueDay);
         Assert.Equal(3, stored.EarlyPaymentDays);
-    }
-
-    [Fact]
-    public async Task CreateAsync_Invalid_ThrowsTheCodes()
-    {
-        using var factory = CreateFactory();
-        using var scope = factory.Services.CreateScope();
-        var types = Types(scope.ServiceProvider);
-
-        var noName = await Assert.ThrowsAsync<FeeValidationException>(() => types.CreateAsync(
-            new FeeTypeCommand(" ", FeeKind.Periodic, FeePeriod.Annual, 60, null, 10, 5)));
-        Assert.Contains(noName.Violations, v => v.Code == FeeRuleCode.TypeNameRequired);
-
-        var noPeriod = await Assert.ThrowsAsync<FeeValidationException>(() => types.CreateAsync(
-            new FeeTypeCommand("Cuota", FeeKind.Periodic, FeePeriod.None, 60, null, 10, 5)));
-        Assert.Contains(noPeriod.Violations, v => v.Code == FeeRuleCode.TypePeriodRequired);
-
-        var periodNotNone = await Assert.ThrowsAsync<FeeValidationException>(() => types.CreateAsync(
-            new FeeTypeCommand("Cuota", FeeKind.Entry, FeePeriod.Annual, 60, null, 10, 5)));
-        Assert.Contains(periodNotNone.Violations, v => v.Code == FeeRuleCode.TypePeriodMustBeNone);
-
-        var badAmount = await Assert.ThrowsAsync<FeeValidationException>(() => types.CreateAsync(
-            new FeeTypeCommand("Cuota", FeeKind.Periodic, FeePeriod.Annual, 0.004m, null, 10, 5)));
-        Assert.Contains(badAmount.Violations, v => v.Code == FeeRuleCode.TypeAmountTooManyDecimals);
-
-        var badDueDay = await Assert.ThrowsAsync<FeeValidationException>(() => types.CreateAsync(
-            new FeeTypeCommand("Cuota", FeeKind.Periodic, FeePeriod.Monthly, 60, null, 29, 5)));
-        Assert.Contains(badDueDay.Violations, v => v.Code == FeeRuleCode.TypeDueDayRange);
     }
 
     [Fact]
@@ -147,23 +102,6 @@ public sealed class FeeTypeServiceTests : IDisposable
 
         await Assert.ThrowsAsync<KeyNotFoundException>(() => Types(scope.ServiceProvider).UpdateAsync(
             999_999, new FeeTypeCommand("Otra", FeeKind.Periodic, FeePeriod.Annual, 70, null, 10, 5)));
-    }
-
-    [Fact]
-    public async Task ToggleActiveAsync_FlipsTheFlag()
-    {
-        using var factory = CreateFactory();
-        var id = await SeedTypeAsync(factory.Services);
-
-        using var scope = factory.Services.CreateScope();
-        await Types(scope.ServiceProvider).ToggleActiveAsync(id);
-        Assert.False((await FindAsync(factory.Services, id))!.IsActive);
-
-        await Types(scope.ServiceProvider).ToggleActiveAsync(id);
-        Assert.True((await FindAsync(factory.Services, id))!.IsActive);
-
-        // Un id que no existe no hace nada (como la página).
-        await Types(scope.ServiceProvider).ToggleActiveAsync(999_999);
     }
 
     [Fact]
@@ -217,18 +155,6 @@ public sealed class FeeTypeServiceTests : IDisposable
         Assert.Equal(other, (await db.Members.FindAsync(already))!.RecurringFeeTypeId);
         // Del alta (enero) al mes siguiente a hoy (abril): enero a mayo.
         Assert.Equal(5, await db.FeeCharges.CountAsync(c => c.MemberId == without));
-    }
-
-    [Fact]
-    public async Task AssignToActiveMembersAsync_NonMonthlyType_ThrowsTypeNotMonthly()
-    {
-        using var factory = CreateFactory();
-        var annual = await SeedTypeAsync(factory.Services);
-
-        using var scope = factory.Services.CreateScope();
-        var error = await Assert.ThrowsAsync<FeeValidationException>(
-            () => Types(scope.ServiceProvider).AssignToActiveMembersAsync(annual));
-        Assert.Equal(FeeRuleCode.TypeNotMonthly, error.Code);
     }
 
     private static async Task<int> SeedTypeAsync(

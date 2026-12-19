@@ -2,9 +2,9 @@ using Asocia.Core.Fees;
 
 namespace Asocia.Tests.Fees.UseCases;
 
-// FeeChargeService de Core con repositorios falsos. Los tests de
-// integración (FeeChargeServiceTests, FeeChargeCommandTests…) prueban lo
-// mismo contra SQLite.
+// FeeChargeService de Core con repositorios falsos. Los tests con SQLite
+// (FeeChargeServiceTests, FeeChargeCommandTests…) prueban el guardado, las
+// consultas del adaptador y la transacción real.
 public sealed class FeeChargeUseCaseTests
 {
     private readonly FeesWorld _world = new();
@@ -75,6 +75,22 @@ public sealed class FeeChargeUseCaseTests
     }
 
     [Fact]
+    public async Task Create_UnknownTypeOrEmptyConcept_IsRejected()
+    {
+        _world.FeeTypes.AddType(1, FeeKind.Entry, FeePeriod.None);
+        _world.Members.AddMember(1);
+
+        var unknownType = await Assert.ThrowsAsync<FeeValidationException>(() => _world.FeeChargeService()
+            .CreateAsync(new FeeChargeCreateCommand(1, 9, 30m, new DateOnly(2027, 5, 1), "Quota d'entrada")));
+        var noConcept = await Assert.ThrowsAsync<FeeValidationException>(() => _world.FeeChargeService()
+            .CreateAsync(new FeeChargeCreateCommand(1, 1, 30m, new DateOnly(2027, 5, 1), "  ")));
+
+        Assert.Equal(FeeRuleCode.FeeTypeNotFound, Assert.Single(unknownType.Violations).Code);
+        Assert.Equal(FeeRuleCode.ConceptRequired, noConcept.Code);
+        Assert.Empty(_world.Charges.Charges);
+    }
+
+    [Fact]
     public async Task Create_PeriodicType_RejectedByCommandButAllowedBySingle()
     {
         _world.FeeTypes.AddType(1, FeeKind.Periodic, FeePeriod.Annual);
@@ -86,6 +102,7 @@ public sealed class FeeChargeUseCaseTests
             .CreateSingleAsync(1, 1, 30m, new DateOnly(2027, 5, 1), "Quota");
 
         Assert.Equal(FeeRuleCode.FeeTypeMustNotBePeriodic, Assert.Single(error.Violations).Code);
+        Assert.Equal(nameof(FeeChargeCreateCommand.FeeTypeId), error.Violations[0].Field);
         Assert.NotEqual(0, charge.Id);
         Assert.Null(charge.PeriodStart);
         Assert.Equal(_world.Time.GetUtcNow().UtcDateTime, charge.CreatedAtUtc);
@@ -155,6 +172,20 @@ public sealed class FeeChargeUseCaseTests
             () => service.RecordPaymentAsync(999, 5m, new DateOnly(2027, 3, 20), PaymentMethod.Cash));
         await Assert.ThrowsAsync<ArgumentException>(
             () => service.RecordPaymentAsync(charge.Id, 5.001m, new DateOnly(2027, 3, 20), PaymentMethod.Cash));
+        Assert.Empty(charge.Payments);
+    }
+
+    [Fact]
+    public async Task RecordPayment_CommandWithTooLongNotes_IsRejected()
+    {
+        _world.Members.AddMember(1);
+        var charge = _world.Charge(1, amount: 20m);
+
+        var error = await Assert.ThrowsAsync<FeeValidationException>(() => _world.FeeChargeService()
+            .RecordPaymentAsync(new FeePaymentCommand(
+                charge.Id, 5m, new DateOnly(2027, 3, 20), PaymentMethod.Cash, Notes: new string('x', 501))));
+
+        Assert.Equal(FeeRuleCode.NotesTooLong, error.Code);
         Assert.Empty(charge.Payments);
     }
 
