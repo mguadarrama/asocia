@@ -95,8 +95,7 @@ public sealed class MemberDirectoryServiceTests : IDisposable
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            var (account, error) = await SystemAccountService.CreateAsync(
-                db, factory.Time, "Tècnica Prova", "tecnic@example.org");
+            var (account, error) = await SystemAccounts.Over(db, factory.Time).CreateAsync("Tècnica Prova", "tecnic@example.org");
             Assert.Equal(SystemAccountError.None, error);
             Assert.NotNull(account);
         }
@@ -337,8 +336,7 @@ public sealed class MemberDirectoryServiceTests : IDisposable
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            var (account, _) = await SystemAccountService.CreateAsync(
-                db, factory.Time, "Tècnica Prova", "tecnic@example.org");
+            var (account, _) = await SystemAccounts.Over(db, factory.Time).CreateAsync("Tècnica Prova", "tecnic@example.org");
             accountId = account!.Id;
         }
 

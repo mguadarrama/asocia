@@ -1,3 +1,4 @@
+using Asocia.Core.Banking;
 using Asocia.Infrastructure.Banking.Parsers;
 using Xunit.Abstractions;
 
@@ -33,7 +34,7 @@ public sealed class CaixaBankRealStatementTests(ITestOutputHelper output)
         var debits = parsed.Transactions.Count(t => t.Amount < 0);
         var first = parsed.Transactions.Min(t => t.BookingDate);
         var last = parsed.Transactions.Max(t => t.BookingDate);
-        var incoherent = BalanceChecker.FirstIncoherentRow(parsed.Transactions);
+        var incoherent = BankStatementRules.FirstIncoherentRow(parsed.Transactions);
 
         output.WriteLine($"filas={parsed.Transactions.Count} ingresos={credits} gastos={debits}");
         output.WriteLine($"desde={first:yyyy-MM-dd} hasta={last:yyyy-MM-dd}");

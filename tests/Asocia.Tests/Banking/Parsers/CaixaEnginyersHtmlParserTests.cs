@@ -90,7 +90,7 @@ public sealed class CaixaEnginyersHtmlParserTests
         var parsed = ParseSample();
 
         Assert.True(parsed.Transactions[0].BookingDate < parsed.Transactions[^1].BookingDate);
-        Assert.Null(BalanceChecker.FirstIncoherentRow(parsed.Transactions));
+        Assert.Null(BankStatementRules.FirstIncoherentRow(parsed.Transactions));
     }
 
     [Fact]

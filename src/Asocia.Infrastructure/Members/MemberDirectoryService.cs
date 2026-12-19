@@ -14,7 +14,8 @@ namespace Asocia.Infrastructure.Members;
 public sealed class MemberDirectoryService(
     AsociaDbContext db,
     TimeProvider time,
-    IAssociationSettingsProvider settings) : IMemberDirectoryService
+    IAssociationSettingsProvider settings,
+    SystemAccountManager systemAccounts) : IMemberDirectoryService
 {
     public async Task<MemberListPage> ListAsync(
         MemberListQuery query, CancellationToken ct = default)
@@ -173,7 +174,7 @@ public sealed class MemberDirectoryService(
             actorNames,
             hasPendingCharges,
             MemberRetention.HasElapsed(member.LeftOn, today, retentionYears),
-            await SystemAccountService.CanConvertAsync(db, memberId, ct),
+            await systemAccounts.CanConvertAsync(memberId, ct),
             await db.MemberRoles.AnyAsync(
                 r => r.MemberId == memberId
                     && (r.Role == AppRole.Treasurer

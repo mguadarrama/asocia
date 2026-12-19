@@ -246,7 +246,7 @@ public sealed class PrivacyApiTests
         var stored = await db.Members.FindAsync(exMember.Id);
         Assert.NotNull(stored?.AnonymizedAtUtc);
         Assert.NotEqual(exMember.Email, stored!.Email);
-        Assert.Equal(MemberAnonymizer.AnonymizedFirstName, stored.FirstName);
+        Assert.Equal(MemberAnonymization.AnonymizedFirstName, stored.FirstName);
     }
 
     [Fact]

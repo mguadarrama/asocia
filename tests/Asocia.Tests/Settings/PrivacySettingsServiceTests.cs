@@ -230,7 +230,7 @@ public sealed class PrivacySettingsServiceTests : IDisposable
             var db = check.ServiceProvider.GetRequiredService<AsociaDbContext>();
             var member = await db.Members.SingleAsync(m => m.Id == memberId);
             Assert.NotNull(member.AnonymizedAtUtc);
-            Assert.Equal(MemberAnonymizer.AnonymizedFirstName, member.FirstName);
+            Assert.Equal(MemberAnonymization.AnonymizedFirstName, member.FirstName);
         }
     }
 

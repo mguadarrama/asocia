@@ -16,7 +16,7 @@ public sealed class BalanceCheckerTests
     [Fact]
     public void CoherentBalances_ReturnNull()
     {
-        Assert.Null(BalanceChecker.FirstIncoherentRow(Coherent()));
+        Assert.Null(BankStatementRules.FirstIncoherentRow(Coherent()));
     }
 
     [Fact]
@@ -25,7 +25,7 @@ public sealed class BalanceCheckerTests
         var rows = Coherent();
         rows[0] = rows[0] with { Balance = 131m };
 
-        Assert.Equal(4, BalanceChecker.FirstIncoherentRow(rows));
+        Assert.Equal(4, BankStatementRules.FirstIncoherentRow(rows));
     }
 
     [Fact]
@@ -34,12 +34,12 @@ public sealed class BalanceCheckerTests
         var rows = Coherent();
         rows[1] = rows[1] with { Balance = null };
 
-        Assert.Null(BalanceChecker.FirstIncoherentRow(rows));
+        Assert.Null(BankStatementRules.FirstIncoherentRow(rows));
     }
 
     [Fact]
     public void EmptyList_ReturnsNull()
     {
-        Assert.Null(BalanceChecker.FirstIncoherentRow([]));
+        Assert.Null(BankStatementRules.FirstIncoherentRow([]));
     }
 }
