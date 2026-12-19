@@ -55,6 +55,12 @@ Infrastructure/<Módulo> (adaptadores de salida)
 - `CashBookQueryService` usa `IAssociationClock`.
 - Los fakes de Fees (`FeesFakes.cs` y `FeesWorld`) se reutilizan en los tests de Ledger y Banking.
 
+## Ajustes tras la tarea 274 (2026-12-19)
+- `ILedgerBankTransactionRepository` (Ledger) y el futuro `IBankTransactionRepository` (Banking) los puede implementar el mismo adaptador EF. Los métodos de Ledger se pueden pasar a Banking, sin cambiar a quien los usa.
+- Para deshacer una conciliación hace falta `FeeCharge.RemoveBankPayment`, análogo a `RemoveCashPayment`, seguido de `IReceiptService.SyncAfterPaymentRemovedAsync`.
+- Se reutilizan las reglas de `LedgerRules` (`SuggestCategory`, `IsClassifiable`, `KindOfAmount`, `Accepts`, `BankConcept`) y los fakes `LedgerWorld`/`FeesWorld`.
+- Si un caso de uso necesita cargar varias deudas, se añade `IFeeChargeRepository.ListByIdsAsync`, para no hacer N consultas. Es crítico en la conciliación, por `ReconcilePerformanceTests`.
+
 ## Orden (en serie: las tareas comparten `IUnitOfWork` y hay llamadas entre módulos)
 | Tarea | Contenido | Depende de |
 |---|---|---|
