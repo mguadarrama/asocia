@@ -237,6 +237,15 @@ internal sealed class FakeAssociationClock(DateOnly today) : IAssociationClock
         CalledInsideTransaction |= UnitOfWork?.InTransaction ?? false;
         return Task.FromResult(Today);
     }
+
+    // El día de hoy en UTC, como si la asociación estuviera en UTC.
+    public Task<AssociationDayUtc> TodayRangeUtcAsync(CancellationToken ct = default)
+    {
+        Calls++;
+        CalledInsideTransaction |= UnitOfWork?.InTransaction ?? false;
+        var start = Today.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        return Task.FromResult(new AssociationDayUtc(start, start.AddDays(1)));
+    }
 }
 
 // IRoleAssignmentService mínimo: solo la regla del último administrador,
