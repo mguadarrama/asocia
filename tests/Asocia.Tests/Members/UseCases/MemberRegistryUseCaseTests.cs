@@ -8,9 +8,10 @@ using Asocia.Tests.Support;
 
 namespace Asocia.Tests.Members.UseCases;
 
-// MemberRegistryService de Core con repositorios falsos. Los tests de
-// integración (MemberRegistryServiceTests, MemberLeaveDateTests…) prueban
-// lo mismo contra SQLite.
+// MemberRegistryService de Core con repositorios falsos. Las validaciones
+// están en MemberRegistryValidationUseCaseTests; los tests con SQLite
+// (MemberRegistryServiceTests, MemberLeaveDateTests…) prueban el guardado,
+// las consultas del adaptador y el día de la asociación.
 public sealed class MemberRegistryUseCaseTests
 {
     private static readonly DateOnly Today = new(2027, 4, 1);

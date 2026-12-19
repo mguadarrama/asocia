@@ -109,6 +109,17 @@ public sealed class SystemAccountUseCaseTests
         Assert.Empty(_members.Removed);
     }
 
+    // La única Admin activa no se borra aunque lo pida otra cuenta.
+    [Fact]
+    public async Task Delete_LastAdmin_IsRejected()
+    {
+        _members.AddMember(1, systemAccount: true, roles: [AppRole.Admin]);
+
+        Assert.Equal(SystemAccountError.LastAdmin, await CreateManager().DeleteAsync(1, int.MaxValue));
+        Assert.Empty(_members.Removed);
+        Assert.Equal(0, _unitOfWork.TransactionsCommitted);
+    }
+
     [Fact]
     public async Task Delete_WithoutData_RemovesAccount()
     {

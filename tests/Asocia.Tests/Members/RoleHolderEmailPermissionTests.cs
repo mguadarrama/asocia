@@ -94,36 +94,4 @@ public sealed class RoleHolderEmailPermissionTests : IDisposable
             Assert.Equal("Tresorer", member.FirstName);
         }
     }
-
-    [Fact]
-    public async Task Service_AllowsEmailChangeOfRoleHolder_WithBoardFlag()
-    {
-        using var factory = CreateFactory();
-        var treasurerId = await SeedTreasurerAsync(factory);
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var registry = scope.ServiceProvider.GetRequiredService<IMemberRegistryService>();
-            var values = new Member
-            {
-                MemberNumber = Number,
-                FirstName = "Tresorer",
-                LastName = "Amb Carrec",
-                Email = "tresorera.nova@example.org",
-                JoinedOn = new DateOnly(2027, 1, 10),
-            };
-
-            var changed = await registry.UpdateAsync(
-                treasurerId, values, actorIsBoard: true);
-            Assert.Contains(nameof(Member.Email), changed);
-        }
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-            Assert.Equal(
-                "tresorera.nova@example.org",
-                (await db.Members.FindAsync(treasurerId))!.Email);
-        }
-    }
 }

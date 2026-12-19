@@ -23,92 +23,6 @@ public sealed class MemberRegistryCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task LeaveCommand_SetsLeftAndHistory()
-    {
-        using var factory = CreateFactory();
-        var memberId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "socia@example.org", number: 401);
-        var leftOn = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
-
-        using var scope = factory.Services.CreateScope();
-        var registry = scope.ServiceProvider.GetRequiredService<IMemberRegistryService>();
-
-        var error = await registry.LeaveAsync(
-            new MemberLeaveCommand(memberId, leftOn, LeaveReason.Voluntary));
-
-        Assert.Null(error);
-        using var checkScope = factory.Services.CreateScope();
-        var db = checkScope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        var stored = await db.Members.SingleAsync(m => m.Id == memberId);
-        Assert.Equal(leftOn, stored.LeftOn);
-        Assert.Equal(LeaveReason.Voluntary, stored.LeaveReason);
-        Assert.True(await db.MemberHistoryEntries.AnyAsync(
-            h => h.MemberId == memberId && h.Kind == MemberHistoryKind.Left));
-    }
-
-    [Fact]
-    public async Task LeaveCommand_FutureDate_ThrowsLeftInFuture()
-    {
-        using var factory = CreateFactory();
-        var memberId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "socia@example.org", number: 402);
-        var today = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
-
-        using var scope = factory.Services.CreateScope();
-        var registry = scope.ServiceProvider.GetRequiredService<IMemberRegistryService>();
-
-        var ex = await Assert.ThrowsAsync<MemberValidationException>(() =>
-            registry.LeaveAsync(new MemberLeaveCommand(
-                memberId, today.AddDays(1), LeaveReason.Voluntary)));
-
-        Assert.Contains(ex.Violations, v => v.Code == MemberRuleCode.LeftInFuture);
-    }
-
-    [Fact]
-    public async Task UpdateLeaveCommand_ChangesDateAndReason()
-    {
-        using var factory = CreateFactory();
-        var today = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
-        var memberId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "baixa@example.org", number: 403,
-            leftOn: today.AddDays(-20), leaveReason: LeaveReason.Voluntary);
-        var newDate = today.AddDays(-10);
-
-        using var scope = factory.Services.CreateScope();
-        var registry = scope.ServiceProvider.GetRequiredService<IMemberRegistryService>();
-
-        await registry.UpdateLeaveAsync(
-            new MemberLeaveUpdateCommand(memberId, newDate, LeaveReason.UnpaidFees));
-
-        using var checkScope = factory.Services.CreateScope();
-        var db = checkScope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        var stored = await db.Members.SingleAsync(m => m.Id == memberId);
-        Assert.Equal(newDate, stored.LeftOn);
-        Assert.Equal(LeaveReason.UnpaidFees, stored.LeaveReason);
-    }
-
-    [Fact]
-    public async Task RejoinCommand_ClearsLeaveAndKeepsNumber()
-    {
-        using var factory = CreateFactory();
-        var memberId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "baixa@example.org", number: 404,
-            leftOn: new DateOnly(2026, 1, 10));
-        var joinedOn = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
-
-        using var scope = factory.Services.CreateScope();
-        var registry = scope.ServiceProvider.GetRequiredService<IMemberRegistryService>();
-
-        await registry.RejoinAsync(new MemberRejoinCommand(memberId, joinedOn));
-
-        using var checkScope = factory.Services.CreateScope();
-        var db = checkScope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        var stored = await db.Members.SingleAsync(m => m.Id == memberId);
-        Assert.Null(stored.LeftOn);
-        Assert.Equal(404, stored.MemberNumber);
-    }
-
-    [Fact]
     public async Task ConvertToSystemAccount_OnlyForAdminWithoutData()
     {
         using var factory = CreateFactory();
@@ -136,28 +50,6 @@ public sealed class MemberRegistryCommandTests : IDisposable
         var stored = await db.Members.SingleAsync(m => m.Id == admin);
         Assert.True(stored.IsSystemAccount);
         Assert.Null(stored.MemberNumber);
-    }
-
-    [Fact]
-    public async Task AnonymizeCommand_WrongNumber_ThrowsNumberMismatch_AndKeepsData()
-    {
-        using var factory = CreateFactory();
-        var seed = await SeedAnonymizationAsync(factory);
-
-        using var scope = factory.Services.CreateScope();
-        var anonymizer = scope.ServiceProvider.GetRequiredService<IMemberAnonymizer>();
-
-        var ex = await Assert.ThrowsAsync<MemberAnonymizationException>(() =>
-            anonymizer.AnonymizeAsync(new MemberAnonymizationCommand(
-                seed.MemberId, seed.AdminId, AtMemberRequest: true, Confirmation: "7")));
-
-        Assert.Equal(MemberAnonymizationError.NumberMismatch, ex.Error);
-
-        using var checkScope = factory.Services.CreateScope();
-        var db = checkScope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        var stored = await db.Members.SingleAsync(m => m.Id == seed.MemberId);
-        Assert.Null(stored.AnonymizedAtUtc);
-        Assert.Equal("Jordi", stored.FirstName);
     }
 
     [Fact]

@@ -158,15 +158,6 @@ public sealed class MemberAnonymizationTests : IDisposable
         return new Seed(member.Id, admin.Id, member.Email!, member.NationalId!);
     }
 
-    private static async Task<MemberAnonymizationException> AnonymizeAsync(
-        AsociaWebFactory factory, int memberId, int adminId)
-    {
-        using var scope = factory.Services.CreateScope();
-        var anonymizer = scope.ServiceProvider.GetRequiredService<IMemberAnonymizer>();
-        return await Assert.ThrowsAsync<MemberAnonymizationException>(
-            () => anonymizer.AnonymizeAsync(memberId, adminId));
-    }
-
     [Fact]
     public async Task Anonymize_ErasesPersonalData_AndKeepsAccounting()
     {
@@ -247,33 +238,6 @@ public sealed class MemberAnonymizationTests : IDisposable
             await AssertNoTextColumnContainsAsync(db, "Cotitular Inventat");
             await AssertNoTextColumnContainsAsync(db, "Nota personal inventada");
         }
-    }
-
-    [Fact]
-    public async Task Anonymize_ActiveMember_IsRejected()
-    {
-        using var factory = CreateFactory();
-        var seed = await SeedAsync(factory, active: true);
-
-        var error = await AnonymizeAsync(factory, seed.MemberId, seed.AdminId);
-
-        Assert.Equal(MemberAnonymizationError.NotLeft, error.Error);
-    }
-
-    [Fact]
-    public async Task Anonymize_AlreadyAnonymized_IsRejected()
-    {
-        using var factory = CreateFactory();
-        var seed = await SeedAsync(factory);
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var anonymizer = scope.ServiceProvider.GetRequiredService<IMemberAnonymizer>();
-            await anonymizer.AnonymizeAsync(seed.MemberId, seed.AdminId);
-        }
-
-        var error = await AnonymizeAsync(factory, seed.MemberId, seed.AdminId);
-        Assert.Equal(MemberAnonymizationError.AlreadyAnonymized, error.Error);
     }
 
     private static async Task AssertNoTextColumnContainsAsync(AsociaDbContext db, string value)

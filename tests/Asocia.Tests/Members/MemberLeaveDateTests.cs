@@ -27,51 +27,6 @@ public sealed class MemberLeaveDateTests : IDisposable
             factory.Services, email: $"secretaria{number}@example.org", firstName: "Secretaria",
             lastName: "Junta", number: number, roles: AppRole.Secretary);
 
-    private static Task<int> SeedLeftMemberAsync(
-        AsociaWebFactory factory,
-        int number,
-        string firstName,
-        DateOnly joinedOn,
-        DateOnly leftOn,
-        LeaveReason reason = LeaveReason.Voluntary) =>
-        MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: $"socia{number}@example.org", firstName: firstName,
-            lastName: "Baixa Cas", number: number, joinedOn: joinedOn, leftOn: leftOn, leaveReason: reason);
-
-    [Fact]
-    public async Task UpdateLeaveAsync_DateBeforeJoined_ThrowsLeftBeforeJoined()
-    {
-        using var factory = CreateFactory();
-        factory.CreateClient();
-        var memberId = await SeedLeftMemberAsync(
-            factory, 151, "Joan", new DateOnly(2027, 1, 10), new DateOnly(2027, 2, 10));
-
-        using var scope = factory.Services.CreateScope();
-        var registry = scope.ServiceProvider.GetRequiredService<IMemberRegistryService>();
-        var ex = await Assert.ThrowsAsync<MemberValidationException>(
-            () => registry.UpdateLeaveAsync(memberId, new DateOnly(2027, 1, 9), LeaveReason.Voluntary));
-
-        Assert.Contains(
-            ex.Violations,
-            v => v.Field == nameof(Member.LeftOn) && v.Code == MemberRuleCode.LeftBeforeJoined);
-    }
-
-    [Fact]
-    public async Task UpdateLeaveAsync_ActiveMember_ThrowsAlreadyActive()
-    {
-        using var factory = CreateFactory();
-        factory.CreateClient();
-        var activeId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "actiu@example.org", firstName: "Actiu", lastName: "Corrent", number: 150);
-
-        using var scope = factory.Services.CreateScope();
-        var registry = scope.ServiceProvider.GetRequiredService<IMemberRegistryService>();
-        var ex = await Assert.ThrowsAsync<MemberValidationException>(
-            () => registry.UpdateLeaveAsync(activeId, new DateOnly(2027, 3, 15), LeaveReason.Voluntary));
-
-        Assert.Contains(ex.Violations, v => v.Code == MemberRuleCode.AlreadyActive);
-    }
-
     // --- Cuotas mensuales ------------------------------------------------
 
     [Fact]
