@@ -1,6 +1,5 @@
 using Asocia.Core.Banking;
 using Asocia.Core.Members;
-using Asocia.Infrastructure.Banking;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Tests.Support;
 using Microsoft.EntityFrameworkCore;
@@ -128,7 +127,7 @@ public sealed class BankStatementImporterTests : IDisposable
         factory.CreateClient().Dispose();
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        var importer = new BankStatementImporter(db, [new NullMovementParser()], factory.Time);
+        var importer = ManualImporter(scope, new NullMovementParser());
 
         using var content = new MemoryStream("fake"u8.ToArray());
         await Assert.ThrowsAsync<ArgumentNullException>(
@@ -149,7 +148,7 @@ public sealed class BankStatementImporterTests : IDisposable
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
         var accountId = await AddAccountAsync(scope.ServiceProvider);
-        var importer = new BankStatementImporter(db, [new NoIbanParser()], factory.Time);
+        var importer = ManualImporter(scope, new NoIbanParser());
 
         using var content = new MemoryStream("fake"u8.ToArray());
         var result = await importer.ImportAsync(content, "banc.csv", accountId, null);
@@ -166,7 +165,7 @@ public sealed class BankStatementImporterTests : IDisposable
         factory.CreateClient().Dispose();
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        var importer = new BankStatementImporter(db, [new NoIbanParser()], factory.Time);
+        var importer = ManualImporter(scope, new NoIbanParser());
 
         using var content = new MemoryStream("fake"u8.ToArray());
         var result = await importer.ImportAsync(content, "banc.csv", null, null);
@@ -183,7 +182,7 @@ public sealed class BankStatementImporterTests : IDisposable
         factory.CreateClient().Dispose();
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        var importer = new BankStatementImporter(db, [new IncoherentParser()], factory.Time);
+        var importer = ManualImporter(scope, new IncoherentParser());
 
         using var content = new MemoryStream("fake"u8.ToArray());
         var result = await importer.ImportAsync(content, "moviments.xls", null, null);
@@ -516,6 +515,12 @@ public sealed class BankStatementImporterTests : IDisposable
         Assert.Equal(10, filtered.Count);
         Assert.All(filtered, f => Assert.Contains(f, full));
     }
+
+    // El importador con un parser de prueba y el resto de piezas del
+    // contenedor (repositorios, IUnitOfWork y reloj del scope).
+    private static IBankStatementImporter ManualImporter(IServiceScope scope, IBankStatementParser parser) =>
+        ActivatorUtilities.CreateInstance<BankStatementImporter>(
+            scope.ServiceProvider, (IEnumerable<IBankStatementParser>)new[] { parser });
 
     private static (AsociaDbContext Db, IBankStatementImporter Importer) Resolve(IServiceScope scope)
     {

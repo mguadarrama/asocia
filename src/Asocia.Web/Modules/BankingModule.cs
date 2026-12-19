@@ -16,6 +16,10 @@ public static class BankingModule
     {
         services.AddSingleton<IBankStatementParser, CaixaBankXlsParser>();
         services.AddSingleton<IBankStatementParser, CaixaEnginyersHtmlParser>();
+        services.AddScoped<IBankImportRepository, EfBankImportRepository>();
+        services.AddScoped<IBankAccountRepository, EfBankAccountRepository>();
+        services.AddScoped<IBankMovementRepository, EfBankMovementRepository>();
+        services.AddScoped<IBankStatementImportQueryService, BankStatementImportQueryService>();
         services.AddScoped<IBankStatementImporter, BankStatementImporter>();
         services.AddScoped<IBankAccountService, BankAccountService>();
         services.AddScoped<IBankMovementService, BankMovementService>();
