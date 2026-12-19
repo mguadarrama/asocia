@@ -201,6 +201,34 @@ public static class LedgerRules
     private static bool RuleApplies(CategoryRule rule, LedgerCategoryKind kind) =>
         rule.Category is { IsActive: true } category && Accepts(category.Kind, kind);
 
+    // Concepto de un movimiento del banco para las pantallas y la
+    // exportacion: junta las dos columnas del extracto.
+    public static string BankConcept(string movement, string details)
+    {
+        var first = movement.Trim();
+        var second = details.Trim();
+        if (first.Length == 0)
+        {
+            return second;
+        }
+
+        return second.Length == 0 ? first : $"{first} - {second}";
+    }
+
+    // El nombre original de un justificante solo se guarda en la base de
+    // datos: nunca se usa como ruta. Se quita cualquier directorio que llegue
+    // del navegador y se recorta a 255 caracteres.
+    public static string SafeOriginalFileName(string? fileName)
+    {
+        var name = Path.GetFileName((fileName ?? "").Trim());
+        if (name.Length == 0)
+        {
+            return "documento";
+        }
+
+        return name.Length <= 255 ? name : name[..255];
+    }
+
     public static void ValidateExportRange(DateOnly from, DateOnly to)
     {
         if (to < from)

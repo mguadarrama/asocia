@@ -396,6 +396,139 @@ internal sealed class FakeCategoryRuleQueries : ICategoryRuleQueryService
     }
 }
 
+internal sealed class FakeSupportingDocumentRepository : ISupportingDocumentRepository
+{
+    private int _nextId = 600;
+
+    public FakeSupportingDocumentRepository(FakeUnitOfWork unitOfWork)
+    {
+        unitOfWork.Saving += OnSaving;
+    }
+
+    public List<SupportingDocument> Documents { get; } = [];
+
+    public SupportingDocument AddDocument(int id, string storedFileName = "guardat.pdf")
+    {
+        var document = new SupportingDocument
+        {
+            Id = id,
+            OriginalFileName = "factura.pdf",
+            ContentType = SupportingDocumentFile.Pdf,
+            SizeBytes = 10,
+            StoredFileName = storedFileName,
+        };
+        Documents.Add(document);
+        return document;
+    }
+
+    public Task<SupportingDocument?> FindAsync(int documentId, CancellationToken ct = default) =>
+        Task.FromResult(Documents.FirstOrDefault(d => d.Id == documentId && d.Id != 0));
+
+    public void Add(SupportingDocument document) => Documents.Add(document);
+
+    public void Remove(SupportingDocument document) => Documents.Remove(document);
+
+    private void OnSaving()
+    {
+        foreach (var document in Documents.Where(d => d.Id == 0))
+        {
+            document.Id = _nextId++;
+        }
+    }
+}
+
+internal sealed class FakeDocumentStorage : IDocumentStorage
+{
+    public Dictionary<string, byte[]> Files { get; } = [];
+
+    public List<string> Deleted { get; } = [];
+
+    public Task SaveAsync(string storedFileName, byte[] content, CancellationToken ct = default)
+    {
+        if (!Files.TryAdd(storedFileName, content))
+        {
+            throw new IOException("El fichero ya existe.");
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Stream? OpenRead(string storedFileName) =>
+        Files.TryGetValue(storedFileName, out var content) ? new MemoryStream(content, writable: false) : null;
+
+    public void DeleteQuietly(string storedFileName)
+    {
+        Deleted.Add(storedFileName);
+        Files.Remove(storedFileName);
+    }
+}
+
+// Lecturas falsas: la ficha sale del repositorio falso, sin nombres de
+// socios ni etiquetas de movimiento (eso lo prueba el adaptador real).
+internal sealed class FakeSupportingDocumentQueries(FakeSupportingDocumentRepository documents)
+    : ISupportingDocumentQueryService
+{
+    public List<string> Calls { get; } = [];
+
+    public Task<SupportingDocumentItem?> GetAsync(int id, CancellationToken ct = default)
+    {
+        Calls.Add($"get:{id}");
+        var document = documents.Documents.FirstOrDefault(d => d.Id == id);
+        return Task.FromResult(document is null ? null : new SupportingDocumentItem(
+            document.Id,
+            document.OriginalFileName,
+            document.ContentType,
+            document.SizeBytes,
+            document.UploadedAtUtc,
+            null,
+            document.Source,
+            document.SenderEmail,
+            document.Notes,
+            document.Amount,
+            document.Date,
+            document.Status,
+            document.BankTransactionId is not null ? SupportingDocumentTargetKind.BankTransaction
+                : document.CashEntryId is not null ? SupportingDocumentTargetKind.CashEntry
+                : null,
+            document.BankTransactionId ?? document.CashEntryId,
+            null,
+            null,
+            null));
+    }
+
+    public Task<SupportingDocumentFileContent?> OpenAsync(int id, CancellationToken ct = default)
+    {
+        Calls.Add($"open:{id}");
+        return Task.FromResult<SupportingDocumentFileContent?>(null);
+    }
+
+    public Task<IReadOnlyList<SupportingDocumentItem>> ListPendingAsync(CancellationToken ct = default)
+    {
+        Calls.Add("pending");
+        return Task.FromResult<IReadOnlyList<SupportingDocumentItem>>([]);
+    }
+
+    public Task<IReadOnlyList<SupportingDocumentItem>> ListForBankTransactionAsync(
+        int bankTransactionId, CancellationToken ct = default)
+    {
+        Calls.Add($"bank:{bankTransactionId}");
+        return Task.FromResult<IReadOnlyList<SupportingDocumentItem>>([]);
+    }
+
+    public Task<IReadOnlyList<SupportingDocumentItem>> ListForCashEntryAsync(
+        int cashEntryId, CancellationToken ct = default)
+    {
+        Calls.Add($"cash:{cashEntryId}");
+        return Task.FromResult<IReadOnlyList<SupportingDocumentItem>>([]);
+    }
+
+    public Task<IReadOnlyList<SupportingDocumentProposal>> ProposeAsync(int id, CancellationToken ct = default)
+    {
+        Calls.Add($"propose:{id}");
+        return Task.FromResult<IReadOnlyList<SupportingDocumentProposal>>([]);
+    }
+}
+
 // Todos los fakes de un scope, montados como el contenedor. Reutiliza
 // FeesWorld (socios, cuotas y recibos) con el mismo FakeUnitOfWork, igual
 // que los adaptadores EF comparten el contexto.
@@ -407,6 +540,8 @@ internal sealed class LedgerWorld
         Accounts = new FakeCashAccountRepository(UnitOfWork);
         Entries = new FakeCashMovementRepository(UnitOfWork);
         Rules = new FakeCategoryRuleRepository(UnitOfWork, Categories);
+        Documents = new FakeSupportingDocumentRepository(UnitOfWork);
+        DocumentQueries = new FakeSupportingDocumentQueries(Documents);
     }
 
     public FeesWorld Fees { get; } = new();
@@ -435,6 +570,14 @@ internal sealed class LedgerWorld
 
     public FakeCategoryRuleQueries RuleQueries { get; } = new();
 
+    public FakeSupportingDocumentRepository Documents { get; }
+
+    public FakeSupportingDocumentQueries DocumentQueries { get; }
+
+    public FakeDocumentStorage Storage { get; } = new();
+
+    public SupportingDocumentOptions DocumentOptions { get; } = new();
+
     public LedgerCategoryService LedgerCategoryService() =>
         new(Categories, CategoryQueries, UnitOfWork);
 
@@ -457,4 +600,7 @@ internal sealed class LedgerWorld
 
     public CategorizationService CategorizationService() =>
         new(BankTransactions, Categories, Rules, RuleQueries, UnitOfWork, Time);
+
+    public SupportingDocumentService SupportingDocumentService() =>
+        new(Documents, BankTransactions, Entries, DocumentQueries, Storage, UnitOfWork, Time, DocumentOptions);
 }

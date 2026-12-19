@@ -4,6 +4,7 @@ using Asocia.Web.Api;
 using Asocia.Web.Api.Documents;
 using Asocia.Web.Api.Ledger;
 using Asocia.Web.Auth;
+using Microsoft.Extensions.Options;
 
 namespace Asocia.Web.Modules;
 
@@ -13,6 +14,8 @@ public static class LedgerModule
     {
         services.Configure<SupportingDocumentOptions>(
             configuration.GetSection("Asocia:SupportingDocuments"));
+        // El caso de uso de Core recibe el valor, sin IOptions.
+        services.AddSingleton(sp => sp.GetRequiredService<IOptions<SupportingDocumentOptions>>().Value);
 
         // Buzon de justificantes: cliente IMAP, procesador y servicio en
         // segundo plano. Sin Inbox:Imap:Host el servicio no se conecta.
@@ -31,6 +34,9 @@ public static class LedgerModule
         services.AddScoped<ICategoryRuleRepository, EfCategoryRuleRepository>();
         services.AddScoped<ICategoryRuleQueryService, CategoryRuleQueryService>();
         services.AddScoped<ILedgerBankTransactionRepository, EfLedgerBankTransactionRepository>();
+        services.AddScoped<ISupportingDocumentRepository, EfSupportingDocumentRepository>();
+        services.AddScoped<ISupportingDocumentQueryService, SupportingDocumentQueryService>();
+        services.AddScoped<IDocumentStorage, FileDocumentStorage>();
 
         services.AddScoped<ICategorizationService, CategorizationService>();
         services.AddScoped<ICashBookService, CashBookService>();
