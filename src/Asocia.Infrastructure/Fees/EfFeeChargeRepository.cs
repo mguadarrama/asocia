@@ -19,6 +19,25 @@ public sealed class EfFeeChargeRepository(AsociaDbContext db) : IFeeChargeReposi
             .Include(c => c.Member)
             .FirstOrDefaultAsync(c => c.Id == chargeId, ct);
 
+    public async Task<IReadOnlyList<FeeCharge>> ListByIdsAsync(
+        IReadOnlyCollection<int> chargeIds, CancellationToken ct = default)
+    {
+        if (chargeIds.Count == 0)
+        {
+            return [];
+        }
+
+        var ids = chargeIds.Distinct().ToList();
+        return await WithPayments.Where(c => ids.Contains(c.Id)).ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<FeeCharge>> ListByBankTransactionAsync(
+        int bankTransactionId, CancellationToken ct = default) =>
+        await WithPayments
+            .Where(c => c.Payments.Any(p => p.BankTransactionId == bankTransactionId))
+            .OrderBy(c => c.Id)
+            .ToListAsync(ct);
+
     public Task<FeeCharge?> FindByPaymentAsync(int paymentId, CancellationToken ct = default) =>
         WithPayments.FirstOrDefaultAsync(c => c.Payments.Any(p => p.Id == paymentId), ct);
 

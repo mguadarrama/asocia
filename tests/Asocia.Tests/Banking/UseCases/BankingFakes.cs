@@ -1,5 +1,9 @@
 using Asocia.Core.Banking;
+using Asocia.Core.Banking.Matching;
+using Asocia.Core.Banking.Reconciliation;
 using Asocia.Core.Common;
+using Asocia.Core.Fees;
+using Asocia.Core.Members;
 using Asocia.Tests.Fees.UseCases;
 using Asocia.Tests.Settings.UseCases;
 
@@ -225,6 +229,82 @@ internal sealed class FakeBankAccountQueries : IBankAccountQueryService
     }
 }
 
+internal sealed class FakePayerAliasRepository : IPayerAliasRepository
+{
+    private int _nextId = 70;
+
+    public FakePayerAliasRepository(FakeUnitOfWork unitOfWork)
+    {
+        unitOfWork.Saving += OnSaving;
+    }
+
+    public List<MemberPayerAlias> Aliases { get; } = [];
+
+    public List<MemberPayerAlias> Removed { get; } = [];
+
+    public Task<bool> ExistsAsync(int memberId, string text, CancellationToken ct = default) =>
+        Task.FromResult(Aliases.Any(a => a.MemberId == memberId && a.Text == text && a.Id != 0));
+
+    public Task<MemberPayerAlias?> FindAsync(int memberId, string text, CancellationToken ct = default) =>
+        Task.FromResult(Aliases.FirstOrDefault(a => a.MemberId == memberId && a.Text == text));
+
+    public void Add(MemberPayerAlias alias) => Aliases.Add(alias);
+
+    public void Remove(MemberPayerAlias alias)
+    {
+        Aliases.Remove(alias);
+        Removed.Add(alias);
+    }
+
+    private void OnSaving()
+    {
+        // Índice único (MemberId, Text) de MemberPayerAliasConfiguration.
+        if (Aliases.GroupBy(a => (a.MemberId, a.Text)).Any(g => g.Count() > 1))
+        {
+            throw new UniqueConstraintException();
+        }
+
+        foreach (var alias in Aliases.Where(a => a.Id == 0))
+        {
+            alias.Id = _nextId++;
+        }
+    }
+}
+
+// Candidatos calculados con los fakes de socios, deudas y alias, como
+// ReconciliationCandidates: socios reales activos por número, con sus
+// deudas no anuladas con pendiente.
+internal sealed class FakePaymentCandidateQueries(
+    Asocia.Tests.Members.UseCases.FakeMemberRepository members,
+    FakeFeeChargeRepository charges,
+    FakePayerAliasRepository aliases) : IPaymentCandidateQueryService
+{
+    public List<DateOnly> Calls { get; } = [];
+
+    public Task<IReadOnlyList<PaymentCandidate>> LoadAsync(DateOnly today, CancellationToken ct = default)
+    {
+        Calls.Add(today);
+        return Task.FromResult<IReadOnlyList<PaymentCandidate>>(members.Members
+            .Where(m => !m.IsSystemAccount && m.LeftOn == null)
+            .OrderBy(m => m.MemberNumber)
+            .Select(m => new PaymentCandidate(
+                m.Id,
+                m.MemberNumber ?? 0,
+                m.FirstName,
+                m.LastName,
+                aliases.Aliases.Where(a => a.MemberId == m.Id).Select(a => a.Text).ToList(),
+                charges.Charges
+                    .Where(c => c.MemberId == m.Id && c.CancelledAtUtc == null)
+                    .OrderBy(c => c.DueDate)
+                    .ThenBy(c => c.Id)
+                    .Select(c => (Charge: c, State: FeeChargeStatusCalculator.Compute(c, c.Payments, today)))
+                    .Where(x => x.State.PendingAmount > 0)
+                    .Select(x => new CandidateCharge(x.Charge.Id, x.Charge.Concept, x.State.PendingAmount, x.Charge.DueDate))
+                    .ToList()))
+            .ToList());
+    }
+}
+
 // Parser de prueba: reconoce los ficheros cuyo contenido empieza por su
 // marca (como los reales, que miran el contenido y no la extensión) y
 // devuelve los movimientos que se le den.
@@ -257,6 +337,8 @@ internal sealed class BankingWorld
         Accounts = new FakeBankAccountRepository(UnitOfWork);
         Imports = new FakeBankImportRepository(UnitOfWork, Accounts);
         Movements = new FakeBankMovementRepository(UnitOfWork, Fees.Charges);
+        Aliases = new FakePayerAliasRepository(UnitOfWork);
+        Candidates = new FakePaymentCandidateQueries(Fees.Members, Fees.Charges, Aliases);
     }
 
     public FeesWorld Fees { get; } = new();
@@ -274,6 +356,33 @@ internal sealed class BankingWorld
     public FakeBankStatementImportQueries ImportQueries { get; } = new();
 
     public FakeBankAccountQueries AccountQueries { get; } = new();
+
+    public FakePayerAliasRepository Aliases { get; }
+
+    public FakePaymentCandidateQueries Candidates { get; }
+
+    public MatchingWeights Weights { get; } = new();
+
+    public Asocia.Tests.Members.UseCases.FakeAssociationClock Clock => Fees.Clock;
+
+    // Planificador de meses real por defecto (sobre los fakes de Fees).
+    public IRecurringFeeService? Recurring { get; set; }
+
+    public PaymentReconciliationService Reconciliation() =>
+        new(
+            Movements,
+            Fees.Members,
+            Fees.Charges,
+            Aliases,
+            Candidates,
+            Fees.FeeChargeService(),
+            new PaymentMatcher(Weights),
+            Weights,
+            Recurring ?? Fees.RecurringFeeService(),
+            Fees.ReceiptService(),
+            UnitOfWork,
+            Clock,
+            Time);
 
     public BankAccountService BankAccountService() => new(Accounts, AccountQueries, UnitOfWork);
 

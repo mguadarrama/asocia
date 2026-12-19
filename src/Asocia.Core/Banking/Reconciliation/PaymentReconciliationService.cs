@@ -1,26 +1,30 @@
-using Asocia.Core.Banking;
 using Asocia.Core.Banking.Matching;
-using Asocia.Core.Banking.Reconciliation;
+using Asocia.Core.Common;
 using Asocia.Core.Fees;
 using Asocia.Core.Members;
-using Asocia.Infrastructure.Persistence;
-using Asocia.Infrastructure.Settings;
-using Microsoft.EntityFrameworkCore;
+using Asocia.Core.Settings;
 
-namespace Asocia.Infrastructure.Banking.Reconciliation;
+namespace Asocia.Core.Banking.Reconciliation;
 
 // Confirma sugerencias, marca no-cuotas e ignorados, y deshace. Cada
-// operación abre UNA transacción que envuelve todos los pagos y el cambio
-// de estado del movimiento: o se aplica todo o nada. Reutiliza la
-// transacción de quien llama si ya hay una (igual que IFeeChargeService).
+// operación abre UNA transacción de IUnitOfWork que envuelve todos los
+// pagos y el cambio de estado del movimiento: o se aplica todo o nada. Si
+// quien llama ya abrió una, la nueva es «de paso» y confirma quien la abrió
+// (igual que IFeeChargeService).
 public sealed class PaymentReconciliationService(
-    AsociaDbContext db,
+    IBankMovementRepository movements,
+    IMemberRepository members,
+    IFeeChargeRepository feeCharges,
+    IPayerAliasRepository aliases,
+    IPaymentCandidateQueryService candidateQueries,
     IFeeChargeService charges,
     IPaymentMatcher matcher,
     MatchingWeights weights,
     IRecurringFeeService recurring,
-    TimeProvider time,
-    IReceiptService receipts) : IPaymentReconciliationService
+    IReceiptService receipts,
+    IUnitOfWork unitOfWork,
+    IAssociationClock clock,
+    TimeProvider time) : IPaymentReconciliationService
 {
     public Task ConfirmAsync(
         int transactionId,
@@ -47,10 +51,8 @@ public sealed class PaymentReconciliationService(
                     ct: token);
             }
 
-            plan.Transaction.Status = BankTransactionStatus.Matched;
-            plan.Transaction.ReviewedByMemberId = confirmedByMemberId;
-            plan.Transaction.ReviewedAtUtc = time.GetUtcNow().UtcDateTime;
-            await db.SaveChangesAsync(token);
+            MarkReviewed(plan.Transaction, BankTransactionStatus.Matched, confirmedByMemberId);
+            await unitOfWork.SaveChangesAsync(token);
 
             if (learnAlias)
             {
@@ -60,24 +62,22 @@ public sealed class PaymentReconciliationService(
             return true;
         }, ct);
 
-    public Task<ReconciliationBulkResult> ConfirmAllAsync(
+    public async Task<ReconciliationBulkResult> ConfirmAllAsync(
         int bankAccountId,
         double minScore,
         int confirmedByMemberId,
-        CancellationToken ct = default) =>
-        TransactAsync(async token =>
+        CancellationToken ct = default)
+    {
+        // El «hoy» de la asociación se pide antes de abrir la transacción
+        // (IAssociationClock puede abrir su propio contexto).
+        var today = await clock.TodayAsync(ct);
+
+        return await TransactAsync(async token =>
         {
-            var today = await LocalTodayAsync(token);
             await recurring.EnsureChargesAsync(today, token);
 
-            var candidates = await ReconciliationCandidates.LoadAsync(db, today, token);
-            var transactions = await db.BankTransactions
-                .Where(t => t.BankAccountId == bankAccountId
-                    && t.Status == BankTransactionStatus.Unreviewed
-                    && t.Amount > 0)
-                .OrderBy(t => t.BookingDate)
-                .ThenBy(t => t.Id)
-                .ToListAsync(token);
+            var candidates = (await candidateQueries.LoadAsync(today, token)).ToList();
+            var transactions = await movements.ListUnreviewedIncomesAsync(bankAccountId, token);
 
             // Lo ya asignado en este lote, por deuda: las sugerencias se
             // calculan con lo pendiente que queda, no con la foto inicial
@@ -138,24 +138,21 @@ public sealed class PaymentReconciliationService(
                     assigned[chargeId] = assigned.GetValueOrDefault(chargeId) + payAmount;
                 }
 
-                plan.Transaction.Status = BankTransactionStatus.Matched;
-                plan.Transaction.ReviewedByMemberId = confirmedByMemberId;
-                plan.Transaction.ReviewedAtUtc = time.GetUtcNow().UtcDateTime;
+                MarkReviewed(plan.Transaction, BankTransactionStatus.Matched, confirmedByMemberId);
                 confirmed++;
             }
 
-            await db.SaveChangesAsync(token);
+            await unitOfWork.SaveChangesAsync(token);
             return new ReconciliationBulkResult(confirmed, skipped);
         }, ct);
+    }
 
     public Task MarkNotAFeeAsync(int transactionId, int reviewedByMemberId, CancellationToken ct = default) =>
         TransactAsync(async token =>
         {
             var transaction = await LoadReviewableAsync(transactionId, token);
-            transaction.Status = BankTransactionStatus.NotAFee;
-            transaction.ReviewedByMemberId = reviewedByMemberId;
-            transaction.ReviewedAtUtc = time.GetUtcNow().UtcDateTime;
-            await db.SaveChangesAsync(token);
+            MarkReviewed(transaction, BankTransactionStatus.NotAFee, reviewedByMemberId);
+            await unitOfWork.SaveChangesAsync(token);
             return true;
         }, ct);
 
@@ -163,18 +160,15 @@ public sealed class PaymentReconciliationService(
         TransactAsync(async token =>
         {
             var transaction = await LoadReviewableAsync(transactionId, token);
-            transaction.Status = BankTransactionStatus.Ignored;
-            transaction.ReviewedByMemberId = reviewedByMemberId;
-            transaction.ReviewedAtUtc = time.GetUtcNow().UtcDateTime;
-            await db.SaveChangesAsync(token);
+            MarkReviewed(transaction, BankTransactionStatus.Ignored, reviewedByMemberId);
+            await unitOfWork.SaveChangesAsync(token);
             return true;
         }, ct);
 
     public Task UndoAsync(int transactionId, CancellationToken ct = default) =>
         TransactAsync(async token =>
         {
-            var transaction = await db.BankTransactions
-                .FirstOrDefaultAsync(t => t.Id == transactionId, token)
+            var transaction = await movements.FindAsync(transactionId, token)
                 ?? throw new ReconciliationException(
                     ReconciliationErrorCode.TransactionNotFound,
                     $"No existe el movimiento {transactionId}.");
@@ -189,30 +183,42 @@ public sealed class PaymentReconciliationService(
                     $"El movimiento {transactionId} ya esta clasificado; quita la categoria antes de deshacerlo.");
             }
 
-            // Los pagos se quitan directamente en el DbContext: es la única
-            // vía legítima para pagos bancarios (solo para la conciliación).
-            // IFeeChargeService.RemovePaymentAsync los rechaza para que no
-            // se borren a mano desde la ficha de la deuda.
-            var removed = await db.FeePayments
-                .Include(p => p.FeeCharge)
-                .Where(p => p.BankTransactionId == transactionId)
-                .ToListAsync(token);
-            var memberIds = removed
-                .Select(p => p.FeeCharge!.MemberId)
+            // Los pagos del banco solo se quitan por aquí, con
+            // FeeCharge.RemoveBankPayment: IFeeChargeService.RemovePaymentAsync
+            // los rechaza para que no se borren a mano desde la ficha de la
+            // deuda.
+            var affected = await feeCharges.ListByBankTransactionAsync(transactionId, token);
+            foreach (var charge in affected)
+            {
+                var paymentIds = charge.Payments
+                    .Where(p => p.BankTransactionId == transactionId)
+                    .Select(p => p.Id)
+                    .OrderBy(id => id)
+                    .ToList();
+                foreach (var paymentId in paymentIds)
+                {
+                    if (charge.RemoveBankPayment(paymentId) is { } payment)
+                    {
+                        feeCharges.RemovePayment(payment);
+                    }
+                }
+            }
+
+            var memberIds = affected
+                .Select(c => c.MemberId)
                 .Distinct()
                 .ToList();
-            db.FeePayments.RemoveRange(removed);
 
             transaction.Status = BankTransactionStatus.Unreviewed;
             transaction.ReviewedByMemberId = null;
             transaction.ReviewedAtUtc = null;
-            await db.SaveChangesAsync(token);
+            await unitOfWork.SaveChangesAsync(token);
 
             // Los recibos de las cuotas afectadas se anulan (si dejaron
             // de estar pagadas del todo) en esta misma transacción.
-            foreach (var chargeId in removed.Select(p => p.FeeChargeId).Distinct())
+            foreach (var charge in affected)
             {
-                await receipts.SyncAfterPaymentRemovedAsync(chargeId, token);
+                await receipts.SyncAfterPaymentRemovedAsync(charge.Id, token);
             }
 
             await ForgetUnusedAliasAsync(transaction, memberIds, token);
@@ -237,11 +243,13 @@ public sealed class PaymentReconciliationService(
             return null;
         }
     }
+
     // Comprueba todo antes de escribir nada: el movimiento está sin revisar
     // y es un ingreso, las deudas existen, son del socio, no están anuladas
     // y tienen pendiente. Reparte el importe en el orden dado (como mucho
     // lo pendiente de cada una); si sobra, con allowOverpayment se suma al
-    // pago de la última deuda y sin él da FeeOverpaymentException.
+    // pago de la última deuda y sin él da FeeOverpaymentException. Las
+    // deudas se cargan de una vez (IFeeChargeRepository.ListByIdsAsync).
     private async Task<ConfirmPlan> PlanAsync(
         int transactionId,
         int memberId,
@@ -249,27 +257,9 @@ public sealed class PaymentReconciliationService(
         bool allowOverpayment,
         CancellationToken ct)
     {
-        var transaction = await db.BankTransactions
-            .FirstOrDefaultAsync(t => t.Id == transactionId, ct)
-            ?? throw new ReconciliationException(
-                ReconciliationErrorCode.TransactionNotFound,
-                $"No existe el movimiento {transactionId}.");
+        var transaction = await LoadReviewableAsync(transactionId, ct);
 
-        if (transaction.Status != BankTransactionStatus.Unreviewed)
-        {
-            throw new ReconciliationException(
-                ReconciliationErrorCode.TransactionAlreadyReviewed,
-                $"El movimiento {transactionId} ya está revisado.");
-        }
-
-        if (transaction.Amount <= 0)
-        {
-            throw new ReconciliationException(
-                ReconciliationErrorCode.TransactionNotIncome,
-                $"El movimiento {transactionId} no es un ingreso y no se puede emparejar.");
-        }
-
-        _ = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct)
+        _ = await members.FindAsync(memberId, ct)
             ?? throw new ReconciliationException(
                 ReconciliationErrorCode.MemberNotFound,
                 $"No existe el socio {memberId}.");
@@ -281,17 +271,17 @@ public sealed class PaymentReconciliationService(
                 "Hay que indicar al menos una deuda para asignar el ingreso.");
         }
 
-        var today = await LocalTodayAsync(ct);
+        var loaded = (await feeCharges.ListByIdsAsync(chargeIds, ct)).ToDictionary(c => c.Id);
         var payments = new List<(int ChargeId, decimal Amount, bool Overpaid)>();
         var remaining = transaction.Amount;
         foreach (var chargeId in chargeIds)
         {
-            var charge = await db.FeeCharges
-                .Include(c => c.Payments)
-                .FirstOrDefaultAsync(c => c.Id == chargeId, ct)
-                ?? throw new ReconciliationException(
+            if (!loaded.TryGetValue(chargeId, out var charge))
+            {
+                throw new ReconciliationException(
                     ReconciliationErrorCode.ChargeNotFound,
                     $"No existe la deuda {chargeId}.");
+            }
 
             if (charge.MemberId != memberId)
             {
@@ -300,8 +290,10 @@ public sealed class PaymentReconciliationService(
                     $"La deuda {chargeId} no es del socio {memberId}.");
             }
 
-            var state = FeeChargeStatusCalculator.Compute(charge, charge.Payments, today);
-            if (charge.CancelledAtUtc is not null || state.Status == FeeChargeStatus.Cancelled)
+            // La fecha solo decide IsOverdue, que aquí no se mira: el estado
+            // anulado y lo pendiente no dependen de «hoy».
+            var state = FeeChargeStatusCalculator.Compute(charge, charge.Payments, DateOnly.MinValue);
+            if (state.Status == FeeChargeStatus.Cancelled)
             {
                 throw new ReconciliationException(
                     ReconciliationErrorCode.ChargeCancelled,
@@ -344,8 +336,7 @@ public sealed class PaymentReconciliationService(
 
     private async Task<BankTransaction> LoadReviewableAsync(int transactionId, CancellationToken ct)
     {
-        var transaction = await db.BankTransactions
-            .FirstOrDefaultAsync(t => t.Id == transactionId, ct)
+        var transaction = await movements.FindAsync(transactionId, ct)
             ?? throw new ReconciliationException(
                 ReconciliationErrorCode.TransactionNotFound,
                 $"No existe el movimiento {transactionId}.");
@@ -365,6 +356,15 @@ public sealed class PaymentReconciliationService(
         }
 
         return transaction;
+    }
+
+    // Estado de revisión con revisor y fecha. Los instantes de auditoría van
+    // en UTC.
+    private void MarkReviewed(BankTransaction transaction, BankTransactionStatus status, int reviewedByMemberId)
+    {
+        transaction.Status = status;
+        transaction.ReviewedByMemberId = reviewedByMemberId;
+        transaction.ReviewedAtUtc = time.GetUtcNow().UtcDateTime;
     }
 
     // Candidatos con lo ya asignado en este lote descontado de cada deuda
@@ -401,13 +401,7 @@ public sealed class PaymentReconciliationService(
 
         foreach (var memberId in memberIds)
         {
-            var others = await db.BankTransactions
-                .AsNoTracking()
-                .Where(t => t.Id != transaction.Id && t.Status == BankTransactionStatus.Matched)
-                .Where(t => db.FeePayments.Any(p =>
-                    p.BankTransactionId == t.Id && p.FeeCharge!.MemberId == memberId))
-                .Select(t => new { t.Movement, t.Details })
-                .ToListAsync(ct);
+            var others = await movements.ListMatchedTextsForMemberAsync(memberId, transaction.Id, ct);
             var stillUsed = others.Any(t =>
                 string.Equals(PayerTextNormalizer.AliasText(t.Movement, t.Details), alias, StringComparison.Ordinal));
             if (stillUsed)
@@ -415,16 +409,15 @@ public sealed class PaymentReconciliationService(
                 continue;
             }
 
-            var row = await db.MemberPayerAliases
-                .FirstOrDefaultAsync(a => a.MemberId == memberId && a.Text == alias, ct);
-            if (row is not null)
+            if (await aliases.FindAsync(memberId, alias, ct) is { } row)
             {
-                db.MemberPayerAliases.Remove(row);
+                aliases.Remove(row);
             }
         }
 
-        await db.SaveChangesAsync(ct);
+        await unitOfWork.SaveChangesAsync(ct);
     }
+
     // Guarda el texto del ordenante (sin tipos de movimiento ni conceptos)
     // como alias del socio, sin duplicados: la columna Text ya va en
     // minúsculas y el índice único es (MemberId, Text).
@@ -441,39 +434,18 @@ public sealed class PaymentReconciliationService(
             return;
         }
 
-        var exists = await db.MemberPayerAliases
-            .AnyAsync(a => a.MemberId == memberId && a.Text == alias, ct);
-        if (!exists)
+        if (!await aliases.ExistsAsync(memberId, alias, ct))
         {
-            db.MemberPayerAliases.Add(new MemberPayerAlias { MemberId = memberId, Text = alias });
-            await db.SaveChangesAsync(ct);
+            aliases.Add(new MemberPayerAlias { MemberId = memberId, Text = alias });
+            await unitOfWork.SaveChangesAsync(ct);
         }
     }
 
-    // La fecha de negocio va en la zona horaria de la asociación (la misma
-    // fila que usa el resto de la app), sin escribirla: esta llamada puede
-    // correr dentro de una transacción abierta. Los instantes de auditoría
-    // siguen en UTC.
-    private async Task<DateOnly> LocalTodayAsync(CancellationToken ct)
-    {
-        var timeZoneId = await db.AssociationSettings
-            .AsNoTracking()
-            .Where(s => s.Id == 1)
-            .Select(s => s.TimeZoneId)
-            .FirstOrDefaultAsync(ct) ?? "Europe/Madrid";
-        var zone = AssociationTimeZone.Resolve(timeZoneId);
-        var utc = DateTime.SpecifyKind(time.GetUtcNow().UtcDateTime, DateTimeKind.Utc);
-        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, zone));
-    }
-
+    // Abre la transacción (o la «de paso», si ya hay una) y confirma al
+    // terminar. Sin confirmar, una excepción la deshace.
     private async Task<T> TransactAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken ct)
     {
-        if (db.Database.CurrentTransaction is not null)
-        {
-            return await work(ct);
-        }
-
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await using var transaction = await unitOfWork.BeginTransactionAsync(ct);
         var result = await work(ct);
         await transaction.CommitAsync(ct);
         return result;
