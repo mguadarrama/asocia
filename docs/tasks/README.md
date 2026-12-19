@@ -56,7 +56,7 @@ Ola 3
 
 **Fuera de estas tareas** (se planificarán aparte y necesitan aprobación porque tocan ficheros protegidos): `Dockerfile`, `compose.yml`, `Caddyfile`, Litestream e `install.sh`.
 
-## Arquitectura hexagonal (270–277)
+## Arquitectura hexagonal (270–279)
 
 Plan y ajustes en [270-hexagonal-plan](270-hexagonal-plan.md). Van en serie: comparten `IUnitOfWork` y hay llamadas entre módulos.
 
@@ -70,6 +70,8 @@ Plan y ajustes en [270-hexagonal-plan](270-hexagonal-plan.md). Van en serie: com
 | [275-hexagonal-banco](275-hexagonal-banco.md) | Banking | subagente | 273, 274 | no | hecha |
 | [276-hexagonal-resto-y-cierre](276-hexagonal-resto-y-cierre.md) | Auth, Email, Audit, Home y cierre | subagente | 275 | no | hecha |
 | [277-tests-unitarios-sin-sqlite](277-tests-unitarios-sin-sqlite.md) | tests | subagente | 276 | no | hecha |
+| [278-alias-pagador-en-socios](278-alias-pagador-en-socios.md) | Banking, Members | OpenCode | 277 | no | pendiente |
+| [279-login-en-core](279-login-en-core.md) | Auth | OpenCode | 278 | no | pendiente |
 
 ## Plantilla
 

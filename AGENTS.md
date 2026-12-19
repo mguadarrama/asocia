@@ -222,6 +222,8 @@ Antes de dar un cambio por terminado:
 
 El proyecto se desarrolla con un **agente orquestador** (Claude Code), que divide el trabajo en tareas pequeñas, y **subagentes implementadores** (OpenCode), que hacen cada tarea. Todos leen este fichero.
 
+El orquestador **no usa sus propios subagentes** (por ejemplo, la herramienta de subagentes de Claude Code) para implementar: las tareas se lanzan siempre con OpenCode (`opencode run --worktree task/NNN-nombre`). Si OpenCode no está disponible, el orquestador pregunta antes de buscar otra vía.
+
 **Orquestador:**
 - Antes de lanzar trabajo en paralelo, define y deja en `main` los **contratos compartidos**: entidades del dominio, interfaces (`IBankStatementParser`…), estructura de carpetas y `DbContext`. Los subagentes no los cambian por su cuenta.
 - Cada tarea se escribe en `docs/tasks/NNN-nombre.md` con: objetivo, ficheros que puede tocar, ficheros que no puede tocar, criterios de aceptación y tests que tienen que pasar.
