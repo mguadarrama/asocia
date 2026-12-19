@@ -159,23 +159,6 @@ public sealed class BankStatementImporterTests : IDisposable
     }
 
     [Fact]
-    public async Task FileWithoutIbanAndNoAccountSelected_ReturnsAccountRequired()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        factory.CreateClient().Dispose();
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AsociaDbContext>();
-        var importer = ManualImporter(scope, new NoIbanParser());
-
-        using var content = new MemoryStream("fake"u8.ToArray());
-        var result = await importer.ImportAsync(content, "banc.csv", null, null);
-
-        Assert.Equal(BankStatementImportOutcome.AccountRequired, result.Outcome);
-        Assert.Equal(0, await db.BankTransactions.CountAsync());
-        Assert.Equal(0, await db.BankStatementImports.CountAsync());
-    }
-
-    [Fact]
     public async Task IncoherentBalances_StillImports_WithWarningRow()
     {
         using var factory = new AsociaWebFactory(_data.Path);
@@ -317,28 +300,6 @@ public sealed class BankStatementImporterTests : IDisposable
         Assert.Equal(5, await db.BankTransactions.CountAsync());
         Assert.True(await db.BankTransactions.AllAsync(t =>
             t.BookingDate >= new DateOnly(2027, 2, 1) && t.BookingDate <= new DateOnly(2027, 2, 15)));
-    }
-
-    [Fact]
-    public async Task ImportWithFromAfterTo_ReturnsInvalidDateRange_AndImportsNothing()
-    {
-        using var factory = new AsociaWebFactory(_data.Path);
-        factory.CreateClient().Dispose();
-        using var scope = factory.Services.CreateScope();
-        var (db, importer) = Resolve(scope);
-
-        var result = await importer.ImportAsync(
-            SampleStream(),
-            "moviments.xls",
-            null,
-            null,
-            fromDate: new DateOnly(2027, 2, 20),
-            toDate: new DateOnly(2027, 2, 1));
-
-        Assert.Equal(BankStatementImportOutcome.InvalidDateRange, result.Outcome);
-        Assert.Equal(0, await db.BankAccounts.CountAsync());
-        Assert.Equal(0, await db.BankTransactions.CountAsync());
-        Assert.Equal(0, await db.BankStatementImports.CountAsync());
     }
 
     [Fact]

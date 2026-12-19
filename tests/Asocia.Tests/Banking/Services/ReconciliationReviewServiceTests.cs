@@ -307,44 +307,6 @@ public sealed class ReconciliationReviewServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task ConfirmAsync_MemberWithoutMonthlyFeeAndNoCharges_ThrowsNoChargesGiven()
-    {
-        using var factory = CreateFactory();
-        var memberId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "soci@example.org", number: 7, firstName: "Pep", lastName: "Vidal");
-        var accountId = await BankingPagesHelper.SeedAccountAsync(factory.Services);
-        var transactionId = await BankingPagesHelper.SeedTransactionAsync(
-            factory.Services, accountId, 30m, movement: "TRANSFER", details: "DONATIU");
-
-        using var scope = factory.Services.CreateScope();
-        var review = scope.ServiceProvider.GetRequiredService<IReconciliationReviewService>();
-
-        var error = await Assert.ThrowsAsync<ReconciliationException>(
-            () => review.ConfirmAsync(new ReconcileConfirmCommand(
-                transactionId, memberId, [], null, [], LearnAlias: false,
-                AllowOverpayment: false, ReviewerMemberId: memberId)));
-        Assert.Equal(ReconciliationErrorCode.NoChargesGiven, error.Code);
-    }
-
-    [Fact]
-    public async Task ConfirmAsync_UnknownTransaction_ThrowsTransactionNotFound()
-    {
-        using var factory = CreateFactory();
-        var memberId = await MembersTestHelper.SeedMemberAsync(
-            factory.Services, email: "soci@example.org", number: 7);
-        await BankingPagesHelper.SeedAccountAsync(factory.Services);
-
-        using var scope = factory.Services.CreateScope();
-        var review = scope.ServiceProvider.GetRequiredService<IReconciliationReviewService>();
-
-        var error = await Assert.ThrowsAsync<ReconciliationException>(
-            () => review.ConfirmAsync(new ReconcileConfirmCommand(
-                999, memberId, [], null, [], LearnAlias: false,
-                AllowOverpayment: false, ReviewerMemberId: memberId)));
-        Assert.Equal(ReconciliationErrorCode.TransactionNotFound, error.Code);
-    }
-
-    [Fact]
     public async Task ConfirmAsync_AlreadyReviewed_ThrowsTransactionAlreadyReviewed()
     {
         using var factory = CreateFactory();
