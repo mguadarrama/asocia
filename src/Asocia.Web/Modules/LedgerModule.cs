@@ -4,6 +4,7 @@ using Asocia.Web.Api;
 using Asocia.Web.Api.Documents;
 using Asocia.Web.Api.Ledger;
 using Asocia.Web.Auth;
+using Microsoft.Extensions.Options;
 
 namespace Asocia.Web.Modules;
 
@@ -13,14 +14,33 @@ public static class LedgerModule
     {
         services.Configure<SupportingDocumentOptions>(
             configuration.GetSection("Asocia:SupportingDocuments"));
+        // El caso de uso de Core recibe el valor, sin IOptions.
+        services.AddSingleton(sp => sp.GetRequiredService<IOptions<SupportingDocumentOptions>>().Value);
 
         // Buzon de justificantes: cliente IMAP, procesador y servicio en
         // segundo plano. Sin Inbox:Imap:Host el servicio no se conecta.
         services.Configure<InboxOptions>(configuration.GetSection(InboxOptions.SectionName));
         services.AddSingleton<InboxStatusStore>();
         services.AddSingleton<IInboxClient, MailKitInboxClient>();
+        services.AddScoped<IInboxSenderDirectory, EfInboxSenderDirectory>();
+        services.AddSingleton<IInboxSettings, InboxOptionsSettings>();
+        services.AddSingleton<IInboxMonitor, InboxMonitor>();
         services.AddScoped<InboxProcessor>();
         services.AddHostedService<SupportingDocumentInboxService>();
+
+        // Adaptadores de salida (EF) y lecturas.
+        services.AddScoped<ILedgerCategoryRepository, EfLedgerCategoryRepository>();
+        services.AddScoped<ILedgerCategoryQueryService, LedgerCategoryQueryService>();
+        services.AddScoped<ICashAccountRepository, EfCashAccountRepository>();
+        services.AddScoped<ICashAccountQueryService, CashAccountQueryService>();
+        services.AddScoped<ICashMovementRepository, EfCashMovementRepository>();
+        services.AddScoped<ICategoryRuleRepository, EfCategoryRuleRepository>();
+        services.AddScoped<ICategoryRuleQueryService, CategoryRuleQueryService>();
+        services.AddScoped<ILedgerBankTransactionRepository, EfLedgerBankTransactionRepository>();
+        services.AddScoped<ISupportingDocumentRepository, EfSupportingDocumentRepository>();
+        services.AddScoped<ISupportingDocumentQueryService, SupportingDocumentQueryService>();
+        services.AddScoped<IDocumentStorage, FileDocumentStorage>();
+        services.AddScoped<ILedgerExportQueryService, LedgerExportQueryService>();
 
         services.AddScoped<ICategorizationService, CategorizationService>();
         services.AddScoped<ICashBookService, CashBookService>();

@@ -1,5 +1,6 @@
 using System.Reflection;
 using Asocia.Core.Fees;
+using Asocia.Core.Ledger;
 using Asocia.Core.Members;
 using Asocia.Core.Settings;
 using Asocia.Infrastructure.Persistence;
@@ -167,6 +168,66 @@ public sealed class ArchitectureTests
         Assert.DoesNotContain(
             InfrastructureAssembly.GetTypes(),
             type => type.Name == nameof(ReceiptSynchronizer));
+    }
+
+    [Fact]
+    public void Ledger_CommandServicesAreImplementedInCore()
+    {
+        var commands = CommandInterfaces("Ledger", []);
+        Assert.Contains(typeof(ICashBookService), commands);
+        Assert.Contains(typeof(ICashAccountService), commands);
+        Assert.Contains(typeof(ILedgerCategoryService), commands);
+        Assert.Contains(typeof(ICategorizationService), commands);
+        Assert.Contains(typeof(ISupportingDocumentService), commands);
+        Assert.Contains(typeof(ILedgerExportService), commands);
+
+        AssertImplementedOnlyInCore("Ledger", commands);
+    }
+
+    [Fact]
+    public void Ledger_RepositoriesReadsAndOutputPortsAreImplementedInInfrastructure()
+    {
+        var ports = CoreAssembly.GetTypes()
+            .Where(type => type.IsInterface
+                && type.Namespace == "Asocia.Core.Ledger"
+                && (type.Name.EndsWith("Repository", StringComparison.Ordinal)
+                    || type.Name.EndsWith("QueryService", StringComparison.Ordinal)))
+            .Append(typeof(IDocumentStorage))
+            .Append(typeof(IInboxClient))
+            .Append(typeof(IInboxSenderDirectory))
+            .Append(typeof(IInboxSettings))
+            .Append(typeof(IInboxMonitor))
+            .Append(typeof(IAccountStatementReport))
+            .ToList();
+        Assert.Contains(typeof(ICashMovementRepository), ports);
+        Assert.Contains(typeof(ICashAccountRepository), ports);
+        Assert.Contains(typeof(ILedgerCategoryRepository), ports);
+        Assert.Contains(typeof(ICategoryRuleRepository), ports);
+        Assert.Contains(typeof(ISupportingDocumentRepository), ports);
+        Assert.Contains(typeof(ILedgerBankTransactionRepository), ports);
+        Assert.Contains(typeof(ICashBookQueryService), ports);
+        Assert.Contains(typeof(ILedgerMovementQueryService), ports);
+        Assert.Contains(typeof(ISupportingDocumentQueryService), ports);
+        Assert.Contains(typeof(ILedgerExportQueryService), ports);
+
+        var missing = ports
+            .Where(port => !InfrastructureAssembly.GetTypes().Any(
+                type => type is { IsClass: true, IsAbstract: false } && port.IsAssignableFrom(type)))
+            .Select(port => port.Name)
+            .ToList();
+        Assert.True(missing.Count == 0, "Sin adaptador en Infrastructure: " + string.Join(", ", missing));
+    }
+
+    // La decisión del buzón (remitentes autorizados, adjuntos admitidos y
+    // archivado) es un caso de uso de Core; el IMAP, el estado en memoria y
+    // el log son adaptadores.
+    [Fact]
+    public void Ledger_InboxProcessorLivesInCore()
+    {
+        Assert.Equal(CoreAssembly, typeof(InboxProcessor).Assembly);
+        Assert.DoesNotContain(
+            InfrastructureAssembly.GetTypes(),
+            type => type.Name == nameof(InboxProcessor));
     }
 
     // Puertos de entrada de un módulo: I<Algo>Service, salvo las lecturas

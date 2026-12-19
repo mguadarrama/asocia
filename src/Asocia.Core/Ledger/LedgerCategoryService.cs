@@ -1,44 +1,25 @@
-using Asocia.Core.Ledger;
-using Asocia.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
+using Asocia.Core.Common;
 
-namespace Asocia.Infrastructure.Ledger;
+namespace Asocia.Core.Ledger;
 
-// Categorias propias de la asociacion: lecturas para la pagina y el alta,
-// la edicion y el activar/desactivar. Nunca se borran.
-public sealed class LedgerCategoryService(AsociaDbContext db) : ILedgerCategoryService
+// Caso de uso de las categorías propias de la asociación: alta, edición y
+// activar/desactivar. Nunca se borran. Las lecturas se reenvían a
+// ILedgerCategoryQueryService.
+public sealed class LedgerCategoryService(
+    ILedgerCategoryRepository categories,
+    ILedgerCategoryQueryService queries,
+    IUnitOfWork unitOfWork) : ILedgerCategoryService
 {
     public const int MaxNameLength = LedgerRules.CategoryNameMaxLength;
 
-    public async Task<IReadOnlyList<LedgerCategoryItem>> ListAsync(
-        CancellationToken ct = default) =>
-        await db.LedgerCategories
-            .AsNoTracking()
-            .OrderBy(c => c.Kind)
-            .ThenBy(c => c.SortOrder)
-            .ThenBy(c => c.Name)
-            .Select(c => new LedgerCategoryItem(
-                c.Id, c.Name, c.Kind, c.SortOrder, c.IsActive))
-            .ToListAsync(ct);
+    public Task<IReadOnlyList<LedgerCategoryItem>> ListAsync(CancellationToken ct = default) =>
+        queries.ListAsync(ct);
 
-    public async Task<LedgerCategoryItem?> GetAsync(
-        int id, CancellationToken ct = default)
-    {
-        var category = await db.LedgerCategories
-            .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == id, ct);
-        return category is null ? null : LedgerCategoryItem.From(category);
-    }
+    public Task<LedgerCategoryItem?> GetAsync(int id, CancellationToken ct = default) =>
+        queries.GetAsync(id, ct);
 
-    public async Task<int> GetNextSortOrderAsync(
-        LedgerCategoryKind kind, CancellationToken ct = default)
-    {
-        var max = await db.LedgerCategories
-            .Where(c => c.Kind == kind)
-            .Select(c => (int?)c.SortOrder)
-            .MaxAsync(ct);
-        return (max ?? 0) + 10;
-    }
+    public Task<int> GetNextSortOrderAsync(LedgerCategoryKind kind, CancellationToken ct = default) =>
+        queries.GetNextSortOrderAsync(kind, ct);
 
     public async Task<LedgerCategoryItem> CreateAsync(
         LedgerCategoryCommand command, CancellationToken ct = default)
@@ -46,7 +27,7 @@ public sealed class LedgerCategoryService(AsociaDbContext db) : ILedgerCategoryS
         ArgumentNullException.ThrowIfNull(command);
 
         var name = LedgerRules.CleanCategoryName(command.Name);
-        if (await db.LedgerCategories.AnyAsync(c => c.Name == name, ct))
+        if (await categories.NameExistsAsync(name, ct: ct))
         {
             throw Duplicate(name);
         }
@@ -58,7 +39,7 @@ public sealed class LedgerCategoryService(AsociaDbContext db) : ILedgerCategoryS
             SortOrder = command.SortOrder,
             IsActive = command.IsActive,
         };
-        db.LedgerCategories.Add(category);
+        categories.Add(category);
         await SaveAsync(name, ct);
         return LedgerCategoryItem.From(category);
     }
@@ -68,14 +49,13 @@ public sealed class LedgerCategoryService(AsociaDbContext db) : ILedgerCategoryS
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var category = await db.LedgerCategories
-            .FirstOrDefaultAsync(c => c.Id == id, ct)
+        var category = await categories.FindAsync(id, ct)
             ?? throw new LedgerCategoryException(
                 LedgerCategoryErrorCode.NotFound,
                 $"No existe la categoria {id}.");
 
         var name = LedgerRules.CleanCategoryName(command.Name);
-        if (await db.LedgerCategories.AnyAsync(c => c.Id != id && c.Name == name, ct))
+        if (await categories.NameExistsAsync(name, id, ct))
         {
             throw Duplicate(name);
         }
@@ -89,18 +69,16 @@ public sealed class LedgerCategoryService(AsociaDbContext db) : ILedgerCategoryS
         return LedgerCategoryItem.From(category);
     }
 
-    public async Task<bool> ToggleActiveAsync(
-        int id, CancellationToken ct = default)
+    public async Task<bool> ToggleActiveAsync(int id, CancellationToken ct = default)
     {
-        var category = await db.LedgerCategories
-            .FirstOrDefaultAsync(c => c.Id == id, ct);
+        var category = await categories.FindAsync(id, ct);
         if (category is null)
         {
             return false;
         }
 
         category.IsActive = !category.IsActive;
-        await db.SaveChangesAsync(ct);
+        await unitOfWork.SaveChangesAsync(ct);
         return true;
     }
 
@@ -114,9 +92,9 @@ public sealed class LedgerCategoryService(AsociaDbContext db) : ILedgerCategoryS
     {
         try
         {
-            await db.SaveChangesAsync(ct);
+            await unitOfWork.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException)
+        catch (UniqueConstraintException)
         {
             throw Duplicate(name);
         }

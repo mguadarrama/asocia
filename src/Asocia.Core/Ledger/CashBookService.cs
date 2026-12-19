@@ -1,17 +1,23 @@
 using System.Globalization;
+using Asocia.Core.Common;
 using Asocia.Core.Fees;
-using Asocia.Core.Ledger;
-using Asocia.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
+using Asocia.Core.Members;
 
-namespace Asocia.Infrastructure.Ledger;
+namespace Asocia.Core.Ledger;
 
-// Apuntes de la caja de efectivo y cobro de cuotas en efectivo. Cada
-// escritura abre UNA transaccion (o reutiliza la de quien llama), y el
-// reparto de un cobro entre meses reutiliza IFeeChargeService: o se guarda
-// el pago y su apunte, o no se guarda nada.
+// Caso de uso de la caja de efectivo: apuntes y cobro de cuotas en efectivo.
+// Cada escritura abre UNA transaccion con IUnitOfWork (o se une a la de
+// quien llama), y el reparto de un cobro entre meses reutiliza
+// IFeeChargeService: o se guarda el pago y su apunte, o no se guarda nada.
+// Las lecturas se reenvían a ICashBookQueryService.
 public sealed class CashBookService(
-    AsociaDbContext db,
+    ICashMovementRepository entries,
+    ICashAccountRepository accounts,
+    ILedgerCategoryRepository categories,
+    IFeeChargeRepository feeCharges,
+    IMemberRepository members,
+    ICashBookQueryService queries,
+    IUnitOfWork unitOfWork,
     IFeeChargeService charges,
     IRecurringFeeService recurring,
     TimeProvider time,
@@ -32,14 +38,7 @@ public sealed class CashBookService(
             var cleanDescription = LedgerRules.CleanEntryDescription(description);
             LedgerRules.ValidateEntryAmount(amount);
 
-            var account = await db.CashAccounts
-                .FirstOrDefaultAsync(a => a.Id == cashAccountId, token)
-                ?? throw new KeyNotFoundException($"No existe la caja {cashAccountId}.");
-            if (!account.IsActive)
-            {
-                throw new InvalidOperationException($"La caja {cashAccountId} esta desactivada.");
-            }
-
+            var account = await FindActiveAccountAsync(cashAccountId, token);
             await ValidateCategoryAsync(categoryId, amount, token);
 
             var entry = new CashEntry
@@ -52,8 +51,8 @@ public sealed class CashBookService(
                 CreatedAtUtc = time.GetUtcNow().UtcDateTime,
                 CreatedByMemberId = createdByMemberId,
             };
-            db.CashEntries.Add(entry);
-            await db.SaveChangesAsync(token);
+            entries.Add(entry);
+            await unitOfWork.SaveChangesAsync(token);
             return entry;
         }, ct);
 
@@ -83,8 +82,7 @@ public sealed class CashBookService(
             var cleanDescription = LedgerRules.CleanEntryDescription(description);
             LedgerRules.ValidateEntryAmount(amount);
 
-            var entry = await db.CashEntries
-                .FirstOrDefaultAsync(e => e.Id == entryId, token)
+            var entry = await entries.FindAsync(entryId, token)
                 ?? throw new KeyNotFoundException($"No existe el apunte {entryId}.");
 
             if (entry.FeePaymentId.HasValue
@@ -101,7 +99,7 @@ public sealed class CashBookService(
             entry.Amount = amount;
             entry.CategoryId = categoryId;
             entry.UpdatedAtUtc = time.GetUtcNow().UtcDateTime;
-            await db.SaveChangesAsync(token);
+            await unitOfWork.SaveChangesAsync(token);
             return entry;
         }, ct);
 
@@ -121,29 +119,27 @@ public sealed class CashBookService(
     public Task DeleteEntryAsync(int entryId, CancellationToken ct = default) =>
         TransactAsync(async token =>
         {
-            var entry = await db.CashEntries
-                .FirstOrDefaultAsync(e => e.Id == entryId, token)
+            var entry = await entries.FindAsync(entryId, token)
                 ?? throw new KeyNotFoundException($"No existe el apunte {entryId}.");
 
-            FeePayment? payment = null;
+            FeeCharge? charge = null;
             if (entry.FeePaymentId is { } paymentId)
             {
-                payment = await db.FeePayments
-                    .FirstOrDefaultAsync(p => p.Id == paymentId, token);
+                charge = await feeCharges.FindByPaymentAsync(paymentId, token);
             }
 
-            db.CashEntries.Remove(entry);
-            await db.SaveChangesAsync(token);
+            entries.Remove(entry);
+            await unitOfWork.SaveChangesAsync(token);
 
-            if (payment is not null)
+            if (charge is not null
+                && charge.RemoveCashPayment(entry.FeePaymentId!.Value) is { } payment)
             {
                 // El pago solo lo usa este apunte: al borrarlo, el mes vuelve
                 // a estar pendiente, y su recibo se anula en la misma
                 // transacción si la cuota dejó de estar pagada del todo.
-                var chargeId = payment.FeeChargeId;
-                db.FeePayments.Remove(payment);
-                await db.SaveChangesAsync(token);
-                await receipts.SyncAfterPaymentRemovedAsync(chargeId, token);
+                feeCharges.RemovePayment(payment);
+                await unitOfWork.SaveChangesAsync(token);
+                await receipts.SyncAfterPaymentRemovedAsync(charge.Id, token);
             }
 
             return true;
@@ -169,17 +165,9 @@ public sealed class CashBookService(
                 throw new ArgumentException("El importe no puede tener más de 2 decimales.", nameof(amount));
             }
 
-            var account = await db.CashAccounts
-                .FirstOrDefaultAsync(a => a.Id == cashAccountId, token)
-                ?? throw new KeyNotFoundException($"No existe la caja {cashAccountId}.");
-            if (!account.IsActive)
-            {
-                throw new InvalidOperationException($"La caja {cashAccountId} esta desactivada.");
-            }
+            var account = await FindActiveAccountAsync(cashAccountId, token);
 
-            var member = await db.Members
-                .AsNoTracking()
-                .FirstOrDefaultAsync(m => m.Id == memberId, token)
+            _ = await members.FindUntrackedAsync(memberId, token)
                 ?? throw new KeyNotFoundException($"No existe el socio {memberId}.");
 
             // Mismo planificador que el banco: el mes elegido primero y
@@ -188,17 +176,22 @@ public sealed class CashBookService(
             var order = await recurring.OrderChargesForAmountAsync(
                 memberId, month, amount, token);
 
+            // Se cargan todas las deudas antes de registrar ningún pago, con
+            // sus pagos (IFeeChargeRepository los incluye siempre).
             var chargeIds = order.Distinct().ToList();
-            var loaded = await db.FeeCharges
-                .Include(c => c.Payments)
-                .Where(c => chargeIds.Contains(c.Id))
-                .ToListAsync(token);
-            var byId = loaded.ToDictionary(c => c.Id);
+            var byId = new Dictionary<int, FeeCharge>();
+            foreach (var chargeId in chargeIds)
+            {
+                if (await feeCharges.FindAsync(chargeId, token) is { } found)
+                {
+                    byId[chargeId] = found;
+                }
+            }
 
             var culture = CultureInfo.CurrentCulture;
             var now = time.GetUtcNow().UtcDateTime;
             var remaining = amount;
-            var entries = new List<CashEntry>();
+            var created = new List<CashEntry>();
             int? lastChargeId = null;
 
             foreach (var chargeId in chargeIds)
@@ -223,7 +216,7 @@ public sealed class CashBookService(
                     bankTransactionId: null,
                     recordedByMemberId: reviewerId,
                     ct: token);
-                entries.Add(BuildFeeEntry(payment, charge, account.Id, culture, now));
+                created.Add(BuildFeeEntry(payment, charge, account.Id, culture, now));
                 remaining -= pay;
                 lastChargeId = charge.Id;
             }
@@ -248,18 +241,18 @@ public sealed class CashBookService(
                     recordedByMemberId: reviewerId,
                     allowOverpayment: true,
                     ct: token);
-                entries.Add(BuildFeeEntry(payment, charge, account.Id, culture, now));
+                created.Add(BuildFeeEntry(payment, charge, account.Id, culture, now));
             }
 
-            if (entries.Count == 0)
+            if (created.Count == 0)
             {
                 throw new InvalidOperationException(
                     $"No se ha podido repartir el cobro del socio {memberId}.");
             }
 
-            db.CashEntries.AddRange(entries);
-            await db.SaveChangesAsync(token);
-            return (IReadOnlyList<CashEntry>)entries;
+            entries.AddRange(created);
+            await unitOfWork.SaveChangesAsync(token);
+            return (IReadOnlyList<CashEntry>)created;
         }, ct);
 
     public Task<IReadOnlyList<CashEntry>> RecordFeeCashPaymentAsync(
@@ -276,47 +269,30 @@ public sealed class CashBookService(
             ct);
     }
 
-    public async Task<decimal> GetBalanceAsync(
-        int cashAccountId, DateOnly date, CancellationToken ct = default)
-    {
-        var account = await db.CashAccounts
-            .AsNoTracking()
-            .FirstOrDefaultAsync(a => a.Id == cashAccountId, ct)
-            ?? throw new KeyNotFoundException($"No existe la caja {cashAccountId}.");
+    public Task<decimal> GetBalanceAsync(
+        int cashAccountId, DateOnly date, CancellationToken ct = default) =>
+        queries.GetBalanceAsync(cashAccountId, date, ct);
 
-        var entries = await db.CashEntries
-            .AsNoTracking()
-            .Where(e => e.CashAccountId == cashAccountId && e.Date <= date)
-            .SumAsync(e => (decimal?)e.Amount, ct) ?? 0;
+    public Task<decimal> GetTotalBalanceAsync(DateOnly date, CancellationToken ct = default) =>
+        queries.GetTotalBalanceAsync(date, ct);
 
-        return account.OpeningBalance + entries;
-    }
-
-    public async Task<decimal> GetTotalBalanceAsync(DateOnly date, CancellationToken ct = default)
-    {
-        var opening = await db.CashAccounts
-            .AsNoTracking()
-            .Where(a => a.IsActive)
-            .SumAsync(a => (decimal?)a.OpeningBalance, ct) ?? 0;
-
-        var entries = await db.CashEntries
-            .AsNoTracking()
-            .Where(e => e.CashAccount != null && e.CashAccount.IsActive && e.Date <= date)
-            .SumAsync(e => (decimal?)e.Amount, ct) ?? 0;
-
-        return opening + entries;
-    }
-
-    public async Task<IReadOnlyList<CashEntry>> GetEntriesAsync(
+    public Task<IReadOnlyList<CashEntry>> GetEntriesAsync(
         int cashAccountId, CancellationToken ct = default) =>
-        await db.CashEntries
-            .AsNoTracking()
-            .Where(e => e.CashAccountId == cashAccountId)
-            .OrderBy(e => e.Date)
-            .ThenBy(e => e.Id)
-            .ToListAsync(ct);
+        queries.GetEntriesAsync(cashAccountId, ct);
 
-    private CashEntry BuildFeeEntry(
+    private async Task<CashAccount> FindActiveAccountAsync(int cashAccountId, CancellationToken ct)
+    {
+        var account = await accounts.FindAsync(cashAccountId, ct)
+            ?? throw new KeyNotFoundException($"No existe la caja {cashAccountId}.");
+        if (!account.IsActive)
+        {
+            throw new InvalidOperationException($"La caja {cashAccountId} esta desactivada.");
+        }
+
+        return account;
+    }
+
+    private static CashEntry BuildFeeEntry(
         FeePayment payment,
         FeeCharge charge,
         int cashAccountId,
@@ -351,9 +327,7 @@ public sealed class CashBookService(
             return;
         }
 
-        var category = await db.LedgerCategories
-            .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == categoryId.Value, ct)
+        var category = await categories.FindAsync(categoryId.Value, ct)
             ?? throw new KeyNotFoundException($"No existe la categoria {categoryId}.");
 
         if (!category.IsActive)
@@ -361,10 +335,7 @@ public sealed class CashBookService(
             throw new InvalidOperationException($"La categoria {categoryId} esta desactivada.");
         }
 
-        // Los traspasos valen para los dos signos; el resto, solo para el
-        // suyo (gasto negative, ingreso positive).
-        var expected = amount > 0 ? LedgerCategoryKind.Income : LedgerCategoryKind.Expense;
-        if (category.Kind != expected && category.Kind != LedgerCategoryKind.Transfer)
+        if (!LedgerRules.CategoryAccepts(category.Kind, amount))
         {
             throw new InvalidOperationException(
                 $"La categoria {categoryId} no es del tipo del apunte.");
@@ -373,12 +344,7 @@ public sealed class CashBookService(
 
     private async Task<T> TransactAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken ct)
     {
-        if (db.Database.CurrentTransaction is not null)
-        {
-            return await work(ct);
-        }
-
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await using var transaction = await unitOfWork.BeginTransactionAsync(ct);
         var result = await work(ct);
         await transaction.CommitAsync(ct);
         return result;

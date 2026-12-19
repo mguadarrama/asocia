@@ -281,20 +281,27 @@ public sealed class InboxProcessorTests
             {
                 MaxBytes = maxBytes ?? SupportingDocumentFile.DefaultMaxBytes,
             };
+            // El caso de uso de Core con los adaptadores reales, como en el
+            // contenedor.
+            var storage = new FileDocumentStorage(dataOptions);
             var documents = new SupportingDocumentService(
-                harness.Db,
+                new EfSupportingDocumentRepository(harness.Db),
+                new EfLedgerBankTransactionRepository(harness.Db),
+                new EfCashMovementRepository(harness.Db),
+                new SupportingDocumentQueryService(harness.Db, storage),
+                storage,
+                new EfUnitOfWork(harness.Db),
                 harness.Time,
-                dataOptions,
-                Options.Create(documentOptions));
+                documentOptions);
 
+            var inbox = Options.Create(inboxOptions);
             harness.Processor = new InboxProcessor(
-                harness.Db,
                 documents,
                 harness.Client,
-                Options.Create(inboxOptions),
-                harness.Status,
-                harness.Time,
-                NullLogger<InboxProcessor>.Instance);
+                new EfInboxSenderDirectory(harness.Db),
+                new InboxOptionsSettings(inbox),
+                new InboxMonitor(harness.Status, NullLogger<InboxProcessor>.Instance),
+                harness.Time);
 
             return harness;
         }
