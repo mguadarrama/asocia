@@ -89,10 +89,23 @@ public static class PlatformModule
         // en la red interna de Docker).
         if (configuration.GetValue<bool>("Asocia:BehindProxy", false))
         {
+            // Asocia:ClientIpHeader (opcional, vacio por defecto): nombre de
+            // la cabecera que lleva la IP real del cliente cuando el proxy
+            // inmediato no es de fiar. Detras de un Cloudflare Tunnel llega
+            // "CF-Connecting-IP" intacta, mientras que X-Forwarded-For se
+            // queda con la IP de cloudflared. Solo tiene sentido con
+            // BehindProxy y solo es fiable si la app no es accesible sin
+            // pasar por quien pone esa cabecera (ver docs/despliegue.md).
+            var clientIpHeader = configuration.GetValue<string>("Asocia:ClientIpHeader")?.Trim();
             services.Configure<ForwardedHeadersOptions>(options =>
             {
                 options.ForwardedHeaders =
                     ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                if (!string.IsNullOrWhiteSpace(clientIpHeader))
+                {
+                    options.ForwardedForHeaderName = clientIpHeader;
+                }
+
                 options.KnownIPNetworks.Clear();
                 options.KnownProxies.Clear();
             });
