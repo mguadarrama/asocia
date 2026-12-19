@@ -1,3 +1,4 @@
+using Asocia.Core.Banking;
 using Asocia.Core.Fees;
 
 namespace Asocia.Core.Ledger;
@@ -130,6 +131,75 @@ public static class LedgerRules
     // ValidateEntryAmount antes).
     public static bool CategoryAccepts(LedgerCategoryKind categoryKind, decimal amount) =>
         Accepts(categoryKind, amount > 0 ? LedgerCategoryKind.Income : LedgerCategoryKind.Expense);
+
+    // Categoria sugerida para un movimiento del banco con las reglas ya
+    // cargadas (con su Category), o null. Una regla de Moviment + Mes dades
+    // gana a una que solo mira Moviment; la categoria tiene que estar activa
+    // y ser del tipo del importe (o de traspaso). Si hubiera dos reglas
+    // equivalentes, manda la primera aprendida (orden por Id).
+    public static LedgerCategory? SuggestCategory(
+        BankTransaction transaction, IReadOnlyList<CategoryRule> rules)
+    {
+        ArgumentNullException.ThrowIfNull(transaction);
+        ArgumentNullException.ThrowIfNull(rules);
+
+        var kind = KindOfAmount(transaction.Amount);
+        if (kind is null)
+        {
+            return null;
+        }
+
+        var movementKey = CategoryRuleKeys.Movement(transaction);
+        var detailsKey = CategoryRuleKeys.Details(transaction);
+        var ordered = rules.OrderBy(r => r.Id);
+
+        // Primero la regla mas concreta: Moviment y Mes dades.
+        if (detailsKey is not null)
+        {
+            var both = ordered.FirstOrDefault(r =>
+                r.DetailsKey is not null
+                && string.Equals(r.MovementKey, movementKey, StringComparison.Ordinal)
+                && string.Equals(r.DetailsKey, detailsKey, StringComparison.Ordinal)
+                && RuleApplies(r, kind.Value));
+            if (both is not null)
+            {
+                return both.Category;
+            }
+        }
+
+        // Si no, la que solo mira Moviment (DetailsKey null).
+        var movementOnly = ordered.FirstOrDefault(r =>
+            r.DetailsKey is null
+            && string.Equals(r.MovementKey, movementKey, StringComparison.Ordinal)
+            && RuleApplies(r, kind.Value));
+        return movementOnly?.Category;
+    }
+
+    // Movimientos que se pueden clasificar. Gastos: pendientes de revisar o
+    // ya clasificados (para cambiar la categoria). Ingresos: marcados como
+    // «No es cuota» o ya clasificados. Los ingresos sin revisar siguen en
+    // Revisar ingresos; los Matched y los Ignored no se clasifican.
+    public static bool IsClassifiable(BankTransaction transaction)
+    {
+        ArgumentNullException.ThrowIfNull(transaction);
+        return transaction.Amount != 0
+            && (transaction.Amount < 0
+                ? transaction.Status is BankTransactionStatus.Unreviewed or BankTransactionStatus.Categorized
+                : transaction.Status is BankTransactionStatus.NotAFee or BankTransactionStatus.Categorized);
+    }
+
+    // Una regla de gastos no puede apuntar a una categoria de ingresos (ni
+    // al reves): la categoria nueva tiene que ser del tipo aprendido o de
+    // traspaso. Una regla de traspaso (o sin categoria) puede pasar a
+    // cualquiera.
+    public static bool CanRuleMoveTo(LedgerCategoryKind? ruleKind, LedgerCategoryKind newKind) =>
+        ruleKind is null
+        || ruleKind == LedgerCategoryKind.Transfer
+        || newKind == ruleKind
+        || newKind == LedgerCategoryKind.Transfer;
+
+    private static bool RuleApplies(CategoryRule rule, LedgerCategoryKind kind) =>
+        rule.Category is { IsActive: true } category && Accepts(category.Kind, kind);
 
     public static void ValidateExportRange(DateOnly from, DateOnly to)
     {

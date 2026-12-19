@@ -1,3 +1,4 @@
+using Asocia.Core.Banking;
 using Asocia.Core.Common;
 using Asocia.Core.Fees;
 using Asocia.Core.Ledger;
@@ -271,6 +272,130 @@ internal sealed class FakeChargeOrder : IRecurringFeeService
         Task.FromResult<IReadOnlyList<int>>(Order.ToList());
 }
 
+internal sealed class FakeLedgerBankTransactionRepository : ILedgerBankTransactionRepository
+{
+    public List<BankTransaction> Transactions { get; } = [];
+
+    public BankTransaction AddTransaction(
+        int id,
+        decimal amount,
+        BankTransactionStatus status = BankTransactionStatus.Unreviewed,
+        string movement = "REBUT",
+        string details = "",
+        DateOnly? date = null)
+    {
+        var transaction = new BankTransaction
+        {
+            Id = id,
+            BookingDate = date ?? new DateOnly(2027, 3, 1),
+            ValueDate = date ?? new DateOnly(2027, 3, 1),
+            Movement = movement,
+            Details = details,
+            Amount = amount,
+            Status = status,
+        };
+        Transactions.Add(transaction);
+        return transaction;
+    }
+
+    public Task<BankTransaction?> FindAsync(int transactionId, CancellationToken ct = default) =>
+        Task.FromResult(Transactions.FirstOrDefault(t => t.Id == transactionId));
+
+    public Task<bool> ExistsAsync(int transactionId, CancellationToken ct = default) =>
+        Task.FromResult(Transactions.Any(t => t.Id == transactionId));
+
+    public Task<IReadOnlyList<BankTransaction>> ListPendingCategorizationAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<BankTransaction>>(Transactions
+            .Where(t => (t.Amount < 0 && t.Status == BankTransactionStatus.Unreviewed)
+                || (t.Amount > 0 && t.Status == BankTransactionStatus.NotAFee))
+            .ToList());
+}
+
+internal sealed class FakeCategoryRuleRepository : ICategoryRuleRepository
+{
+    private readonly FakeLedgerCategoryRepository _categories;
+    private int _nextId = 400;
+
+    public FakeCategoryRuleRepository(FakeUnitOfWork unitOfWork, FakeLedgerCategoryRepository categories)
+    {
+        _categories = categories;
+        unitOfWork.Saving += OnSaving;
+    }
+
+    public List<CategoryRule> Rules { get; } = [];
+
+    public List<CategoryRule> Removed { get; } = [];
+
+    public CategoryRule AddRule(int id, LedgerCategory category, string movementKey, string? detailsKey = null)
+    {
+        var rule = new CategoryRule
+        {
+            Id = id,
+            CategoryId = category.Id,
+            Category = category,
+            MovementKey = movementKey,
+            DetailsKey = detailsKey,
+        };
+        Rules.Add(rule);
+        return rule;
+    }
+
+    public Task<CategoryRule?> FindAsync(int ruleId, CancellationToken ct = default) =>
+        Task.FromResult(Rules.FirstOrDefault(r => r.Id == ruleId && r.Id != 0));
+
+    public Task<CategoryRule?> FindWithCategoryAsync(int ruleId, CancellationToken ct = default) =>
+        FindAsync(ruleId, ct);
+
+    public Task<CategoryRule?> FindByKeysAsync(string movementKey, string? detailsKey, CancellationToken ct = default) =>
+        Task.FromResult(Rules.FirstOrDefault(r => r.MovementKey == movementKey && r.DetailsKey == detailsKey));
+
+    // Como AsNoTracking: copias con su categoría, para que el caso de uso no
+    // pueda cambiar las reglas guardadas por error.
+    public Task<IReadOnlyList<CategoryRule>> ListWithCategoryUntrackedAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<CategoryRule>>(Rules
+            .Select(r => new CategoryRule
+            {
+                Id = r.Id,
+                CategoryId = r.CategoryId,
+                Category = _categories.Categories.FirstOrDefault(c => c.Id == r.CategoryId),
+                MovementKey = r.MovementKey,
+                DetailsKey = r.DetailsKey,
+            })
+            .ToList());
+
+    public void Add(CategoryRule rule) => Rules.Add(rule);
+
+    public void Remove(CategoryRule rule)
+    {
+        Rules.Remove(rule);
+        Removed.Add(rule);
+    }
+
+    private void OnSaving()
+    {
+        if (Rules.GroupBy(r => (r.MovementKey, r.DetailsKey)).Any(g => g.Count() > 1))
+        {
+            throw new UniqueConstraintException();
+        }
+
+        foreach (var rule in Rules.Where(r => r.Id == 0))
+        {
+            rule.Id = _nextId++;
+        }
+    }
+}
+
+internal sealed class FakeCategoryRuleQueries : ICategoryRuleQueryService
+{
+    public int Calls { get; private set; }
+
+    public Task<IReadOnlyList<CategoryRuleRow>> GetRulesAsync(CancellationToken ct = default)
+    {
+        Calls++;
+        return Task.FromResult<IReadOnlyList<CategoryRuleRow>>([]);
+    }
+}
+
 // Todos los fakes de un scope, montados como el contenedor. Reutiliza
 // FeesWorld (socios, cuotas y recibos) con el mismo FakeUnitOfWork, igual
 // que los adaptadores EF comparten el contexto.
@@ -281,6 +406,7 @@ internal sealed class LedgerWorld
         Categories = new FakeLedgerCategoryRepository(UnitOfWork);
         Accounts = new FakeCashAccountRepository(UnitOfWork);
         Entries = new FakeCashMovementRepository(UnitOfWork);
+        Rules = new FakeCategoryRuleRepository(UnitOfWork, Categories);
     }
 
     public FeesWorld Fees { get; } = new();
@@ -303,6 +429,12 @@ internal sealed class LedgerWorld
 
     public Asocia.Tests.Support.FakeTimeProvider Time => Fees.Time;
 
+    public FakeLedgerBankTransactionRepository BankTransactions { get; } = new();
+
+    public FakeCategoryRuleRepository Rules { get; }
+
+    public FakeCategoryRuleQueries RuleQueries { get; } = new();
+
     public LedgerCategoryService LedgerCategoryService() =>
         new(Categories, CategoryQueries, UnitOfWork);
 
@@ -322,4 +454,7 @@ internal sealed class LedgerWorld
             ChargeOrder,
             Time,
             Fees.ReceiptService());
+
+    public CategorizationService CategorizationService() =>
+        new(BankTransactions, Categories, Rules, RuleQueries, UnitOfWork, Time);
 }

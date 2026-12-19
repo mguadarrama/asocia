@@ -14,7 +14,7 @@ public sealed class CategoryRuleSuggestTests
     public void MovementAndDetails_BeatsMovementOnly()
     {
         using var db = NewContext();
-        var service = new CategorizationService(db, TimeProvider.System);
+        var service = NewService(db);
         var expense = Category(1, LedgerCategoryKind.Expense);
         var both = Category(2, LedgerCategoryKind.Expense);
         var transaction = Transaction(-10m, "REBUT", "ASSEGURANCA LOCAL");
@@ -35,7 +35,7 @@ public sealed class CategoryRuleSuggestTests
     public void MovementOnly_WhenNoDetailsRule()
     {
         using var db = NewContext();
-        var service = new CategorizationService(db, TimeProvider.System);
+        var service = NewService(db);
         var expense = Category(1, LedgerCategoryKind.Expense);
         var transaction = Transaction(-10m, "REBUT", "ASSEGURANCA LOCAL");
 
@@ -51,7 +51,7 @@ public sealed class CategoryRuleSuggestTests
     public void InactiveCategory_IsNotSuggested()
     {
         using var db = NewContext();
-        var service = new CategorizationService(db, TimeProvider.System);
+        var service = NewService(db);
         var inactive = Category(1, LedgerCategoryKind.Expense, isActive: false);
         var transaction = Transaction(-10m, "REBUT", "ASSEGURANCA LOCAL");
 
@@ -64,7 +64,7 @@ public sealed class CategoryRuleSuggestTests
     public void WrongKind_IsNotSuggested()
     {
         using var db = NewContext();
-        var service = new CategorizationService(db, TimeProvider.System);
+        var service = NewService(db);
         var income = Category(1, LedgerCategoryKind.Income);
         var transaction = Transaction(-10m, "REBUT", "ASSEGURANCA LOCAL");
 
@@ -77,7 +77,7 @@ public sealed class CategoryRuleSuggestTests
     public void InactiveDetailsRule_FallsBackToMovementOnly()
     {
         using var db = NewContext();
-        var service = new CategorizationService(db, TimeProvider.System);
+        var service = NewService(db);
         var expense = Category(1, LedgerCategoryKind.Expense);
         var inactive = Category(2, LedgerCategoryKind.Expense, isActive: false);
         var transaction = Transaction(-10m, "REBUT", "ASSEGURANCA LOCAL");
@@ -98,10 +98,21 @@ public sealed class CategoryRuleSuggestTests
     public void NoRules_ReturnsNull()
     {
         using var db = NewContext();
-        var service = new CategorizationService(db, TimeProvider.System);
+        var service = NewService(db);
 
         Assert.Null(service.Suggest(Transaction(-10m, "REBUT", ""), []));
     }
+
+    // El caso de uso de Core montado con los adaptadores EF reales, como en
+    // el contenedor.
+    private static CategorizationService NewService(AsociaDbContext db) =>
+        new(
+            new EfLedgerBankTransactionRepository(db),
+            new EfLedgerCategoryRepository(db),
+            new EfCategoryRuleRepository(db),
+            new CategoryRuleQueryService(db),
+            new EfUnitOfWork(db),
+            TimeProvider.System);
 
     private static AsociaDbContext NewContext() =>
         new(new DbContextOptionsBuilder<AsociaDbContext>()
