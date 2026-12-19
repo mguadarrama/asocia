@@ -29,6 +29,7 @@ public static class BankingModule
         services.AddScoped<IPayerAliasRepository, EfPayerAliasRepository>();
         services.AddScoped<IPaymentCandidateQueryService, PaymentCandidateQueryService>();
         services.AddScoped<IPaymentReconciliationService, PaymentReconciliationService>();
+        services.AddScoped<IReconciliationReviewQueryService, ReconciliationReviewQueryService>();
         services.AddScoped<IReconciliationReviewService, ReconciliationReviewService>();
 
         services.AddApiExceptionTranslator<BankingExceptionTranslator>();

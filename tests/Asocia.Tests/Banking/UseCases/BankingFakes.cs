@@ -305,6 +305,30 @@ internal sealed class FakePaymentCandidateQueries(
     }
 }
 
+internal sealed class FakeReconciliationReviewQueries : IReconciliationReviewQueryService
+{
+    public List<string> Calls { get; } = [];
+
+    public Task<ReconcileList?> LoadAsync(int? accountId, int page, CancellationToken ct = default)
+    {
+        Calls.Add($"load:{accountId}:{page}");
+        return Task.FromResult<ReconcileList?>(null);
+    }
+
+    public Task<MemberSearchResult?> SearchMembersAsync(
+        int? accountId, int page, int transactionId, string? query, CancellationToken ct = default)
+    {
+        Calls.Add($"search:{accountId}:{page}:{transactionId}:{query}");
+        return Task.FromResult<MemberSearchResult?>(null);
+    }
+
+    public Task<ReconcileDone?> GetDoneAsync(int transactionId, CancellationToken ct = default)
+    {
+        Calls.Add($"done:{transactionId}");
+        return Task.FromResult<ReconcileDone?>(null);
+    }
+}
+
 // Parser de prueba: reconoce los ficheros cuyo contenido empieza por su
 // marca (como los reales, que miran el contenido y no la extensión) y
 // devuelve los movimientos que se le den.
@@ -385,6 +409,18 @@ internal sealed class BankingWorld
             Time);
 
     public BankAccountService BankAccountService() => new(Accounts, AccountQueries, UnitOfWork);
+
+    public FakeReconciliationReviewQueries ReviewQueries { get; } = new();
+
+    public ReconciliationReviewService ReconciliationReview(IPaymentReconciliationService? reconciliation = null) =>
+        new(
+            ReviewQueries,
+            reconciliation ?? Reconciliation(),
+            Recurring ?? Fees.RecurringFeeService(),
+            Movements,
+            Fees.Members,
+            Fees.FeeTypes,
+            UnitOfWork);
 
     public BankStatementImporter Importer(params IBankStatementParser[] parsers) =>
         new(parsers, Imports, Accounts, Movements, ImportQueries, UnitOfWork, Time);
