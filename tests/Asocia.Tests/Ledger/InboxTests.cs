@@ -294,14 +294,14 @@ public sealed class InboxProcessorTests
                 harness.Time,
                 documentOptions);
 
+            var inbox = Options.Create(inboxOptions);
             harness.Processor = new InboxProcessor(
-                harness.Db,
                 documents,
                 harness.Client,
-                Options.Create(inboxOptions),
-                harness.Status,
-                harness.Time,
-                NullLogger<InboxProcessor>.Instance);
+                new EfInboxSenderDirectory(harness.Db),
+                new InboxOptionsSettings(inbox),
+                new InboxMonitor(harness.Status, NullLogger<InboxProcessor>.Instance),
+                harness.Time);
 
             return harness;
         }

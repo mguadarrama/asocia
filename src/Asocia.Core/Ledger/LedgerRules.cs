@@ -1,5 +1,6 @@
 using Asocia.Core.Banking;
 using Asocia.Core.Fees;
+using Asocia.Core.Members;
 
 namespace Asocia.Core.Ledger;
 
@@ -20,6 +21,9 @@ public static class LedgerRules
     public const int SenderEmailMaxLength = 320;
 
     public const int DocumentNotesMaxLength = 1000;
+
+    // Roles de los socios que pueden mandar justificantes al buzón.
+    public static readonly IReadOnlyList<AppRole> InboxSenderRoles = [AppRole.Treasurer, AppRole.Admin];
 
     public static string CleanCashAccountName(string? name)
     {
@@ -228,6 +232,59 @@ public static class LedgerRules
 
         return name.Length <= 255 ? name : name[..255];
     }
+
+    // Dirección de un remitente del buzón: misma normalización que
+    // Member.Email, y admite "Nombre <email>". Vacía si no hay dirección.
+    public static string NormalizeInboxAddress(string? address)
+    {
+        var text = (address ?? "").Trim();
+        var start = text.LastIndexOf('<');
+        var end = text.LastIndexOf('>');
+        if (start >= 0 && end > start)
+        {
+            text = text[(start + 1)..end];
+        }
+
+        return MemberCsvParser.NormalizeEmail(text) ?? "";
+    }
+
+    // Remitentes autorizados del buzón, con el socio de cada uno (null para
+    // los de la lista de configuración). Si una dirección es de un socio y
+    // también está en la lista, cuenta como del socio. El correo se puede
+    // falsificar: es un límite conocido, documentado en el despliegue.
+    public static Dictionary<string, int?> AuthorizedInboxSenders(
+        IEnumerable<InboxSenderMember> members, string? allowedSenders)
+    {
+        ArgumentNullException.ThrowIfNull(members);
+        var authorized = new Dictionary<string, int?>(StringComparer.Ordinal);
+
+        foreach (var member in members)
+        {
+            var email = NormalizeInboxAddress(member.Email);
+            if (email.Length > 0)
+            {
+                authorized.TryAdd(email, member.MemberId);
+            }
+        }
+
+        foreach (var extra in (allowedSenders ?? "").Split(','))
+        {
+            var email = NormalizeInboxAddress(extra);
+            if (email.Length > 0)
+            {
+                authorized.TryAdd(email, null);
+            }
+        }
+
+        return authorized;
+    }
+
+    // Errores de un adjunto que no lo hacen un justificante válido: se ignora
+    // ese adjunto y se sigue con el resto del mensaje.
+    public static bool IsIgnorableInboxAttachment(SupportingDocumentErrorCode code) =>
+        code is SupportingDocumentErrorCode.EmptyFile
+            or SupportingDocumentErrorCode.TooLarge
+            or SupportingDocumentErrorCode.UnsupportedType;
 
     public static void ValidateExportRange(DateOnly from, DateOnly to)
     {

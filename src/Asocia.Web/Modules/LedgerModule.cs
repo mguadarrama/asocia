@@ -22,6 +22,9 @@ public static class LedgerModule
         services.Configure<InboxOptions>(configuration.GetSection(InboxOptions.SectionName));
         services.AddSingleton<InboxStatusStore>();
         services.AddSingleton<IInboxClient, MailKitInboxClient>();
+        services.AddScoped<IInboxSenderDirectory, EfInboxSenderDirectory>();
+        services.AddSingleton<IInboxSettings, InboxOptionsSettings>();
+        services.AddSingleton<IInboxMonitor, InboxMonitor>();
         services.AddScoped<InboxProcessor>();
         services.AddHostedService<SupportingDocumentInboxService>();
 

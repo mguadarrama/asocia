@@ -529,6 +529,83 @@ internal sealed class FakeSupportingDocumentQueries(FakeSupportingDocumentReposi
     }
 }
 
+internal sealed class FakeInboxSettings : IInboxSettings
+{
+    public bool IsEnabled { get; set; } = true;
+
+    public string? AllowedSenders { get; set; }
+}
+
+internal sealed class FakeInboxSenderDirectory(Asocia.Tests.Members.UseCases.FakeMemberRepository members)
+    : IInboxSenderDirectory
+{
+    public List<IReadOnlyCollection<Asocia.Core.Members.AppRole>> Requests { get; } = [];
+
+    public Task<IReadOnlyList<InboxSenderMember>> ListActiveMembersWithAnyRoleAsync(
+        IReadOnlyCollection<Asocia.Core.Members.AppRole> roles, CancellationToken ct = default)
+    {
+        Requests.Add(roles);
+        return Task.FromResult<IReadOnlyList<InboxSenderMember>>(members.Members
+            .Where(m => m.Email != null && m.LeftOn == null && m.Roles.Any(r => roles.Contains(r.Role)))
+            .Select(m => new InboxSenderMember(m.Id, m.Email))
+            .ToList());
+    }
+}
+
+internal sealed class FakeInboxMonitor : IInboxMonitor
+{
+    public List<string> Events { get; } = [];
+
+    public void Read(DateTime atUtc) => Events.Add("read");
+
+    public void Failed(string errorCode, DateTime atUtc, Exception exception) =>
+        Events.Add($"failed:{errorCode}");
+
+    public void AttachmentIgnored(SupportingDocumentErrorCode code) => Events.Add($"ignored:{code}");
+
+    public void ArchiveFailed(InboxFolder folder, Exception exception) => Events.Add($"archive-failed:{folder}");
+}
+
+internal sealed class FakeInboxClient : IInboxClient
+{
+    public List<InboxMessage> Messages { get; } = [];
+
+    public List<(uint Uid, InboxFolder Folder)> Archived { get; } = [];
+
+    public Exception? ConnectError { get; set; }
+
+    public Exception? ArchiveError { get; set; }
+
+    public int Connections { get; private set; }
+
+    public Task<IInboxSession> ConnectAsync(CancellationToken ct = default)
+    {
+        Connections++;
+        return ConnectError is null
+            ? Task.FromResult<IInboxSession>(new Session(this))
+            : Task.FromException<IInboxSession>(ConnectError);
+    }
+
+    private sealed class Session(FakeInboxClient owner) : IInboxSession
+    {
+        public Task<IReadOnlyList<InboxMessage>> FetchUnreadAsync(CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<InboxMessage>>([.. owner.Messages]);
+
+        public Task ArchiveAsync(InboxMessage message, InboxFolder folder, CancellationToken ct = default)
+        {
+            if (owner.ArchiveError is { } error)
+            {
+                return Task.FromException(error);
+            }
+
+            owner.Archived.Add((message.Uid, folder));
+            return Task.CompletedTask;
+        }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+}
+
 // Todos los fakes de un scope, montados como el contenedor. Reutiliza
 // FeesWorld (socios, cuotas y recibos) con el mismo FakeUnitOfWork, igual
 // que los adaptadores EF comparten el contexto.
@@ -542,6 +619,7 @@ internal sealed class LedgerWorld
         Rules = new FakeCategoryRuleRepository(UnitOfWork, Categories);
         Documents = new FakeSupportingDocumentRepository(UnitOfWork);
         DocumentQueries = new FakeSupportingDocumentQueries(Documents);
+        InboxSenders = new FakeInboxSenderDirectory(Fees.Members);
     }
 
     public FeesWorld Fees { get; } = new();
@@ -578,6 +656,14 @@ internal sealed class LedgerWorld
 
     public SupportingDocumentOptions DocumentOptions { get; } = new();
 
+    public FakeInboxClient InboxClient { get; } = new();
+
+    public FakeInboxSettings InboxSettings { get; } = new();
+
+    public FakeInboxSenderDirectory InboxSenders { get; }
+
+    public FakeInboxMonitor InboxMonitor { get; } = new();
+
     public LedgerCategoryService LedgerCategoryService() =>
         new(Categories, CategoryQueries, UnitOfWork);
 
@@ -603,4 +689,7 @@ internal sealed class LedgerWorld
 
     public SupportingDocumentService SupportingDocumentService() =>
         new(Documents, BankTransactions, Entries, DocumentQueries, Storage, UnitOfWork, Time, DocumentOptions);
+
+    public InboxProcessor InboxProcessor() =>
+        new(SupportingDocumentService(), InboxClient, InboxSenders, InboxSettings, InboxMonitor, Time);
 }
