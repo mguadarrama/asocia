@@ -4,8 +4,8 @@ using Asocia.Tests.Support;
 namespace Asocia.Tests.Settings.UseCases;
 
 // AssociationSettingsService de Core con adaptadores falsos: sin SQLite ni
-// disco. Los tests de integración (AssociationSettingsServiceTests) siguen
-// probando lo mismo con la base de datos real.
+// disco. AssociationSettingsServiceTests prueba con la base de datos real la
+// lectura y el guardado en la base de datos y en disco.
 public sealed class AssociationSettingsUseCaseTests
 {
     private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00];
@@ -76,6 +76,54 @@ public sealed class AssociationSettingsUseCaseTests
         Assert.Null(_repository.Row);
         Assert.Equal(0, _unitOfWork.SaveCount);
         Assert.Equal(0, _provider.Invalidations);
+    }
+
+    // Cada dato inválido lanza su código y no guarda nada.
+    [Theory]
+    [InlineData("name-empty", AssociationSettingsErrorCode.NameRequired)]
+    [InlineData("name-blank", AssociationSettingsErrorCode.NameRequired)]
+    [InlineData("email", AssociationSettingsErrorCode.ContactEmailInvalid)]
+    [InlineData("culture", AssociationSettingsErrorCode.CultureInvalid)]
+    [InlineData("time-zone", AssociationSettingsErrorCode.TimeZoneInvalid)]
+    [InlineData("years-0", AssociationSettingsErrorCode.AnonymizeAfterYearsInvalid)]
+    [InlineData("years-101", AssociationSettingsErrorCode.AnonymizeAfterYearsInvalid)]
+    [InlineData("years-negative", AssociationSettingsErrorCode.AnonymizeAfterYearsInvalid)]
+    [InlineData("logo-exe", AssociationSettingsErrorCode.LogoInvalidType)]
+    [InlineData("logo-big", AssociationSettingsErrorCode.LogoTooBig)]
+    public async Task Save_InvalidField_ThrowsItsCodeAndSavesNothing(
+        string field, AssociationSettingsErrorCode expected)
+    {
+        byte[] fakeExe = [0x4D, 0x5A, 0x90, 0x00, 0x03, 0x00, 0x00, 0x00];
+        var big = new byte[AssociationLogo.MaxBytes + 1];
+        Array.Copy(Png, big, Png.Length);
+        var command = new AssociationSettingsUpdateCommand(
+            Name: field switch { "name-empty" => "", "name-blank" => "   ", _ => "Colla Inventada" },
+            ShortName: null,
+            TaxId: null,
+            ContactEmail: field == "email" ? "no-es-un-email" : null,
+            DefaultCulture: field == "culture" ? "fr" : "es",
+            TimeZoneId: field == "time-zone" ? "Marte/Olympus" : "Europe/Madrid",
+            AnonymizeAfterYears: field switch
+            {
+                "years-0" => 0,
+                "years-101" => 101,
+                "years-negative" => -1,
+                _ => null,
+            },
+            Logo: field switch
+            {
+                "logo-exe" => new AssociationLogoUpload(fakeExe, "logo.png"),
+                "logo-big" => new AssociationLogoUpload(big, "logo.png"),
+                _ => null,
+            });
+
+        var ex = await Assert.ThrowsAsync<AssociationSettingsException>(
+            () => CreateService().SaveAsync(command));
+
+        Assert.Equal(expected, ex.Code);
+        Assert.Null(_repository.Row);
+        Assert.Empty(_storage.Files);
+        Assert.Equal(0, _unitOfWork.SaveCount);
     }
 
     [Fact]

@@ -9,7 +9,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Asocia.Tests.Settings;
 
 // IPrivacySettingsService con SQLite real y datos inventados: candidatos del
-// plazo, contador del menú, aviso propio y anonimización con confirmación.
+// plazo, contador del menú, aviso propio y anonimización con confirmación de
+// punta a punta. Los errores de confirmación y de longitud los prueba
+// PrivacySettingsUseCaseTests sin base de datos.
 public sealed class PrivacySettingsServiceTests : IDisposable
 {
     private readonly TempDataPath _data = new();
@@ -161,53 +163,6 @@ public sealed class PrivacySettingsServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task SaveNoticeAsync_TooLong_ThrowsNoticeTooLong()
-    {
-        using var factory = CreateFactory();
-        using var scope = factory.Services.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IPrivacySettingsService>();
-        var tooLong = new string('a', PrivacyRules.NoticeMaxLength + 1);
-
-        var error = await Assert.ThrowsAsync<PrivacySettingsException>(
-            () => service.SaveNoticeAsync(new PrivacyNoticeCommand(tooLong)));
-        Assert.Equal(PrivacySettingsErrorCode.NoticeTooLong, error.Code);
-    }
-
-    [Fact]
-    public async Task AnonymizeAsync_WrongConfirmation_ThrowsWithTheExpectedNumber()
-    {
-        using var factory = CreateFactory();
-        var today = DateOnly.FromDateTime(factory.Time.GetUtcNow().UtcDateTime);
-        var (memberId, number) = await AddMemberAsync(
-            factory.Services, "Antiga", "Baixa Cas", today.AddYears(-3));
-        var (adminId, _) = await AddMemberAsync(
-            factory.Services, "Ada", "Ministra", leftOn: null, role: AppRole.Admin);
-        await SetAnonymizeAfterYearsAsync(factory.Services, 2);
-
-        using var scope = factory.Services.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IPrivacySettingsService>();
-
-        var error = await Assert.ThrowsAsync<PrivacySettingsException>(
-            () => service.AnonymizeAsync(new PrivacyAnonymizeCommand(memberId, adminId, "999")));
-
-        Assert.Equal(PrivacySettingsErrorCode.ConfirmationMismatch, error.Code);
-        Assert.Equal(number.ToString(), error.Expected);
-    }
-
-    [Fact]
-    public async Task AnonymizeAsync_MissingMember_ThrowsMemberNotFound()
-    {
-        using var factory = CreateFactory();
-        using var scope = factory.Services.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IPrivacySettingsService>();
-
-        var error = await Assert.ThrowsAsync<PrivacySettingsException>(
-            () => service.AnonymizeAsync(new PrivacyAnonymizeCommand(999999, 1, "")));
-
-        Assert.Equal(PrivacySettingsErrorCode.MemberNotFound, error.Code);
-    }
-
-    [Fact]
     public async Task AnonymizeAsync_AnonymizesTheFormerMember()
     {
         using var factory = CreateFactory();
@@ -263,20 +218,5 @@ public sealed class PrivacySettingsServiceTests : IDisposable
             var db = check.ServiceProvider.GetRequiredService<AsociaDbContext>();
             Assert.Equal(2, await db.Members.CountAsync(m => m.AnonymizedAtUtc != null));
         }
-    }
-
-    [Fact]
-    public async Task AnonymizeAllAsync_WithoutCandidates_ReturnsZeroWithoutConfirmation()
-    {
-        using var factory = CreateFactory();
-        var (adminId, _) = await AddMemberAsync(
-            factory.Services, "Ada", "Ministra", leftOn: null, role: AppRole.Admin);
-        await SetAnonymizeAfterYearsAsync(factory.Services, 2);
-
-        using var scope = factory.Services.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IPrivacySettingsService>();
-
-        Assert.Equal(0, await service.AnonymizeAllAsync(
-            new PrivacyAnonymizeAllCommand(adminId, "lo-que-sea")));
     }
 }
