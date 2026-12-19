@@ -40,6 +40,7 @@ public static class LedgerModule
         services.AddScoped<ISupportingDocumentRepository, EfSupportingDocumentRepository>();
         services.AddScoped<ISupportingDocumentQueryService, SupportingDocumentQueryService>();
         services.AddScoped<IDocumentStorage, FileDocumentStorage>();
+        services.AddScoped<ILedgerExportQueryService, LedgerExportQueryService>();
 
         services.AddScoped<ICategorizationService, CategorizationService>();
         services.AddScoped<ICashBookService, CashBookService>();

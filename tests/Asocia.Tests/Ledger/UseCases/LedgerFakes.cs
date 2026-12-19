@@ -606,6 +606,32 @@ internal sealed class FakeInboxClient : IInboxClient
     }
 }
 
+internal sealed class FakeLedgerExportQueries : ILedgerExportQueryService
+{
+    public List<(DateOnly From, DateOnly To)> Calls { get; } = [];
+
+    public List<LedgerCategoryItem> Categories { get; } = [];
+
+    public List<LedgerExportBankRow> BankRows { get; } = [];
+
+    public List<LedgerExportCashRow> CashRows { get; } = [];
+
+    public Dictionary<int, IReadOnlyList<LedgerExportPaymentRow>> BankPayments { get; } = [];
+
+    public Dictionary<int, LedgerExportPaymentRow> CashPayments { get; } = [];
+
+    public Dictionary<int, string> BankDocumentNames { get; } = [];
+
+    public Dictionary<int, string> CashDocumentNames { get; } = [];
+
+    public Task<LedgerExportData> LoadAsync(DateOnly from, DateOnly to, CancellationToken ct = default)
+    {
+        Calls.Add((from, to));
+        return Task.FromResult(new LedgerExportData(
+            Categories, BankRows, CashRows, BankPayments, CashPayments, BankDocumentNames, CashDocumentNames));
+    }
+}
+
 // Todos los fakes de un scope, montados como el contenedor. Reutiliza
 // FeesWorld (socios, cuotas y recibos) con el mismo FakeUnitOfWork, igual
 // que los adaptadores EF comparten el contexto.
@@ -664,6 +690,8 @@ internal sealed class LedgerWorld
 
     public FakeInboxMonitor InboxMonitor { get; } = new();
 
+    public FakeLedgerExportQueries ExportQueries { get; } = new();
+
     public LedgerCategoryService LedgerCategoryService() =>
         new(Categories, CategoryQueries, UnitOfWork);
 
@@ -692,4 +720,6 @@ internal sealed class LedgerWorld
 
     public InboxProcessor InboxProcessor() =>
         new(SupportingDocumentService(), InboxClient, InboxSenders, InboxSettings, InboxMonitor, Time);
+
+    public LedgerExportService LedgerExportService() => new(ExportQueries);
 }
