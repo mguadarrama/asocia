@@ -12,6 +12,10 @@ public interface IMemberRepository
     // Ficha con seguimiento, sea socio o cuenta técnica, activa o de baja.
     Task<Member?> FindAsync(int memberId, CancellationToken ct = default);
 
+    // Ficha con seguimiento por su email ya normalizado (minúsculas y sin
+    // espacios), sea socio o cuenta técnica, activa o de baja.
+    Task<Member?> FindByEmailAsync(string normalizedEmail, CancellationToken ct = default);
+
     // La misma ficha sin seguimiento, para leer sus valores.
     Task<Member?> FindUntrackedAsync(int memberId, CancellationToken ct = default);
 
