@@ -1,4 +1,6 @@
 using System.Reflection;
+using Asocia.Core.Banking;
+using Asocia.Core.Banking.Reconciliation;
 using Asocia.Core.Fees;
 using Asocia.Core.Ledger;
 using Asocia.Core.Members;
@@ -33,6 +35,13 @@ public sealed class ArchitectureTests
     [
         typeof(IMemberDirectoryService),
         typeof(IMemberDataExportService),
+    ];
+
+    // Puerto de entrada de Banking que es solo lectura con nombre
+    // «…Service»: se queda en Infrastructure como adaptador de lectura.
+    private static readonly HashSet<Type> BankingReadServices =
+    [
+        typeof(IBankMovementService),
     ];
 
     [Fact]
@@ -229,6 +238,76 @@ public sealed class ArchitectureTests
             InfrastructureAssembly.GetTypes(),
             type => type.Name == nameof(InboxProcessor));
     }
+
+    // Banking reparte sus puertos entre Asocia.Core.Banking y sus
+    // subespacios (Reconciliation, Matching). El importador es un caso de
+    // uso aunque no se llame «…Service».
+    [Fact]
+    public void Banking_CommandServicesAreImplementedInCore()
+    {
+        var commands = BankingInterfaces()
+            .Where(type => type.Name.EndsWith("Service", StringComparison.Ordinal)
+                && !type.Name.EndsWith("QueryService", StringComparison.Ordinal)
+                && !BankingReadServices.Contains(type))
+            .Append(typeof(IBankStatementImporter))
+            .ToHashSet();
+        Assert.Contains(typeof(IBankAccountService), commands);
+        Assert.Contains(typeof(IPaymentReconciliationService), commands);
+        Assert.Contains(typeof(IReconciliationReviewService), commands);
+
+        AssertImplementedOnlyInCore("Banking", commands);
+    }
+
+    [Fact]
+    public void Banking_RepositoriesReadsAndParsersAreImplementedInInfrastructure()
+    {
+        var ports = BankingInterfaces()
+            .Where(type => type.Name.EndsWith("Repository", StringComparison.Ordinal)
+                || type.Name.EndsWith("QueryService", StringComparison.Ordinal)
+                || BankingReadServices.Contains(type))
+            .Append(typeof(IBankStatementParser))
+            .ToList();
+        Assert.Contains(typeof(IBankMovementRepository), ports);
+        Assert.Contains(typeof(IBankImportRepository), ports);
+        Assert.Contains(typeof(IBankAccountRepository), ports);
+        Assert.Contains(typeof(IPayerAliasRepository), ports);
+        Assert.Contains(typeof(IBankAccountQueryService), ports);
+        Assert.Contains(typeof(IBankStatementImportQueryService), ports);
+        Assert.Contains(typeof(IPaymentCandidateQueryService), ports);
+        Assert.Contains(typeof(IReconciliationReviewQueryService), ports);
+
+        var missing = ports
+            .Where(port => !InfrastructureAssembly.GetTypes().Any(
+                type => type is { IsClass: true, IsAbstract: false } && port.IsAssignableFrom(type)))
+            .Select(port => port.Name)
+            .ToList();
+        Assert.True(missing.Count == 0, "Sin adaptador en Infrastructure: " + string.Join(", ", missing));
+    }
+
+    // La importación sin duplicados y la conciliación son lógica de dominio:
+    // en Infrastructure/Banking solo quedan adaptadores (repositorios EF,
+    // lecturas y parsers).
+    [Fact]
+    public void Banking_UseCasesLiveInCore()
+    {
+        Type[] useCases =
+        [
+            typeof(BankStatementImporter),
+            typeof(BankAccountService),
+            typeof(PaymentReconciliationService),
+            typeof(ReconciliationReviewService),
+        ];
+        Assert.All(useCases, type => Assert.Equal(CoreAssembly, type.Assembly));
+        Assert.DoesNotContain(
+            InfrastructureAssembly.GetTypes(),
+            type => useCases.Any(useCase => useCase.Name == type.Name));
+    }
+
+    private static IEnumerable<Type> BankingInterfaces() =>
+        CoreAssembly.GetTypes()
+            .Where(type => type.IsInterface
+                && type.Namespace is { } ns
+                && (ns == "Asocia.Core.Banking" || ns.StartsWith("Asocia.Core.Banking.", StringComparison.Ordinal)));
 
     // Puertos de entrada de un módulo: I<Algo>Service, salvo las lecturas
     // (I<Algo>QueryService y las excepciones que se indiquen).
