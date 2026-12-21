@@ -81,7 +81,10 @@ public static class WebAppEndpoints
     // AnalyticsOptions, pero el HTML siempre codifica sus atributos.
     public static string BuildUmamiScripts(string scriptUrl, string websiteId) =>
         "<script>window.asociaUmamiBeforeSend = function (type, payload) {" +
-        "if (payload.url === '/app' || payload.url.startsWith('/app/')) { return false; }" +
+        "try {" +
+        "var path = payload.url ? new URL(payload.url, window.location.href).pathname : window.location.pathname;" +
+        "if (path === '/app' || path.startsWith('/app/')) { return false; }" +
+        "} catch { return false; }" +
         "return payload; };</script>\n" +
         $"<script defer src=\"{HtmlEncoder.Default.Encode(scriptUrl)}\" " +
         $"data-website-id=\"{HtmlEncoder.Default.Encode(websiteId)}\" " +

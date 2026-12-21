@@ -149,17 +149,40 @@ public sealed class PublicHomeAnalyticsTests
         Assert.DoesNotContain("\"><script>alert", scripts);
     }
 
-    [Fact]
-    public void BuildUmamiScripts_BeforeSendExcludesAppAndIncludesOtherUrls()
+    [Theory]
+    [InlineData("https://web.example/app", true)]
+    [InlineData("https://web.example/app/socios", true)]
+    [InlineData("/app", true)]
+    [InlineData("/app/socios", true)]
+    [InlineData("https://web.example/noticias", false)]
+    [InlineData("/noticias", false)]
+    public void BuildUmamiScripts_BeforeSendUsesPathnameForAbsoluteAndRelativeUrls(
+        string payloadUrl,
+        bool shouldExclude)
     {
         var scripts = WebAppEndpoints.BuildUmamiScripts(ScriptUrl, WebsiteId);
 
-        // Sin un runtime de JavaScript en los tests, se comprueba la regla
-        // exacta que ejecutara Umami antes de enviar cada evento.
-        Assert.Contains("payload.url === '/app'", scripts);
-        Assert.Contains("payload.url.startsWith('/app/')", scripts);
+        // Sin un runtime de JavaScript en los tests, los casos comprueban las
+        // rutas que representan y el texto exacto que las resolvera en Umami.
+        var path = new Uri(new Uri("https://web.example/"), payloadUrl).AbsolutePath;
+        var isAppPath = path == "/app" || path.StartsWith("/app/", StringComparison.Ordinal);
+        Assert.Equal(shouldExclude, isAppPath);
+        Assert.Contains("new URL(payload.url, window.location.href).pathname", scripts);
+        Assert.Contains("path === '/app'", scripts);
+        Assert.Contains("path.startsWith('/app/')", scripts);
         Assert.Contains("return false", scripts);
         Assert.Contains("return payload", scripts);
+    }
+
+    [Fact]
+    public void BuildUmamiScripts_BeforeSendFallsBackToCurrentPathAndFailsClosed()
+    {
+        var scripts = WebAppEndpoints.BuildUmamiScripts(ScriptUrl, WebsiteId);
+
+        Assert.Contains("try {", scripts);
+        Assert.Contains("payload.url ? new URL(payload.url, window.location.href).pathname", scripts);
+        Assert.Contains(": window.location.pathname;", scripts);
+        Assert.Contains("catch { return false; }", scripts);
     }
 
     private static ApiFixture CreateFixture(
