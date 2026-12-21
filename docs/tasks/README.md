@@ -72,7 +72,7 @@ Plan y ajustes en [270-hexagonal-plan](270-hexagonal-plan.md). Van en serie: com
 | [277-tests-unitarios-sin-sqlite](277-tests-unitarios-sin-sqlite.md) | tests | subagente | 276 | no | hecha |
 | [278-alias-pagador-en-socios](278-alias-pagador-en-socios.md) | Banking, Members | OpenCode | 277 | no | hecha |
 | [279-login-en-core](279-login-en-core.md) | Auth | OpenCode | 278 | no | hecha |
-| [280-analitica-umami-portada](280-analitica-umami-portada.md) | Web (portada) | OpenCode | 279 | no | pendiente |
+| [280-analitica-umami-portada](280-analitica-umami-portada.md) | Web (portada) | OpenCode | 279 | no | hecha |
 
 ## Plantilla
 
