@@ -1,4 +1,6 @@
+using System.Text.Encodings.Web;
 using Asocia.Core.Settings;
+using Microsoft.Extensions.Options;
 
 namespace Asocia.Web.Api;
 
@@ -24,6 +26,7 @@ public static class WebAppEndpoints
 
     private static async Task<IResult> ServeHome(
         IAssociationSettingsProvider settings,
+        IOptions<AnalyticsOptions> analyticsOptions,
         HttpContext http,
         IWebHostEnvironment environment,
         CancellationToken ct)
@@ -34,25 +37,68 @@ public static class WebAppEndpoints
             return Results.Redirect("/app/");
         }
 
-        // Mismo index.html (no-cache) que /app: la app de React distingue la
-        // portada por la ruta del navegador.
-        return ServeIndex(http, environment);
-    }
+        var analytics = analyticsOptions.Value;
+        if (!analytics.IsEnabled)
+        {
+            // Sin analitica se conserva exactamente el servido de siempre.
+            return ServeIndex(http, environment);
+        }
 
-    internal static IResult ServeIndex(HttpContext http, IWebHostEnvironment environment)
-    {
-        var webRoot = environment.WebRootPath
-            ?? Path.Combine(environment.ContentRootPath, "wwwroot");
-        var indexPath = Path.Combine(webRoot, "app", IndexFileName);
+        // Mismo index.html (no-cache) que /app: la app de React distingue la
+        // portada por la ruta del navegador. Solo esta respuesta se transforma.
+        var indexPath = GetIndexPath(environment);
         if (!File.Exists(indexPath))
         {
             return Results.NotFound();
         }
 
+        var html = await File.ReadAllTextAsync(indexPath, ct);
+        var closingHead = html.IndexOf("</head>", StringComparison.OrdinalIgnoreCase);
+        if (closingHead >= 0)
+        {
+            var scripts = BuildUmamiScripts(analytics.UmamiScriptUrl!, analytics.UmamiWebsiteId!);
+            html = html.Insert(closingHead, scripts);
+        }
+
+        SetHtmlCacheHeaders(http);
+        return Results.Content(html, "text/html; charset=utf-8");
+    }
+
+    internal static IResult ServeIndex(HttpContext http, IWebHostEnvironment environment)
+    {
+        var indexPath = GetIndexPath(environment);
+        if (!File.Exists(indexPath))
+        {
+            return Results.NotFound();
+        }
+
+        SetHtmlCacheHeaders(http);
+        return Results.File(indexPath, "text/html; charset=utf-8");
+    }
+
+    // Publica para probar la codificacion sin tener que convertir valores
+    // invalidos en configuracion valida. Los valores reales ya han pasado por
+    // AnalyticsOptions, pero el HTML siempre codifica sus atributos.
+    public static string BuildUmamiScripts(string scriptUrl, string websiteId) =>
+        "<script>window.asociaUmamiBeforeSend = function (type, payload) {" +
+        "if (payload.url === '/app' || payload.url.startsWith('/app/')) { return false; }" +
+        "return payload; };</script>\n" +
+        $"<script defer src=\"{HtmlEncoder.Default.Encode(scriptUrl)}\" " +
+        $"data-website-id=\"{HtmlEncoder.Default.Encode(websiteId)}\" " +
+        "data-before-send=\"asociaUmamiBeforeSend\" data-do-not-track=\"true\"></script>\n";
+
+    private static string GetIndexPath(IWebHostEnvironment environment)
+    {
+        var webRoot = environment.WebRootPath
+            ?? Path.Combine(environment.ContentRootPath, "wwwroot");
+        return Path.Combine(webRoot, "app", IndexFileName);
+    }
+
+    private static void SetHtmlCacheHeaders(HttpContext http)
+    {
         // El HTML que arranca React no se cachea: tiene que apuntar a los
         // assets de la version desplegada. Los assets con hash si llevan
         // cache larga (se configura en el middleware de estaticos).
         http.Response.Headers.CacheControl = "no-cache";
-        return Results.File(indexPath, "text/html; charset=utf-8");
     }
 }

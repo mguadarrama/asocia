@@ -6,6 +6,7 @@ using Asocia.Core.Settings;
 using Asocia.Infrastructure.Email;
 using Asocia.Infrastructure.Persistence;
 using Asocia.Infrastructure.Settings;
+using Asocia.Web.Api;
 using Asocia.Web.Auth;
 using Asocia.Web.Localization;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -31,6 +32,15 @@ public static class PlatformModule
     public static IServiceCollection AddPlatform(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<AsociaOptions>().Bind(configuration.GetSection(AsociaOptions.SectionName));
+
+        // ValidateOnStart fuerza la lectura al arrancar: una configuracion de
+        // Umami invalida queda apagada y deja un aviso en el log desde el
+        // primer momento, en vez de esperar a la primera visita de la portada.
+        services.AddOptions<AnalyticsOptions>()
+            .Bind(configuration.GetSection(AnalyticsOptions.SectionName))
+            .PostConfigure<ILogger<AnalyticsOptions>>(
+                static (options, logger) => options.ValidateAndNormalize(logger))
+            .ValidateOnStart();
 
         services.AddDbContext<AsociaDbContext>((sp, options) =>
         {
