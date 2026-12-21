@@ -236,6 +236,28 @@ en **Ajustes → Asociación** y se guarda en la base de datos, junto con el
 nombre, el CIF y el logo. Por defecto es `Europe/Madrid`; afecta al límite
 diario de emails y al cálculo de fechas.
 
+### Analítica opcional de la portada con Umami
+
+La analítica está **desactivada por defecto**. Si la asociación tiene un Umami
+propio, puede medir únicamente las visitas de la portada pública (`/`) añadiendo
+estas dos variables a `/opt/asocia/.env`:
+
+```dotenv
+Asocia__Analytics__UmamiScriptUrl=https://umami.example.org/script.js
+Asocia__Analytics__UmamiWebsiteId=3f6b21a4-36f2-4f92-a0f9-8b4c6e13b27d
+```
+
+La URL es la del script que muestra la configuración del sitio en Umami y el
+identificador es su GUID. La URL tiene que ser absoluta y HTTPS (se permite HTTP
+solo en `localhost`). Si falta alguno de los dos valores, la aplicación no
+inyecta analítica; si alguno no es válido, además deja un aviso en el log al
+arrancar.
+
+**Nunca se envían datos de la intranet `/app`**, tampoco al navegar desde la
+portada sin recargar la página. Umami hace esta medición sin cookies, por lo que
+no hace falta mostrar un banner de cookies. Para desactivarla, deja las dos
+variables vacías y ejecuta `cd /opt/asocia && docker compose up -d`.
+
 ---
 
 ## 5. Copias de seguridad
